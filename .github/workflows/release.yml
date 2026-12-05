@@ -90,7 +90,10 @@ jobs:
 
       # Versión fija, para que el armado sea repetible.
       - name: Instalar Inno Setup
-        run: choco install innosetup --version=6.4.3 --allow-downgrade --no-progress -y
+        run: |
+          choco search innosetup --exact --all-versions --limit-output | Select-Object -Last 15
+          if (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") { (Get-Item "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe").VersionInfo.ProductVersion }
+          exit 0
 
       - name: Compilar el instalador
         run: >
