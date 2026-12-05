@@ -6,6 +6,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// (Detalle/, R007) y para la importación de la historia laboral (Importacion/, issue #55).
 /// ADR 0012: la base SQLite vive solo en Guardado/, que tampoco usa Blazor ni JavaScript (se prueba sin pantalla).
 /// ADR 0016: Reportes/ arma el correo de "Reportar un problema" sin disco, red, procesos ni acceso a los casos.
+/// ADR 0017: Chat/ arma el contexto del asistente sin disco, red, Blazor ni la base (recibe los casos ya leídos).
 /// </summary>
 public class CodigoPuroDeLaWebTests
 {
@@ -39,6 +40,14 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Reportes", "PrevisionAR.Web.Guardado")]
     [InlineData("Reportes", "PrevisionAR.Web.Casos")]
     [InlineData("Reportes", "PrevisionAR.Motor")]
+    [InlineData("Chat", "File.")]
+    [InlineData("Chat", "Directory.")]
+    [InlineData("Chat", "IJSRuntime")]
+    [InlineData("Chat", "Microsoft.AspNetCore")]
+    [InlineData("Chat", "Sqlite")]
+    [InlineData("Chat", "HttpClient")]
+    [InlineData("Chat", "Process")]
+    [InlineData("Chat", "BaseDeCasos")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
@@ -47,6 +56,19 @@ public class CodigoPuroDeLaWebTests
         var infracciones = archivos.Where(a => File.ReadAllText(a).Contains(prohibido, StringComparison.Ordinal)).ToList();
 
         Assert.True(infracciones.Count == 0, $"{prohibido} en: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
+    }
+
+    /// <summary>
+    /// ADR 0017: Chat/ usa Components/Formato.cs para escribir fechas y meses como el informe. Vive junto a Blazor, así
+    /// que se controla aparte que siga siendo puro.
+    /// </summary>
+    [Fact]
+    public void FormatoUsadoPorElChat_SinDiscoRedNiBlazor()
+    {
+        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Components", "Formato.cs"));
+        string[] prohibidos = ["File.", "Directory.", "HttpClient", "IJSRuntime", "Microsoft.AspNetCore", "Sqlite", "BaseDeCasos"];
+
+        Assert.All(prohibidos, p => Assert.DoesNotContain(p, texto, StringComparison.Ordinal));
     }
 
     /// <summary>ADR 0015: las piezas que deciden sobre las actualizaciones son puras; la red y el disco van aparte.</summary>

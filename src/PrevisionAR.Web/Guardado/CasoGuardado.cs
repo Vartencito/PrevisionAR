@@ -41,6 +41,9 @@ public sealed record GuardadoDeCaso(long? Id, DateTimeOffset? ModificadoEl, stri
     public bool FueExitoso => Error is null;
 }
 
+/// <summary>Un caso activo abierto para el chat del asistente (ADR 0017): su id, su último guardado y su contenido.</summary>
+public sealed record CasoActivo(long Id, DateTimeOffset ModificadoEl, AperturaDeCaso Apertura);
+
 /// <summary>Un caso abierto desde la base, con la fecha de modificación leída en la misma consulta (control de otra ventana).</summary>
 public sealed record CasoAbierto(AperturaDeCaso Apertura, DateTimeOffset? ModificadoEl);
 
