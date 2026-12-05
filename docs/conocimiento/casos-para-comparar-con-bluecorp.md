@@ -14,7 +14,7 @@ Preparada el 05/12/2026. Sirve para **comparar** cómo calcula BlueCorp los punt
 - **Todos los datos son inventados.** No hay ninguna persona real detrás. No cargar datos de clientes en esta hoja.
 - Lo que haga BlueCorp **no es normativa**: si coincide con nosotros, la convención gana respaldo; si no coincide, es una pista para preguntarle al abogado. **Nada cambia en el programa** hasta la respuesta del abogado (CLAUDE.md, regla 1).
 - En todos los casos, la historia es **con aportes, en relación de dependencia y sin régimen diferencial**, salvo donde se indica otra cosa.
-- "Previsión AR da" se calculó con el motor actual (versión de la rama `main` del 05/12/2026). Formato: "20a 6m 0d" son 20 años, 6 meses y 0 días.
+- "Previsión AR da" se calculó con el motor actual (motor del 05/12/2026, sin cambios desde el PR #54). Formato: "20a 6m 0d" son 20 años, 6 meses y 0 días.
 
 ## Bloque 1 — Cómo se cuentan los días y los meses (preguntas 73 y 76 de la hoja v0.3)
 

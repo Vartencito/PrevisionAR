@@ -35,4 +35,12 @@ public class TextoDelArchivoTests
 
         Assert.Equal(html, TextoDelArchivo.Decodificar(Encoding.Latin1.GetBytes(html)));
     }
+
+    [Fact]
+    public void Decodificar_Utf16ConMarca_LeeElTexto()
+    {
+        byte[] bytes = [0xFF, 0xFE, .. Encoding.Unicode.GetBytes(Texto)];
+
+        Assert.Equal(Texto, TextoDelArchivo.Decodificar(bytes));
+    }
 }

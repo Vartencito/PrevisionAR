@@ -25,6 +25,17 @@ public static partial class TextoDelArchivo
             return Encoding.UTF8.GetString(bytes, marcaUtf8.Length, bytes.Length - marcaUtf8.Length);
         }
 
+        // UTF-16 con marca: el "Unicode" del Bloc de notas.
+        if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+        {
+            return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
+        }
+
+        if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+        {
+            return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
+        }
+
         // El charset se busca en los primeros bytes, que son ASCII en las dos codificaciones.
         var inicio = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 2048));
         if (CharsetLatino().IsMatch(inicio))

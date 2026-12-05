@@ -164,6 +164,12 @@ public static partial class ImportadorDeHistoriaLaboral
                     Unir(Unir("Sin fecha de fin: se toma como que sigue trabajando. Revisar.", AvisoDeMesesIgnorados(meses)), observacionDelTipo)));
             }
 
+            // Un rango de encabezado ("Período consultado: 01/01/1990 al 05/12/2026") tampoco es un período trabajado.
+            if (RotuloDeEncabezado().IsMatch(SinAcentos(linea)))
+            {
+                return new Error("Fechas con rótulo de encabezado (consultado, emisión, nacimiento): no se toman como período.");
+            }
+
             var hasta = AFecha(fechas[1]);
             if (hasta is null)
             {
@@ -386,7 +392,7 @@ public static partial class ImportadorDeHistoriaLaboral
     private static partial Regex PalabraAutonomo();
 
     // Rótulos de una fecha que no es de un período (texto sin acentos).
-    [GeneratedRegex(@"\b(nacimiento|nacid[oa]|emision|emitid[oa]|impresion|impres[oa]|generad[oa]|consulta)\b", RegexOptions.None, 1000)]
+    [GeneratedRegex(@"\b(nacimiento|nacid[oa]|emision|emitid[oa]|impresion|impres[oa]|generad[oa]|consultad[oa])\b", RegexOptions.None, 1000)]
     private static partial Regex RotuloDeEncabezado();
 
     // Fechas en formatos que no se leen: aaaa-mm-dd, dd/mm/aa, mes con nombre y año (texto sin acentos).

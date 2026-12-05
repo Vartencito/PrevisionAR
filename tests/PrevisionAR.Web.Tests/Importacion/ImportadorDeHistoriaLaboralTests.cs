@@ -147,7 +147,7 @@ public class ImportadorDeHistoriaLaboralTests
     {
         const string texto = """
             HISTORIA LABORAL (ficticia)
-            CUIL 20-44444444-5
+            CUIL 20-00000001-9
 
             Total de meses: 120
             FIRMA X 01/01/2000 31/12/2000
@@ -344,5 +344,24 @@ public class ImportadorDeHistoriaLaboralTests
         var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("EMPRESA 2000 SA 01/03/1995 31/12/2004").Periodos);
 
         Assert.Equal("EMPRESA 2000 SA", periodo.Empleador);
+    }
+
+    [Theory]
+    [InlineData("Período consultado: 01/01/1990 al 05/12/2026")]
+    [InlineData("Fecha de emisión 05/12/2026 hora 10.30.2026")]
+    public void Leer_RangoConRotuloDeEncabezado_NoLoPropone(string linea)
+    {
+        var resultado = ImportadorDeHistoriaLaboral.Leer(linea);
+
+        Assert.Empty(resultado.Periodos);
+        Assert.Single(resultado.NoLeidas);
+    }
+
+    [Fact]
+    public void Leer_EmpleadorQueEmpiezaConConsulta_SeProponeSinFin()
+    {
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("CONSULTA MEDICA SRL 15/08/2019").Periodos);
+
+        Assert.Null(periodo.Hasta);
     }
 }
