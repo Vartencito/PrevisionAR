@@ -1,8 +1,8 @@
 # 0014 — Asistente de IA para analizar el material de un caso
 
-- **Estado:** Propuesta. El responsable aprobó la **dirección** el 05/12/2026 (respuestas textuales abajo). Los detalles de privacidad, dependencias, alcance y arquitectura central esperan su "sí" explícito ("Pendiente del responsable")
+- **Estado:** Aceptada. El responsable aprobó la dirección y todos los puntos pendientes el 05/12/2026 (ver "Decidido por el responsable"). Fase 1 hecha (PR #66); las fases siguientes se hacen en PR chicos
 - **Fecha:** 2026-12-05
-- **Issue:** a crear (etapa 2, "Automatización documental", `docs/vision.md`)
+- **Issue:** #59 (etapa 2, "Automatización documental", `docs/vision.md`)
 - **Relacionados:** ADR 0011 (importación por texto con propuesta y revisión), ADR 0012 (base local), ADR 0009 (app solo en `127.0.0.1`)
 
 ## Contexto

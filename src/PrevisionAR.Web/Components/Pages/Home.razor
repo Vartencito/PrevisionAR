@@ -542,12 +542,16 @@
     private async Task AbrirTextoAImportar(InputFileChangeEventArgs e)
     {
         _intentosDeImportacion++;
+
+        // Lo del archivo anterior no puede quedar a la vista: si este falla, el abogado podría aceptar los períodos de
+        // otro archivo (quizás de otro cliente) creyendo que son de este.
+        (_importacion, _textoAImportar, _mensajeImportacion) = (null, string.Empty, null);
         var esPdf = e.File.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
         var maximoEnBytes = esPdf ? LectorDePdf.TamanioMaximoEnBytes : ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
         if (e.File.Size > maximoEnBytes)
         {
             _mensajeImportacion = esPdf
-                ? "El PDF es demasiado grande para ser una historia laboral (máximo 20 MB)."
+                ? LectorDePdf.MensajeDemasiadoGrande
                 : "El archivo es demasiado grande para ser una historia laboral (máximo 1 MB).";
             return;
         }
@@ -573,7 +577,19 @@
             return;
         }
 
-        var lectura = LectorDePdf.Leer(bytes);
+        // PdfPig no se puede cancelar: se lee fuera del circuito y, si un PDF raro tarda demasiado, la pantalla sigue
+        // usable y se avisa (la lectura colgada termina sola o muere con el programa).
+        LecturaDePdf lectura;
+        try
+        {
+            lectura = await Task.Run(() => LectorDePdf.Leer(bytes)).WaitAsync(TimeSpan.FromSeconds(20));
+        }
+        catch (TimeoutException)
+        {
+            _mensajeImportacion = "El PDF tarda demasiado en leerse. Copie su texto y péguelo en el cuadro.";
+            return;
+        }
+
         if (lectura.Error is not null)
         {
             _mensajeImportacion = lectura.Error;

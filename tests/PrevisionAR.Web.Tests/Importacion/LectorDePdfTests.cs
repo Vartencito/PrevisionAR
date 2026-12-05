@@ -131,6 +131,68 @@ public sealed class LectorDePdfTests
     }
 
     [Fact]
+    public void Leer_PalabrasConBasesApenasDistintas_VanEnElMismoRenglon()
+    {
+        var pdf = new PdfDocumentBuilder();
+        var fuente = pdf.AddStandard14Font(Standard14Font.Helvetica);
+        var pagina = pdf.AddPage(PageSize.A4);
+        pagina.AddText("01/2010", 10, new PdfPoint(50, 700), fuente);
+        pagina.AddText("FIRMA X", 10, new PdfPoint(150, 702), fuente); // 2 puntos más arriba: menos de media letra
+        pagina.AddText("02/2010", 10, new PdfPoint(50, 686), fuente); // el renglón siguiente
+
+        var lineas = LectorDePdf.Leer(pdf.Build()).Paginas[0].Lineas;
+
+        Assert.Equal(["01/2010    FIRMA X", "02/2010"], lineas);
+    }
+
+    [Fact]
+    public void Leer_TablaRepartidaEnDosPaginas_LlegaTodaAlImportador()
+    {
+        var bytes = PdfConTabla((pdf, fuente) =>
+            pdf.AddPage(PageSize.A4).AddText("07/2010    30-22222222-9    FABRICA DE PRUEBA", 9, new PdfPoint(50, 740), fuente));
+
+        var resultado = ImportadorDeHistoriaLaboral.Leer(LectorDePdf.Leer(bytes).Texto);
+
+        Assert.Equal(new DateOnly(2010, 7, 31), resultado.Periodos[^1].Hasta);
+    }
+
+    [Fact]
+    public void Leer_TextoMasLargoQueElQueAceptaElImportador_DevuelveMensaje()
+    {
+        var pdf = new PdfDocumentBuilder();
+        var fuente = pdf.AddStandard14Font(Standard14Font.Helvetica);
+        var renglon = new string('X', 1000);
+        var renglones = (LectorDePdf.MaximoDeCaracteres / renglon.Length) + 1;
+        PdfPageBuilder? pagina = null;
+        for (var i = 0; i < renglones; i++)
+        {
+            if (i % 50 == 0)
+            {
+                pagina = pdf.AddPage(PageSize.A4);
+            }
+
+            pagina!.AddText(renglon, 1, new PdfPoint(10, 800 - ((i % 50) * 15)), fuente);
+        }
+
+        Assert.Equal(LectorDePdf.MensajeTextoDemasiadoLargo, LectorDePdf.Leer(pdf.Build()).Error);
+    }
+
+    [Fact]
+    public void Leer_ExactamenteElMaximoDePaginas_SeAcepta()
+    {
+        var pdf = new PdfDocumentBuilder();
+        for (var i = 0; i < LectorDePdf.MaximoDePaginas; i++)
+        {
+            pdf.AddPage(PageSize.A4);
+        }
+
+        var lectura = LectorDePdf.Leer(pdf.Build());
+
+        Assert.Null(lectura.Error);
+        Assert.Equal(LectorDePdf.MaximoDePaginas, lectura.Paginas.Count);
+    }
+
+    [Fact]
     public void Leer_MasPaginasQueElMaximo_DevuelveMensaje()
     {
         var pdf = new PdfDocumentBuilder();
