@@ -83,6 +83,10 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 
 Anote el caso (con datos ficticios o tapados), qué resultado esperaba y cuál le dio el programa, y avísenos desde **Reportar un problema**. **No envíe datos reales de clientes.**
 
+## Configuración
+
+En el menú, **Configuración** muestra la versión del programa y la casilla **Actualizaciones automáticas**. El programa funciona sin internet; con la casilla activada, usará internet solo para buscar versiones nuevas (esto empieza a funcionar en una versión próxima). La versión .zip no busca versiones nuevas.
+
 ## Reportar un problema
 
 En el menú de arriba, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.

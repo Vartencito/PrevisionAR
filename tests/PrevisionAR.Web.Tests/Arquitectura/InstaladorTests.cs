@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using PrevisionAR.Web.Actualizaciones;
 using PrevisionAR.Web.Guardado;
 
 namespace PrevisionAR.Web.Tests.Arquitectura;
@@ -43,6 +44,17 @@ public sealed class InstaladorTests
         Assert.Equal(@"{localappdata}\Programs\PrevisionAR", programa);
         Assert.False(programa.Equals(datos, StringComparison.OrdinalIgnoreCase));
         Assert.False(programa.StartsWith(datos + @"\", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>ADR 0015: el programa reconoce que está instalado y qué archivo descargar con estos mismos nombres.</summary>
+    [Fact]
+    public void Script_CarpetaYNombreDelInstalador_CoincidenConLosDeLasActualizaciones()
+    {
+        Assert.Equal(@"{localappdata}\" + string.Join('\\', ModosDeEjecucion.CarpetaDelInstalador), Valor("DefaultDirName"));
+        Assert.Equal("yes", Valor("DisableDirPage"));
+        Assert.Equal("PrevisionAR-v{#Version}-instalador-windows", Valor("OutputBaseFilename"));
+        Assert.Equal("PrevisionAR-v1.2.3-instalador-windows.exe", DecisionDeActualizacion.NombreDelInstalador(new VersionPublicada(1, 2, 3)));
+        Assert.Contains(HuellasPublicadas.NombreDelArchivo, Workflow, StringComparison.Ordinal);
     }
 
     [Fact]

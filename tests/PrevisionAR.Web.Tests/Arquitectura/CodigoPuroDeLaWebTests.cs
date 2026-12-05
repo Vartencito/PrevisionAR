@@ -49,6 +49,22 @@ public class CodigoPuroDeLaWebTests
         Assert.True(infracciones.Count == 0, $"{prohibido} en: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
     }
 
+    /// <summary>ADR 0015: las piezas que deciden sobre las actualizaciones son puras; la red y el disco van aparte.</summary>
+    [Theory]
+    [InlineData("VersionPublicada.cs")]
+    [InlineData("HuellasPublicadas.cs")]
+    [InlineData("ModoDeEjecucion.cs")]
+    [InlineData("DecisionDeActualizacion.cs")]
+    public void PiezasPurasDeActualizaciones_SinDiscoRedNiBlazor(string archivo)
+    {
+        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Actualizaciones", archivo));
+        string[] prohibidos = ["File.", "Directory.", "FileStream", "HttpClient", "System.Net", "Process", "IJSRuntime", "Microsoft.AspNetCore", "DateTime.Now", "Environment."];
+
+        var encontrados = prohibidos.Where(p => texto.Contains(p, StringComparison.Ordinal)).ToList();
+
+        Assert.True(encontrados.Count == 0, $"{archivo} usa {string.Join(", ", encontrados)}");
+    }
+
     [Fact]
     public void Sqlite_FueraDeGuardado_NoAparece()
     {
