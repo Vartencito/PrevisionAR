@@ -1,4 +1,4 @@
-# Hoja para la reunión con el abogado — versión 0.2 (bloques D, E, F y G)
+# Hoja para la reunión con el abogado — versión 0.2 (bloques D, E, F, G y H)
 
 Issue #23. Preparada el 27/11/2026. Para imprimir.
 
@@ -142,6 +142,23 @@ El programa **no calcula** esos regímenes: solo avisaría "puede corresponder u
 - **1.** ¿ANSES aplica hoy el Decreto 4257/68 (insalubres, choferes de colectivos, minas, aeronavegantes, Antártida), la Ley 24.016 (docentes), la Ley 22.929 (investigadores) y la Ley 16.611 (radiología)?
 - **2.** ¿Sabe de alguna ley o decreto de 2025 o 2026 que haya eliminado regímenes diferenciales?
 - **4.** ¿Se puede combinar una moratoria con un régimen diferencial? (CD-004)
+
+---
+
+## Bloque H — Control del detalle del beneficio (agregado el 05/12/2026)
+
+El programa ya tiene una pantalla que toma el "detalle del beneficio" de ANSES (años y meses de cada tramo y los promedios) y **recalcula la PC y la PAP** para compararlas con lo liquidado. No calcula la PBU ni los promedios: los copia del detalle. Ficha R007.
+
+| # | Caso | El programa dice | ¿Coincide? / Corrección |
+|---|------|------------------|-------------------------|
+| H1 | PC con 20 años y 6 meses justos, promedio $ 1.000.000 | **20 años** → $ 300.000,00 (con 21 daría $ 315.000,00). Pregunta 42 | ☐ 20 ☐ 21 |
+| H2 | PC = 1,5 % × 1 año × $ 135.415,69 = $ 2.031,2353 | **$ 2.031,23** (corta los centavos, no redondea). Pregunta 35 | ☐ Corta siempre ☐ Redondea |
+| H3 | PAP con 36 años desde 7/94 (posible recién desde 2030) | **36 años** (la PAP no tiene tope de 35). Pregunta 36 | ☐ Sin tope ☐ Tope 35 |
+| H4 | Después de 7/94: 9a 3m en dependencia y 2 meses simultáneos con autónomos | Los 2 meses simultáneos **cuentan una vez** como tiempo, con la **suma de los dos promedios** (así cierra CD-002 al centavo). Pregunta R005-P5 | |
+| H5 | PC calculada $ 172,55 y liquidada $ 170,00 | **$ 2,55 a favor** del beneficiario | |
+| H6 | Solicitud de 2006 | **No controla:** antes del 01/07/2007 la PAP era 0,85 % | |
+
+- **¿Le sirve este control así planteado?** (pregunta 8.6 de la hoja v0.1). ¿Qué más querría ver en el informe?
 
 ---
 
