@@ -20,8 +20,8 @@ public class FormatoDeAnsesTests
     private const string ResumenDeLaPlantilla = """
         RESUMEN HISTORIA LABORAL
         RAZÓN SOCIAL    CUIT/CUENTA    DESDE    HASTA
-        METALURGICA LOS ALAMOS SA    30-70000001-6    03/2019    09/2019
-        SERVICIOS DEL PLATA S R L    30-70000002-4    01/2021    11/2022
+        METALURGICA LOS ALAMOS SA    30-70000001-6    04/2019    10/2019
+        SERVICIOS DEL PLATA S R L    30-70000002-4    02/2021    11/2022
         """;
 
     private const string RelacionDeLaPlantilla = """
@@ -29,10 +29,10 @@ public class FormatoDeAnsesTests
         RAZÓN SOCIAL    CUIT    FECHA    CUENTA    FECHA ALTA FECHA BAJA    MOD.    TRABAJ    CUIL/T ALTA
         MOVIMIENTO MOVIMIENTO TEMPRANA TEMPRANA    CONTR.    AGROP    TEMPRANA
         SERVICIOS DEL PLATA
-        30-70000002-4    20/01/2021    MR    15/01/2021    008    N    20-11111111-2
+        30-70000002-4    10/02/2021    MR    06/02/2021    008    N    20-11111111-2
         S.R.L.
         METALURGICA LOS
-        30-70000001-6    11/09/2019    BT    13/03/2019 11/09/2019    014    N    20-11111111-2
+        30-70000001-6    23/10/2019    BT    08/04/2019 23/10/2019    014    N    20-11111111-2
         ALAMOS SA
         """;
 
@@ -64,15 +64,17 @@ public class FormatoDeAnsesTests
         3 / 3
         """;
 
-    // Metalúrgica de 03/2019 a 09/2019 y Servicios del Plata de 01/2021 a 11/2022, con salto de página en el medio.
+    // Metalúrgica de 04/2019 a 10/2019 y Servicios del Plata de 02/2021 a 11/2022, con salto de página en el medio.
+    // Los renglones se separan con \n, como los entrega LectorDePdf, aunque este archivo tenga fines de línea CRLF.
     private static string Plantilla(string? aportes = null, string resumen = ResumenDeLaPlantilla, string relacion = RelacionDeLaPlantilla, string finales = SeccionesFinales) =>
-        string.Join('\n', Encabezado, resumen, relacion, SinServiciosAntesDe1994, TituloDeAportes, aportes ?? AportesDeLaPlantilla(), finales);
+        string.Join('\n', Encabezado, resumen, relacion, SinServiciosAntesDe1994, TituloDeAportes, aportes ?? AportesDeLaPlantilla(), finales)
+            .ReplaceLineEndings("\n");
 
     private static string AportesDeLaPlantilla()
     {
         var renglones = new List<string>();
-        renglones.AddRange(Meses("METALURGICA LOS ALAMO", "30-70000001-6", new DateOnly(2019, 3, 1), new DateOnly(2019, 9, 1)));
-        renglones.AddRange(Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 1, 1), new DateOnly(2021, 10, 1)));
+        renglones.AddRange(Meses("METALURGICA LOS ALAMO", "30-70000001-6", new DateOnly(2019, 4, 1), new DateOnly(2019, 10, 1)));
+        renglones.AddRange(Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 2, 1), new DateOnly(2021, 10, 1)));
         renglones.Add("1 / 3");
         renglones.Add("APELLIDO Y NOMBRE: FICTICIO PRUEBA, JUAN    CUIT/L: VIGENTE: 20-11111111-2");
         renglones.Add("RAZÓN SOCIAL    CUIT    P    T.R.    PERÍODO    DIAS HORAS    REM    REM    REM.    S.A.C.");
@@ -103,15 +105,15 @@ public class FormatoDeAnsesTests
             metalurgica =>
             {
                 Assert.Equal("METALURGICA LOS ALAMOS SA (CUIT 30-70000001-6)", metalurgica.Empleador);
-                Assert.Equal(new DateOnly(2019, 3, 13), metalurgica.Desde);
-                Assert.Equal(new DateOnly(2019, 9, 11), metalurgica.Hasta);
+                Assert.Equal(new DateOnly(2019, 4, 8), metalurgica.Desde);
+                Assert.Equal(new DateOnly(2019, 10, 23), metalurgica.Hasta);
                 Assert.Equal(TipoDeServicio.RelacionDeDependencia, metalurgica.Tipo);
                 Assert.Null(metalurgica.Observacion);
             },
             servicios =>
             {
                 Assert.Equal("SERVICIOS DEL PLATA S R L (CUIT 30-70000002-4)", servicios.Empleador);
-                Assert.Equal(new DateOnly(2021, 1, 15), servicios.Desde);
+                Assert.Equal(new DateOnly(2021, 2, 6), servicios.Desde);
                 Assert.Null(servicios.Hasta);
                 Assert.Contains("sigue trabajando", servicios.Observacion, StringComparison.Ordinal);
             });
@@ -164,10 +166,10 @@ public class FormatoDeAnsesTests
         var resultado = Leer(Plantilla(relacion: "RELACIÓN LABORAL\nNO REGISTRA"));
 
         var metalurgica = resultado.Periodos[0];
-        Assert.Equal(new DateOnly(2019, 3, 1), metalurgica.Desde);
-        Assert.Equal(new DateOnly(2019, 9, 30), metalurgica.Hasta);
-        Assert.Contains("alta registrada en 03/2019", metalurgica.Observacion, StringComparison.Ordinal);
-        Assert.Contains("baja registrada en 09/2019", metalurgica.Observacion, StringComparison.Ordinal);
+        Assert.Equal(new DateOnly(2019, 4, 1), metalurgica.Desde);
+        Assert.Equal(new DateOnly(2019, 10, 31), metalurgica.Hasta);
+        Assert.Contains("alta registrada en 04/2019", metalurgica.Observacion, StringComparison.Ordinal);
+        Assert.Contains("baja registrada en 10/2019", metalurgica.Observacion, StringComparison.Ordinal);
         Assert.Equal(new DateOnly(2022, 11, 30), resultado.Periodos[1].Hasta);
     }
 
@@ -177,7 +179,7 @@ public class FormatoDeAnsesTests
     {
         var aportes = string.Join(
             '\n',
-            Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 1, 1), new DateOnly(2021, 6, 1))
+            Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 2, 1), new DateOnly(2021, 6, 1))
                 .Concat(Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 9, 1), new DateOnly(2022, 11, 1))));
 
         var servicios = Leer(Plantilla(aportes)).Periodos.Where(p => p.Empleador.Contains("30-70000002-4", StringComparison.Ordinal));
@@ -186,13 +188,14 @@ public class FormatoDeAnsesTests
             servicios,
             antes =>
             {
-                Assert.Equal(new DateOnly(2021, 1, 15), antes.Desde);
+                Assert.Equal(new DateOnly(2021, 2, 6), antes.Desde);
                 Assert.Equal(new DateOnly(2021, 6, 30), antes.Hasta);
                 Assert.Contains("de 07/2021 a 08/2021", antes.Observacion, StringComparison.Ordinal);
             },
             despues =>
             {
                 Assert.Equal(new DateOnly(2021, 9, 1), despues.Desde);
+                Assert.Contains("se toma desde el primer día del mes", despues.Observacion, StringComparison.Ordinal);
                 Assert.Null(despues.Hasta);
                 Assert.Contains("de 07/2021 a 08/2021", despues.Observacion, StringComparison.Ordinal);
                 Assert.Contains("sigue trabajando", despues.Observacion, StringComparison.Ordinal);
@@ -203,12 +206,13 @@ public class FormatoDeAnsesTests
     [Fact]
     public void Leer_EmpleadorSoloEnElResumen_UsaSusMesesConObservacion()
     {
-        var aportes = string.Join('\n', Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 1, 1), new DateOnly(2022, 11, 1)));
+        var aportes = string.Join('\n', Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 2, 1), new DateOnly(2022, 11, 1)));
 
-        var metalurgica = Leer(Plantilla(aportes)).Periodos[0];
+        var resultado = Leer(Plantilla(aportes));
+        var metalurgica = resultado.Periodos[0];
 
-        Assert.Equal(new DateOnly(2019, 3, 1), metalurgica.Desde);
-        Assert.Equal(new DateOnly(2019, 9, 30), metalurgica.Hasta);
+        Assert.Equal(new DateOnly(2019, 4, 1), metalurgica.Desde);
+        Assert.Equal(new DateOnly(2019, 10, 31), metalurgica.Hasta);
         Assert.Contains("no tiene aportes mes a mes", metalurgica.Observacion, StringComparison.Ordinal);
     }
 
@@ -216,16 +220,22 @@ public class FormatoDeAnsesTests
     [Fact]
     public void Leer_SeccionConContenidoQueNoSeLee_InformaCadaRenglon()
     {
-        var finales = SeccionesFinales.Replace(
+        var finales = SeccionesFinales.ReplaceLineEndings("\n").Replace(
             "MONOTRIBUTO\nNO REGISTRA",
             "MONOTRIBUTO\nCATEGORIA    DESDE    HASTA\nB    01/2015    12/2016",
             StringComparison.Ordinal);
 
         var resultado = Leer(Plantilla(finales: finales));
 
-        var noLeida = Assert.Single(resultado.NoLeidas);
-        Assert.Equal("B 01/2015 12/2016", noLeida.Texto);
-        Assert.Contains("\"MONOTRIBUTO\" todavía no se lee", noLeida.Motivo, StringComparison.Ordinal);
+        // También el renglón sin dígitos (los títulos de sus columnas): en esas secciones se informa todo.
+        Assert.Collection(
+            resultado.NoLeidas,
+            titulos => Assert.Equal("CATEGORIA DESDE HASTA", titulos.Texto),
+            fila =>
+            {
+                Assert.Equal("B 01/2015 12/2016", fila.Texto);
+                Assert.Contains("\"MONOTRIBUTO\" todavía no se lee", fila.Motivo, StringComparison.Ordinal);
+            });
         Assert.Equal(2, resultado.Periodos.Count);
     }
 
@@ -249,6 +259,114 @@ public class FormatoDeAnsesTests
 
         Assert.DoesNotContain(resultado.Periodos, p => p.Empleador.Contains("APELLIDO", StringComparison.Ordinal));
         Assert.DoesNotContain(resultado.Periodos, p => p.Desde == new DateOnly(2026, 12, 5));
+    }
+
+    // Criterio 7: sin "hasta" en el resumen, el período queda abierto y la observación lo dice.
+    [Fact]
+    public void Leer_EmpleadorSoloEnElResumenSinHasta_SigueTrabajandoConObservacion()
+    {
+        var resumen = ResumenDeLaPlantilla.ReplaceLineEndings("\n").Replace("04/2019    10/2019", "04/2019", StringComparison.Ordinal);
+        var aportes = string.Join('\n', Meses("SERVICIOS DEL PLATA S", "30-70000002-4", new DateOnly(2021, 2, 1), new DateOnly(2022, 11, 1)));
+
+        var metalurgica = Leer(Plantilla(aportes, resumen: resumen)).Periodos[0];
+
+        Assert.Null(metalurgica.Hasta);
+        Assert.Contains("sigue trabajando", metalurgica.Observacion, StringComparison.Ordinal);
+    }
+
+    // Recontratación con el mismo CUIT y un hueco entre las dos relaciones: dos períodos exactos.
+    [Fact]
+    public void Leer_RecontratacionConHueco_DosPeriodosConSusFechas()
+    {
+        var relacion = Relaciones(
+            "30-70000001-6    23/10/2019    BT    08/04/2019 23/10/2019    014    N    20-11111111-2",
+            "30-70000001-6    20/08/2020    BT    05/03/2020 20/08/2020    014    N    20-11111111-2");
+        var aportes = AportesDeLaMetalurgica((2019, 4), (2019, 10), (2020, 3), (2020, 8));
+
+        var resultado = Leer(Plantilla(aportes, resumen: SinResumen, relacion: relacion));
+
+        Assert.Collection(
+            resultado.Periodos,
+            primera => Assert.Equal((new DateOnly(2019, 4, 8), (DateOnly?)new DateOnly(2019, 10, 23)), (primera.Desde, primera.Hasta)),
+            segunda => Assert.Equal((new DateOnly(2020, 3, 5), (DateOnly?)new DateOnly(2020, 8, 20)), (segunda.Desde, segunda.Hasta)));
+        Assert.Empty(resultado.NoLeidas);
+    }
+
+    // Recontratación sin hueco: un solo período, pero con aviso de la baja y el alta del medio.
+    [Fact]
+    public void Leer_RecontratacionSinHueco_AvisaLaBajaYElAltaDelMedio()
+    {
+        var relacion = Relaciones(
+            "30-70000001-6    10/06/2019    BT    08/04/2019 10/06/2019    014    N    20-11111111-2",
+            "30-70000001-6    01/07/2019    MR    01/07/2019    014    N    20-11111111-2");
+        var aportes = AportesDeLaMetalurgica((2019, 4), (2019, 10));
+
+        var periodo = Assert.Single(Leer(Plantilla(aportes, resumen: SinResumen, relacion: relacion)).Periodos);
+
+        Assert.Equal(new DateOnly(2019, 4, 8), periodo.Desde);
+        Assert.Null(periodo.Hasta);
+        Assert.Contains("una baja registrada el 10/06/2019 dentro de este período", periodo.Observacion, StringComparison.Ordinal);
+        Assert.Contains("un alta registrada el 01/07/2019 dentro de este período", periodo.Observacion, StringComparison.Ordinal);
+    }
+
+    // Una relación vieja sin baja no hace "vigente" a una nueva que ya terminó (bloqueante de la revisión).
+    [Fact]
+    public void Leer_RelacionViejaSinBajaYNuevaTerminada_NoQuedaAbierta()
+    {
+        var relacion = Relaciones(
+            "30-70000001-6    08/04/2019    MR    08/04/2019    014    N    20-11111111-2",
+            "30-70000001-6    15/09/2020    BT    05/03/2020 15/09/2020    014    N    20-11111111-2");
+        var aportes = AportesDeLaMetalurgica((2019, 4), (2019, 10), (2020, 3), (2020, 8));
+
+        var resultado = Leer(Plantilla(aportes, resumen: SinResumen, relacion: relacion));
+
+        var ultima = resultado.Periodos[^1];
+        Assert.Equal(new DateOnly(2020, 8, 31), ultima.Hasta);
+        Assert.Contains("baja registrada en 08/2020", ultima.Observacion, StringComparison.Ordinal);
+        // La baja del 15/09/2020 cae en un mes sin aportes: se informa su renglón.
+        Assert.Contains("15/09/2020", Assert.Single(resultado.NoLeidas).Motivo, StringComparison.Ordinal);
+    }
+
+    // Si el PDF lista el alta y la baja de una misma relación en dos filas, se juntan.
+    [Fact]
+    public void Leer_RelacionEnDosFilas_SeJuntanPorElAlta()
+    {
+        var relacion = Relaciones(
+            "30-70000001-6    08/04/2019    MR    08/04/2019    014    N    20-11111111-2",
+            "30-70000001-6    23/10/2019    BT    08/04/2019 23/10/2019    014    N    20-11111111-2");
+
+        var periodo = Assert.Single(Leer(Plantilla(AportesDeLaMetalurgica((2019, 4), (2019, 10)), resumen: SinResumen, relacion: relacion)).Periodos);
+
+        Assert.Equal((new DateOnly(2019, 4, 8), (DateOnly?)new DateOnly(2019, 10, 23)), (periodo.Desde, periodo.Hasta));
+        Assert.Null(periodo.Observacion);
+    }
+
+    // Un tramo de un solo mes, con alta y baja en ese mes.
+    [Fact]
+    public void Leer_TramoDeUnMes_UsaAltaYBajaDelMismoMes()
+    {
+        var relacion = Relaciones("30-70000001-6    28/05/2019    BT    03/05/2019 28/05/2019    014    N    20-11111111-2");
+
+        var periodo = Assert.Single(Leer(Plantilla(AportesDeLaMetalurgica((2019, 5), (2019, 5)), resumen: SinResumen, relacion: relacion)).Periodos);
+
+        Assert.Equal((new DateOnly(2019, 5, 3), (DateOnly?)new DateOnly(2019, 5, 28)), (periodo.Desde, periodo.Hasta));
+        Assert.Null(periodo.Observacion);
+    }
+
+    private const string SinResumen = "RESUMEN HISTORIA LABORAL\nNO REGISTRA";
+
+    private static string Relaciones(params string[] filas) => "RELACIÓN LABORAL\nMETALURGICA LOS\n" + string.Join('\n', filas);
+
+    // Aportes de la metalúrgica en tramos (desde, hasta), dados de a pares (año, mes).
+    private static string AportesDeLaMetalurgica(params (int Anio, int Mes)[] limites)
+    {
+        var renglones = new List<string>();
+        for (var i = 0; i < limites.Length; i += 2)
+        {
+            renglones.AddRange(Meses("METALURGICA LOS ALAMO", "30-70000001-6", new DateOnly(limites[i].Anio, limites[i].Mes, 1), new DateOnly(limites[i + 1].Anio, limites[i + 1].Mes, 1)));
+        }
+
+        return string.Join('\n', renglones);
     }
 
     // Un renglón con datos que no tiene el formato esperado se informa, no se descarta.

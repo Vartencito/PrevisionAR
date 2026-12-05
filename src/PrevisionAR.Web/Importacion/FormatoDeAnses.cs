@@ -14,8 +14,9 @@ namespace PrevisionAR.Web.Importacion;
 /// - Un período por cada tramo de meses consecutivos con aportes de un mismo CUIT ("APORTES EN RELACIÓN DE DEPENDENCIA").
 ///   Así un trabajo nunca se repite por figurar también en el resumen o en "Relación laboral".
 /// - El alta y la baja de "Relación laboral" dan el día exacto del primer y del último mes del tramo. Si no caen en esos
-///   meses, se toma el mes completo y se avisa. No se usan los "días" declarados por mes: en la muestra, un mes con alta el
-///   día 15 traía 30 días declarados.
+///   meses, se toma el mes completo y se avisa. No se usan los "días" declarados por mes: en la muestra, un mes con el alta a
+///   mitad de mes traía 30 días declarados. Si dos relaciones se pisan o un alta o una baja no fue límite de un período,
+///   se avisa (en el período, o como renglón no leído).
 /// - Una sección con contenido que todavía no se sabe leer (autónomos, monotributo, antes del 07/94...) no se ignora:
 ///   cada renglón se informa como no leído.
 /// </remarks>
@@ -71,7 +72,7 @@ internal static partial class FormatoDeAnses
                 continue;
             }
 
-            if (EsRenglonSinDatos(clave))
+            if (EsDeLaPagina(clave) || (seccion != Seccion.SinLeer && !clave.Any(char.IsAsciiDigit)))
             {
                 lectura.Ignoradas++;
                 continue;
@@ -103,15 +104,15 @@ internal static partial class FormatoDeAnses
         return SeccionesSinLeer.Contains(clave) ? Seccion.SinLeer : null;
     }
 
-    // Encabezado de página, títulos sin datos, "NO REGISTRA", números de página y renglones sin ningún dígito
-    // (títulos de columnas, o partes del nombre de un empleador en "Relación laboral", que se toma del resumen).
-    private static bool EsRenglonSinDatos(string clave) =>
+    // Encabezado de página, títulos sin datos, "NO REGISTRA" y números de página. Fuera de las secciones que no se leen,
+    // también se saltean los renglones sin ningún dígito: títulos de columnas, o partes del nombre de un empleador en
+    // "Relación laboral" (el nombre se toma del resumen). En las secciones que no se leen se informa todo lo demás.
+    private static bool EsDeLaPagina(string clave) =>
         clave.StartsWith("apellido y nombre", StringComparison.Ordinal)
         || clave.StartsWith("nro de documento", StringComparison.Ordinal)
         || clave.StartsWith("cuit/l", StringComparison.Ordinal)
         || clave is "no registra" or "toda la historia laboral" or "desde 07/94"
-        || NumeroDePagina().IsMatch(clave)
-        || !clave.Any(char.IsAsciiDigit);
+        || NumeroDePagina().IsMatch(clave);
 
     private static void LeerRenglon(Seccion seccion, string nombreDeLaSeccion, string linea, int numero, Lectura lectura)
     {
@@ -197,7 +198,9 @@ internal static partial class FormatoDeAnses
             var periodos = new List<PeriodoPropuesto>();
             foreach (var (cuit, meses) in _meses)
             {
-                periodos.AddRange(PeriodosDelEmpleador(Empleador(cuit, _nombresDeAportes[cuit]), meses, Relaciones.Where(r => r.Cuit == cuit).ToList()));
+                var (delEmpleador, avisos) = PeriodosDelEmpleador(Empleador(cuit, _nombresDeAportes[cuit]), meses, Relaciones.Where(r => r.Cuit == cuit));
+                periodos.AddRange(delEmpleador);
+                NoLeidas.AddRange(avisos);
             }
 
             foreach (var fila in Resumen.Where(f => !_meses.ContainsKey(f.Cuit)))
@@ -207,7 +210,9 @@ internal static partial class FormatoDeAnses
                     fila.Desde,
                     fila.Hasta is { } hasta ? UltimoDia(hasta) : null,
                     TipoDeServicio.RelacionDeDependencia,
-                    "Figura en el resumen pero no tiene aportes mes a mes: se toman los meses del resumen, completos. Revisar."));
+                    fila.Hasta is null
+                        ? "Figura en el resumen pero no tiene aportes mes a mes: se toma desde el primer día del mes del resumen y, sin fecha de fin, como que sigue trabajando. Revisar."
+                        : "Figura en el resumen pero no tiene aportes mes a mes: se toman los meses del resumen, completos. Revisar."));
             }
 
             foreach (var relacion in Relaciones.Where(r => !_meses.ContainsKey(r.Cuit) && Resumen.All(f => f.Cuit != r.Cuit)))
@@ -227,44 +232,107 @@ internal static partial class FormatoDeAnses
         }
     }
 
-    private static IEnumerable<PeriodoPropuesto> PeriodosDelEmpleador(string empleador, SortedSet<DateOnly> meses, List<FilaDeRelacion> relaciones)
+    // Una relación laboral: sus filas con la misma alta se juntan (por si el PDF lista cada movimiento por separado).
+    private sealed record Relacion(DateOnly Alta, DateOnly? Baja, FilaDeRelacion Fila);
+
+    private static List<Relacion> Agrupar(IEnumerable<FilaDeRelacion> filas) =>
+        filas.GroupBy(f => f.Alta)
+            .Select(g => new Relacion(g.Key, g.Select(f => f.Baja).Where(b => b is not null).Max(), g.First()))
+            .OrderBy(r => r.Alta)
+            .ToList();
+
+    private static (List<PeriodoPropuesto> Periodos, List<LineaNoLeida> NoLeidas) PeriodosDelEmpleador(
+        string empleador, SortedSet<DateOnly> meses, IEnumerable<FilaDeRelacion> filas)
     {
+        var relaciones = Agrupar(filas);
         var tramos = Tramos(meses);
-        var sinBaja = relaciones.Any(r => r.Baja is null);
+        var usadas = new HashSet<DateOnly>();
+        var periodos = new List<PeriodoPropuesto>();
         for (var t = 0; t < tramos.Count; t++)
         {
             var (primero, ultimo) = tramos[t];
-            string? observacion = null;
-
-            var alta = relaciones.Select(r => (DateOnly?)r.Alta).FirstOrDefault(a => MismoMes(a!.Value, primero));
-            var desde = alta ?? primero;
+            var fin = UltimoDia(ultimo);
+            var observaciones = new List<string>();
             if (t > 0)
             {
-                observacion = Unir(observacion, Hueco(tramos[t - 1].Ultimo, primero));
-            }
-            else if (alta is null)
-            {
-                observacion = Unir(observacion, $"No hay un alta registrada en {Mes(primero)}: se toma el mes completo. Revisar.");
+                observaciones.Add(Hueco(tramos[t - 1].Ultimo, primero));
             }
 
-            var baja = relaciones.Select(r => r.Baja).FirstOrDefault(b => b is { } valor && MismoMes(valor, ultimo));
-            DateOnly? hasta = baja ?? UltimoDia(ultimo);
-            if (t < tramos.Count - 1)
+            // Si hay dos altas en el mismo mes, la más temprana (la otra queda avisada más abajo).
+            var alta = relaciones.Select(r => (DateOnly?)r.Alta).Where(a => MismoMes(a!.Value, primero)).Min();
+            if (alta is { } valorDeAlta)
             {
-                observacion = Unir(observacion, Hueco(ultimo, tramos[t + 1].Primero));
+                usadas.Add(valorDeAlta);
             }
-            else if (baja is null && sinBaja)
+            else
+            {
+                observaciones.Add($"No hay un alta registrada en {Mes(primero)}: se toma desde el primer día del mes. Revisar.");
+            }
+
+            // "Sigue trabajando" solo si la relación de alta más reciente dentro del tramo no tiene baja: una relación
+            // vieja sin baja no hace vigente a una nueva que ya terminó.
+            var vigente = relaciones.LastOrDefault(r => r.Alta <= fin);
+            var baja = relaciones.Select(r => r.Baja).Where(b => b is { } valor && MismoMes(valor, ultimo)).Max();
+            DateOnly? hasta;
+            if (baja is { } valorDeBaja)
+            {
+                hasta = valorDeBaja;
+                usadas.Add(valorDeBaja);
+            }
+            else if (t == tramos.Count - 1 && vigente is { Baja: null })
             {
                 hasta = null;
-                observacion = Unir(observacion, "Sin baja registrada: se toma como que sigue trabajando. Revisar.");
+                observaciones.Add("Sin baja registrada: se toma como que sigue trabajando. Revisar.");
             }
-            else if (baja is null)
+            else
             {
-                observacion = Unir(observacion, $"No hay una baja registrada en {Mes(ultimo)}: se toma el mes completo. Revisar.");
+                hasta = fin;
+                observaciones.Add($"No hay una baja registrada en {Mes(ultimo)}: se toma hasta el último día del mes. Revisar.");
             }
 
-            yield return new PeriodoPropuesto(empleador, desde, hasta, TipoDeServicio.RelacionDeDependencia, observacion);
+            if (t < tramos.Count - 1)
+            {
+                observaciones.Add(Hueco(ultimo, tramos[t + 1].Primero));
+            }
+
+            periodos.Add(new PeriodoPropuesto(
+                empleador, alta ?? primero, hasta, TipoDeServicio.RelacionDeDependencia,
+                observaciones.Count == 0 ? null : string.Join(' ', observaciones)));
         }
+
+        return (periodos, AvisarFechasNoUsadas(relaciones, usadas, tramos, periodos));
+    }
+
+    // Un alta o una baja que no fue límite de ningún período no se descarta: si cae dentro de uno, se avisa en él
+    // (puede haber dos relaciones seguidas); si no, se informa su renglón de "Relación laboral".
+    private static List<LineaNoLeida> AvisarFechasNoUsadas(
+        List<Relacion> relaciones, HashSet<DateOnly> usadas, List<(DateOnly Primero, DateOnly Ultimo)> tramos, List<PeriodoPropuesto> periodos)
+    {
+        var noLeidas = new List<LineaNoLeida>();
+        foreach (var relacion in relaciones)
+        {
+            foreach (var (fecha, cual) in new[] { ((DateOnly?)relacion.Alta, "un alta"), (relacion.Baja, "una baja") })
+            {
+                if (fecha is not { } valor || usadas.Contains(valor))
+                {
+                    continue;
+                }
+
+                var indice = tramos.FindIndex(t => t.Primero <= valor && valor <= UltimoDia(t.Ultimo));
+                if (indice >= 0)
+                {
+                    var periodo = periodos[indice];
+                    var aviso = $"Hay {cual} registrada el {Dia(valor)} dentro de este período: revise si son dos relaciones laborales.";
+                    periodos[indice] = periodo with { Observacion = periodo.Observacion is null ? aviso : $"{periodo.Observacion} {aviso}" };
+                }
+                else
+                {
+                    noLeidas.Add(new LineaNoLeida(relacion.Fila.Numero, relacion.Fila.Linea, $"Tiene {cual} el {Dia(valor)}, que no cae en ningún mes con aportes de este empleador: revísela."));
+                }
+            }
+        }
+
+        return noLeidas;
     }
 
     private static List<(DateOnly Primero, DateOnly Ultimo)> Tramos(SortedSet<DateOnly> meses)
@@ -300,7 +368,7 @@ internal static partial class FormatoDeAnses
 
     private static string Mes(DateOnly primerDiaDelMes) => primerDiaDelMes.ToString("MM'/'yyyy", CultureInfo.InvariantCulture);
 
-    private static string? Unir(string? a, string b) => a is null ? b : $"{a} {b}";
+    private static string Dia(DateOnly fecha) => fecha.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
 
     private static DateOnly? AFecha(string ddMmAaaa) =>
         DateOnly.TryParseExact(ddMmAaaa, "dd'/'MM'/'yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha) ? fecha : null;
