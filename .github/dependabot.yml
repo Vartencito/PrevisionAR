@@ -8,6 +8,10 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+    ignore:
+      # Microsoft.Data.Sqlite sigue la versión mayor de .NET (10.x, ADR 0012): la mayor se sube junto con .NET.
+      - dependency-name: "Microsoft.Data.Sqlite"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

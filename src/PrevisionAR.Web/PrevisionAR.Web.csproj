@@ -4,6 +4,10 @@
     <ProjectReference Include="..\PrevisionAR.Motor\PrevisionAR.Motor.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!-- Versión de la app; el workflow de release la reemplaza por la de la etiqueta. Se guarda en los archivos de caso. -->
     <Version>0.1.0</Version>
