@@ -123,7 +123,7 @@ a.boton {
     font-weight: bold;
 }
 
-button.principal {
+button.principal, a.boton.principal {
     background: #1d4ed8;
     color: white;
     border: none;
@@ -205,4 +205,27 @@ label {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
+}
+
+/* Reportar un problema (ADR 0016) */
+.menu .reportar {
+    margin-left: auto;
+}
+
+textarea.texto-reporte {
+    width: 100%;
+}
+
+fieldset.tipo-de-reporte label {
+    margin-right: 1rem;
+}
+
+a.boton {
+    display: inline-block;
+    padding: .3rem .8rem;
+    margin-right: .4rem;
+    border: 1px solid #8c959f;
+    border-radius: 4px;
+    text-decoration: none;
+    color: inherit;
 }
