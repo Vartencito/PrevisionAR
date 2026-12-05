@@ -34,7 +34,7 @@ Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
 2. **Cargar un caso propio:**
    - Referencia del caso (opcional, por ejemplo un número de carpeta). Sale en el informe.
    - Fecha de nacimiento y sexo.
-   - Un renglón por cada período de la historia laboral: empleador, desde, hasta (vacío si sigue trabajando), tipo y si tiene aportes. **Agregar período** suma un renglón.
+   - Un renglón por cada período de la historia laboral: empleador, desde, hasta (vacío si sigue trabajando), tipo y origen ("Con aportes" o "Sin aportes", en una lista). **Agregar período** suma un renglón.
    - Fecha de cálculo: normalmente, la fecha de la solicitud.
 3. Toque **Calcular**. Abajo aparece el informe: si cumple los requisitos, el paso a paso, el cómputo separado antes y después de julio de 1994, las superposiciones y los períodos que no se computaron.
 4. **Guardar el caso para seguir otro día:** toque **Guardar caso**. Se descarga un archivo `caso-AAAA-MM-DD.previsionar.json` (normalmente en "Descargas"); le conviene renombrarlo y moverlo a la carpeta del cliente. Para retomarlo, use **Abrir caso guardado** y elija el archivo. El archivo guarda solo los datos cargados: al abrirlo, toque **Calcular** de nuevo.

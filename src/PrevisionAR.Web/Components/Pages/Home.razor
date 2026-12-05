@@ -100,8 +100,10 @@
                         </td>
                         <td>
                             <select @bind="fila.Origen">
-                                <option value="@OrigenDelServicio.ConAportes">Con aportes</option>
-                                <option value="@OrigenDelServicio.SinAportes">Sin aportes</option>
+                                @foreach (var origen in Enum.GetValues<OrigenDelServicio>())
+                                {
+                                    <option value="@origen">@Formato.Origen(origen)</option>
+                                }
                             </select>
                         </td>
                         <td><button type="button" @onclick="() => _caso.Filas.Remove(fila)">Quitar</button></td>

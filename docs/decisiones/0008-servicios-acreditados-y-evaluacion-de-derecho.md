@@ -233,7 +233,7 @@ No hay interfaces (puertos) nuevas: todo es dominio puro, sin nada externo que r
 
 ## Plan de implementación sugerido (cada paso con el CI en verde)
 
-1. **#40:** `bool ConAportes` → `OrigenDelServicio` con dos valores. Sin cambios de resultados.
+1. **#40:** `bool ConAportes` → `OrigenDelServicio` con dos valores. Sin cambios de resultados. **Hecho el 2026-12-05.**
 2. **Refactor:** `ServiciosAcreditados` + `EvaluacionDeDerecho` con solo R001 y R002. La Web pasa a llamar al orquestador. Sin cambios de resultados. Se hace junto con la primera de R003 o R004 que tenga criterios aprobados.
 3. **R004**, **R003** y **R006**, cada una cuando su ficha tenga criterios y respuestas.
 

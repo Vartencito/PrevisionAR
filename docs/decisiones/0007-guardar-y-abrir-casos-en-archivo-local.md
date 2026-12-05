@@ -88,7 +88,7 @@ Detalles que importan:
 - **Fechas** en formato `AAAA-MM-DD`, sin depender de la configuración regional.
 - **Valores con nombre** (`"hombre"`, `"autonomo"`), nunca números de enum: si el orden de un enum cambia, el archivo no se corrompe.
 - **El archivo no usa los tipos del motor directamente.** Tiene sus propios registros (DTO) en la Web, y la conversión se hace con `switch` exhaustivos. Si el motor renombra algo, el formato no cambia sin que alguien lo decida.
-- **Campo `origen` desde la versión 1** (en lugar de `conAportes: true/false`). Hoy solo admite `conAportes` y `sinAportes`, y se convierte al enum `OrigenDelServicio` del motor (antes `bool ConAportes`, cambiado en el issue #40). Cuando llegue el issue #40 (enum de origen, ver ADR 0008), se suman valores nuevos (`moratoriaLey24476`, `ucap`) **sin cambiar de versión ni migrar archivos**.
+- **Campo `origen` desde la versión 1** (en lugar de `conAportes: true/false`). Hoy solo admite `conAportes` y `sinAportes`, y se convierte al enum `OrigenDelServicio` del motor (antes `bool ConAportes`, cambiado en el issue #40). Cuando llegue R004 (moratorias, ver ADR 0008), se suman valores nuevos (`moratoriaLey24476`, `ucap`) **sin cambiar de versión ni migrar archivos**.
 - **`guardadoConLaVersion`** es informativo: permite avisar "este caso se guardó con la versión 0.1; los resultados pueden diferir si cambiaron reglas".
 
 ### Versiones futuras del formato

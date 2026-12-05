@@ -67,6 +67,22 @@ public class ArchivoDeCasosTests
         AssertMismoCaso(caso, apertura.Caso!);
     }
 
+    // Cada origen del motor se puede guardar y volver a abrir (si R004 suma un origen, obliga a tocar el archivo).
+    [Theory]
+    [MemberData(nameof(OrigenesDelServicio))]
+    public void GuardarYAbrir_CadaOrigenDelServicio_LoConserva(OrigenDelServicio origen)
+    {
+        var caso = new CasoEnEdicion { FechaDeCalculo = new DateOnly(2026, 1, 1) };
+        caso.Filas.Add(new FilaPeriodo { Empleador = "Empresa (ficticia)", Origen = origen });
+
+        var apertura = ArchivoDeCasos.Abrir(ArchivoDeCasos.Guardar(caso, "0.1.0"));
+
+        Assert.Null(apertura.Error);
+        Assert.Equal(origen, Assert.Single(apertura.Caso!.Filas).Origen);
+    }
+
+    public static TheoryData<OrigenDelServicio> OrigenesDelServicio() => [.. Enum.GetValues<OrigenDelServicio>()];
+
     // Criterio 3: se guarda tal cual, aunque tenga errores que el motor rechazaría al calcular.
     [Fact]
     public void GuardarYAbrir_CasoConFechasInvertidasYSinNombre_LoConservaTalCual()

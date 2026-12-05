@@ -55,7 +55,10 @@ public class ReglasDeArquitecturaTests
 
         var resultado = ComputoDeServicios.Calcular(new HistoriaLaboral([periodo]), new DateOnly(2026, 1, 1));
 
-        Assert.NotNull(resultado);
+        // Además, el período queda clasificado exactamente una vez: computado o no computado, nunca descartado en silencio.
+        var computado = resultado.Total.TotalMeses > 0 ? 1 : 0;
+        var noComputado = resultado.NoComputados.Count(n => n.Periodo == periodo);
+        Assert.Equal(1, computado + noComputado);
     }
 
     public static TheoryData<OrigenDelServicio> OrigenesDelServicio() => [.. Enum.GetValues<OrigenDelServicio>()];
