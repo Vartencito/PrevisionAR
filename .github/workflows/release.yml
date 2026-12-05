@@ -7,7 +7,8 @@
 # - A mano (workflow_dispatch) o en un PR que toque el instalador o este archivo: arma y prueba, pero no publica.
 #   Los archivos quedan como artefactos de la ejecución, para revisarlos.
 #
-# Tres trabajos, para que si falla el instalador no se publique nada a medias (ADR 0013, decisión 6).
+# Trabajos separados (ADR 0013, decisión 6): si falla el instalador no se publica nada a medias, y solo el último,
+# que corre únicamente con etiqueta, puede escribir en el repositorio.
 name: Publicar versión
 
 on:
@@ -49,10 +50,12 @@ jobs:
         run: dotnet test --configuration Release
 
       - name: Armar el programa para Windows (autocontenido)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: >
           dotnet publish src/PrevisionAR.Web --configuration Release
           --runtime win-x64 --self-contained true -p:PublishSingleFile=true
-          --output ./publicar/PrevisionAR -p:Version=${{ steps.version.outputs.version }}
+          --output ./publicar/PrevisionAR "-p:Version=$VERSION"
 
       - name: Comprimir
         env:
@@ -99,7 +102,7 @@ jobs:
             "/DOrigen=$env:GITHUB_WORKSPACE\publicar\PrevisionAR" "/O$env:GITHUB_WORKSPACE\salida" instalador\PrevisionAR.iss
           $salida
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup no pudo compilar (código $LASTEXITCODE)" }
-          if (-not ($salida -match "Compiler engine version: Inno Setup $env:INNO_SETUP")) { throw "No compiló con Inno Setup $env:INNO_SETUP" }
+          if (-not ($salida -match ("Compiler engine version: Inno Setup " + [regex]::Escape($env:INNO_SETUP) + "$"))) { throw "No compiló con Inno Setup $env:INNO_SETUP" }
 
       # Prueba de punta a punta (ADR 0013): instalar sin administrador, abrir, desinstalar y que los casos sigan.
       - name: Probar el instalador
@@ -141,24 +144,43 @@ jobs:
           path: salida/*.exe
           if-no-files-found: error
 
-  crear-version:
+  # Corre siempre (también en los PR), para que la lista de huellas se pruebe antes de publicar de verdad.
+  huellas:
     needs: [publicar, instalador]
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # necesario para crear la versión en GitHub Releases; solo este trabajo lo tiene
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: '{zip,instalador}' # solo lo que se publica; no la carpeta "programa"
           path: descargas
           merge-multiple: true
 
       - name: Huellas (SHA256SUMS.txt)
         working-directory: descargas
         run: |
-          ls -1 *.zip *.exe
-          sha256sum *.zip *.exe > SHA256SUMS.txt
+          test "$(ls -1 | wc -l)" -eq 2 # exactamente el zip y el instalador
+          sha256sum *-windows.zip *-instalador-windows.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huellas
+          path: descargas/SHA256SUMS.txt
+          if-no-files-found: error
+
+  crear-version:
+    needs: huellas
+    # Solo al subir una etiqueta: ni a mano (aunque se elija una etiqueta) ni en un PR.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # necesario para crear la versión en GitHub Releases; solo este trabajo lo tiene
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{zip,instalador,huellas}'
+          path: descargas
+          merge-multiple: true
 
       - name: Crear la versión en GitHub Releases
         working-directory: descargas

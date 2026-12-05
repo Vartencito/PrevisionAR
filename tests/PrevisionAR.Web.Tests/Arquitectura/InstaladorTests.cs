@@ -29,7 +29,7 @@ public sealed class InstaladorTests
     }
 
     [Fact]
-    public void Script_InstalaPorUsuarioSinAdministrador()
+    public void Script_Privilegios_SonDeUsuarioSinAdministrador()
     {
         Assert.Equal("lowest", Valor("PrivilegesRequired"));
     }
@@ -56,7 +56,7 @@ public sealed class InstaladorTests
     }
 
     [Fact]
-    public void Script_Desinstalar_NoBorraLosCasosSinPreguntar()
+    public void Script_Desinstalacion_NoBorraLosCasosSinPreguntar()
     {
         var aBorrar = Seccion("UninstallDelete");
 
@@ -69,13 +69,13 @@ public sealed class InstaladorTests
     }
 
     [Fact]
-    public void Script_IdentificadorFijo_EsUnGuid()
+    public void Script_AppId_EsUnGuidFijo()
     {
         Assert.Matches(@"^\{\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}$", Valor("AppId"));
     }
 
     [Fact]
-    public void Script_EstaEnUtf8ConBom()
+    public void Script_Codificacion_EsUtf8ConBom()
     {
         var bytes = File.ReadAllBytes(Path.Combine(Raiz, "instalador", "PrevisionAR.iss"));
 
@@ -83,12 +83,15 @@ public sealed class InstaladorTests
     }
 
     [Fact]
-    public void Workflow_SoloPublicaConEtiquetaYConHuellas()
+    public void Workflow_Publicacion_SoloConEtiquetaYConHuellas()
     {
+        var huellas = Workflow[Workflow.IndexOf("  huellas:", StringComparison.Ordinal)..Workflow.IndexOf("  crear-version:", StringComparison.Ordinal)];
         var crearVersion = Workflow[Workflow.IndexOf("  crear-version:", StringComparison.Ordinal)..];
 
-        Assert.Contains("if: startsWith(github.ref, 'refs/tags/v')", crearVersion, StringComparison.Ordinal);
-        Assert.Contains("needs: [publicar, instalador]", crearVersion, StringComparison.Ordinal);
+        Assert.Contains("needs: [publicar, instalador]", huellas, StringComparison.Ordinal);
+        Assert.Contains("pattern: '{zip,instalador}'", huellas, StringComparison.Ordinal);
+        Assert.Contains("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')", crearVersion, StringComparison.Ordinal);
+        Assert.Contains("needs: huellas", crearVersion, StringComparison.Ordinal);
         Assert.Contains("SHA256SUMS.txt", crearVersion, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(Workflow, "contents: write"));
         Assert.Contains("contents: write", crearVersion, StringComparison.Ordinal);

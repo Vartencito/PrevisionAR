@@ -63,7 +63,8 @@ Filename: "{app}\PrevisionAR.Web.exe"; Description: "Abrir Previsión AR"; Flags
 
 [Code]
 // Después de desinstalar, ofrece borrar los casos guardados en esta PC. "No" es el botón por defecto y en una
-// desinstalación silenciosa (la que usaría un técnico) no se pregunta ni se borra nada.
+// desinstalación silenciosa (la que usaría un técnico) no se pregunta ni se borra nada. Borra la carpeta de datos
+// habitual entera (casos.db y las bases "-antes-de-restaurar"); una base en otra carpeta (--CarpetaDeDatos) no se toca.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Carpeta: String;

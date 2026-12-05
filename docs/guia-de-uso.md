@@ -24,7 +24,7 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 2. Ábralo. Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma comercial: haga clic en **Más información** → **Ejecutar de todas formas**. Es software libre: el código está publicado en GitHub para quien quiera revisarlo.
 3. Siga los pasos. **No pide permisos de administrador** y no hace falta instalar nada más. Deja un acceso directo en el menú Inicio (y en el escritorio, si deja marcada esa casilla).
 4. **Actualizar:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**. El programa no se actualiza solo (no usa internet).
-5. **Desinstalar:** Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar. Al final pregunta si también borra los casos guardados en esta PC: la respuesta por defecto es **No**. Si elige No, al volver a instalar los encuentra como estaban. Antes de elegir Sí, descargue una copia de seguridad desde "Mis casos".
+5. **Desinstalar:** antes, descargue una copia de seguridad desde "Mis casos" y **cierre la ventana negra** del programa. Después: Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar. Al final pregunta si también borra los casos guardados en esta PC: la respuesta por defecto es **No**. Si elige No, al volver a instalar los encuentra como estaban.
 
 **Sin instalar (alternativa):** en la misma página está `PrevisionAR-vX.Y.Z-windows.zip`. Haga clic derecho → **Extraer todo** → elija una carpeta y abra **PrevisionAR.Web.exe** de esa carpeta. Usa los mismos casos que la versión instalada.
 
