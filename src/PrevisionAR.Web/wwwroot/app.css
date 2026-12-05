@@ -57,6 +57,15 @@ body {
     font-weight: 600;
 }
 
+textarea.texto-importar {
+    width: 100%;
+    font-family: ui-monospace, Consolas, monospace;
+}
+
+details.importar {
+    margin-top: 1rem;
+}
+
 input.corto {
     width: 4rem;
 }

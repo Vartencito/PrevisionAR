@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text;
 using PrevisionAR.Web.Components;
 
@@ -30,7 +30,11 @@ if (esVersionDelAbogado)
 }
 
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+
+    // Pegar una historia laboral larga (issue #55) manda más que los 32 KB por mensaje que permite Blazor por defecto.
+    // Es seguro subirlo: la app solo atiende a esta PC.
+    .AddHubOptions(opciones => opciones.MaximumReceiveMessageSize = 1024 * 1024);
 
 var app = builder.Build();
 

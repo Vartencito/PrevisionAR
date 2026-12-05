@@ -1,4 +1,4 @@
-@page "/"
+﻿@page "/"
 @rendermode InteractiveServer
 @using System.Reflection
 @using System.Text
@@ -7,6 +7,7 @@
 @using PrevisionAR.Motor.Modelo
 @using PrevisionAR.Motor.Requisitos
 @using PrevisionAR.Web.Casos
+@using PrevisionAR.Web.Importacion
 @inject IJSRuntime JS
 
 <PageTitle>Previsión AR — Cómputo y requisitos de la PBU</PageTitle>
@@ -117,6 +118,80 @@
             </tbody>
         </table>
         <button type="button" @onclick="() => _caso.Filas.Add(new FilaPeriodo())">Agregar período</button>
+
+        <details class="importar">
+            <summary>Importar desde la historia laboral de Mi ANSES</summary>
+            <p class="nota">
+                Abra la historia laboral (la página de Mi ANSES o su PDF), seleccione todo el texto (Ctrl+A), cópielo (Ctrl+C)
+                y péguelo acá (Ctrl+V). También puede abrir un archivo .txt o .html. El programa <strong>propone</strong> los
+                períodos: revíselos antes de agregarlos. El texto no se guarda ni se envía a ningún lado.
+            </p>
+            <textarea rows="8" class="texto-importar" @bind="_textoAImportar" placeholder="Pegue acá el texto de la historia laboral"></textarea>
+            <p>
+                <label>
+                    O abrir un archivo:
+                    <InputFile @key="_intentosDeImportacion" OnChange="AbrirTextoAImportar" accept=".txt,.html,.htm" />
+                </label>
+                <button type="button" @onclick="LeerTextoAImportar">Leer</button>
+            </p>
+            @if (_mensajeImportacion is not null)
+            {
+                <p class="nota">@_mensajeImportacion</p>
+            }
+            @if (_importacion is { } importacion)
+            {
+                <p>
+                    Períodos propuestos: <strong>@importacion.Periodos.Count</strong> ·
+                    Líneas sin fechas ignoradas: @importacion.LineasSinFechas
+                    @if (importacion.NoLeidas.Count > 0)
+                    {
+                        <span> · Líneas que no se pudieron leer: <strong>@importacion.NoLeidas.Count</strong></span>
+                    }
+                </p>
+                @if (importacion.Periodos.Count > 0)
+                {
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Empleador o actividad</th>
+                                <th>Desde</th>
+                                <th>Hasta</th>
+                                <th>Tipo</th>
+                                <th>Revisar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in importacion.Periodos)
+                            {
+                                <tr>
+                                    <td>@p.Empleador</td>
+                                    <td>@Formato.Fecha(p.Desde)</td>
+                                    <td>@Formato.Fecha(p.Hasta, "Sigue")</td>
+                                    <td>@Formato.Tipo(p.Tipo)</td>
+                                    <td>@p.Observacion</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                @if (importacion.NoLeidas.Count > 0)
+                {
+                    <p>No se propusieron (corríjalas a mano en la tabla si corresponde):</p>
+                    <ul>
+                        @foreach (var linea in importacion.NoLeidas)
+                        {
+                            <li>Línea @linea.Linea: "@linea.Texto". @linea.Motivo</li>
+                        }
+                    </ul>
+                }
+                @if (importacion.Periodos.Count > 0)
+                {
+                    <button type="button" class="principal" @onclick="() => AceptarImportacion(reemplazar: false)">Agregar a la tabla</button>
+                    <button type="button" @onclick="() => AceptarImportacion(reemplazar: true)">Reemplazar la tabla</button>
+                }
+                <button type="button" @onclick="DescartarImportacion">Descartar</button>
+            }
+        </details>
     </section>
 
     <section>
@@ -154,6 +229,10 @@
     private string? _error;
     private string? _mensajeArchivo;
     private int _intentosDeApertura;
+    private string _textoAImportar = string.Empty;
+    private ResultadoDeImportacion? _importacion;
+    private string? _mensajeImportacion;
+    private int _intentosDeImportacion;
 
     private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
 
@@ -247,6 +326,87 @@
 
         Reemplazar(apertura.Caso);
         _mensajeArchivo = $"Caso abierto: {e.File.Name}. Toque \"Calcular\" para ver el resultado.";
+    }
+
+    // Lee el texto pegado y muestra la propuesta. No toca la tabla hasta que el abogado acepte (regla 5).
+    private void LeerTextoAImportar()
+    {
+        _mensajeImportacion = null;
+        _importacion = null;
+        if (string.IsNullOrWhiteSpace(_textoAImportar))
+        {
+            _mensajeImportacion = "Primero pegue el texto de la historia laboral o abra un archivo.";
+            return;
+        }
+
+        if (_textoAImportar.Length > ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres)
+        {
+            _mensajeImportacion = "El texto es demasiado largo para ser una historia laboral.";
+            return;
+        }
+
+        _importacion = ImportadorDeHistoriaLaboral.Leer(_textoAImportar);
+        if (_importacion.Periodos.Count == 0 && _importacion.NoLeidas.Count == 0)
+        {
+            _mensajeImportacion = "No se encontraron fechas en el texto. Verifique que copió la historia laboral completa.";
+        }
+    }
+
+    // Carga un .txt o .html en el cuadro de texto y lo lee.
+    private async Task AbrirTextoAImportar(InputFileChangeEventArgs e)
+    {
+        _intentosDeImportacion++;
+        const long maximoEnBytes = ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
+        if (e.File.Size > maximoEnBytes)
+        {
+            _mensajeImportacion = "El archivo es demasiado grande para ser una historia laboral (máximo 1 MB).";
+            return;
+        }
+
+        try
+        {
+            await using var flujo = e.File.OpenReadStream(maximoEnBytes);
+            using var lector = new StreamReader(flujo, Encoding.UTF8);
+            _textoAImportar = await lector.ReadToEndAsync();
+        }
+        catch (IOException)
+        {
+            _mensajeImportacion = "No se pudo leer el archivo. Intente elegirlo de nuevo.";
+            return;
+        }
+
+        LeerTextoAImportar();
+    }
+
+    private void AceptarImportacion(bool reemplazar)
+    {
+        if (_importacion is null)
+        {
+            return;
+        }
+
+        if (reemplazar)
+        {
+            _caso.Filas.Clear();
+        }
+        else
+        {
+            // Una fila vacía de un caso nuevo no es un dato: se saca para no dejar un período inventado.
+            _caso.Filas.RemoveAll(f => f.EstaSinCargar);
+        }
+
+        var cantidad = _importacion.Periodos.Count;
+        _caso.Filas.AddRange(_importacion.Periodos.Select(p => p.AFila()));
+        _importacion = null;
+        _textoAImportar = string.Empty;
+        _calculo = null;
+        _mensajeImportacion = $"Se agregaron {cantidad} períodos a la tabla. Revíselos y toque \"Calcular\".";
+    }
+
+    private void DescartarImportacion()
+    {
+        _importacion = null;
+        _mensajeImportacion = null;
     }
 
     // Cambia el caso en pantalla y limpia los resultados: nunca se muestra un resultado de otros datos.
