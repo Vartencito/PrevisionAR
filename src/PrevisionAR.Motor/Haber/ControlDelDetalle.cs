@@ -189,7 +189,7 @@ public static class ControlDelDetalle
         }
         else if (pc.Tope is { } tope)
         {
-            var cuenta = $"0,208 × {Pesos(d.HaberMinimo!.Value)} × {pc.AniosComputables} años = {Pesos(Truncar(tope))}";
+            var cuenta = $"0,208 × {Pesos(d.HaberMinimo!.Value)} × {Anios(pc.AniosComputables)} = {Pesos(Truncar(tope))}";
             lineas.Add(pc.TopeAplicado
                 ? $"Tope de la PC: {cuenta}. La PC supera el tope y queda en {Pesos(pc.Calculada)} (Res. SSS 6/2009, art. 14)."
                 : $"Tope de la PC: {cuenta}. La PC no lo supera (Res. SSS 6/2009, art. 14).");
@@ -212,19 +212,20 @@ public static class ControlDelDetalle
 
         var anios = p.TopeDeAniosAplicado
             ? $"{p.AniosDelTramo} años, con el tope de {p.AniosComputables}"
-            : $"{p.AniosComputables} años computables";
+            : $"{Anios(p.AniosComputables)} computable{(p.AniosComputables == 1 ? "" : "s")}";
         return $"{p.Nombre}: {p.Meses} meses = {anios}; promedio {Pesos(Math.Round(p.Promedio, 2))}; " +
                $"1,5 % × {p.AniosComputables} × promedio = {Pesos(p.SinTope)} ({norma}).";
     }
 
+    private static string Anios(int anios) => anios == 1 ? "1 año" : $"{anios} años";
+
     private static string ExplicarDiferencia(PrestacionRecalculada p)
     {
-        if (p.Diferencia is not { } diferencia)
+        if (p.DiferenciaEnTexto is not { } diferencia)
         {
             return string.Empty;
         }
 
-        var sentido = diferencia > 0 ? " a favor del beneficiario" : diferencia < 0 ? " en contra del beneficiario" : string.Empty;
-        return $"{p.Nombre} calculada: {Pesos(p.Calculada)}. Liquidada por ANSES: {Pesos(p.Liquidada!.Value)}. Diferencia: {Pesos(diferencia)}{sentido}.";
+        return $"{p.Nombre} calculada: {Pesos(p.Calculada)}. Liquidada por ANSES: {Pesos(p.Liquidada!.Value)}. Diferencia: {diferencia}.";
     }
 }

@@ -24,8 +24,8 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 |-----------|----------------|-------------------|
 | Regla de dependencias: el dominio no depende de nada | El Motor no referencia proyectos ni paquetes | `ReglasDeArquitecturaTests` |
 | El dominio no conoce detalles externos (disco, red, reloj, azar, formato de archivos) | Todo entra como parámetro, incluida la fecha de cálculo. El archivo de caso vive en la Web (ADR 0007) | `CodigoDelMotorTests` |
-| La conversión del archivo de caso es pura | `PrevisionAR.Web/Casos` no usa disco, JavaScript ni Blazor | `ArchivoDeCasosPuroTests` |
-| La interfaz no tiene lógica de negocio | La Web arma los datos, llama al orquestador del Motor (`EvaluacionDeDerecho`) y muestra el resultado | `WebUsaElOrquestadorTests` y revisión (agente `revisor-de-codigo`) |
+| La conversión del archivo de caso y el formulario del detalle son puros | `PrevisionAR.Web/Casos` y `PrevisionAR.Web/Detalle` no usan disco, JavaScript ni Blazor | `CodigoPuroDeLaWebTests` |
+| La interfaz no tiene lógica de negocio | La Web arma los datos, llama al orquestador del Motor (`EvaluacionDeDerecho`) y muestra el resultado. El control del detalle (R007) es un cálculo aparte y su pantalla llama directo a `ControlDelDetalle.Controlar` | `WebUsaElOrquestadorTests` y revisión (agente `revisor-de-codigo`) |
 | Resultados trazables e inmutables | Records con la propiedad `Regla` (o `ReglasAplicadas` en el orquestador) | `Motor_TiposResultado_IndicanLaReglaQueLosProdujo` |
 
 **No se separó en proyectos Domain / Application / Infrastructure** porque todavía no hay nada para poner en las dos últimas. Se agregan cuando llegue su disparador (abajo).

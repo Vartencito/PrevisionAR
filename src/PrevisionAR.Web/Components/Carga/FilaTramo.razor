@@ -1,0 +1,26 @@
+@using PrevisionAR.Web.Detalle
+
+@* Una fila de tiempo del detalle del beneficio: años y meses por clase de servicio. *@
+<tr>
+    <td>@Nombre</td>
+    <td>
+        <input type="number" min="0" class="corto" @bind="Tramo.DependenciaAnios" aria-label="@($"{Nombre}: años en relación de dependencia")" /> a
+        <input type="number" min="0" max="11" class="corto" @bind="Tramo.DependenciaMeses" aria-label="@($"{Nombre}: meses en relación de dependencia")" /> m
+    </td>
+    <td>
+        <input type="number" min="0" class="corto" @bind="Tramo.AutonomosAnios" aria-label="@($"{Nombre}: años como autónomo")" /> a
+        <input type="number" min="0" max="11" class="corto" @bind="Tramo.AutonomosMeses" aria-label="@($"{Nombre}: meses como autónomo")" /> m
+    </td>
+    <td>
+        <input type="number" min="0" class="corto" @bind="Tramo.SimultaneosAnios" aria-label="@($"{Nombre}: años simultáneos")" /> a
+        <input type="number" min="0" max="11" class="corto" @bind="Tramo.SimultaneosMeses" aria-label="@($"{Nombre}: meses simultáneos")" /> m
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Nombre { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public TramoEnEdicion Tramo { get; set; } = default!;
+}

@@ -2,18 +2,23 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 
 /// <summary>
 /// ADR 0007: la conversión del archivo de caso es pura (sin disco, JavaScript ni Blazor), para poder probarla
-/// y para que la app no deje copias de casos en la PC.
+/// y para que la app no deje copias de casos en la PC. Lo mismo vale para el formulario del detalle del beneficio
+/// (Detalle/, R007): solo traslada datos al motor.
 /// </summary>
-public class ArchivoDeCasosPuroTests
+public class CodigoPuroDeLaWebTests
 {
     [Theory]
-    [InlineData("File.")]
-    [InlineData("Directory.")]
-    [InlineData("IJSRuntime")]
-    [InlineData("Microsoft.AspNetCore")]
-    public void CodigoDeCasos_PatronProhibido_NoAparece(string prohibido)
+    [InlineData("Casos", "File.")]
+    [InlineData("Casos", "Directory.")]
+    [InlineData("Casos", "IJSRuntime")]
+    [InlineData("Casos", "Microsoft.AspNetCore")]
+    [InlineData("Detalle", "File.")]
+    [InlineData("Detalle", "Directory.")]
+    [InlineData("Detalle", "IJSRuntime")]
+    [InlineData("Detalle", "Microsoft.AspNetCore")]
+    public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
-        var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Casos"), "*.cs");
+        var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
         Assert.NotEmpty(archivos);
 
         var infracciones = archivos.Where(a => File.ReadAllText(a).Contains(prohibido, StringComparison.Ordinal)).ToList();
