@@ -3,6 +3,7 @@
 @using System.Reflection
 @using System.Text
 @using PrevisionAR.Motor.Computo
+@using PrevisionAR.Motor.Evaluacion
 @using PrevisionAR.Motor.Modelo
 @using PrevisionAR.Motor.Requisitos
 @using PrevisionAR.Web.Casos
@@ -14,7 +15,7 @@
 <div class="solo-pantalla">
     <h1>Cómputo de servicios y requisitos de la PBU</h1>
     <p class="aviso">
-        Versión de prueba (fichas R001 y R002, en revisión). Herramienta de apoyo: no reemplaza el criterio profesional.
+        Versión de prueba (fichas R001, R002 y R008, en revisión). Herramienta de apoyo: no reemplaza el criterio profesional.
         Usar datos ficticios.
     </p>
 
@@ -69,6 +70,10 @@
                 <option value="@Sexo.Hombre">Hombre</option>
                 <option value="@Sexo.Mujer">Mujer</option>
             </select>
+        </label>
+        <label>
+            <input type="checkbox" @bind="_caso.TrabajoEnRegimenDiferencial" />
+            Trabajó en alguna actividad con régimen diferencial o especial (construcción, docentes, insalubres, aeronavegantes, rurales, etc.)
         </label>
     </section>
 
@@ -135,9 +140,8 @@
 
 @if (_calculo is not null)
 {
-    <Informe Persona="_calculo.Persona"
-             Historia="_calculo.Historia"
-             Resultado="_calculo.Resultado"
+    <Informe Datos="_calculo.Datos"
+             Evaluacion="_calculo.Evaluacion"
              FechaDeEmision="_calculo.FechaDeEmision"
              Referencia="@_calculo.Referencia" />
 }
@@ -180,10 +184,9 @@
         _calculo = null;
         try
         {
-            var persona = _caso.APersona();
-            var historia = _caso.AHistoriaLaboral();
-            var resultado = RequisitosPbu.Verificar(persona, historia, _caso.FechaDeCalculo);
-            _calculo = new CalculoHecho(persona, historia, resultado, Hoy, _caso.Referencia);
+            var datos = _caso.ADatosDelCaso();
+            var evaluacion = EvaluacionDeDerecho.Evaluar(datos);
+            _calculo = new CalculoHecho(datos, evaluacion, Hoy, _caso.Referencia);
         }
         catch (HistoriaLaboralInvalidaException ex)
         {
@@ -267,5 +270,5 @@
     /// Lo que se usó en el último cálculo. Se guarda aparte de los campos editables para que el informe
     /// muestre exactamente los datos con que se calculó, aunque después se edite la tabla.
     /// </summary>
-    private sealed record CalculoHecho(Persona Persona, HistoriaLaboral Historia, ResultadoRequisitosPbu Resultado, DateOnly FechaDeEmision, string Referencia);
+    private sealed record CalculoHecho(DatosDelCaso Datos, ResultadoEvaluacionDeDerecho Evaluacion, DateOnly FechaDeEmision, string Referencia);
 }

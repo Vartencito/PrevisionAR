@@ -1,4 +1,5 @@
 @using PrevisionAR.Motor
+@using PrevisionAR.Motor.Evaluacion
 @using PrevisionAR.Motor.Modelo
 @using PrevisionAR.Motor.Requisitos
 
@@ -15,15 +16,16 @@
             {
                 <span>Caso: <strong>@Referencia</strong> · </span>
             }
-            Emitido el @Formato.Fecha(FechaDeEmision) · Calculado al @Formato.Fecha(Resultado.FechaDeCalculo)
+            Emitido el @Formato.Fecha(FechaDeEmision) · Calculado al @Formato.Fecha(Datos.FechaDeCalculo)
         </p>
     </header>
 
     <section>
         <h3>Datos considerados</h3>
         <p>
-            Fecha de nacimiento: @Formato.Fecha(Persona.FechaDeNacimiento) ·
-            Sexo (Ley 24.241, art. 19): @Formato.Sexo(Persona.Sexo)
+            Fecha de nacimiento: @Formato.Fecha(Datos.Persona.FechaDeNacimiento) ·
+            Sexo (Ley 24.241, art. 19): @Formato.Sexo(Datos.Persona.Sexo) ·
+            Actividad con régimen diferencial o especial indicada: @(Datos.TrabajoEnRegimenDiferencial ? "Sí" : "No")
         </p>
         <table class="tabla">
             <thead>
@@ -36,7 +38,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var p in Historia.Periodos)
+                @foreach (var p in Datos.Historia.Periodos)
                 {
                     <tr>
                         <td>@p.Empleador</td>
@@ -50,8 +52,9 @@
         </table>
     </section>
 
-    <ResultadoRequisitos Resultado="Resultado" />
-    <ResultadoComputo Resultado="Resultado.ComputoDeServicios" />
+    <ResultadoRequisitos Resultado="Evaluacion.Pbu" />
+    <AvisoRegimen Resultado="Evaluacion.AvisoRegimenDiferencial" />
+    <ResultadoComputo Resultado="Evaluacion.Pbu.ComputoDeServicios" />
 
     <section>
         <h3>Normas aplicadas</h3>
@@ -90,14 +93,12 @@
 </article>
 
 @code {
+    /// <summary>Datos con que se calculó (no los de la pantalla, que se pueden haber editado después).</summary>
     [Parameter, EditorRequired]
-    public Persona Persona { get; set; } = default!;
+    public DatosDelCaso Datos { get; set; } = default!;
 
     [Parameter, EditorRequired]
-    public HistoriaLaboral Historia { get; set; } = default!;
-
-    [Parameter, EditorRequired]
-    public ResultadoRequisitosPbu Resultado { get; set; } = default!;
+    public ResultadoEvaluacionDeDerecho Evaluacion { get; set; } = default!;
 
     [Parameter, EditorRequired]
     public DateOnly FechaDeEmision { get; set; }
@@ -106,7 +107,6 @@
     [Parameter]
     public string? Referencia { get; set; }
 
-    // Las fichas que intervienen en el resultado, en el orden en que se aplicaron.
-    private IReadOnlyList<FichaNormativa> Fichas =>
-        [CatalogoDeFichas.Obtener(Resultado.ComputoDeServicios.Regla), CatalogoDeFichas.Obtener(Resultado.Regla)];
+    // Las fichas que intervienen en el resultado, en el orden en que se aplicaron (lo decide el motor).
+    private IReadOnlyList<FichaNormativa> Fichas => [.. Evaluacion.ReglasAplicadas.Select(CatalogoDeFichas.Obtener)];
 }

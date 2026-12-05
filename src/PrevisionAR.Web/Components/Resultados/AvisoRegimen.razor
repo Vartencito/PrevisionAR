@@ -1,0 +1,37 @@
+@using PrevisionAR.Motor.Avisos
+
+@* Aviso de posible régimen diferencial o especial (R008). Solo muestra lo que devolvió el motor. *@
+@if (Resultado.Avisa)
+{
+    <section class="aviso-regimen">
+        <h3>Aviso: posible régimen diferencial o especial (@Resultado.Regla)</h3>
+        <p><strong>@Resultado.Texto</strong></p>
+        <p>@Resultado.Explicacion</p>
+        <p>Este aviso no cambia el resultado del régimen general.</p>
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Actividad</th>
+                    <th>Norma</th>
+                    <th>Edad y años (referencia)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var regimen in Resultado.Regimenes)
+                {
+                    <tr>
+                        <td>@regimen.Actividad</td>
+                        <td>@regimen.Norma</td>
+                        <td>@regimen.EdadYAnios</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="nota">@AvisoDeRegimenDiferencial.AclaracionDeLaLista</p>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ResultadoAvisoRegimenDiferencial Resultado { get; set; } = default!;
+}

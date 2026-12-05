@@ -13,4 +13,7 @@ public static class Reglas
 
     /// <summary>R007 — Control del detalle del beneficio: PC y PAP.</summary>
     public const string ControlDelDetalle = "R007";
+
+    /// <summary>R008 — Aviso de posible régimen diferencial o especial.</summary>
+    public const string AvisoRegimenDiferencial = "R008";
 }

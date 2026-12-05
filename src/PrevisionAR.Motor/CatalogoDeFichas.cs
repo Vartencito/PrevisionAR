@@ -72,8 +72,21 @@ public static class CatalogoDeFichas
             "La PAP no tiene tope de años (pregunta P-36)",
         ]);
 
+    public static readonly FichaNormativa AvisoRegimenDiferencial = new(
+        Reglas.AvisoRegimenDiferencial,
+        "Aviso de posible régimen diferencial o especial",
+        [
+            "Ley 24.241, art. 157: siguen vigentes los regímenes diferenciales prorrogados por la Ley 24.175",
+            "Decreto 4257/68, arts. 1 a 4 y 10: tareas penosas, riesgosas o insalubres; la certificación de servicios indica el artículo",
+            "Lista de referencia con su norma (construcción, agrarios, docentes, investigadores, judiciales, radiología): ver ficha R008",
+        ],
+        [
+            $"Se avisa desde los {Avisos.AvisoDeRegimenDiferencial.EdadMinimaParaAvisarAnios} años aunque no se marque la actividad (pregunta R008-3)",
+            "Se avisa si no cumple el régimen general por cualquier motivo: falta edad, faltan servicios o ambas (ficha R008, Convenciones)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
-    public static IReadOnlyList<FichaNormativa> Todas { get; } = [ComputoDeServicios, RequisitosPbu, ControlDelDetalle];
+    public static IReadOnlyList<FichaNormativa> Todas { get; } = [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

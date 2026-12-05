@@ -55,7 +55,8 @@ public static class ArchivoDeCasos
             Referencia: caso.Referencia,
             Persona: new PersonaEnArchivo(caso.FechaDeNacimiento, SexoATexto(caso.Sexo)),
             FechaDeCalculo: caso.FechaDeCalculo,
-            Periodos: [.. caso.Filas.Select(f => new PeriodoEnArchivo(f.Empleador, f.Desde, f.Hasta, TipoATexto(f.Tipo), OrigenATexto(f.Origen)))]);
+            Periodos: [.. caso.Filas.Select(f => new PeriodoEnArchivo(f.Empleador, f.Desde, f.Hasta, TipoATexto(f.Tipo), OrigenATexto(f.Origen)))],
+            TrabajoEnRegimenDiferencial: caso.TrabajoEnRegimenDiferencial);
         return JsonSerializer.Serialize(archivo, Opciones);
     }
 
@@ -114,6 +115,7 @@ public static class ArchivoDeCasos
             FechaDeNacimiento = nacimiento,
             Sexo = sexo,
             FechaDeCalculo = fechaDeCalculo,
+            TrabajoEnRegimenDiferencial = archivo.TrabajoEnRegimenDiferencial ?? false,
         };
 
         for (var i = 0; i < archivo.Periodos.Count; i++)
