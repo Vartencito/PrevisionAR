@@ -54,8 +54,9 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 | Value object de `PeriodoDeServicio` | Segundo lugar de entrada de datos (SQLite o importación) | La validación pasa al constructor o a una fábrica `Crear` |
 | Formato de números con cultura fija | **Hecho (R007, 2026-12-05).** Primer importe (`decimal`) que aparezca en un texto | `FormatoDeTexto.Pesos` en el Motor, con formato fijo y tests |
 | Capa de aplicación | Casos de uso con varios pasos (cargar, calcular, guardar, generar informe) o una segunda interfaz | Proyecto `PrevisionAR.Aplicacion` con los casos de uso y las interfaces (puertos) hacia afuera |
-| Capa de datos | Guardar casos en la PC (SQLite) | Proyecto `PrevisionAR.Datos`, referenciado solo desde afuera del Motor, con sus propios modelos que se convierten a los del Motor. Requiere ADR y aprobación |
-| Importación con IA | Etapa 2 | Proyecto aparte que produce "períodos propuestos". Un humano los valida antes de convertirlos en `PeriodoDeServicio` (regla 5) |
+| Capa de datos | Guardar casos en la PC (SQLite). **Disparado (#36, 2026-12-05): propuesta en ADR 0012** | Propuesto: carpeta `PrevisionAR.Web/Guardado` con `Microsoft.Data.Sqlite` (sin EF Core) en lugar del proyecto `PrevisionAR.Datos`; cada caso se guarda como el JSON del archivo `.previsionar.json` (ADR 0007), así hay un solo formato. El proyecto aparte se reevalúa con una segunda interfaz. Pendiente del "sí" del responsable |
+| Importación con IA | Etapa 2. **Dirección aprobada (2026-12-05): propuesta en ADR 0014** | Propuesto: proyecto `PrevisionAR.Asistente` **sin referencia al Motor** (el compilador garantiza la regla 5), proveedor local por defecto y externo con confirmación por envío. Produce "períodos propuestos" con su cita, que el abogado valida en la misma tabla del ADR 0011 antes de calcular |
+| Instalador para Windows | Primera versión para la beta (#37). **Propuesta en ADR 0013** | Inno Setup por usuario, sin administrador, armado en `release.yml`; el zip sigue. No cambia el código |
 | App local segura | Empaquetado para Windows | `Program.cs`: solo http en `localhost`, sin HTTPS de plantilla, sin escuchar en la red |
 | Trazabilidad más estricta en tests | Dos fichas que compartan archivo de tests | Pasar a `// R003 Caso 2` o `[Trait("Ficha", "R003")]` |
 

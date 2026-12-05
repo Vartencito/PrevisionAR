@@ -43,7 +43,9 @@ La IA actualiza este archivo cada vez que agrega una pieza o cambia el plan.
 | Umbral mínimo de cobertura que bloquee el CI | La cobertura del motor se estabilice (varias fichas) | MVP |
 | Tests de componentes de la UI (bUnit) | La Web tenga lógica propia (hoy solo muestra lo que da el motor) | MVP |
 | Ajustes del formato del informe | Responda el abogado la pregunta C4 (issue #17) | MVP |
-| Persistencia local con SQLite | Los abogados pidan una lista de casos guardados, búsqueda o historial (guardar en archivo ya existe, ADR 0007) | Post-MVP |
-| Empaquetado e instalador para Windows | Primera versión para que la prueben abogados | Post-MVP |
+| Persistencia local con SQLite (`Microsoft.Data.Sqlite`) | **Disparado:** el responsable lo pidió el 2026-12-05 (#36). Diseño en ADR 0012, con preguntas de privacidad pendientes | v0.4 |
+| Instalador para Windows (Inno Setup) | **Disparado:** el responsable lo pidió el 2026-12-05 (#37). Diseño en ADR 0013 | v0.4 |
+| Lectura de PDF (PdfPig) | Propuesta en ADR 0014, fase 1 (sin IA): abrir el PDF de la historia laboral en el importador. Espera el "sí" del responsable | Etapa 2 |
 | Tests de regresión con casos reales anonimizados | Los abogados aporten casos | Post-MVP |
-| OCR y capa de IA (`IAIProvider`) | Etapa 2: automatización documental | Etapa 2 |
+| Asistente de IA (`PrevisionAR.Asistente`, `IProveedorDeIA`) | Dirección aprobada el 2026-12-05; diseño propuesto en ADR 0014 (local por defecto, externo con confirmación) | Etapa 2 |
+| OCR de documentos escaneados | Haya muestras reales tapadas; ADR aparte (ADR 0014, decisión 4) | Etapa 2 |
