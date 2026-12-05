@@ -186,7 +186,7 @@ Referencias: ❓ sin norma encontrada · ⚠️ hay norma pero hay que confirmar
 13. ⚠️ ¿Confirman que la PUAM sigue igual (65 años para todos, incompatible con trabajar)? *(El proyecto 27.792 que la cambiaba fue vetado por el Decreto 534/2025; no lo encontré en el listado de leyes insistidas al 29/10/2025.)* — Respuesta:
 14. ⚠️ Residencia: ¿un viaje de más de 90 días corridos hace perder la PUAM o solo la suspende? ¿Y cuenta para los "10 años inmediatamente anteriores"? *(Res. ANSES 918/2024 habla de suspensión. [Boletín Oficial](https://www.boletinoficial.gob.ar/detalleAviso/primera/315235/20241007))* — Respuesta:
 15. ⚠️ Si alguien cobra la PUAM y después junta los requisitos de una jubilación, ¿cómo se pasa de una a otra? *(La ley permite optar si se cobra una sola prestación, pero no explica el paso al revés.)* — Respuesta:
-16. ❓ ¿Quieren que el programa revise la PUAM, que no depende de los servicios, o solo la PEA? *(Pregunta de alcance para el responsable.)* — Respuesta:
+16. ❓ ¿Quieren que el programa revise la PUAM, que no depende de los servicios, o solo la PEA? *(Pregunta de alcance para el responsable.)* — Respuesta: ✅ **Decidido por el responsable el 2026-12-05: el programa revisa las dos, la PEA y la PUAM.** La evaluación socioeconómica de la PUAM no se puede verificar: el programa la muestra como pendiente de ANSES.
 
 ### Agregada al armar criterios y casos (2026-11-27)
 
