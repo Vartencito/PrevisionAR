@@ -196,13 +196,11 @@ public sealed class BaseDeCasos
                     return new PreparacionDeLaBase(null);
                 }
 
-                ActualizarDesde(vacia ? 0 : version);
-                return new PreparacionDeLaBase(null);
+                return ActualizarDesde(vacia ? 0 : version);
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(_rutaDelArchivo)!);
-            ActualizarDesde(0);
-            return new PreparacionDeLaBase(null);
+            return ActualizarDesde(0);
         }
         catch (SqliteException)
         {
@@ -238,7 +236,7 @@ public sealed class BaseDeCasos
     }
 
     // De 0 (base nueva) o de una versión anterior a la actual, todo en una transacción: o se aplican todos los pasos o ninguno.
-    private void ActualizarDesde(long version)
+    private PreparacionDeLaBase ActualizarDesde(long version)
     {
         using var conexion = Abrir(SqliteOpenMode.ReadWriteCreate);
 
@@ -249,9 +247,15 @@ public sealed class BaseDeCasos
         {
             leer.Transaction = transaccion;
             var actual = (long)leer.ExecuteScalar()!;
-            if (actual >= EsquemaDeLaBase.VersionActual)
+            if (actual > EsquemaDeLaBase.VersionActual)
             {
-                return;
+                // Una versión más nueva del programa, abierta a la vez, ya subió el esquema: no se escribe encima.
+                return new PreparacionDeLaBase(MensajeBaseMasNueva);
+            }
+
+            if (actual == EsquemaDeLaBase.VersionActual)
+            {
+                return new PreparacionDeLaBase(null);
             }
 
             version = Math.Max(version, actual);
@@ -269,6 +273,7 @@ public sealed class BaseDeCasos
         }
 
         transaccion.Commit();
+        return new PreparacionDeLaBase(null);
     }
 
     private static void EjecutarSql(SqliteConnection conexion, SqliteTransaction transaccion, string sql)

@@ -168,7 +168,7 @@ Detalles:
 - "Vaciar papelera" y "Eliminar ahora" (un caso) eliminan sin esperar, con confirmación.
 - La eliminación definitiva usa `PRAGMA secure_delete = ON`, que **sobrescribe** el espacio liberado: el caso no queda escondido dentro del archivo.
 - **Límite que la guía tiene que decir:** mientras se guarda, SQLite escribe una copia temporal de lo que cambia (el archivo `-journal`, que borra al terminar). Como pasa con cualquier archivo borrado, el disco puede conservar esos bytes hasta que se sobrescriben. Contra eso protege el cifrado del disco (BitLocker), que la guía recomienda.
-- **Guardado cortado a mitad** (corte de luz): al abrir la app, SQLite deshace el guardado incompleto con ese `-journal` y la base queda como antes de guardar.
+- **Guardado cortado a mitad** (corte de luz): al abrir la app, SQLite deshace el guardado incompleto con ese `-journal` y la base queda como antes de guardar. Esa recuperación es la de SQLite y se aplica antes de mirar si la base es de Previsión AR: un `-journal` que sobre al lado de `casos.db` se usa o se descarta. Es la única excepción a "un archivo ajeno no se toca", y solo pasaría si otro programa dejara su base con ese nombre en la carpeta de datos.
 - Los respaldos descargados antes siguen teniendo el caso; la guía lo aclara.
 
 ### Respaldo
