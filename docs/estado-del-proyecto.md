@@ -10,9 +10,9 @@ Generado el 05/12/2026 con `herramientas/estado_del_proyecto.py` a partir de Git
 | v0.1 MVP: cómputo, requisitos e informe | 7/14 | 22 / 44 h | 50% | 28/12/2026 | ~26/12/2026 |
 | v0.2 ¿A qué puede acceder? | 3/12 | 6 / 50 h | 12% | 25/01/2027 | ~23/01/2027 |
 | v0.3 Haber inicial | 1/6 | 8 / 40 h | 20% | 22/02/2027 | ~13/02/2027 |
-| v0.4 Distribución y beta | 0/3 | 0 / 16 h | 0% | 08/03/2027 | ~27/02/2027 |
+| v0.4 Distribución y beta | 2/3 | 12 / 16 h | 75% | 08/03/2027 | ~20/02/2027 |
 
-**Total:** 70 de 184 horas estimadas (38%). Quedan ~114 horas, unas **12 semanas** a 10 h por semana, sin contar las esperas del abogado.
+**Total:** 82 de 184 horas estimadas (45%). Quedan ~102 horas, unas **11 semanas** a 10 h por semana, sin contar las esperas del abogado.
 
 ## Qué hacer ahora (v0.1 MVP: cómputo, requisitos e informe)
 
