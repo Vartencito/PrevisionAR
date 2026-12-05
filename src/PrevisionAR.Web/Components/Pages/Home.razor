@@ -1,6 +1,5 @@
 @page "/"
 @rendermode InteractiveServer
-@using System.Reflection
 @using System.Text
 @using System.Text.RegularExpressions
 @using PrevisionAR.Motor.Computo
@@ -8,8 +7,11 @@
 @using PrevisionAR.Motor.Modelo
 @using PrevisionAR.Motor.Requisitos
 @using PrevisionAR.Web.Casos
+@using PrevisionAR.Web.Guardado
 @using PrevisionAR.Web.Importacion
 @inject IJSRuntime JS
+@inject BaseDeCasos Base
+@inject NavigationManager Navegacion
 
 <PageTitle>Previsión AR — Cómputo y requisitos de la PBU</PageTitle>
 
@@ -23,14 +25,18 @@
 
     <section>
         <h2>Caso</h2>
-        <button type="button" @onclick="GuardarCaso">Guardar caso</button>
+        <p class="estado-del-caso">@EstadoDelCaso</p>
+        <button type="button" class="principal" @onclick="GuardarEnLaBase">Guardar</button>
+        <button type="button" @onclick="NuevoCaso">Nuevo caso</button>
+        <button type="button" @onclick="ExportarCaso">Exportar a archivo</button>
         <label class="abrir">
-            Abrir caso guardado:
+            Abrir archivo:
             @* La clave nueva tras cada intento permite volver a elegir el mismo archivo (si no, el navegador no avisa el cambio). *@
             <InputFile @key="_intentosDeApertura" OnChange="AbrirCaso" accept=".json" />
         </label>
         <p class="nota">
-            El caso se guarda como un archivo en esta PC (normalmente en "Descargas"). No se envía a ningún lado.
+            "Guardar" lo deja en <a href="casos">Mis casos</a>, en esta PC. "Exportar a archivo" descarga un archivo
+            <code>.previsionar.json</code> para llevarlo a otra PC o a la carpeta del cliente. Nada se envía a ningún lado.
         </p>
         @if (_mensajeArchivo is not null)
         {
@@ -236,6 +242,64 @@
     private string? _mensajeImportacion;
     private int _intentosDeImportacion;
 
+    // Caso de "Mis casos" que está en pantalla (ADR 0012): nulo si es un caso nuevo o abierto desde un archivo.
+    private long? _idGuardado;
+    private DateTimeOffset? _modificadoAlAbrir;
+    private long? _ultimoAbiertoDesdeLaLista;
+
+    /// <summary>"Abrir" en "Mis casos" lleva a <c>/?caso=ID</c>.</summary>
+    [SupplyParameterFromQuery(Name = "caso")]
+    public long? CasoAAbrir { get; set; }
+
+    private string EstadoDelCaso => _modificadoAlAbrir is { } modificado
+        ? $"Guardado en \"Mis casos\" (última vez: {modificado.ToLocalTime():dd'/'MM'/'yyyy HH:mm})."
+        : "Caso nuevo: todavía no está guardado en \"Mis casos\".";
+
+    protected override void OnParametersSet()
+    {
+        if (CasoAAbrir is not { } id || id == _ultimoAbiertoDesdeLaLista)
+        {
+            return;
+        }
+
+        _ultimoAbiertoDesdeLaLista = id;
+        var apertura = Base.Abrir(id);
+        var fila = Base.Listar().FirstOrDefault(c => c.Id == id);
+        if (apertura.Caso is null || fila is null)
+        {
+            _mensajeArchivo = apertura.Error ?? BaseDeCasos.MensajeYaNoEsta;
+            return;
+        }
+
+        Reemplazar(apertura.Caso);
+        (_idGuardado, _modificadoAlAbrir) = (fila.Id, fila.ModificadoEl);
+        _mensajeArchivo = "Caso abierto. Toque \"Calcular\" para ver el resultado.";
+    }
+
+    // Guarda en la base lo que hay en pantalla, aunque esté incompleto (ADR 0007 y 0012).
+    private void GuardarEnLaBase()
+    {
+        var guardado = Base.Guardar(_idGuardado, _caso, VersionDeLaApp.Actual, _modificadoAlAbrir);
+        if (!guardado.FueExitoso)
+        {
+            _mensajeArchivo = guardado.Error;
+            return;
+        }
+
+        (_idGuardado, _modificadoAlAbrir) = (guardado.Id, guardado.ModificadoEl);
+        _mensajeArchivo = "Caso guardado en \"Mis casos\".";
+    }
+
+    private void NuevoCaso()
+    {
+        Reemplazar(CasoNuevo());
+        _ultimoAbiertoDesdeLaLista = null;
+        if (CasoAAbrir is not null)
+        {
+            Navegacion.NavigateTo(Navegacion.GetUriWithQueryParameter("caso", (long?)null), replace: true);
+        }
+    }
+
     private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
 
     private static CasoEnEdicion CasoNuevo()
@@ -280,15 +344,15 @@
     }
 
     // Descarga el caso como archivo (ADR 0007). Guarda lo que hay en pantalla, aunque esté incompleto.
-    private async Task GuardarCaso()
+    private async Task ExportarCaso()
     {
-        var contenido = ArchivoDeCasos.Guardar(_caso, VersionDeLaApp());
+        var contenido = ArchivoDeCasos.Guardar(_caso, VersionDeLaApp.Actual);
         using var flujo = new MemoryStream(Encoding.UTF8.GetBytes(contenido));
         using var referencia = new DotNetStreamReference(flujo);
         try
         {
             await JS.InvokeVoidAsync("descargarArchivo", ArchivoDeCasos.NombreSugerido(Hoy), referencia);
-            _mensajeArchivo = "Caso guardado. Para retomarlo, use \"Abrir caso guardado\".";
+            _mensajeArchivo = "Caso exportado. Para retomarlo en otra PC, use \"Abrir archivo\".";
         }
         catch (JSException)
         {
@@ -327,7 +391,7 @@
         }
 
         Reemplazar(apertura.Caso);
-        _mensajeArchivo = $"Caso abierto: {e.File.Name}. Toque \"Calcular\" para ver el resultado.";
+        _mensajeArchivo = $"Caso abierto: {e.File.Name}. Toque \"Calcular\" para ver el resultado y \"Guardar\" para sumarlo a \"Mis casos\".";
     }
 
     // Lee el texto pegado y muestra la propuesta. No toca la tabla hasta que el abogado acepte (regla 5).
@@ -434,6 +498,8 @@
     private void Reemplazar(CasoEnEdicion caso)
     {
         _caso = caso;
+        _idGuardado = null;
+        _modificadoAlAbrir = null;
         _ejemploCargado = null;
         _calculo = null;
         _error = null;
@@ -442,10 +508,6 @@
 
     // Abre el diálogo de impresión del navegador; desde ahí también se puede "Guardar como PDF".
     private async Task Imprimir() => await JS.InvokeVoidAsync("print");
-
-    private static string VersionDeLaApp() =>
-        typeof(CasoEnEdicion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
-        ?? "desconocida";
 
     /// <summary>
     /// Lo que se usó en el último cálculo. Se guarda aparte de los campos editables para que el informe
