@@ -309,6 +309,20 @@ public class FormatoDeAnsesTests
         Assert.Contains("un alta registrada el 01/07/2019 dentro de este período", periodo.Observacion, StringComparison.Ordinal);
     }
 
+    // Una relación que termina el mismo día en que empieza otra: la fecha usada como baja no tapa el alta del medio.
+    [Fact]
+    public void Leer_BajaYAltaElMismoDia_AvisaElAlta()
+    {
+        var relacion = Relaciones(
+            "30-70000001-6    10/10/2019    BT    01/10/2019 10/10/2019    014    N    20-11111111-2",
+            "30-70000001-6    10/10/2019    MR    10/10/2019    014    N    20-11111111-2");
+
+        var periodo = Assert.Single(Leer(Plantilla(AportesDeLaMetalurgica((2019, 10), (2019, 10)), resumen: SinResumen, relacion: relacion)).Periodos);
+
+        Assert.Equal((new DateOnly(2019, 10, 1), (DateOnly?)new DateOnly(2019, 10, 10)), (periodo.Desde, periodo.Hasta));
+        Assert.Contains("un alta registrada el 10/10/2019", periodo.Observacion, StringComparison.Ordinal);
+    }
+
     // Una relación vieja sin baja no hace "vigente" a una nueva que ya terminó (bloqueante de la revisión).
     [Fact]
     public void Leer_RelacionViejaSinBajaYNuevaTerminada_NoQuedaAbierta()

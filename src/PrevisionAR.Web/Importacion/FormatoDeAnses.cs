@@ -246,7 +246,8 @@ internal static partial class FormatoDeAnses
     {
         var relaciones = Agrupar(filas);
         var tramos = Tramos(meses);
-        var usadas = new HashSet<DateOnly>();
+        // Fecha y si fue alta: una relación puede terminar el mismo día en que empieza otra.
+        var usadas = new HashSet<(DateOnly Fecha, bool EsAlta)>();
         var periodos = new List<PeriodoPropuesto>();
         for (var t = 0; t < tramos.Count; t++)
         {
@@ -262,7 +263,7 @@ internal static partial class FormatoDeAnses
             var alta = relaciones.Select(r => (DateOnly?)r.Alta).Where(a => MismoMes(a!.Value, primero)).Min();
             if (alta is { } valorDeAlta)
             {
-                usadas.Add(valorDeAlta);
+                usadas.Add((valorDeAlta, true));
             }
             else
             {
@@ -277,7 +278,7 @@ internal static partial class FormatoDeAnses
             if (baja is { } valorDeBaja)
             {
                 hasta = valorDeBaja;
-                usadas.Add(valorDeBaja);
+                usadas.Add((valorDeBaja, false));
             }
             else if (t == tramos.Count - 1 && vigente is { Baja: null })
             {
@@ -306,14 +307,14 @@ internal static partial class FormatoDeAnses
     // Un alta o una baja que no fue límite de ningún período no se descarta: si cae dentro de uno, se avisa en él
     // (puede haber dos relaciones seguidas); si no, se informa su renglón de "Relación laboral".
     private static List<LineaNoLeida> AvisarFechasNoUsadas(
-        List<Relacion> relaciones, HashSet<DateOnly> usadas, List<(DateOnly Primero, DateOnly Ultimo)> tramos, List<PeriodoPropuesto> periodos)
+        List<Relacion> relaciones, HashSet<(DateOnly Fecha, bool EsAlta)> usadas, List<(DateOnly Primero, DateOnly Ultimo)> tramos, List<PeriodoPropuesto> periodos)
     {
         var noLeidas = new List<LineaNoLeida>();
         foreach (var relacion in relaciones)
         {
-            foreach (var (fecha, cual) in new[] { ((DateOnly?)relacion.Alta, "un alta"), (relacion.Baja, "una baja") })
+            foreach (var (fecha, cual, esAlta) in new[] { ((DateOnly?)relacion.Alta, "un alta", true), (relacion.Baja, "una baja", false) })
             {
-                if (fecha is not { } valor || usadas.Contains(valor))
+                if (fecha is not { } valor || usadas.Contains((valor, esAlta)))
                 {
                     continue;
                 }
