@@ -1,5 +1,4 @@
 @page "/"
-@rendermode InteractiveServer
 @using System.Text
 @using System.Text.RegularExpressions
 @using PrevisionAR.Motor.Computo
@@ -22,6 +21,9 @@
         Versión de prueba (fichas R001, R002 y R008, en revisión). Herramienta de apoyo: no reemplaza el criterio profesional.
         Usar datos ficticios.
     </p>
+
+    @* Avisa antes de salir de la página (menú, F5, cerrar la pestaña) si hay cambios sin guardar. *@
+    <NavigationLock ConfirmExternalNavigation="@TieneCambiosSinGuardar" OnBeforeInternalNavigation="ConfirmarSalida" />
 
     <section>
         <h2>Caso</h2>
@@ -324,7 +326,7 @@
         switch (guardado.Motivo)
         {
             case MotivoDeFalla.Ninguno:
-                Guardado(guardado, "Caso guardado en \"Mis casos\".");
+                ConfirmarGuardado(guardado, "Caso guardado en \"Mis casos\".");
                 break;
             case MotivoDeFalla.YaNoEsta:
                 // El caso se borró en otra ventana: lo que está en pantalla pasa a ser un caso nuevo, sin perder nada.
@@ -335,31 +337,52 @@
             case MotivoDeFalla.OtraVentana:
                 MostrarError("Este caso se modificó en otra ventana. Para no pisar esos cambios, toque \"Guardar como caso nuevo\" (o vuelva a abrirlo desde Mis casos, perdiendo lo que cambió acá).");
                 break;
-            default:
-                MostrarError(guardado.Error + " Puede usar \"Exportar a archivo\" para no perder el caso.");
+            case MotivoDeFalla.BaseNoLista:
+            case MotivoDeFalla.ErrorDeLaBase:
+                MostrarError(ConPistaDeExportar(guardado.Error));
                 break;
         }
     }
+
+    private static string ConPistaDeExportar(string? error) =>
+        error + " Puede usar \"Exportar a archivo\" para no perder el caso.";
 
     private void GuardarComoNuevo()
     {
         var guardado = Base.Guardar(null, _caso, VersionDeLaApp.Actual, null);
         if (guardado.FueExitoso)
         {
-            Guardado(guardado, "Se guardó como un caso nuevo en \"Mis casos\".");
+            ConfirmarGuardado(guardado, "Se guardó como un caso nuevo en \"Mis casos\".");
         }
         else
         {
-            MostrarError(guardado.Error);
+            MostrarError(ConPistaDeExportar(guardado.Error));
         }
     }
 
-    private void Guardado(GuardadoDeCaso guardado, string mensaje)
+    private void ConfirmarGuardado(GuardadoDeCaso guardado, string mensaje)
     {
         (_idGuardado, _modificadoAlAbrir) = (guardado.Id, guardado.ModificadoEl);
         _contenidoGuardado = Contenido(_caso);
         IrALaUrlDelCaso(guardado.Id);
         MostrarAviso(mensaje);
+    }
+
+    // Las navegaciones que solo cambian "?caso=" (IrALaUrlDelCaso) no salen de la página: pasan sin preguntar.
+    private async Task ConfirmarSalida(LocationChangingContext contexto)
+    {
+        var mismaPagina = Navegacion.ToAbsoluteUri(contexto.TargetLocation).AbsolutePath
+            == Navegacion.ToAbsoluteUri(Navegacion.Uri).AbsolutePath;
+        if (mismaPagina || !TieneCambiosSinGuardar)
+        {
+            return;
+        }
+
+        var salir = await JS.InvokeAsync<bool>("confirm", "El caso tiene cambios sin guardar. ¿Salir igual y perderlos?");
+        if (!salir)
+        {
+            contexto.PreventNavigation();
+        }
     }
 
     // La dirección sigue al caso en pantalla: F5 reabre ese caso, o ninguno si no está guardado.
