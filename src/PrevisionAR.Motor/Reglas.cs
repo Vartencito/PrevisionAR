@@ -10,4 +10,7 @@ public static class Reglas
 
     /// <summary>R002 — Requisitos de edad y servicios para la PBU (régimen general).</summary>
     public const string RequisitosPbu = "R002";
+
+    /// <summary>R007 — Control del detalle del beneficio: PC y PAP.</summary>
+    public const string ControlDelDetalle = "R007";
 }
