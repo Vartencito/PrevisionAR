@@ -158,7 +158,8 @@
             <summary>Importar desde la historia laboral de Mi ANSES</summary>
             <p class="nota">
                 Abra la historia laboral (la página de Mi ANSES o su PDF), seleccione todo el texto (Ctrl+A), cópielo (Ctrl+C)
-                y péguelo acá (Ctrl+V). También puede abrir un archivo .txt o .html. El programa <strong>propone</strong> los
+                y péguelo acá (Ctrl+V). También puede abrir el <strong>PDF</strong> de la historia laboral o un archivo .txt o .html.
+                El programa <strong>propone</strong> los
                 períodos: revíselos antes de agregarlos. Todos entran como "Con aportes": cambie el origen de los que no los
                 tengan. El texto no se guarda ni se envía a ningún lado.
             </p>
@@ -166,7 +167,7 @@
             <p>
                 <label>
                     O abrir un archivo:
-                    <InputFile @key="_intentosDeImportacion" OnChange="AbrirTextoAImportar" accept=".txt,.html,.htm" />
+                    <InputFile @key="_intentosDeImportacion" OnChange="AbrirTextoAImportar" accept=".pdf,.txt,.html,.htm" />
                 </label>
                 <button type="button" @onclick="LeerTextoAImportar">Leer</button>
             </p>
@@ -536,23 +537,28 @@
         }
     }
 
-    // Carga un .txt o .html en el cuadro de texto y lo lee.
+    // Carga un PDF, .txt o .html en el cuadro de texto y lo lee. El texto queda a la vista: el abogado ve lo que leyó
+    // el programa y puede corregirlo antes de "Leer" de nuevo. El PDF se lee sin IA (ADR 0014, fase 1) y no se guarda.
     private async Task AbrirTextoAImportar(InputFileChangeEventArgs e)
     {
         _intentosDeImportacion++;
-        const long maximoEnBytes = ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
+        var esPdf = e.File.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+        var maximoEnBytes = esPdf ? LectorDePdf.TamanioMaximoEnBytes : ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
         if (e.File.Size > maximoEnBytes)
         {
-            _mensajeImportacion = "El archivo es demasiado grande para ser una historia laboral (máximo 1 MB).";
+            _mensajeImportacion = esPdf
+                ? "El PDF es demasiado grande para ser una historia laboral (máximo 20 MB)."
+                : "El archivo es demasiado grande para ser una historia laboral (máximo 1 MB).";
             return;
         }
 
+        byte[] bytes;
         try
         {
             await using var flujo = e.File.OpenReadStream(maximoEnBytes);
             using var memoria = new MemoryStream();
             await flujo.CopyToAsync(memoria);
-            _textoAImportar = TextoDelArchivo.Decodificar(memoria.ToArray());
+            bytes = memoria.ToArray();
         }
         catch (IOException)
         {
@@ -560,7 +566,26 @@
             return;
         }
 
+        if (!esPdf)
+        {
+            _textoAImportar = TextoDelArchivo.Decodificar(bytes);
+            LeerTextoAImportar();
+            return;
+        }
+
+        var lectura = LectorDePdf.Leer(bytes);
+        if (lectura.Error is not null)
+        {
+            _mensajeImportacion = lectura.Error;
+            return;
+        }
+
+        _textoAImportar = lectura.Texto;
         LeerTextoAImportar();
+        if (lectura.AvisoDePaginasSinTexto is { } aviso)
+        {
+            _mensajeImportacion = _mensajeImportacion is null ? aviso : $"{_mensajeImportacion} {aviso}";
+        }
     }
 
     private void AceptarImportacion(bool reemplazar)
