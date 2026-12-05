@@ -1,6 +1,6 @@
 # R008 — Aviso de posible régimen diferencial o especial
 
-- **Estado:** Borrador con criterios y casos (A VALIDAR, no implementar hasta que el responsable lo revise)
+- **Estado:** Borrador revisado: aprobado para implementar el 2026-12-05 (revisión delegada, ADR 0010). La edad de 50 años sigue A VALIDAR (R008-3)
 - **Validada por:** (pendiente: responsable y previsionalista)
 - **Tarea:** issue #42 (versión v0.2)
 - **Alcance:** solo un **aviso** para el abogado. El programa **no calcula** ningún régimen diferencial ni especial, ni decide si la persona está comprendida en alguno.
@@ -114,8 +114,8 @@ Cuentas a mano: caso 4, la mujer tiene 24 meses de edad excedente (62a menos 60a
 
 ## Antes de implementar
 
-- **Revisión del responsable** de esta ficha, en especial la edad de 50 años y el texto del aviso.
-- **Arquitectura:** R008 se evalúa después de R002 y según su resultado, igual que R006. El ADR 0008 (en "Propuesta") define dónde va ese "después". Si el responsable aprueba R008 antes que el ADR, la opción más simple es una clase estática chica que recibe el resultado de R002 y la respuesta del abogado, sin orquestador. Se decide al aprobar.
+- **Revisión:** hecha el 2026-12-05 (delegada, ADR 0010). Evidencia: cada norma de la lista se leyó en argentina.gob.ar o en la biblioteca de ARCA, con link; las edades de los casos 1 a 7 se rehicieron a mano con la convención de R002. La edad de 50 años es una decisión de uso: queda en una sola constante, marcada A VALIDAR, hasta la respuesta R008-3.
+- **Arquitectura:** R008 se evalúa después de R002 y según su resultado. Entra por el orquestador `EvaluacionDeDerecho` del ADR 0008 (aceptado el 2026-12-05, con este ajuste), así la Web no decide el orden de las reglas.
 - **Pantalla y archivo de caso:** la pregunta nueva va en el formulario y se guarda en el archivo del caso (ADR 0007). El archivo de casos viejos no la trae: se lee como "No".
 
 ## Preguntas abiertas
