@@ -61,12 +61,14 @@ public static class CatalogoDeFichas
             "Ley 24.241, art. 24 inc. a) a c) (según Ley 26.417, art. 12): PC al 1,5 % por año, fracción mayor de 6 meses, máximo 35 años, servicios mixtos proporcionales",
             "Ley 24.241, art. 30 inc. b) (según Ley 26.222, art. 2): PAP al 1,5 % por año desde 7/94",
             "Decreto 313/2007: el 1,5 % de la PAP rige para solicitudes desde el 01/07/2007",
-            "Res. SSS 6/2009: tope de la PC de 0,208 haberes mínimos por año, desde el 01/03/2009",
+            "Decreto 679/95, reglamentación del art. 30: la PAP toma todos los meses con aportes desde 7/94, sin límite de tiempo",
+            "Res. SSS 6/2009, art. 14: tope de la PC de 0,208 haberes mínimos por año, desde el 01/03/2009",
         ],
         [
             "6 meses exactos no suman un año (pregunta P-42)",
             "Los importes se truncan a centavos (pregunta P-35)",
             "Los simultáneos pesan con la suma de los dos promedios (pregunta R005-P5)",
+            "Los simultáneos cuentan una sola vez como tiempo (Ley 18.037, art. 16, supletoria)",
             "La PAP no tiene tope de años (pregunta P-36)",
         ]);
 

@@ -3,20 +3,30 @@ namespace PrevisionAR.Motor.Haber;
 /// <summary>Una prestación (PC o PAP) recalculada desde el detalle del beneficio.</summary>
 /// <param name="Nombre">"PC" o "PAP".</param>
 /// <param name="Meses">Meses del tramo (n + m + p).</param>
-/// <param name="AniosComputables">Años computables, con la fracción mayor de 6 meses y el tope que correspondan.</param>
+/// <param name="AniosDelTramo">Años del tramo con la fracción mayor de 6 meses, antes del tope de años.</param>
+/// <param name="AniosComputables">Años que entran en la cuenta: los del tramo, con el tope de 35 años en la PC.</param>
 /// <param name="Promedio">Promedio del tramo, ponderado si hay servicios mixtos (sin redondear).</param>
-/// <param name="Calculada">Prestación calculada por el programa, truncada a centavos.</param>
+/// <param name="SinTope">1,5 % × años computables × promedio, truncado a centavos, antes del tope en haberes mínimos.</param>
+/// <param name="Tope">Tope de la PC en haberes mínimos (0,208 × mínimo × años), sin truncar; nulo si no se controló.</param>
+/// <param name="Calculada">Prestación calculada por el programa, truncada a centavos (con el tope, si se aplicó).</param>
 /// <param name="Liquidada">Lo que liquidó ANSES, si se informó.</param>
-/// <param name="TopeAplicado">Si se aplicó el tope de la PC en haberes mínimos.</param>
 public sealed record PrestacionRecalculada(
     string Nombre,
     int Meses,
+    int AniosDelTramo,
     int AniosComputables,
     decimal Promedio,
+    decimal SinTope,
+    decimal? Tope,
     decimal Calculada,
-    decimal? Liquidada,
-    bool TopeAplicado)
+    decimal? Liquidada)
 {
+    /// <summary>Si se aplicó el tope de años (35 en la PC).</summary>
+    public bool TopeDeAniosAplicado => AniosComputables < AniosDelTramo;
+
+    /// <summary>Si se aplicó el tope de la PC en haberes mínimos.</summary>
+    public bool TopeAplicado => Tope is { } tope && SinTope > tope;
+
     /// <summary>Calculada menos liquidada. Positiva: a favor del beneficiario. Nula si no se informó lo liquidado.</summary>
     public decimal? Diferencia => Liquidada is { } liquidada ? Calculada - liquidada : null;
 }

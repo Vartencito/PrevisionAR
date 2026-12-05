@@ -49,24 +49,18 @@ public class ControlDelDetalleInvariantesTests
     [MemberData(nameof(Semillas))]
     public void Controlar_UnMesMas_NuncaBajaLaPap(int semilla)
     {
+        // Con un solo promedio (solo dependencia) más meses nunca bajan la prestación.
         var azar = new Random(semilla);
         for (var i = 0; i < Detalles; i++)
         {
-            var detalle = Generar(azar);
-            var dependencia = detalle.DesdeJulio1994.Dependencia;
-            var unMesMas = detalle with
-            {
-                DesdeJulio1994 = detalle.DesdeJulio1994 with { Dependencia = SumarUnMes(dependencia) },
-            };
+            var dependencia = new AniosYMeses(azar.Next(31), azar.Next(12));
+            var detalle = Generar(azar) with { DesdeJulio1994 = TiempoDelDetalle.Vacio with { Dependencia = dependencia } };
+            var unMesMas = detalle with { DesdeJulio1994 = TiempoDelDetalle.Vacio with { Dependencia = SumarUnMes(dependencia) } };
 
             var antes = ControlDelDetalle.Controlar(detalle).Pap!;
             var despues = ControlDelDetalle.Controlar(unMesMas).Pap!;
 
-            // Con un solo promedio (sin autónomos ni simultáneos) más meses nunca bajan la prestación.
-            if (detalle.DesdeJulio1994.Autonomos.TotalMeses == 0 && detalle.DesdeJulio1994.Simultaneos.TotalMeses == 0)
-            {
-                Assert.True(despues.Calculada >= antes.Calculada);
-            }
+            Assert.True(despues.Calculada >= antes.Calculada);
         }
     }
 

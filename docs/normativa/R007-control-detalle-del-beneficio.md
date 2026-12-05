@@ -60,7 +60,7 @@ Dado lo que figura en el detalle del beneficio, el programa calcula para cada pr
 - PC y PAP liquidadas por ANSES (opcional: sin ellas, el programa solo calcula).
 - Haber mínimo vigente a la solicitud (opcional: sin él, no se controla el tope de la PC).
 
-**Validación:** meses negativos o un mes mayor que 11 → error. Hay meses de una clase sin su promedio → error. Solicitud anterior al 01/07/2007 → fuera de alcance.
+**Validación:** meses negativos o un mes mayor que 11 → error. Hay meses de una clase sin su promedio → error. Promedios o haber mínimo en cero o negativos, o importes liquidados negativos → error (un detalle de ANSES no los puede tener; agregado en la revisión del 2026-12-05). Solicitud anterior al 01/07/2007 → fuera de alcance, aunque haya otros errores en los datos.
 
 ## Convenciones (A VALIDAR)
 

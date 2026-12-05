@@ -250,6 +250,7 @@ public class ControlDelDetalleTests
 
         var error = Assert.Throws<DetalleDelBeneficioInvalidoException>(() => ControlDelDetalle.Controlar(detalle));
         Assert.Contains("13 meses", error.Message, StringComparison.Ordinal);
+        Assert.Contains("deberían ser 11a 1m", error.Message, StringComparison.Ordinal);
     }
 
     // Criterio 11: meses negativos y meses de una clase sin su promedio.
@@ -278,6 +279,99 @@ public class ControlDelDetalleTests
         Assert.Contains(resultado.Explicacion, l => l.Contains("art. 24", StringComparison.Ordinal));
         Assert.Contains(resultado.Explicacion, l => l.Contains("art. 30", StringComparison.Ordinal));
         Assert.Contains(resultado.Explicacion, l => l.Contains("Res. SSS 6/2009", StringComparison.Ordinal));
+    }
+
+    // Criterios 8 y 12: con tope, la explicación muestra la cuenta sin tope y la cuenta del tope (no una cuenta falsa).
+    [Fact]
+    public void Controlar_ConTopeAplicado_ExplicaLaCuentaSinTopeYLaDelTope()
+    {
+        var detalle = new DetalleDelBeneficio(Solicitud2025, Dependencia(20, 0), TiempoDelDetalle.Vacio, 10_000_000m, null)
+        {
+            HaberMinimo = 444_158.46m,
+            PcLiquidada = 1_900_000m,
+        };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        Assert.Equal(3_000_000.00m, resultado.Pc!.SinTope);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("1,5 % × 20 × promedio = $ 3.000.000,00", StringComparison.Ordinal));
+        Assert.Contains(resultado.Explicacion, l => l.Contains("0,208 × $ 444.158,46 × 20 años = $ 1.847.699,19", StringComparison.Ordinal)
+                                                    && l.Contains("supera el tope", StringComparison.Ordinal));
+        Assert.Equal(-52_300.81m, resultado.Pc.Diferencia);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("en contra del beneficiario", StringComparison.Ordinal));
+    }
+
+    // Criterio 3: con el tope de 35 años, la explicación lo dice.
+    [Fact]
+    public void Controlar_ConTopeDe35Anios_LoExplica()
+    {
+        var resultado = ControlDelDetalle.Controlar(new DetalleDelBeneficio(
+            Solicitud2025, Dependencia(38, 2), TiempoDelDetalle.Vacio, 1_000_000m, null));
+
+        Assert.True(resultado.Pc!.TopeDeAniosAplicado);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("38 años, con el tope de 35", StringComparison.Ordinal));
+    }
+
+    // Criterios 1 y 3 (bordes): 35 años exactos y 34 años y 7 meses dan 35, sin tope aplicado.
+    [Theory]
+    [InlineData(35, 0)]
+    [InlineData(34, 7)]
+    public void Controlar_PcQueLlegaA35Anios_NoAplicaElTope(int anios, int meses)
+    {
+        var resultado = ControlDelDetalle.Controlar(new DetalleDelBeneficio(
+            Solicitud2025, Dependencia(anios, meses), TiempoDelDetalle.Vacio, 1_000_000m, null));
+
+        Assert.Equal(35, resultado.Pc!.AniosComputables);
+        Assert.False(resultado.Pc.TopeDeAniosAplicado);
+        Assert.Equal(525_000.00m, resultado.Pc.Calculada);
+    }
+
+    // Criterio 6: dependencia, autónomos y simultáneos en el mismo tramo.
+    [Fact]
+    public void Controlar_PcConTresClases_PonderaCadaUna()
+    {
+        var tramo = new TiempoDelDetalle(new AniosYMeses(10, 0), new AniosYMeses(5, 0), new AniosYMeses(5, 0));
+
+        var resultado = ControlDelDetalle.Controlar(new DetalleDelBeneficio(Solicitud2025, tramo, TiempoDelDetalle.Vacio, 1_000_000m, 600_000m));
+
+        // (120 × 1.000.000 + 60 × 600.000 + 60 × 1.600.000) ÷ 240 = 1.050.000; 1,5 % × 20 × 1.050.000 = 315.000.
+        Assert.Equal(1_050_000m, resultado.Pc!.Promedio);
+        Assert.Equal(315_000.00m, resultado.Pc.Calculada);
+    }
+
+    // Criterio 8 (borde): el tope rige desde el 01/03/2009 inclusive.
+    [Fact]
+    public void Controlar_SolicitudEl1DeMarzo2009_ControlaElTope()
+    {
+        var detalle = new DetalleDelBeneficio(new DateOnly(2009, 3, 1), Dependencia(20, 0), TiempoDelDetalle.Vacio, 10_000_000m, null)
+        {
+            HaberMinimo = 444_158.46m,
+        };
+
+        Assert.True(ControlDelDetalle.Controlar(detalle).Pc!.TopeAplicado);
+    }
+
+    // Criterio 10 (borde): el 30/06/2007 todavía queda fuera, aunque los datos tengan errores.
+    [Fact]
+    public void Controlar_SolicitudEl30DeJunio2007ConDatosInvalidos_QuedaFueraDeAlcance()
+    {
+        var resultado = ControlDelDetalle.Controlar(new DetalleDelBeneficio(
+            new DateOnly(2007, 6, 30), Dependencia(10, 13), TiempoDelDetalle.Vacio, null, null));
+
+        Assert.True(resultado.FueraDeAlcance);
+    }
+
+    // Criterio 11: importes en cero o negativos que un detalle de ANSES no puede tener.
+    [Fact]
+    public void Controlar_PromedioNegativoOLiquidadoNegativo_LanzaError()
+    {
+        var promedioNegativo = new DetalleDelBeneficio(Solicitud2025, Dependencia(20, 0), TiempoDelDetalle.Vacio, -1m, null);
+        var liquidadoNegativo = new DetalleDelBeneficio(Solicitud2025, Dependencia(20, 0), TiempoDelDetalle.Vacio, 1m, null) { PcLiquidada = -5m };
+        var minimoCero = new DetalleDelBeneficio(Solicitud2025, Dependencia(20, 0), TiempoDelDetalle.Vacio, 1m, null) { HaberMinimo = 0m };
+
+        Assert.Throws<DetalleDelBeneficioInvalidoException>(() => ControlDelDetalle.Controlar(promedioNegativo));
+        Assert.Throws<DetalleDelBeneficioInvalidoException>(() => ControlDelDetalle.Controlar(liquidadoNegativo));
+        Assert.Throws<DetalleDelBeneficioInvalidoException>(() => ControlDelDetalle.Controlar(minimoCero));
     }
 
     // Un tramo sin meses da una prestación de cero, sin pedir promedios.

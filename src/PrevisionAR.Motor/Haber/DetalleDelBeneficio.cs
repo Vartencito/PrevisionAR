@@ -5,12 +5,13 @@ public readonly record struct AniosYMeses(int Anios, int Meses)
 {
     public static AniosYMeses Cero { get; } = new(0, 0);
 
-    public int TotalMeses => (Anios * 12) + Meses;
+    public int TotalMeses => (Anios * Computo.ConvencionDeComputo.MesesPorAnio) + Meses;
 }
 
 /// <summary>
 /// "Tiempo tomado para el cálculo" de un tramo (antes o después del 7/94), separado por clase de servicio.
-/// Los simultáneos cuentan una sola vez en el tiempo (ficha R007, enunciado 1).
+/// Los simultáneos cuentan una sola vez en el tiempo (ficha R007, enunciado 1). A VALIDAR: Ley 18.037, art. 16,
+/// en forma supletoria (no se computa más tiempo que el calendario).
 /// </summary>
 /// <param name="Dependencia">Meses solo en relación de dependencia (n).</param>
 /// <param name="Autonomos">Meses solo como autónomo (m).</param>
