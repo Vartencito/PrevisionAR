@@ -97,6 +97,32 @@ public sealed class BaseDeCasos
     }
 
     /// <summary>
+    /// Todos los casos activos (no los de la papelera), del modificado más recientemente al más viejo, en una sola
+    /// consulta y con la misma validación que <see cref="Abrir"/>. Para el chat del asistente (ADR 0017): un caso que no se
+    /// puede abrir viene con su error y no impide leer los demás. Si la base no se puede leer, devuelve una lista vacía.
+    /// </summary>
+    public IReadOnlyList<CasoActivo> AbrirActivos()
+    {
+        if (!_preparacion.EstaLista)
+        {
+            return [];
+        }
+
+        return Ejecutar<IReadOnlyList<CasoActivo>>(conexion =>
+        {
+            using var comando = Comando(conexion, "SELECT id, contenido, modificado_el FROM casos WHERE borrado_el IS NULL ORDER BY modificado_el DESC, id DESC");
+            using var lector = comando.ExecuteReader();
+            var casos = new List<CasoActivo>();
+            while (lector.Read())
+            {
+                casos.Add(new CasoActivo(lector.GetInt64(0), Fecha(lector.GetString(2)), ArchivoDeCasos.Abrir(lector.GetString(1))));
+            }
+
+            return casos;
+        }, _ => []);
+    }
+
+    /// <summary>
     /// Guarda el caso tal cual, aunque esté incompleto (ADR 0007). Con <paramref name="id"/> nulo crea un caso nuevo;
     /// si no, lo actualiza solo si nadie lo guardó después de <paramref name="modificadoAlAbrir"/> (otra ventana).
     /// Recibe un <see cref="CasoEnEdicion"/>: no hay forma de guardar un resultado del motor.

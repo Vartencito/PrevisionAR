@@ -40,6 +40,55 @@ public class WebUsaElOrquestadorTests
         Assert.Contains("EvaluacionDeDerecho.Evaluar", home, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// ADR 0017: el motor se llama en dos lugares conocidos, y ninguno recibe texto del modelo: la pantalla de carga y
+    /// el recálculo de los casos guardados para el chat.
+    /// </summary>
+    [Fact]
+    public void EvaluacionDeDerecho_SoloEnHomeYEnCasosParaElChat()
+    {
+        string[] permitidos = ["Home.razor", "CasosParaElChat.cs"];
+
+        var llamadas = ArchivosDeLaWeb()
+            .Where(a => File.ReadAllText(a).Contains("EvaluacionDeDerecho.Evaluar", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(permitidos.Order(StringComparer.Ordinal), llamadas);
+    }
+
+    /// <summary>
+    /// ADR 0017: la respuesta de la IA nunca vuelve al caso ni al motor. Un archivo que maneja mensajes del chat o
+    /// respuestas del modelo no toca las filas del caso, la base, el archivo de caso ni el motor.
+    /// </summary>
+    [Theory]
+    [InlineData("FilaPeriodo")]
+    [InlineData(".Filas.")]
+    [InlineData("BaseDeCasos")]
+    [InlineData("ArchivoDeCasos")]
+    [InlineData("EvaluacionDeDerecho")]
+    public void RespuestaDelModelo_NoVuelveAlCasoNiAlMotor(string prohibido)
+    {
+        var infracciones = ArchivosDeLaWeb()
+            .Select(a => (Archivo: a, Texto: File.ReadAllText(a)))
+            .Where(x => x.Texto.Contains("MensajeDelChat", StringComparison.Ordinal) || x.Texto.Contains("RespuestaDelModelo", StringComparison.Ordinal))
+            .Where(x => x.Texto.Contains(prohibido, StringComparison.Ordinal))
+            .Select(x => Path.GetFileName(x.Archivo))
+            .ToList();
+
+        Assert.True(infracciones.Count == 0, $"{prohibido} junto a mensajes del chat en: {string.Join(", ", infracciones)}");
+    }
+
+    private static List<string> ArchivosDeLaWeb()
+    {
+        var raiz = Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web");
+        return [.. Directory.EnumerateFiles(raiz, "*.*", SearchOption.AllDirectories)
+            .Where(a => a.EndsWith(".razor", StringComparison.Ordinal) || a.EndsWith(".cs", StringComparison.Ordinal))
+            .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))];
+    }
+
     private static string RaizDelRepositorio()
     {
         var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
