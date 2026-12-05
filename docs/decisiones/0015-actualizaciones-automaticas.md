@@ -321,6 +321,8 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 - La instalación silenciosa agrega `/CLOSEAPPLICATIONS`, para que Inno Setup cierre el programa si sigue abierto en vez de preguntar (el "detalle a confirmar" de la decisión 4). Lo prueba `release.yml` en Windows con el programa abierto.
 - Reintento (decisión 8): si al arrancar sigue pendiente un instalador que ya se intentó lanzar desde un arranque, se borra y se anota `omitir-X.Y.Z` en la carpeta `actualizacion`: esa versión no se vuelve a descargar. La próxima versión mayor sí llega.
 - Las piezas que cuentan como datos están en `Actualizaciones/` (puras), `ClienteDeGitHub.cs` (red) y `Actualizador.cs` (disco y proceso). El delegado real que inicia el instalador es `Actualizador.LanzarInstalador`; los tests le pasan uno falso.
+- Una sola copia (decisión 4): solo la primera copia abierta del programa consulta, instala al arrancar e instala al cerrar (`Mutex` en `Program.cs`). Así un segundo doble clic, o una copia en otro puerto, no lanza un instalador que cierre el programa que el abogado está usando. El instalador tampoco corre dos veces a la vez (`SetupMutex`). Este control de arranque no tiene test automático: lo cubre la prueba manual.
+- El instalador se marca como lanzado solo si arrancó bien; si falla, el aviso lo dice y se reintenta al cerrar. La preferencia se relee antes de descargar y antes de instalar.
 
 ## Consecuencias
 

@@ -69,6 +69,9 @@ baseDeCasos.BorrarTemporales();
 builder.Services.AddSingleton(baseDeCasos);
 
 // Actualizaciones automáticas (ADR 0015): la preferencia vive junto a la base y solo la versión instalada consulta.
+// Solo la primera copia abierta consulta, instala al arrancar e instala al cerrar: un segundo doble clic (o una copia
+// en otro puerto) no puede lanzar un instalador que cierre el programa que el abogado está usando.
+using var copiaUnica = new Mutex(initiallyOwned: false, @"Local\PrevisionAR-programa", out var esLaUnicaCopia);
 var carpetaDeDatos = Path.GetDirectoryName(rutaDeLaBase)!;
 var preferencias = new PreferenciasDelPrograma(carpetaDeDatos, builder.Environment.IsDevelopment());
 var ejecucion = new EjecucionDelPrograma(
@@ -83,14 +86,16 @@ builder.Services.AddSingleton(servicios => new Actualizador(
     carpetaDeDatos,
     Actualizador.LanzarInstalador,
     servicios.GetRequiredService<IHostApplicationLifetime>()));
-builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
+if (esLaUnicaCopia)
+{
+    builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
+}
 
 var app = builder.Build();
 
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador
 // vuelve a abrir el programa (ADR 0015, decisión 4). Es la única vez que el inicio espera por una actualización.
-// Solo si no hay otra copia abierta: un segundo doble clic no puede cerrar el programa que el abogado está usando.
-using var copiaUnica = new Mutex(initiallyOwned: false, @"Local\PrevisionAR-programa", out var esLaUnicaCopia);
+// Solo si no hay otra copia abierta (ver arriba).
 if (esLaUnicaCopia && app.Services.GetRequiredService<Actualizador>().InstalarPendienteAlArrancar() is { } versionNueva)
 {
     Console.WriteLine($"Instalando la versión {versionNueva.Etiqueta}. El programa se abrirá solo en unos segundos.");

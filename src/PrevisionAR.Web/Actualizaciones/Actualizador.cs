@@ -336,14 +336,15 @@ public sealed class Actualizador : BackgroundService
                 return false;
             }
 
-            var pendiente = BuscarPendiente();
-            if (pendiente is null)
-            {
-                return false;
-            }
-
             try
             {
+                // Dentro del try: si la carpeta no se puede leer, no se instala, pero tampoco se cae la pantalla ni el cierre.
+                var pendiente = BuscarPendiente();
+                if (pendiente is null)
+                {
+                    return false;
+                }
+
                 _lanzar(pendiente.Value.Ruta, ArgumentosDeInstalacion(abrirAlTerminar));
                 _yaLanzado = true;
                 return true;

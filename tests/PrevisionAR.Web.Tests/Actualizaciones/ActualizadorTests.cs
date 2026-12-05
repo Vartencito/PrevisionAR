@@ -247,6 +247,29 @@ public sealed class ActualizadorTests : IDisposable
         Assert.Empty(_lanzados);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_ErrorImprevisto_QuedaComoFalloSinCerrarElPrograma()
+    {
+        var preferencias = new PreferenciasDelPrograma(_carpeta);
+        preferencias.CambiarActualizacionesAutomaticas(true);
+        using var actualizador = new Actualizador(
+            () => throw new ImprevistoFicticio(),
+            preferencias,
+            new EjecucionDelPrograma(ModoDeEjecucion.Instalado, "0.4.1"),
+            _carpeta,
+            (ruta, argumentos) => _lanzados.Add((ruta, argumentos)),
+            espera: TimeSpan.Zero);
+
+        await actualizador.StartAsync(CancellationToken.None);
+        await actualizador.ExecuteTask!;
+
+        Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado);
+        Assert.Empty(_lanzados);
+    }
+
+    // Un error que ningún catch específico espera, como un error de programación.
+    private sealed class ImprevistoFicticio : Exception;
+
     private static string HuellaDe(byte[] contenido) => Convert.ToHexStringLower(SHA256.HashData(contenido));
 
     private Actualizador Crear(
