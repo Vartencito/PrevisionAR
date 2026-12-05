@@ -40,3 +40,12 @@ Opción A.
 - Leer PDF directamente se reevalúa con esa muestra (opción B), con su propio ADR por ser una dependencia nueva.
 - El disparador "Validación que junte todos los errores" (`docs/arquitectura.md`) queda cubierto **para la importación**: el importador junta todos los problemas línea por línea. El Motor no cambia: los períodos propuestos ya tienen fechas válidas y ordenadas.
 - La "importación con IA" de la etapa 2 sigue aparte. Esta función no usa IA.
+
+## Actualización (2026-12-05): formato real del PDF de ANSES (issue #75)
+
+Llegó la primera muestra real: la historia laboral del responsable, un PDF "TODA LA HISTORIA LABORAL". **No se sube al repo** (regla 6). La lectura genérica proponía cada trabajo dos veces (resumen y aportes), con la superposición falsa que eso arma. También armaba un período con el encabezado, leía mal "Relación laboral" y tomaba meses completos.
+
+- `Importacion/FormatoDeAnses` reconoce el PDF por sus títulos ("Relación laboral" y "Aportes en relación de dependencia") y lee cada sección por lo que es. Cualquier otro texto sigue con la lectura genérica. No es un proyecto ni una dependencia nueva: es código puro, en la misma carpeta y bajo el mismo test de arquitectura.
+- Un período por tramo de meses consecutivos con aportes del mismo CUIT. El nombre sale del resumen. El alta y la baja de "Relación laboral" dan el día exacto del primer y del último mes; si no caen en esos meses, se toma el mes completo y se avisa. Sin baja: sigue trabajando, con aviso. Un hueco sin aportes corta el período, con aviso. **A VALIDAR** (preguntas 10 y 46).
+- **Ante la duda, se informa:** las secciones que todavía no se leen (antes de 07/94, autónomos, monotributo, casas particulares, etc.) no se ignoran. Si tienen datos, cada renglón va a "líneas no leídas" con el nombre de la sección.
+- Los tests (`FormatoDeAnsesTests`) usan una plantilla **ficticia** con el mismo formato de renglones que entrega `LectorDePdf`.

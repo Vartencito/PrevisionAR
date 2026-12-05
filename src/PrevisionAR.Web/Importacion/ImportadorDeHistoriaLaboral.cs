@@ -70,6 +70,12 @@ public static partial class ImportadorDeHistoriaLaboral
             texto = HtmlATexto(texto);
         }
 
+        // El PDF de ANSES tiene secciones con columnas conocidas: se leen por lo que son (issue #75).
+        if (FormatoDeAnses.Reconoce(texto))
+        {
+            return FormatoDeAnses.Leer(texto);
+        }
+
         var periodos = new List<PeriodoPropuesto>();
         var noLeidas = new List<LineaNoLeida>();
         var mesesSueltos = new Dictionary<(string Empleador, TipoDeServicio Tipo), List<DateOnly>>();
@@ -329,7 +335,8 @@ public static partial class ImportadorDeHistoriaLaboral
         _ => $"{a} {b}",
     };
 
-    private static string SinAcentos(string texto)
+    /// <summary>En minúsculas y sin tildes, para comparar textos (también lo usa <see cref="FormatoDeAnses"/>).</summary>
+    internal static string SinAcentos(string texto)
     {
         var descompuesto = texto.ToLowerInvariant().Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(descompuesto.Length);
