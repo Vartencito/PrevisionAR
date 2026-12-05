@@ -3,6 +3,8 @@
 @using PrevisionAR.Web.Guardado
 @inject PreferenciasDelPrograma Preferencias
 @inject EjecucionDelPrograma Ejecucion
+@inject Actualizador Actualizador
+@implements IDisposable
 
 <PageTitle>Previsión AR — Configuración</PageTitle>
 
@@ -52,7 +54,11 @@
         }
         else
         {
-            <p class="nota">La búsqueda de versiones nuevas se activa a partir de la próxima versión del programa.</p>
+            <p class="nota" role="status">
+                @(_estado == EstadoDeLasActualizaciones.Activadas && Actualizador.Estado is EstadoDeLaActualizacion.NoConsulta
+                    ? "Activadas: se comprobará la próxima vez que abra el programa."
+                    : TextoDelEstado(Actualizador.Estado))
+            </p>
         }
     }
 
@@ -72,14 +78,39 @@
     private bool _guardado;
     private int _intento;
 
-    protected override void OnInitialized() => _estado = Preferencias.Leer();
+    protected override void OnInitialized()
+    {
+        _estado = Preferencias.Leer();
+        Actualizador.Cambio += AlCambiar;
+    }
+
+    public void Dispose() => Actualizador.Cambio -= AlCambiar;
+
+    private void AlCambiar() => _ = InvokeAsync(StateHasChanged);
+
+    private static string TextoDelEstado(EstadoDeLaActualizacion estado) => estado switch
+    {
+        EstadoDeLaActualizacion.SinComprobar => "Se comprueba unos segundos después de abrir el programa.",
+        EstadoDeLaActualizacion.NoConsulta noConsulta => noConsulta.Motivo,
+        EstadoDeLaActualizacion.Comprobando => "Comprobando si hay versiones nuevas…",
+        EstadoDeLaActualizacion.SinNovedades sinNovedades => $"Última comprobación: {sinNovedades.ComprobadoEl:dd/MM/yyyy HH:mm}. Tiene la última versión.",
+        EstadoDeLaActualizacion.Descargando descargando => $"Descargando la versión {descargando.Version.Etiqueta}…",
+        EstadoDeLaActualizacion.Pendiente pendiente => $"La versión {pendiente.Version.Etiqueta} está lista: se instalará cuando cierre el programa.",
+        EstadoDeLaActualizacion.Fallo fallo => $"Última comprobación: {fallo.ComprobadoEl:dd/MM/yyyy HH:mm}. {fallo.Mensaje}",
+        _ => throw new ArgumentOutOfRangeException(nameof(estado), estado, null),
+    };
 
     private void Cambiar(ChangeEventArgs e)
     {
         _guardado = false;
         try
         {
-            Preferencias.CambiarActualizacionesAutomaticas(e.Value is true);
+            var activadas = e.Value is true;
+            Preferencias.CambiarActualizacionesAutomaticas(activadas);
+            if (!activadas)
+            {
+                Actualizador.Desactivar();
+            }
             _error = null;
             _guardado = true;
         }

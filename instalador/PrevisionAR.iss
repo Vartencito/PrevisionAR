@@ -30,8 +30,11 @@ DisableProgramGroupPage=yes
 DisableDirPage=yes
 UninstallDisplayName=Previsión AR
 UninstallDisplayIcon={app}\PrevisionAR.Web.exe
-; Si el programa está abierto, el instalador pide cerrarlo antes de reemplazarlo.
+; Si el programa está abierto, el instalador pide cerrarlo antes de reemplazarlo (en la actualización silenciosa lo
+; cierra solo, con /CLOSEAPPLICATIONS).
 CloseApplications=yes
+; Nunca dos instaladores a la vez (por ejemplo, la actualización al cerrar y una instalación a mano).
+SetupMutex=PrevisionAR-instalador
 RestartApplications=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -58,10 +61,78 @@ Name: "{userdesktop}\Previsión AR"; Filename: "{app}\PrevisionAR.Web.exe"; Work
 
 [Run]
 Filename: "{app}\PrevisionAR.Web.exe"; Description: "Abrir Previsión AR"; Flags: nowait postinstall skipifsilent
+; "Instalar ahora" de las actualizaciones automáticas (ADR 0015): la instalación es silenciosa y vuelve a abrir el programa.
+Filename: "{app}\PrevisionAR.Web.exe"; Flags: nowait; Check: AbrirAlTerminar
 
 ; Sin sección [UninstallDelete]: el desinstalador borra solo lo que instaló. Los casos solo se borran con la pregunta de abajo.
 
 [Code]
+// --- Actualizaciones automáticas (ADR 0015) ---
+// La casilla escribe preferencias.json en la carpeta de datos, con el MISMO texto que escribe el programa
+// (PreferenciasDelPrograma.Texto; lo controla InstaladorTests). Reglas:
+// - Con ventanas: la casilla arranca con lo ya elegido (en el programa o al instalar antes); si no hay nada, marcada.
+// - Silenciosa con el archivo ya creado (la que lanza la propia actualización): no lo toca.
+// - Silenciosa sin archivo (un técnico instalando en varias PC): activadas, salvo /ACTUALIZACIONES=no.
+var
+  PaginaDeActualizaciones: TInputOptionWizardPage;
+
+function RutaDePreferencias: String;
+begin
+  Result := ExpandConstant('{localappdata}\{#CarpetaDeDatos}\preferencias.json');
+end;
+
+function TextoDePreferencias(Activadas: Boolean): String;
+begin
+  if Activadas then
+    Result := '{"actualizacionesAutomaticas": true}'
+  else
+    Result := '{"actualizacionesAutomaticas": false}';
+end;
+
+function ActualizacionesYaElegidas: Boolean;
+var
+  Contenido: AnsiString;
+begin
+  Result := True;
+  if LoadStringFromFile(RutaDePreferencias, Contenido) then
+    Result := Pos('false', String(Contenido)) = 0;
+end;
+
+procedure GuardarPreferencias(Activadas: Boolean);
+begin
+  ForceDirectories(ExtractFileDir(RutaDePreferencias));
+  SaveStringToFile(RutaDePreferencias, TextoDePreferencias(Activadas), False);
+end;
+
+function AbrirAlTerminar: Boolean;
+begin
+  Result := Pos('/ABRIRALTERMINAR', UpperCase(GetCmdTail)) > 0;
+end;
+
+procedure InitializeWizard;
+begin
+  PaginaDeActualizaciones := CreateInputOptionPage(wpSelectTasks,
+    'Actualizaciones automáticas', '¿Quiere que el programa se actualice solo?',
+    'El programa funciona sin internet. Si marca esta casilla, usará internet solo para esto: al abrirse, consulta en ' +
+    'GitHub si hay una versión nueva y la instala cuando usted lo cierra. No envía datos de sus casos ni de su ' +
+    'computadora. Puede cambiarlo después en Configuración.',
+    False, False);
+  PaginaDeActualizaciones.Add('Actualizaciones automáticas');
+  PaginaDeActualizaciones.Values[0] := ActualizacionesYaElegidas;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+
+  if not WizardSilent then
+    GuardarPreferencias(PaginaDeActualizaciones.Values[0])
+  else if not FileExists(RutaDePreferencias) then
+    GuardarPreferencias(Lowercase(ExpandConstant('{param:ACTUALIZACIONES|si}')) <> 'no');
+end;
+
+// --- Desinstalación ---
 // Después de desinstalar, ofrece borrar los casos guardados en esta PC. "No" es el botón por defecto y en una
 // desinstalación silenciosa (la que usaría un técnico) no se pregunta ni se borra nada. Borra la carpeta de datos
 // habitual entera (casos.db y las bases "-antes-de-restaurar"); una base en otra carpeta (--CarpetaDeDatos) no se toca.

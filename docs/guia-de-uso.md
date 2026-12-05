@@ -12,7 +12,9 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 
 ## Privacidad
 
-- El programa corre **solo en su computadora**. No usa internet ni manda datos a ningún servidor.
+- El programa corre **solo en su computadora**. Sus casos nunca se envían a ningún servidor.
+- **Actualizaciones automáticas** (vienen activadas; se cambian en "Configuración" o al instalar): el programa funciona sin internet y lo usa **solo para esto**. Al abrirse, consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X": GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si las desactiva, el programa no usa internet para nada.
+- La versión `.zip` (sin instalar) no consulta nunca: se actualiza a mano.
 - Solo se puede abrir desde la misma PC: otra computadora de la red no tiene acceso.
 - Los casos que **guarde** quedan en esta PC, en la carpeta de datos del programa de su usuario de Windows (`%LOCALAPPDATA%\PrevisionAR\casos.db`; la ruta exacta se ve en "Mis casos"). No se envían a ningún lado y **no están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
 - Un caso borrado va a la **papelera** y se elimina la primera vez que abre el programa después de 30 días (o antes, si usted la vacía). Al eliminarse, el programa sobrescribe esos datos dentro del archivo. Como con cualquier archivo, el disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad que haya descargado antes siguen teniendo ese caso.
@@ -22,8 +24,8 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 
 1. Descargue el **instalador** `PrevisionAR-vX.Y.Z-instalador-windows.exe` desde la página de versiones del proyecto: <https://github.com/Vartencito/PrevisionAR/releases>.
 2. Ábralo. Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma comercial: haga clic en **Más información** → **Ejecutar de todas formas**. Es software libre: el código está publicado en GitHub para quien quiera revisarlo.
-3. Siga los pasos. **No pide permisos de administrador** y no hace falta instalar nada más. Deja un acceso directo en el menú Inicio (y en el escritorio, si deja marcada esa casilla).
-4. **Actualizar:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**. El programa no se actualiza solo (no usa internet).
+3. Siga los pasos. **No pide permisos de administrador** y no hace falta instalar nada más. Deja un acceso directo en el menú Inicio (y en el escritorio, si deja marcada esa casilla). Uno de los pasos es la casilla **Actualizaciones automáticas** (ver Privacidad).
+4. **Actualizar:** con las actualizaciones automáticas activadas, no tiene que hacer nada. Si las desactivó o usa el .zip, descargue el instalador de la versión nueva y ábralo: reemplaza el programa y **conserva sus casos**. No instale una versión anterior encima de una más nueva: no podría abrir sus casos. Si una versión nueva le trae un problema, avísenos desde "Reportar un problema".
 5. **Desinstalar:** antes, descargue una copia de seguridad desde "Mis casos" y **cierre la ventana negra** del programa. Después: Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar. Al final pregunta si también borra los casos guardados en esta PC: la respuesta por defecto es **No**. Si elige No, al volver a instalar los encuentra como estaban.
 
 **Sin instalar (alternativa):** en la misma página está `PrevisionAR-vX.Y.Z-windows.zip`. Haga clic derecho → **Extraer todo** → elija una carpeta y abra **PrevisionAR.Web.exe** de esa carpeta. Usa los mismos casos que la versión instalada.
@@ -85,7 +87,9 @@ Anote el caso (con datos ficticios o tapados), qué resultado esperaba y cuál l
 
 ## Configuración
 
-En el menú, **Configuración** muestra la versión del programa y la casilla **Actualizaciones automáticas**. El programa funciona sin internet; con la casilla activada, usará internet solo para buscar versiones nuevas (esto empieza a funcionar en una versión próxima). La versión .zip no busca versiones nuevas.
+En el menú, **Configuración** muestra la versión del programa, la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas. El programa funciona sin internet; con la casilla activada, usa internet solo para buscar e instalar versiones nuevas. Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
+
+Cuando hay una versión nueva lista, arriba de todas las pantallas aparece **"Hay una versión nueva… Se instalará cuando cierre el programa"**, con **Qué cambió** (abre la página de esa versión) e **Instalar ahora** (guarde sus casos antes: el programa se cierra y vuelve a abrirse solo en menos de un minuto).
 
 ## Reportar un problema
 
