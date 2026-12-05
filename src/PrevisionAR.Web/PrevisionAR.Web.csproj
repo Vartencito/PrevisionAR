@@ -8,6 +8,7 @@
     <!-- Solo para simular en los tests que Windows no deja mover un archivo (BaseDeCasos.MoverArchivo). -->
     <InternalsVisibleTo Include="PrevisionAR.Web.Tests" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <PropertyGroup>

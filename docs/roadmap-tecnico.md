@@ -45,7 +45,7 @@ La IA actualiza este archivo cada vez que agrega una pieza o cambia el plan.
 | Ajustes del formato del informe | Responda el abogado la pregunta C4 (issue #17) | MVP |
 | Persistencia local con SQLite (`Microsoft.Data.Sqlite` 10.x) | **En curso:** aceptado el 2026-12-05 (ADR 0012, #36). Hechos: PR 1 (`Guardado/BaseDeCasos` con papelera de 30 días), PR 2 (pantallas "Mis casos" y "Papelera", Guardar/Exportar/Abrir archivo) y PR 3 (descargar y restaurar copia de seguridad) | v0.4 |
 | Instalador para Windows (Inno Setup) | **Hecho** (ADR 0013, #37): `instalador/PrevisionAR.iss` y `release.yml` en tres trabajos (zip, instalador probado en Windows, versión con `SHA256SUMS.txt`). Falta la prueba manual del responsable en una PC con Windows | v0.4 |
-| Lectura de PDF (PdfPig) | Propuesta en ADR 0014, fase 1 (sin IA): abrir el PDF de la historia laboral en el importador. Espera el "sí" del responsable | Etapa 2 |
+| Lectura de PDF (paquete `PdfPig`, el oficial) | **Hecho** (ADR 0014, fase 1, aprobado el 05/12/2026, PR #66): el importador abre el PDF de la historia laboral sin IA (`Importacion/LectorDePdf`). No lee escaneados | Etapa 2 |
 | Tests de regresión con casos reales anonimizados | Los abogados aporten casos | Post-MVP |
-| Asistente de IA (`PrevisionAR.Asistente`, `IProveedorDeIA`) | Dirección aprobada el 2026-12-05; diseño propuesto en ADR 0014 (local por defecto, externo con confirmación) | Etapa 2 |
+| Asistente de IA (`PrevisionAR.Asistente`, `IProveedorDeIA`) | **Aceptado** el 2026-12-05 (ADR 0014: proyecto aparte sin referencia al motor, local por defecto, externo con confirmación). Fase 2 en adelante | Etapa 2 |
 | OCR de documentos escaneados | Haya muestras reales tapadas; ADR aparte (ADR 0014, decisión 4) | Etapa 2 |

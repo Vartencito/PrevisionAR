@@ -1,8 +1,8 @@
 # 0014 — Asistente de IA para analizar el material de un caso
 
-- **Estado:** Propuesta. El responsable aprobó la **dirección** el 05/12/2026 (respuestas textuales abajo). Los detalles de privacidad, dependencias, alcance y arquitectura central esperan su "sí" explícito ("Pendiente del responsable")
+- **Estado:** Aceptada. El responsable aprobó la dirección y todos los puntos pendientes el 05/12/2026 (ver "Decidido por el responsable"). Fase 1 hecha (PR #66); las fases siguientes se hacen en PR chicos
 - **Fecha:** 2026-12-05
-- **Issue:** a crear (etapa 2, "Automatización documental", `docs/vision.md`)
+- **Issue:** #59 (etapa 2, "Automatización documental", `docs/vision.md`)
 - **Relacionados:** ADR 0011 (importación por texto con propuesta y revisión), ADR 0012 (base local), ADR 0009 (app solo en `127.0.0.1`)
 
 ## Contexto
@@ -121,7 +121,7 @@ public sealed record RespuestaDelModelo(string Texto, string Modelo);
 
 | Opción | Pros | Contras |
 |--------|------|---------|
-| **PdfPig** (`UglyToad.PdfPig`, licencia Apache 2.0, solo .NET, sin bibliotecas nativas; recomendada) | Lee el texto de los PDF generados por computadora (como los de Mi ANSES y la mayoría de las certificaciones), con su página. Corre igual en Linux (CI) y Windows. También arma PDF, lo que permite crear PDF ficticios en los tests sin otro paquete. | **No lee PDF escaneados** (son imágenes): para eso hace falta OCR. |
+| **PdfPig** (paquete NuGet `PdfPig` de UglyToad, licencia Apache 2.0; ojo: `UglyToad.PdfPig` en NuGet NO es el oficial, solo .NET, sin bibliotecas nativas; recomendada) | Lee el texto de los PDF generados por computadora (como los de Mi ANSES y la mayoría de las certificaciones), con su página. Corre igual en Linux (CI) y Windows. También arma PDF, lo que permite crear PDF ficticios en los tests sin otro paquete. | **No lee PDF escaneados** (son imágenes): para eso hace falta OCR. |
 | OCR con Tesseract | Lee escaneados. | Biblioteca nativa y archivos de idioma pesados; calidad variable en sellos y tablas. |
 | OCR de Windows (`Windows.Media.Ocr`) | Viene con Windows, sin paquete. | Ata la Web a Windows (los tests del CI corren en Linux). |
 | Mandar imágenes de las páginas a un modelo con visión | Lee escaneados y tablas. | Otro paquete para convertir páginas en imágenes; los modelos locales con visión son pesados; con un externo, las imágenes salen de la PC. |
@@ -216,10 +216,13 @@ Cada fase es uno o más PR chicos, con build, tests, CI en verde y revisión del
 - **Clave del proveedor externo:** se guarda cifrada con la cuenta de Windows (no eligió pedirla en cada sesión).
 - **Documentos subidos:** se descartan al cerrar (no eligió guardarlos con el caso).
 
-## Pendiente del responsable (antes de la fase correspondiente)
+## Decidido por el responsable (05/12/2026, segunda parte)
 
-1. **Arquitectura central:** ¿proyecto `PrevisionAR.Asistente` sin referencia al motor (recomendado) o carpeta en la Web?
-2. **Dependencia:** ¿se aprueba PdfPig para leer PDF (fase 1, sin IA)?
-3. **Dependencia:** el paquete `System.Security.Cryptography.ProtectedData` para guardar la clave cifrada.
-4. **Privacidad, red del estudio:** ¿confirma que un servidor en la red del estudio cuenta como externo (pide confirmación)?
-5. **Equipos de los abogados:** ¿qué PC tienen (memoria, placa de video)? Define si un modelo local es viable.
+Aprobó los cuatro puntos pendientes:
+
+1. **Arquitectura central:** proyecto `PrevisionAR.Asistente` que no referencia al motor.
+2. **Dependencia:** PdfPig para leer PDF (fase 1, sin IA).
+3. **Dependencia:** `System.Security.Cryptography.ProtectedData` para guardar cifrada la clave del proveedor externo (fase 4).
+4. **Privacidad, red del estudio:** un servidor en la red del estudio cuenta como externo, con confirmación antes de cada envío.
+
+**Equipos de los abogados:** PC comunes de oficina con Windows. Consecuencia para la fase 2: el proveedor local apunta a modelos chicos (que corren en el procesador, sin placa de video dedicada), la guía advierte que puede ser lento y la carga a mano y el importador siguen siendo el camino principal. El modelo concreto se propone en la fase 2, probado contra PDF ficticios.
