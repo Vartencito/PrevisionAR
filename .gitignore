@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 # Casos de clientes guardados desde la app (ADR 0007): nunca al repositorio.
 *.previsionar.json
+
+# Bases de casos de Previsión AR (ADR 0012): nunca al repositorio.
+*.db
+*.db-journal

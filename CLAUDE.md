@@ -56,6 +56,7 @@ Directory.Build.props        Configuración común (.NET 10, nullable)
 src/
   PrevisionAR.Motor/         Reglas y cálculos. Advertencias = errores.
   PrevisionAR.Web/           Blazor Web App (Server), local. Solo presenta.
+    Guardado/                Base de casos SQLite en la PC del abogado (ADR 0012). Lo único que escribe en disco.
 tests/
   PrevisionAR.Motor.Tests/   xUnit
   PrevisionAR.Web.Tests/     xUnit: código puro de la Web (archivo de caso, ADR 0007)

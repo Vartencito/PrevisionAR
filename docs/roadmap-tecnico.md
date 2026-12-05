@@ -43,8 +43,8 @@ La IA actualiza este archivo cada vez que agrega una pieza o cambia el plan.
 | Umbral mínimo de cobertura que bloquee el CI | La cobertura del motor se estabilice (varias fichas) | MVP |
 | Tests de componentes de la UI (bUnit) | La Web tenga lógica propia (hoy solo muestra lo que da el motor) | MVP |
 | Ajustes del formato del informe | Responda el abogado la pregunta C4 (issue #17) | MVP |
-| Persistencia local con SQLite (`Microsoft.Data.Sqlite`) | **Disparado:** el responsable lo pidió el 2026-12-05 (#36). Diseño en ADR 0012, con preguntas de privacidad pendientes | v0.4 |
-| Instalador para Windows (Inno Setup) | **Disparado:** el responsable lo pidió el 2026-12-05 (#37). Diseño en ADR 0013 | v0.4 |
+| Persistencia local con SQLite (`Microsoft.Data.Sqlite` 10.x) | **En curso:** aceptado el 2026-12-05 (ADR 0012, #36). PR 1: `Guardado/BaseDeCasos` con papelera de 30 días, sin pantalla. Faltan PR 2 (pantallas "Mis casos" y "Papelera") y PR 3 (respaldo) | v0.4 |
+| Instalador para Windows (Inno Setup) | **Aceptado** el 2026-12-05 (ADR 0013, #37). Se hace después de la base SQLite | v0.4 |
 | Lectura de PDF (PdfPig) | Propuesta en ADR 0014, fase 1 (sin IA): abrir el PDF de la historia laboral en el importador. Espera el "sí" del responsable | Etapa 2 |
 | Tests de regresión con casos reales anonimizados | Los abogados aporten casos | Post-MVP |
 | Asistente de IA (`PrevisionAR.Asistente`, `IProveedorDeIA`) | Dirección aprobada el 2026-12-05; diseño propuesto en ADR 0014 (local por defecto, externo con confirmación) | Etapa 2 |
