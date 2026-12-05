@@ -1,0 +1,249 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using PrevisionAR.Asistente.Envios;
+
+namespace PrevisionAR.Asistente.Proveedores;
+
+/// <summary>
+/// Habla con cualquier servidor que imite la API "chat completions" de OpenAI: Ollama, LM Studio, llama.cpp
+/// (ADR 0014). Es el ÚNICO archivo del Asistente con red (test de arquitectura).
+///
+/// Mientras no llegue la fase externa del ADR 0017, una dirección que no sea de esta PC no recibe ningún pedido:
+/// ni la lista de modelos ni, mucho menos, datos de casos.
+/// </summary>
+public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
+{
+    /// <summary>Semilla fija: con temperatura 0, el mismo pedido da la misma respuesta en el mismo modelo.</summary>
+    internal const int Semilla = 17;
+
+    private readonly ConfiguracionDelProveedor _configuracion;
+    private readonly HttpClient _cliente;
+
+    private ProveedorCompatibleConOpenAI(ConfiguracionDelProveedor configuracion, HttpClient cliente)
+    {
+        _configuracion = configuracion;
+        _cliente = cliente;
+        // El tiempo máximo se controla en cada pedido, para distinguirlo de una cancelación del abogado.
+        _cliente.Timeout = Timeout.InfiniteTimeSpan;
+        EsExterno = !DireccionesLocales.EsLocal(configuracion.Direccion);
+        Descripcion = $"{(EsExterno ? "Externo" : "Local")}: {configuracion.Direccion} ({configuracion.Modelo})";
+    }
+
+    /// <summary>Para los tests, con un manejador HTTP falso.</summary>
+    internal ProveedorCompatibleConOpenAI(ConfiguracionDelProveedor configuracion, HttpMessageHandler manejador)
+        : this(configuracion, new HttpClient(manejador, disposeHandler: false))
+    {
+    }
+
+    /// <summary>Crea su propio cliente HTTP: así la Web nunca escribe código de red (su test de arquitectura).</summary>
+    public static ProveedorCompatibleConOpenAI Crear(ConfiguracionDelProveedor configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(configuracion);
+        return new ProveedorCompatibleConOpenAI(configuracion, new HttpClient());
+    }
+
+    public string Descripcion { get; }
+
+    public bool EsExterno { get; }
+
+    public async Task<EstadoDelProveedor> Comprobar(CancellationToken cancelacion)
+    {
+        if (EsExterno)
+        {
+            return new EstadoDelProveedor.ExternoNoHabilitado();
+        }
+
+        using var tope = TopeDeTiempo(cancelacion);
+        try
+        {
+            using var respuesta = await _cliente.GetAsync(Url("models"), tope.Token).ConfigureAwait(false);
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                return new EstadoDelProveedor.Fallo($"El servidor respondió con un error ({(int)respuesta.StatusCode}) al pedir la lista de modelos.");
+            }
+
+            var modelos = LeerModelos(await respuesta.Content.ReadAsStringAsync(tope.Token).ConfigureAwait(false));
+            if (modelos is null)
+            {
+                return new EstadoDelProveedor.Fallo("El servidor respondió algo que no es una lista de modelos.");
+            }
+
+            return EstaInstalado(_configuracion.Modelo, modelos)
+                ? new EstadoDelProveedor.Listo(modelos)
+                : new EstadoDelProveedor.FaltaElModelo(_configuracion.Modelo, modelos);
+        }
+        catch (HttpRequestException)
+        {
+            return new EstadoDelProveedor.SinServidor(MensajeSinServidor());
+        }
+        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        {
+            return new EstadoDelProveedor.Fallo(MensajeTiempoAgotado());
+        }
+        catch (JsonException)
+        {
+            return new EstadoDelProveedor.Fallo("El servidor respondió algo que no es una lista de modelos.");
+        }
+    }
+
+    public async Task<RespuestaDelModelo> Pedir(PedidoAlModelo pedido, PermisoDeEnvio? permiso, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(pedido);
+        var modelo = _configuracion.Modelo;
+        if (EsExterno)
+        {
+            return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.ExternoNoHabilitado,
+                "La dirección configurada no es de esta PC. Enviar datos afuera todavía no está habilitado.");
+        }
+
+        using var tope = TopeDeTiempo(cancelacion);
+        try
+        {
+            using var mensaje = new HttpRequestMessage(HttpMethod.Post, Url("chat/completions"))
+            {
+                Content = new ByteArrayContent(CuerpoDelPedido(pedido)),
+            };
+            mensaje.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+            if (!string.IsNullOrEmpty(_configuracion.Clave))
+            {
+                mensaje.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuracion.Clave);
+            }
+
+            using var respuesta = await _cliente.SendAsync(mensaje, tope.Token).ConfigureAwait(false);
+            var texto = await respuesta.Content.ReadAsStringAsync(tope.Token).ConfigureAwait(false);
+            if (respuesta.StatusCode == HttpStatusCode.NotFound)
+            {
+                return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.FaltaElModelo,
+                    $"El servidor no tiene el modelo \"{modelo}\". Con Ollama se descarga con: ollama pull {modelo}");
+            }
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.RespuestaInvalida,
+                    $"El servidor respondió con un error ({(int)respuesta.StatusCode}).");
+            }
+
+            return LeerRespuesta(texto, modelo)
+                ?? RespuestaDelModelo.Fallida(modelo, TipoDeProblema.RespuestaInvalida, "El servidor respondió sin texto de respuesta.");
+        }
+        catch (HttpRequestException)
+        {
+            return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.SinServidor, MensajeSinServidor());
+        }
+        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        {
+            return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.TiempoAgotado, MensajeTiempoAgotado());
+        }
+        catch (JsonException)
+        {
+            return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.RespuestaInvalida, "El servidor respondió algo que no se entiende.");
+        }
+    }
+
+    public void Dispose() => _cliente.Dispose();
+
+    /// <summary>
+    /// Cuerpo JSON escrito a mano, campo por campo, para que el mismo pedido dé siempre los mismos bytes.
+    /// Las instrucciones van primero como mensaje "system"; después la conversación en orden.
+    /// </summary>
+    internal byte[] CuerpoDelPedido(PedidoAlModelo pedido)
+    {
+        using var memoria = new MemoryStream();
+        using (var json = new Utf8JsonWriter(memoria))
+        {
+            json.WriteStartObject();
+            json.WriteString("model", _configuracion.Modelo);
+            json.WriteStartArray("messages");
+            EscribirMensaje(json, "system", pedido.Instrucciones);
+            foreach (var mensaje in pedido.Mensajes)
+            {
+                EscribirMensaje(json, mensaje.Rol == RolDelMensaje.Abogado ? "user" : "assistant", mensaje.Texto);
+            }
+
+            json.WriteEndArray();
+            json.WriteNumber("temperature", 0);
+            json.WriteNumber("seed", Semilla);
+            json.WriteNumber("max_tokens", pedido.MaximoDeTokensDeRespuesta);
+            json.WriteBoolean("stream", false);
+            json.WriteEndObject();
+        }
+
+        return memoria.ToArray();
+    }
+
+    private static void EscribirMensaje(Utf8JsonWriter json, string rol, string texto)
+    {
+        json.WriteStartObject();
+        json.WriteString("role", rol);
+        json.WriteString("content", texto);
+        json.WriteEndObject();
+    }
+
+    /// <summary>"data[].id" de GET /models. Null si no tiene esa forma.</summary>
+    private static List<string>? LeerModelos(string texto)
+    {
+        using var documento = JsonDocument.Parse(texto);
+        if (documento.RootElement.ValueKind != JsonValueKind.Object
+            || !documento.RootElement.TryGetProperty("data", out var data)
+            || data.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        return [.. data.EnumerateArray()
+            .Where(m => m.ValueKind == JsonValueKind.Object && m.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+            .Select(m => m.GetProperty("id").GetString()!)];
+    }
+
+    /// <summary>"choices[0].message.content", "model" y "usage.prompt_tokens". Null si falta el texto.</summary>
+    private static RespuestaDelModelo? LeerRespuesta(string texto, string modeloConfigurado)
+    {
+        using var documento = JsonDocument.Parse(texto);
+        var raiz = documento.RootElement;
+        if (raiz.ValueKind != JsonValueKind.Object
+            || !raiz.TryGetProperty("choices", out var opciones)
+            || opciones.ValueKind != JsonValueKind.Array
+            || opciones.GetArrayLength() == 0
+            || !opciones[0].TryGetProperty("message", out var mensaje)
+            || mensaje.ValueKind != JsonValueKind.Object
+            || !mensaje.TryGetProperty("content", out var contenido)
+            || contenido.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var modelo = raiz.TryGetProperty("model", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString()! : modeloConfigurado;
+        int? tokens = raiz.TryGetProperty("usage", out var uso) && uso.ValueKind == JsonValueKind.Object
+            && uso.TryGetProperty("prompt_tokens", out var t) && t.TryGetInt32(out var n)
+            ? n
+            : null;
+        return new RespuestaDelModelo(contenido.GetString()!, modelo, tokens);
+    }
+
+    /// <summary>Ollama llama "llama3.2:latest" a lo que se pidió como "llama3.2".</summary>
+    private static bool EstaInstalado(string modelo, IReadOnlyList<string> instalados) =>
+        instalados.Any(i => string.Equals(i, modelo, StringComparison.OrdinalIgnoreCase)
+            || (!modelo.Contains(':', StringComparison.Ordinal) && string.Equals(i, modelo + ":latest", StringComparison.OrdinalIgnoreCase)));
+
+    private CancellationTokenSource TopeDeTiempo(CancellationToken cancelacion)
+    {
+        var tope = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
+        tope.CancelAfter(_configuracion.TiempoMaximo);
+        return tope;
+    }
+
+    /// <summary>"http://127.0.0.1:11434/v1" + "models" → "http://127.0.0.1:11434/v1/models".</summary>
+    private Uri Url(string ruta)
+    {
+        var baseConBarra = _configuracion.Direccion.AbsoluteUri.EndsWith('/') ? _configuracion.Direccion : new Uri(_configuracion.Direccion.AbsoluteUri + "/");
+        return new Uri(baseConBarra, ruta);
+    }
+
+    private string MensajeSinServidor() =>
+        $"No se pudo conectar con {_configuracion.Direccion}. Revise que Ollama (u otro servidor de modelos) esté abierto.";
+
+    private string MensajeTiempoAgotado() =>
+        $"El modelo no respondió en {_configuracion.TiempoMaximo.TotalMinutes:0.#} minutos. En una PC sin placa de video puede tardar; pruebe con una pregunta más corta o suba el tiempo máximo.";
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Asistente de IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
+    Sin referencias a otros proyectos ni paquetes: no ve el motor ni la base de casos, solo recibe texto.
+    La red está encerrada en Proveedores/ProveedorCompatibleConOpenAI.cs (test de arquitectura).
+  -->
+  <PropertyGroup>
+    <RootNamespace>PrevisionAR.Asistente</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Para probar el proveedor con un manejador HTTP falso, sin red. -->
+    <InternalsVisibleTo Include="PrevisionAR.Asistente.Tests" />
+  </ItemGroup>
+
+</Project>
