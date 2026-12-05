@@ -1,0 +1,50 @@
+@using PrevisionAR.Web.Actualizaciones
+@implements IDisposable
+@inject Actualizador Actualizador
+
+@* ADR 0015: aviso discreto arriba de todas las pantallas cuando hay una versión nueva lista, o si la descarga no coincidió. *@
+@switch (Actualizador.Estado)
+{
+    case EstadoDeLaActualizacion.Pendiente pendiente:
+        <p class="aviso solo-pantalla" role="status">
+            Hay una versión nueva (@pendiente.Version.Etiqueta). Se instalará cuando cierre el programa.
+            <a href="@pendiente.PaginaDeLaVersion" target="_blank" rel="noopener noreferrer">Qué cambió</a>
+            @if (_confirmando)
+            {
+                <span>
+                    Guarde sus casos antes. El programa se cerrará y volverá a abrirse en menos de un minuto.
+                    <button type="button" class="principal" @onclick="InstalarAhora">Instalar ahora</button>
+                    <button type="button" @onclick="() => _confirmando = false">Cancelar</button>
+                </span>
+            }
+            else
+            {
+                <button type="button" @onclick="() => _confirmando = true">Instalar ahora</button>
+            }
+            @if (_noSePudo)
+            {
+                <span class="error">No se pudo iniciar la instalación; se intentará al cerrar el programa.</span>
+            }
+        </p>
+        break;
+    case EstadoDeLaActualizacion.Fallo { Aviso: true } fallo:
+        <p class="aviso solo-pantalla" role="status">@fallo.Mensaje</p>
+        break;
+}
+
+@code {
+    private bool _confirmando;
+    private bool _noSePudo;
+
+    protected override void OnInitialized() => Actualizador.Cambio += AlCambiar;
+
+    public void Dispose() => Actualizador.Cambio -= AlCambiar;
+
+    private void AlCambiar() => _ = InvokeAsync(StateHasChanged);
+
+    private void InstalarAhora()
+    {
+        _confirmando = false;
+        _noSePudo = !Actualizador.InstalarAhora();
+    }
+}

@@ -57,6 +57,42 @@ public sealed class InstaladorTests
         Assert.Contains(HuellasPublicadas.NombreDelArchivo, Workflow, StringComparison.Ordinal);
     }
 
+    /// <summary>ADR 0015, decisión 1: el instalador escribe la preferencia con el mismo archivo y texto que el programa.</summary>
+    [Fact]
+    public void Script_Preferencias_MismoArchivoYTextoQueElPrograma()
+    {
+        var codigo = Seccion("Code");
+
+        Assert.Contains($@"{{#CarpetaDeDatos}}\{PreferenciasDelPrograma.NombreDelArchivo}", codigo, StringComparison.Ordinal);
+        Assert.Contains($"'{PreferenciasDelPrograma.Texto(true)}'", codigo, StringComparison.Ordinal);
+        Assert.Contains($"'{PreferenciasDelPrograma.Texto(false)}'", codigo, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR 0015, decisión 1: la actualización silenciosa nunca pisa lo que eligió el abogado.</summary>
+    [Fact]
+    public void Script_InstalacionSilenciosa_NoPisaLaPreferenciaGuardada()
+    {
+        var codigo = Seccion("Code");
+
+        Assert.Contains("if not WizardSilent then", codigo, StringComparison.Ordinal);
+        Assert.Contains("else if not FileExists(RutaDePreferencias) then", codigo, StringComparison.Ordinal);
+        Assert.Contains("{param:ACTUALIZACIONES|si}", codigo, StringComparison.Ordinal);
+        Assert.Contains("usará internet solo para esto", codigo, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR 0015, decisión 4: "Instalar ahora" vuelve a abrir el programa; la instalación normal en silencio, no.</summary>
+    [Fact]
+    public void Script_AbrirAlTerminar_SoloConElParametro()
+    {
+        var ejecutar = Seccion("Run").Split('\n').Where(l => l.StartsWith("Filename:", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(2, ejecutar.Count);
+        Assert.Contains(ejecutar, l => l.Contains("postinstall skipifsilent", StringComparison.Ordinal));
+        Assert.Contains(ejecutar, l => l.Contains("Check: AbrirAlTerminar", StringComparison.Ordinal));
+        Assert.Contains("Pos('/ABRIRALTERMINAR', UpperCase(GetCmdTail)) > 0", Seccion("Code"), StringComparison.Ordinal);
+        Assert.Equal("yes", Valor("CloseApplications"));
+    }
+
     [Fact]
     public void Script_CarpetaDeDatos_CoincideConLaDeLaWeb()
     {
