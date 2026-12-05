@@ -58,3 +58,6 @@ public sealed record RestauracionDeLaBase(string? RutaDeLaBaseAnterior, string? 
 {
     public bool FueExitosa => Error is null;
 }
+
+/// <summary>Copia de seguridad lista para descargar: el flujo (que borra su archivo de paso al cerrarse) o por qué no se pudo.</summary>
+public sealed record CopiaParaDescargar(Stream? Contenido, string NombreDeArchivo, string? Error);

@@ -93,7 +93,7 @@ else
         <p><button type="button" @onclick="DescargarCopia">Descargar copia de seguridad</button></p>
     }
 
-    @if (_revision is { SePuedeRestaurar: true } revision)
+    @if (_copia?.Revision is { } revision)
     {
         <p role="alert">
             @TextoDeConfirmacion(revision)
@@ -120,8 +120,8 @@ else
     private long? _confirmandoBorrar;
     private string? _mensajeDeRespaldo;
     private bool _respaldoFallo;
-    private RevisionDeRespaldo? _revision;
-    private string? _copiaElegida;
+    private CopiaRecibida? _copia;
+    private bool _descartada;
     private int _intentosDeRestauracion;
 
     // Una base de un estudio con miles de casos pesa unos pocos MB; el límite solo evita subir por error un archivo enorme.
@@ -139,84 +139,66 @@ else
         _casos = Base.Listar();
     }
 
-    // La copia se arma en un archivo de paso dentro de la carpeta de datos y se borra apenas se descarga.
+    // La copia la arma Guardado/ en un archivo de paso que se borra solo al cerrar el flujo.
     private async Task DescargarCopia()
     {
-        var temporal = Base.NuevaRutaTemporal();
+        var copia = Base.PrepararCopiaParaDescargar();
+        if (copia.Contenido is null)
+        {
+            MostrarRespaldo(copia.Error!, fallo: true);
+            return;
+        }
+
         try
         {
-            var error = Base.CopiarA(temporal);
-            if (error is not null)
-            {
-                MostrarRespaldo(error, fallo: true);
-                return;
-            }
-
-            await using (var flujo = File.OpenRead(temporal))
-            {
-                using var referencia = new DotNetStreamReference(flujo);
-                var nombre = $"PrevisionAR-respaldo-{DateTime.Today:yyyy-MM-dd}.db";
-                await JS.InvokeVoidAsync("descargarArchivo", nombre, referencia, "application/octet-stream");
-            }
-
+            await using var flujo = copia.Contenido;
+            using var referencia = new DotNetStreamReference(flujo);
+            await JS.InvokeVoidAsync("descargarArchivo", copia.NombreDeArchivo, referencia, "application/octet-stream");
             MostrarRespaldo("Copia de seguridad descargada. Guárdela fuera de esta PC.", fallo: false);
         }
-        catch (Exception ex) when (ex is JSException or IOException or UnauthorizedAccessException)
+        catch (JSException)
         {
             MostrarRespaldo("No se pudo descargar la copia. Recargue la página e intente de nuevo.", fallo: true);
         }
-        finally
-        {
-            BorrarSiExiste(temporal);
-        }
     }
 
-    // Sube la copia a un archivo de paso y la revisa sin tocar la base: recién después se pide confirmación.
+    // Guardado/ recibe la copia y la revisa sin tocar la base: recién después se pide confirmación.
     private async Task ElegirCopia(InputFileChangeEventArgs e)
     {
         _intentosDeRestauracion++;
         DescartarCopiaElegida();
-        var temporal = Base.NuevaRutaTemporal();
-        try
+        _mensajeDeRespaldo = null;
+        await using var origen = e.File.OpenReadStream(TamanoMaximoDeLaCopia);
+        var copia = await Base.RecibirCopiaAsync(origen);
+        if (_descartada)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(temporal)!);
-            await using (var destino = File.Create(temporal))
-            {
-                await e.File.OpenReadStream(TamanoMaximoDeLaCopia).CopyToAsync(destino);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            BorrarSiExiste(temporal);
-            MostrarRespaldo("No se pudo leer la copia elegida (¿es más grande de 512 MB?).", fallo: true);
+            // El abogado se fue de la página mientras subía: la copia no queda en la carpeta de datos.
+            copia.Dispose();
             return;
         }
 
-        var revision = Base.RevisarRespaldo(temporal);
-        if (!revision.SePuedeRestaurar)
+        if (!copia.Revision.SePuedeRestaurar)
         {
-            BorrarSiExiste(temporal);
-            MostrarRespaldo(revision.Error!, fallo: true);
+            copia.Dispose();
+            MostrarRespaldo(copia.Revision.Error!, fallo: true);
             return;
         }
 
-        (_copiaElegida, _revision, _mensajeDeRespaldo) = (temporal, revision, null);
+        _copia = copia;
     }
 
     private void Restaurar()
     {
-        var copia = _copiaElegida!;
-        (_copiaElegida, _revision) = (null, null);
+        var copia = _copia!;
+        _copia = null;
         var restauracion = Base.Restaurar(copia);
-        BorrarSiExiste(copia);
         if (restauracion.FueExitosa)
         {
             MostrarRespaldo($"Copia restaurada. La base anterior quedó en {restauracion.RutaDeLaBaseAnterior ?? "(no había)"}; si no la necesita, puede borrarla.", fallo: false);
         }
         else
         {
-            var anterior = restauracion.RutaDeLaBaseAnterior is { } ruta ? $" La base anterior quedó en {ruta}." : string.Empty;
-            MostrarRespaldo(restauracion.Error + anterior, fallo: true);
+            MostrarRespaldo(restauracion.Error!, fallo: true);
         }
 
         _casos = Base.Listar();
@@ -237,28 +219,16 @@ else
 
     private void DescartarCopiaElegida()
     {
-        if (_copiaElegida is not null)
-        {
-            BorrarSiExiste(_copiaElegida);
-        }
-
-        (_copiaElegida, _revision) = (null, null);
-    }
-
-    private static void BorrarSiExiste(string ruta)
-    {
-        try
-        {
-            File.Delete(ruta);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Queda como archivo de paso: se borra la próxima vez que se abre el programa (BorrarTemporales).
-        }
+        _copia?.Dispose();
+        _copia = null;
     }
 
     // Si el abogado se va de la página sin confirmar, la copia subida no queda en la carpeta de datos.
-    public void Dispose() => DescartarCopiaElegida();
+    public void Dispose()
+    {
+        _descartada = true;
+        DescartarCopiaElegida();
+    }
 
     // Descarga el .previsionar.json (ADR 0007): para otra PC o la carpeta del cliente.
     private async Task Exportar(CasoGuardado caso)

@@ -55,6 +55,28 @@ public class CodigoPuroDeLaWebTests
         Assert.True(infracciones.Count == 0, $"SQLite fuera de Guardado/: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
     }
 
+    /// <summary>
+    /// CLAUDE.md: Guardado/ es lo único que escribe en disco. Fuera de esa carpeta no se usan File, Directory ni
+    /// FileStream (los archivos que sube el abogado se leen como flujo, <c>e.File.OpenReadStream</c>, que no es disco).
+    /// </summary>
+    [Fact]
+    public void AccesoADisco_FueraDeGuardado_NoAparece()
+    {
+        var web = Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web");
+        var guardado = Path.Combine(web, "Guardado") + Path.DirectorySeparatorChar;
+        var accesoADisco = new System.Text.RegularExpressions.Regex(@"(?<![.\w])(File|Directory|FileStream|FileInfo|DirectoryInfo)\b\s*[.(]");
+        var infracciones = Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories)
+            .Where(a => a.EndsWith(".cs", StringComparison.Ordinal) || a.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !a.StartsWith(guardado, StringComparison.Ordinal))
+            .Where(a => accesoADisco.IsMatch(File.ReadAllText(a)))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(infracciones.Count == 0, $"Acceso a disco fuera de Guardado/: {string.Join(", ", infracciones)}");
+    }
+
     private static string RaizDelRepositorio()
     {
         var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
