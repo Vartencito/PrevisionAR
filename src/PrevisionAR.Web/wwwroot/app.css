@@ -207,8 +207,8 @@ label {
     }
 }
 
-/* Reportar un problema (ADR 0016) */
-.menu .reportar {
+/* Configuración (ADR 0015) y Reportar un problema (ADR 0016), a la derecha del menú */
+.menu .configuracion {
     margin-left: auto;
 }
 

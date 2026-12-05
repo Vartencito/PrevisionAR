@@ -1,0 +1,91 @@
+@page "/configuracion"
+@using PrevisionAR.Web.Actualizaciones
+@using PrevisionAR.Web.Guardado
+@inject PreferenciasDelPrograma Preferencias
+@inject EjecucionDelPrograma Ejecucion
+
+<PageTitle>Previsión AR — Configuración</PageTitle>
+
+<h1>Configuración</h1>
+
+<p>Versión del programa: <strong>@Ejecucion.Version</strong></p>
+
+@* ADR 0015. Texto aprobado por el responsable: aclarar que internet se usa solo para esto. *@
+<section>
+    <h2>Actualizaciones automáticas</h2>
+    <p>
+        El programa funciona sin internet. Si activa las actualizaciones automáticas, usará internet <strong>solo para esto</strong>:
+        al abrirse, consulta en GitHub si hay una versión nueva y la instala cuando usted lo cierra.
+        No envía datos de sus casos ni de su computadora: GitHub solo ve la dirección de internet de su conexión,
+        como cuando visita cualquier página.
+    </p>
+
+    @if (Ejecucion.Modo == ModoDeEjecucion.Zip)
+    {
+        <p class="aviso">
+            Esta es la versión sin instalar (.zip): no busca versiones nuevas ni usa internet. Para actualizar, descargue la
+            versión nueva a mano. Si prefiere que se actualice sola, use el instalador.
+        </p>
+    }
+    else
+    {
+        <p>
+            <label>
+                <input type="checkbox" checked="@(_estado == EstadoDeLasActualizaciones.Activadas)" @onchange="Cambiar" />
+                Actualizaciones automáticas
+            </label>
+        </p>
+
+        @if (_estado == EstadoDeLasActualizaciones.SinElegir)
+        {
+            <p class="nota">Todavía no hay una elección guardada: están desactivadas hasta que usted las active.</p>
+        }
+        else if (_estado == EstadoDeLasActualizaciones.Ilegible)
+        {
+            <p class="aviso">No se pudo leer la preferencia guardada, así que están desactivadas. Elija de nuevo para guardarla.</p>
+        }
+
+        @if (Ejecucion.Modo == ModoDeEjecucion.Desarrollo)
+        {
+            <p class="nota">Versión de desarrollo: nunca busca versiones nuevas, aunque la casilla esté marcada.</p>
+        }
+        else
+        {
+            <p class="nota">La búsqueda de versiones nuevas se activa a partir de la próxima versión del programa.</p>
+        }
+    }
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+    else if (_guardado)
+    {
+        <p class="nota" role="status">Guardado.</p>
+    }
+</section>
+
+@code {
+    private EstadoDeLasActualizaciones _estado;
+    private string? _error;
+    private bool _guardado;
+
+    protected override void OnInitialized() => _estado = Preferencias.Leer();
+
+    private void Cambiar(ChangeEventArgs e)
+    {
+        _guardado = false;
+        try
+        {
+            Preferencias.CambiarActualizacionesAutomaticas(e.Value is true);
+            _error = null;
+            _guardado = true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _error = "No se pudo guardar la preferencia en la carpeta de datos del programa. Revise que haya espacio y permisos.";
+        }
+
+        _estado = Preferencias.Leer();
+    }
+}

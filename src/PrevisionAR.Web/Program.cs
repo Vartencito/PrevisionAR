@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text;
+using PrevisionAR.Web.Actualizaciones;
+using PrevisionAR.Web.Casos;
 using PrevisionAR.Web.Components;
 using PrevisionAR.Web.Guardado;
 
@@ -64,6 +66,13 @@ baseDeCasos.Preparar();
 baseDeCasos.EliminarVencidos();
 baseDeCasos.BorrarTemporales();
 builder.Services.AddSingleton(baseDeCasos);
+
+// Actualizaciones automáticas (ADR 0015): la preferencia vive junto a la base y solo la versión instalada consulta.
+var carpetaLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+builder.Services.AddSingleton(new PreferenciasDelPrograma(Path.GetDirectoryName(rutaDeLaBase)!, builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton(new EjecucionDelPrograma(
+    ModosDeEjecucion.Detectar(builder.Environment.IsDevelopment(), AppContext.BaseDirectory, carpetaLocal),
+    VersionDeLaApp.Actual));
 
 var app = builder.Build();
 
