@@ -163,10 +163,12 @@ Detalles:
 
 **Decisión del responsable (05/12/2026): papelera de 30 días.** Cómo funciona:
 
-- "Borrar" marca el caso con `borrado_el` (fecha y hora local) y lo saca de la lista. La pantalla "Papelera" lo muestra con la fecha en que se eliminará y deja **recuperarlo**.
-- Al abrir la app se eliminan de verdad los casos con más de 30 días en la papelera. La fecha la da el reloj del sistema **en la Web** (el motor sigue sin reloj, regla 3), inyectado como parámetro para poder probarlo.
+- "Borrar" marca el caso con `borrado_el` (fecha y hora en UTC; la pantalla la muestra en hora local) y lo saca de la lista. La pantalla "Papelera" lo muestra con la fecha en que se eliminará y deja **recuperarlo**.
+- Al abrir la app se eliminan de verdad los casos que cumplieron 30 días en la papelera (a los 30 días exactos, sí; un instante antes, no). La fecha la da el reloj del sistema **en la Web** (el motor sigue sin reloj, regla 3), inyectado como parámetro para poder probarlo.
 - "Vaciar papelera" y "Eliminar ahora" (un caso) eliminan sin esperar, con confirmación.
 - La eliminación definitiva usa `PRAGMA secure_delete = ON`, que **sobrescribe** el espacio liberado: el caso no queda escondido dentro del archivo.
+- **Límite que la guía tiene que decir:** mientras se guarda, SQLite escribe una copia temporal de lo que cambia (el archivo `-journal`, que borra al terminar). Como pasa con cualquier archivo borrado, el disco puede conservar esos bytes hasta que se sobrescriben. Contra eso protege el cifrado del disco (BitLocker), que la guía recomienda.
+- **Guardado cortado a mitad** (corte de luz): al abrir la app, SQLite deshace el guardado incompleto con ese `-journal` y la base queda como antes de guardar. Esa recuperación es la de SQLite y se aplica antes de mirar si la base es de Previsión AR: un `-journal` que sobre al lado de `casos.db` se usa o se descarta. Es la única excepción a "un archivo ajeno no se toca", y solo pasaría si otro programa dejara su base con ese nombre en la carpeta de datos.
 - Los respaldos descargados antes siguen teniendo el caso; la guía lo aclara.
 
 ### Respaldo

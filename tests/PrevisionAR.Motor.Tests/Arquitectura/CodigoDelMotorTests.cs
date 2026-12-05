@@ -21,6 +21,8 @@ public class CodigoDelMotorTests
         { @"\b(Random|Guid\.NewGuid|Environment\.|TimeProvider|Stopwatch)\b", "El motor es determinístico: sin azar, entorno ni reloj." },
         // ADR 0007: el formato de archivo de los casos es un detalle de la Web, no del dominio.
         { @"\b(System\.Text\.Json|JsonSerializer)\b", "La serialización de casos va en la Web (PrevisionAR.Web/Casos)." },
+        // ADR 0012: la base de casos es un detalle de la Web (PrevisionAR.Web/Guardado), no del dominio.
+        { @"\b(Sqlite|System\.Data)\b", "El acceso a datos va en la Web (PrevisionAR.Web/Guardado)." },
     };
 
     [Theory]

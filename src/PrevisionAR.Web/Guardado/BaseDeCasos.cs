@@ -1,0 +1,384 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+using PrevisionAR.Web.Casos;
+
+namespace PrevisionAR.Web.Guardado;
+
+/// <summary>
+/// Casos guardados en la PC del abogado, en un archivo SQLite (ADR 0012). Es lo único de la app que escribe en disco.
+/// Guarda solo los datos cargados (el mismo JSON del archivo de caso, ADR 0007), nunca resultados: al abrir, el motor
+/// vuelve a calcular. Ningún método lanza por el contenido de la base: los problemas vuelven como mensaje.
+/// </summary>
+public sealed class BaseDeCasos
+{
+    /// <summary>Días que un caso borrado queda en la papelera antes de eliminarse de verdad (decisión del responsable).</summary>
+    public const int DiasEnLaPapelera = 30;
+
+    public const string MensajeBaseMasNueva =
+        "Los casos se guardaron con una versión más nueva de Previsión AR. Actualice el programa. Mientras tanto puede exportar el caso a un archivo.";
+
+    public const string MensajeOtraVentana = "Este caso se modificó en otra ventana. Ábralo de nuevo antes de guardar.";
+
+    public const string MensajeYaNoEsta = "El caso ya no está en \"Mis casos\" (se borró). Guárdelo como caso nuevo.";
+
+    private const string FormatoDeFecha = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
+
+    private readonly string _rutaDelArchivo;
+    private readonly TimeProvider _reloj;
+    private PreparacionDeLaBase _preparacion = new("La base de casos todavía no se preparó.");
+
+    /// <param name="rutaDelArchivo">Ruta completa del archivo <c>.db</c>. La carpeta se crea si no existe.</param>
+    /// <param name="reloj">Reloj del sistema en la app; uno fijo en los tests (la papelera depende de la fecha).</param>
+    public BaseDeCasos(string rutaDelArchivo, TimeProvider reloj)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaDelArchivo);
+        ArgumentNullException.ThrowIfNull(reloj);
+        _rutaDelArchivo = Path.GetFullPath(rutaDelArchivo);
+        _reloj = reloj;
+    }
+
+    public string RutaDelArchivo => _rutaDelArchivo;
+
+    public PreparacionDeLaBase Preparacion => _preparacion;
+
+    /// <summary>
+    /// Crea la base o actualiza su esquema. Si la base es de una versión más nueva, o el archivo no es una base de
+    /// Previsión AR, no lo toca y devuelve el motivo: la app sigue funcionando sin guardar en la base.
+    /// </summary>
+    public PreparacionDeLaBase Preparar()
+    {
+        _preparacion = PrepararSinGuardarEstado();
+        return _preparacion;
+    }
+
+    /// <summary>Casos activos, el modificado más recientemente primero. Vacío si la base no está lista.</summary>
+    public IReadOnlyList<CasoGuardado> Listar() => ListarCasos(enPapelera: false);
+
+    /// <summary>Casos en la papelera, el borrado más recientemente primero.</summary>
+    public IReadOnlyList<CasoGuardado> ListarPapelera() => ListarCasos(enPapelera: true);
+
+    /// <summary>Abre un caso activo con la misma validación y migración que un archivo (<see cref="ArchivoDeCasos.Abrir"/>).</summary>
+    public AperturaDeCaso Abrir(long id)
+    {
+        if (!_preparacion.EstaLista)
+        {
+            return AperturaDeCaso.Fallida(_preparacion.Error!);
+        }
+
+        return Ejecutar(conexion =>
+        {
+            using var comando = Comando(conexion, "SELECT contenido FROM casos WHERE id = $id AND borrado_el IS NULL", ("$id", id));
+            return comando.ExecuteScalar() is string contenido
+                ? ArchivoDeCasos.Abrir(contenido)
+                : AperturaDeCaso.Fallida(MensajeYaNoEsta);
+        }, error => AperturaDeCaso.Fallida(error));
+    }
+
+    /// <summary>
+    /// Guarda el caso tal cual, aunque esté incompleto (ADR 0007). Con <paramref name="id"/> nulo crea un caso nuevo;
+    /// si no, lo actualiza solo si nadie lo guardó después de <paramref name="modificadoAlAbrir"/> (otra ventana).
+    /// Recibe un <see cref="CasoEnEdicion"/>: no hay forma de guardar un resultado del motor.
+    /// </summary>
+    public GuardadoDeCaso Guardar(long? id, CasoEnEdicion caso, string versionDeLaApp, DateTimeOffset? modificadoAlAbrir)
+    {
+        ArgumentNullException.ThrowIfNull(caso);
+        if (id is not null && modificadoAlAbrir is null)
+        {
+            // Error de programación, no del abogado: para actualizar hace falta saber cuándo se abrió el caso.
+            throw new ArgumentException("Para actualizar un caso hace falta la fecha de modificación con la que se abrió.", nameof(modificadoAlAbrir));
+        }
+
+        if (!_preparacion.EstaLista)
+        {
+            return new GuardadoDeCaso(null, null, _preparacion.Error);
+        }
+
+        var contenido = ArchivoDeCasos.Guardar(caso, versionDeLaApp);
+        var referencia = caso.Referencia.Trim();
+        var ahora = Ahora();
+        return Ejecutar(conexion =>
+        {
+            if (id is null)
+            {
+                using var insertar = Comando(conexion,
+                    "INSERT INTO casos (referencia, contenido, creado_el, modificado_el) VALUES ($referencia, $contenido, $ahora, $ahora) RETURNING id",
+                    ("$referencia", referencia), ("$contenido", contenido), ("$ahora", Texto(ahora)));
+                var nuevoId = (long)insertar.ExecuteScalar()!;
+                return new GuardadoDeCaso(nuevoId, ahora, null);
+            }
+
+            // La fecha nueva tiene que ser distinta de la anterior para que el control de "otra ventana" funcione
+            // aunque el reloj no haya avanzado (o haya retrocedido).
+            if (modificadoAlAbrir is { } anterior && ahora <= anterior)
+            {
+                ahora = anterior.AddTicks(1);
+            }
+
+            using var actualizar = Comando(conexion,
+                """
+                UPDATE casos SET referencia = $referencia, contenido = $contenido, modificado_el = $ahora
+                WHERE id = $id AND borrado_el IS NULL AND modificado_el = $modificadoAlAbrir
+                """,
+                ("$referencia", referencia), ("$contenido", contenido), ("$ahora", Texto(ahora)), ("$id", id.Value),
+                ("$modificadoAlAbrir", Texto(modificadoAlAbrir!.Value)));
+            if (actualizar.ExecuteNonQuery() == 1)
+            {
+                return new GuardadoDeCaso(id, ahora, null);
+            }
+
+            using var existe = Comando(conexion, "SELECT COUNT(*) FROM casos WHERE id = $id AND borrado_el IS NULL", ("$id", id.Value));
+            return new GuardadoDeCaso(null, null, (long)existe.ExecuteScalar()! == 1 ? MensajeOtraVentana : MensajeYaNoEsta);
+        }, error => new GuardadoDeCaso(null, null, error));
+    }
+
+    /// <summary>Pasa el caso a la papelera. Devuelve un mensaje si no se pudo, o nulo.</summary>
+    public string? Borrar(long id) =>
+        Modificar("UPDATE casos SET borrado_el = $ahora WHERE id = $id AND borrado_el IS NULL", ("$id", id), ("$ahora", Texto(Ahora())));
+
+    /// <summary>Devuelve el caso de la papelera a "Mis casos", tal como estaba.</summary>
+    public string? Recuperar(long id) =>
+        Modificar("UPDATE casos SET borrado_el = NULL WHERE id = $id AND borrado_el IS NOT NULL", ("$id", id));
+
+    /// <summary>Elimina de verdad un caso de la papelera, o todos si <paramref name="id"/> es nulo ("Vaciar papelera").</summary>
+    public string? EliminarDeLaPapelera(long? id) =>
+        id is null
+            ? Modificar("DELETE FROM casos WHERE borrado_el IS NOT NULL")
+            : Modificar("DELETE FROM casos WHERE id = $id AND borrado_el IS NOT NULL", ("$id", id.Value));
+
+    /// <summary>
+    /// Elimina de verdad los casos que cumplieron <see cref="DiasEnLaPapelera"/> días en la papelera (a los 30 días exactos
+    /// se eliminan; un instante antes, no). Se llama al abrir la app.
+    /// </summary>
+    public int EliminarVencidos()
+    {
+        if (!_preparacion.EstaLista)
+        {
+            return 0;
+        }
+
+        var limite = Ahora().AddDays(-DiasEnLaPapelera);
+        return Ejecutar(conexion =>
+        {
+            using var comando = Comando(conexion, "DELETE FROM casos WHERE borrado_el IS NOT NULL AND borrado_el <= $limite", ("$limite", Texto(limite)));
+            return comando.ExecuteNonQuery();
+        }, _ => 0);
+    }
+
+    private PreparacionDeLaBase PrepararSinGuardarEstado()
+    {
+        var mensajeAjena = $"El archivo {_rutaDelArchivo} no es una base de casos de Previsión AR o está dañado. No se modificó: restaure una copia de seguridad o muévalo a otra carpeta.";
+        try
+        {
+            if (File.Exists(_rutaDelArchivo))
+            {
+                // Un guardado cortado a mitad (corte de luz, ventana cerrada) deja un "-journal" que SQLite deshace solo,
+                // pero solo con permiso de escritura. Abrir así no modifica un archivo que no sea SQLite.
+                if (File.Exists(_rutaDelArchivo + "-journal"))
+                {
+                    RecuperarGuardadoCortado();
+                }
+
+                // Primero se mira sin poder escribir: un archivo ajeno o de una versión más nueva queda intacto.
+                var (version, tablas) = LeerEsquema();
+                if (version > EsquemaDeLaBase.VersionActual)
+                {
+                    return new PreparacionDeLaBase(MensajeBaseMasNueva);
+                }
+
+                var vacia = version == 0 && tablas.Count == 0;
+                if (!vacia && (version == 0 || !tablas.Contains("casos")))
+                {
+                    return new PreparacionDeLaBase(mensajeAjena);
+                }
+
+                if (version == EsquemaDeLaBase.VersionActual)
+                {
+                    return new PreparacionDeLaBase(null);
+                }
+
+                return ActualizarDesde(vacia ? 0 : version);
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(_rutaDelArchivo)!);
+            return ActualizarDesde(0);
+        }
+        catch (SqliteException)
+        {
+            return new PreparacionDeLaBase(mensajeAjena);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new PreparacionDeLaBase($"No se pudo abrir la base de casos en {_rutaDelArchivo}: {ex.Message}");
+        }
+    }
+
+    private void RecuperarGuardadoCortado()
+    {
+        using var conexion = Abrir(SqliteOpenMode.ReadWrite);
+        using var comando = Comando(conexion, "PRAGMA user_version");
+        comando.ExecuteScalar();
+    }
+
+    private (long Version, HashSet<string> Tablas) LeerEsquema()
+    {
+        using var conexion = Abrir(SqliteOpenMode.ReadOnly);
+        using var version = Comando(conexion, "PRAGMA user_version");
+        var numero = (long)version.ExecuteScalar()!;
+        using var tablas = Comando(conexion, "SELECT name FROM sqlite_master WHERE type = 'table'");
+        using var lector = tablas.ExecuteReader();
+        var nombres = new HashSet<string>(StringComparer.Ordinal);
+        while (lector.Read())
+        {
+            nombres.Add(lector.GetString(0));
+        }
+
+        return (numero, nombres);
+    }
+
+    // De 0 (base nueva) o de una versión anterior a la actual, todo en una transacción: o se aplican todos los pasos o ninguno.
+    private PreparacionDeLaBase ActualizarDesde(long version)
+    {
+        using var conexion = Abrir(SqliteOpenMode.ReadWriteCreate);
+
+        // BeginTransaction toma el permiso de escritura enseguida (BEGIN IMMEDIATE). Se vuelve a leer la versión ya
+        // adentro: otra ventana del programa pudo haber creado o actualizado el esquema entre la lectura y este punto.
+        using var transaccion = conexion.BeginTransaction();
+        using (var leer = Comando(conexion, "PRAGMA user_version"))
+        {
+            leer.Transaction = transaccion;
+            var actual = (long)leer.ExecuteScalar()!;
+            if (actual > EsquemaDeLaBase.VersionActual)
+            {
+                // Una versión más nueva del programa, abierta a la vez, ya subió el esquema: no se escribe encima.
+                return new PreparacionDeLaBase(MensajeBaseMasNueva);
+            }
+
+            if (actual == EsquemaDeLaBase.VersionActual)
+            {
+                return new PreparacionDeLaBase(null);
+            }
+
+            version = Math.Max(version, actual);
+        }
+
+        if (version == 0)
+        {
+            EjecutarSql(conexion, transaccion, EsquemaDeLaBase.CrearVersion1);
+            version = 1;
+        }
+
+        for (var v = (int)version; v < EsquemaDeLaBase.VersionActual; v++)
+        {
+            EjecutarSql(conexion, transaccion, EsquemaDeLaBase.Pasos[v]);
+        }
+
+        transaccion.Commit();
+        return new PreparacionDeLaBase(null);
+    }
+
+    private static void EjecutarSql(SqliteConnection conexion, SqliteTransaction transaccion, string sql)
+    {
+        using var comando = conexion.CreateCommand();
+        comando.Transaction = transaccion;
+        comando.CommandText = sql;
+        comando.ExecuteNonQuery();
+    }
+
+    private IReadOnlyList<CasoGuardado> ListarCasos(bool enPapelera)
+    {
+        var sql = enPapelera
+            ? "SELECT id, referencia, creado_el, modificado_el, borrado_el FROM casos WHERE borrado_el IS NOT NULL ORDER BY borrado_el DESC, id DESC"
+            : "SELECT id, referencia, creado_el, modificado_el, borrado_el FROM casos WHERE borrado_el IS NULL ORDER BY modificado_el DESC, id DESC";
+        if (!_preparacion.EstaLista)
+        {
+            return [];
+        }
+
+        return Ejecutar<IReadOnlyList<CasoGuardado>>(conexion =>
+        {
+            using var comando = Comando(conexion, sql);
+            using var lector = comando.ExecuteReader();
+            var casos = new List<CasoGuardado>();
+            while (lector.Read())
+            {
+                casos.Add(new CasoGuardado(
+                    lector.GetInt64(0),
+                    lector.GetString(1),
+                    Fecha(lector.GetString(2)),
+                    Fecha(lector.GetString(3)),
+                    lector.IsDBNull(4) ? null : Fecha(lector.GetString(4))));
+            }
+
+            return casos;
+        }, _ => []);
+    }
+
+    private string? Modificar(string sql, params (string Nombre, object Valor)[] parametros)
+    {
+        if (!_preparacion.EstaLista)
+        {
+            return _preparacion.Error;
+        }
+
+        return Ejecutar(conexion =>
+        {
+            using var comando = Comando(conexion, sql, parametros);
+            return comando.ExecuteNonQuery() > 0 ? null : MensajeYaNoEsta;
+        }, error => error);
+    }
+
+    // Una conexión por operación; los errores de SQLite (disco lleno, archivo tomado) vuelven como mensaje.
+    private T Ejecutar<T>(Func<SqliteConnection, T> operacion, Func<string, T> siFalla)
+    {
+        try
+        {
+            using var conexion = Abrir(SqliteOpenMode.ReadWrite);
+            return operacion(conexion);
+        }
+        catch (SqliteException ex)
+        {
+            return siFalla($"No se pudo usar la base de casos ({ex.Message}).");
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException)
+        {
+            // Una fila editada a mano con otro programa: se informa en vez de cortar la pantalla.
+            return siFalla("La base de casos tiene datos que no se pueden leer. Restaure una copia de seguridad.");
+        }
+    }
+
+    private SqliteConnection Abrir(SqliteOpenMode modo)
+    {
+        // Sin pool: el archivo no queda tomado entre operaciones (se puede respaldar, y borrar en los tests).
+        var cadena = new SqliteConnectionStringBuilder { DataSource = _rutaDelArchivo, Mode = modo, Pooling = false }.ToString();
+        var conexion = new SqliteConnection(cadena);
+        conexion.Open();
+        if (modo != SqliteOpenMode.ReadOnly)
+        {
+            // Lo que se borra o se reemplaza se sobrescribe con ceros: un caso eliminado no queda escondido en el archivo.
+            using var seguro = Comando(conexion, "PRAGMA secure_delete = ON");
+            seguro.ExecuteNonQuery();
+        }
+
+        return conexion;
+    }
+
+    private static SqliteCommand Comando(SqliteConnection conexion, string sql, params (string Nombre, object Valor)[] parametros)
+    {
+        var comando = conexion.CreateCommand();
+        comando.CommandText = sql;
+        foreach (var (nombre, valor) in parametros)
+        {
+            comando.Parameters.AddWithValue(nombre, valor);
+        }
+
+        return comando;
+    }
+
+    private DateTimeOffset Ahora() => _reloj.GetUtcNow();
+
+    // Texto ISO 8601 en UTC con ancho fijo: ordenar y comparar el texto equivale a ordenar y comparar las fechas.
+    private static string Texto(DateTimeOffset fecha) => fecha.UtcDateTime.ToString(FormatoDeFecha, CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset Fecha(string texto) =>
+        new(DateTime.SpecifyKind(DateTime.ParseExact(texto, FormatoDeFecha, CultureInfo.InvariantCulture), DateTimeKind.Utc));
+}
