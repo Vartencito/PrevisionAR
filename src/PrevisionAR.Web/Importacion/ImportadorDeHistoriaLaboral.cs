@@ -27,7 +27,7 @@ public sealed record PeriodoPropuesto(string Empleador, DateOnly Desde, DateOnly
 }
 
 /// <summary>Una línea con fechas que no se pudo convertir en período.</summary>
-/// <param name="Linea">Número de línea en el texto pegado, desde 1.</param>
+/// <param name="Linea">Número de línea en el texto leído, desde 1 (si era HTML, en el texto ya pasado a líneas).</param>
 /// <param name="Texto">La línea tal cual.</param>
 /// <param name="Motivo">Por qué no se propuso.</param>
 public sealed record LineaNoLeida(int Linea, string Texto, string Motivo);
@@ -134,10 +134,14 @@ public static partial class ImportadorDeHistoriaLaboral
         resto = MesYAnio().Replace(resto, " ");
         if (fechas.Count == 0 && meses.Count == 0)
         {
-            return new SinFechas();
+            // Una fecha en otro formato (aaaa-mm-dd, dd/mm/aa, "ene 2010") no se adivina, pero se informa.
+            return FechaEnOtroFormato().IsMatch(SinAcentos(linea))
+                ? new Error("Formato de fecha no reconocido: cargue este período a mano.")
+                : new SinFechas();
         }
 
         var (empleador, tipo, observacionDelTipo) = EmpleadorYTipo(resto, linea);
+        var tieneEmpleador = empleador != SinNombre;
 
         if (fechas.Count > 0)
         {
@@ -149,8 +153,15 @@ public static partial class ImportadorDeHistoriaLaboral
 
             if (fechas.Count == 1)
             {
+                // Una fecha sola sin empleador, o con un rótulo de encabezado ("Fecha de nacimiento", "Emisión"),
+                // no es un período: proponerla cargaría décadas inventadas.
+                if (!tieneEmpleador || RotuloDeEncabezado().IsMatch(SinAcentos(linea)))
+                {
+                    return new Error("Una sola fecha, sin empleador o con rótulo de encabezado (nacimiento, emisión): no se toma como período.");
+                }
+
                 return new Periodo(new PeriodoPropuesto(empleador, desde.Value, null, tipo,
-                    Unir("Sin fecha de fin: se toma como que sigue trabajando. Revisar.", observacionDelTipo)));
+                    Unir(Unir("Sin fecha de fin: se toma como que sigue trabajando. Revisar.", AvisoDeMesesIgnorados(meses)), observacionDelTipo)));
             }
 
             var hasta = AFecha(fechas[1]);
@@ -160,7 +171,8 @@ public static partial class ImportadorDeHistoriaLaboral
             }
 
             return ArmarPeriodo(empleador, desde.Value, hasta.Value, tipo,
-                Unir(fechas.Count > 2 ? "Tenía más de dos fechas: se tomaron las dos primeras. Revisar." : null, observacionDelTipo));
+                Unir(Unir(fechas.Count > 2 ? "Tenía más de dos fechas: se tomaron las dos primeras. Revisar." : null, AvisoDeMesesIgnorados(meses)),
+                    observacionDelTipo));
         }
 
         var primerMes = AMes(meses[0]);
@@ -183,6 +195,9 @@ public static partial class ImportadorDeHistoriaLaboral
         return ArmarPeriodo(empleador, primerMes.Value, UltimoDiaDelMes(ultimoMes.Value), tipo,
             Unir(meses.Count > 2 ? "Tenía más de dos meses: se tomaron los dos primeros. Revisar." : null, observacionDelTipo));
     }
+
+    private static string? AvisoDeMesesIgnorados(MatchCollection meses) =>
+        meses.Count > 0 ? "La línea también tenía meses (mm/aaaa) que no se usaron. Revisar." : null;
 
     private static Lectura ArmarPeriodo(string empleador, DateOnly desde, DateOnly hasta, TipoDeServicio tipo, string? observacion) =>
         desde > hasta
@@ -214,28 +229,60 @@ public static partial class ImportadorDeHistoriaLaboral
         }
     }
 
-    // Lo que queda de la línea sin fechas: CUIT, nombre y números sueltos (importes, códigos).
+    private const string SinNombre = "(sin nombre)";
+
+    // Lo que queda de la línea sin fechas: CUIT, nombre e importes.
     private static (string Empleador, TipoDeServicio Tipo, string? Observacion) EmpleadorYTipo(string restoSinFechas, string lineaCompleta)
     {
-        var cuit = Cuit().Match(restoSinFechas);
-        var sinCuit = Cuit().Replace(restoSinFechas, " ");
+        // Solo se toma como CUIT un número con dígito verificador correcto: un teléfono o un número de beneficio no.
+        var cuit = Cuit().Matches(restoSinFechas).FirstOrDefault(EsCuitValido);
+        var sinCuit = cuit is null ? restoSinFechas : restoSinFechas.Remove(cuit.Index, cuit.Length).Insert(cuit.Index, " ");
         var palabras = sinCuit.Split((char[])[' ', '\t', '|', ';'], StringSplitOptions.RemoveEmptyEntries)
-            .Where(p => !EsNumeroOSigno().IsMatch(p));
+            .Where(p => !EsImporteOSigno().IsMatch(p))
+            .ToList();
+
+        // Números enteros en los bordes (número de renglón, cantidad de meses) no son parte del nombre;
+        // en el medio sí pueden serlo ("EMPRESA 2000 SA").
+        while (palabras.Count > 0 && EsEntero().IsMatch(palabras[0]))
+        {
+            palabras.RemoveAt(0);
+        }
+
+        while (palabras.Count > 0 && EsEntero().IsMatch(palabras[^1]))
+        {
+            palabras.RemoveAt(palabras.Count - 1);
+        }
+
         var nombre = string.Join(' ', palabras).Trim(' ', '-', ',', ':');
-        var textoCuit = cuit.Success ? $"CUIT {cuit.Groups[1].Value}-{cuit.Groups[2].Value}-{cuit.Groups[3].Value}" : null;
+        var textoCuit = cuit is not null ? $"CUIT {cuit.Groups[1].Value}-{cuit.Groups[2].Value}-{cuit.Groups[3].Value}" : null;
         var empleador = (nombre.Length > 0, textoCuit) switch
         {
             (true, not null) => $"{nombre} ({textoCuit})",
             (true, null) => nombre,
             (false, not null) => textoCuit,
-            (false, null) => "(sin nombre)",
+            (false, null) => SinNombre,
         };
 
+        // Palabra entera: "Ciudad Autónoma de Buenos Aires" o "Universidad Autónoma" son empleadores, no autónomos.
         var normalizada = SinAcentos(lineaCompleta);
-        var tipo = normalizada.Contains("autonom", StringComparison.Ordinal) || normalizada.Contains("monotrib", StringComparison.Ordinal)
-            ? TipoDeServicio.Autonomo
-            : TipoDeServicio.RelacionDeDependencia;
+        var tipo = PalabraAutonomo().IsMatch(normalizada) ? TipoDeServicio.Autonomo : TipoDeServicio.RelacionDeDependencia;
         return (empleador, tipo, ObservacionDelTipo(lineaCompleta));
+    }
+
+    // Módulo 11 con los pesos de AFIP/ARCA (5, 4, 3, 2, 7, 6, 5, 4, 3, 2). Resto 0 → 0; resto 1 → 9 (casos especiales).
+    private static bool EsCuitValido(Match cuit)
+    {
+        var digitos = cuit.Groups[1].Value + cuit.Groups[2].Value + cuit.Groups[3].Value;
+        int[] pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+        var suma = 0;
+        for (var i = 0; i < pesos.Length; i++)
+        {
+            suma += (digitos[i] - '0') * pesos[i];
+        }
+
+        var verificador = 11 - (suma % 11);
+        verificador = verificador switch { 11 => 0, 10 => 9, _ => verificador };
+        return verificador == digitos[10] - '0';
     }
 
     // Avisos sobre lo que la normativa todavía no deja claro: no cambian la propuesta, solo piden revisión.
@@ -245,6 +292,11 @@ public static partial class ImportadorDeHistoriaLaboral
         if (normalizado.Contains("monotrib", StringComparison.Ordinal))
         {
             return "Monotributo: se propone como autónomo; revisar si cuenta para el haber (pregunta 44).";
+        }
+
+        if (PalabraAutonomo().IsMatch(normalizado))
+        {
+            return "Se propone como autónomo porque la línea lo dice. Revisar.";
         }
 
         if (normalizado.Contains("casas particulares", StringComparison.Ordinal) || normalizado.Contains("domestic", StringComparison.Ordinal))
@@ -306,7 +358,8 @@ public static partial class ImportadorDeHistoriaLaboral
         var conSaltos = FinDeBloque().Replace(sinScripts, "\n");
         var conEspacios = Celda().Replace(conSaltos, " ");
         var sinEtiquetas = Etiqueta().Replace(conEspacios, " ");
-        return WebUtility.HtmlDecode(sinEtiquetas);
+        // &nbsp; se decodifica como espacio duro: se pasa a espacio común para separar palabras.
+        return WebUtility.HtmlDecode(sinEtiquetas).Replace('\u00A0', ' ');
     }
 
     // dd/mm/aaaa (también con - o .), sin dígitos pegados.
@@ -321,9 +374,24 @@ public static partial class ImportadorDeHistoriaLaboral
     [GeneratedRegex(@"(?<!\d)(\d{2})-?(\d{8})-?(\d)(?!\d)", RegexOptions.None, 1000)]
     private static partial Regex Cuit();
 
-    // Palabras que son solo números, importes o signos: no forman parte del nombre del empleador.
-    [GeneratedRegex(@"^[\$\d.,:/\-+()%]+$", RegexOptions.None, 1000)]
-    private static partial Regex EsNumeroOSigno();
+    // Palabras que son importes o signos: no forman parte del nombre. Un número entero solo ("EMPRESA 2000 SA") se deja.
+    [GeneratedRegex(@"^(?:[\$\-+()%:/.,]+|\$?[\d.,]*[.,][\d.,]*|\$[\d.,]+)$", RegexOptions.None, 1000)]
+    private static partial Regex EsImporteOSigno();
+
+    [GeneratedRegex(@"^\d+$", RegexOptions.None, 1000)]
+    private static partial Regex EsEntero();
+
+    // "autonomo/s" como palabra entera, o monotributo/monotributista (texto en minúsculas y sin acentos).
+    [GeneratedRegex(@"\b(autonomos?|monotribut\w*)\b", RegexOptions.None, 1000)]
+    private static partial Regex PalabraAutonomo();
+
+    // Rótulos de una fecha que no es de un período (texto sin acentos).
+    [GeneratedRegex(@"\b(nacimiento|nacid[oa]|emision|emitid[oa]|impresion|impres[oa]|generad[oa]|consulta)\b", RegexOptions.None, 1000)]
+    private static partial Regex RotuloDeEncabezado();
+
+    // Fechas en formatos que no se leen: aaaa-mm-dd, dd/mm/aa, mes con nombre y año (texto sin acentos).
+    [GeneratedRegex(@"(?<!\d)\d{4}[/.\-]\d{1,2}[/.\-]\d{1,2}(?!\d)|(?<!\d)\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2}(?!\d)|\b(ene|enero|feb|febrero|mar|marzo|abr|abril|may|mayo|jun|junio|jul|julio|ago|agosto|sep|sept|set|septiembre|setiembre|oct|octubre|nov|noviembre|dic|diciembre)\.?[\s/\-]*(de\s+)?(\d{4}|\d{2})\b", RegexOptions.None, 1000)]
+    private static partial Regex FechaEnOtroFormato();
 
     [GeneratedRegex(@"<\s*(html|body|table|tr|td|div|p|br)\b", RegexOptions.IgnoreCase, 1000)]
     private static partial Regex PareceHtml();
@@ -331,7 +399,8 @@ public static partial class ImportadorDeHistoriaLaboral
     [GeneratedRegex(@"<\s*(script|style)\b.*?<\s*/\s*\1\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline, 1000)]
     private static partial Regex ScriptsYEstilos();
 
-    [GeneratedRegex(@"<\s*(br|/tr|/p|/div|/li|/h\d|/table)\b[^>]*>", RegexOptions.IgnoreCase, 1000)]
+    // Se corta al abrir y al cerrar filas e ítems: en HTML válido el cierre </tr> puede faltar.
+    [GeneratedRegex(@"<\s*(br|tr|/tr|li|/li|/p|/div|/h\d|/table)\b[^>]*>", RegexOptions.IgnoreCase, 1000)]
     private static partial Regex FinDeBloque();
 
     [GeneratedRegex(@"<\s*/?\s*(td|th)\b[^>]*>", RegexOptions.IgnoreCase, 1000)]

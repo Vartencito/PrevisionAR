@@ -1,4 +1,4 @@
-﻿using PrevisionAR.Motor.Evaluacion;
+using PrevisionAR.Motor.Evaluacion;
 using PrevisionAR.Motor.Modelo;
 
 namespace PrevisionAR.Web.Casos;

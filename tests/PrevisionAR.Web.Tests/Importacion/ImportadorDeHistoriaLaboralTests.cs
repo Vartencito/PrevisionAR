@@ -12,10 +12,10 @@ public class ImportadorDeHistoriaLaboralTests
     [Fact]
     public void Leer_LineaConCuitYDosFechas_ProponeUnPeriodo()
     {
-        var resultado = ImportadorDeHistoriaLaboral.Leer("30-11111111-9  EMPRESA FICTICIA SA  01/03/1995  31/12/2004");
+        var resultado = ImportadorDeHistoriaLaboral.Leer("30-11111111-8  EMPRESA FICTICIA SA  01/03/1995  31/12/2004");
 
         var periodo = Assert.Single(resultado.Periodos);
-        Assert.Equal("EMPRESA FICTICIA SA (CUIT 30-11111111-9)", periodo.Empleador);
+        Assert.Equal("EMPRESA FICTICIA SA (CUIT 30-11111111-8)", periodo.Empleador);
         Assert.Equal(new DateOnly(1995, 3, 1), periodo.Desde);
         Assert.Equal(new DateOnly(2004, 12, 31), periodo.Hasta);
         Assert.Equal(TipoDeServicio.RelacionDeDependencia, periodo.Tipo);
@@ -38,10 +38,10 @@ public class ImportadorDeHistoriaLaboralTests
     {
         const string texto = """
             Período  CUIT           Empleador          Remuneración
-            01/2010  30-22222222-7  FABRICA DE PRUEBA  $ 10.000,00
-            02/2010  30-22222222-7  FABRICA DE PRUEBA  $ 10.000,00
-            03/2010  30-22222222-7  FABRICA DE PRUEBA  $ 10.500,00
-            06/2010  30-22222222-7  FABRICA DE PRUEBA  $ 11.000,00
+            01/2010  30-22222222-9  FABRICA DE PRUEBA  $ 10.000,00
+            02/2010  30-22222222-9  FABRICA DE PRUEBA  $ 10.000,00
+            03/2010  30-22222222-9  FABRICA DE PRUEBA  $ 10.500,00
+            06/2010  30-22222222-9  FABRICA DE PRUEBA  $ 11.000,00
             """;
 
         var resultado = ImportadorDeHistoriaLaboral.Leer(texto);
@@ -49,7 +49,7 @@ public class ImportadorDeHistoriaLaboralTests
         Assert.Equal(2, resultado.Periodos.Count);
         Assert.Equal((new DateOnly(2010, 1, 1), (DateOnly?)new DateOnly(2010, 3, 31)), (resultado.Periodos[0].Desde, resultado.Periodos[0].Hasta));
         Assert.Equal((new DateOnly(2010, 6, 1), (DateOnly?)new DateOnly(2010, 6, 30)), (resultado.Periodos[1].Desde, resultado.Periodos[1].Hasta));
-        Assert.All(resultado.Periodos, p => Assert.Equal("FABRICA DE PRUEBA (CUIT 30-22222222-7)", p.Empleador));
+        Assert.All(resultado.Periodos, p => Assert.Equal("FABRICA DE PRUEBA (CUIT 30-22222222-9)", p.Empleador));
         Assert.Contains("3 meses declarados", resultado.Periodos[0].Observacion, StringComparison.Ordinal);
         Assert.Contains("1 mes declarado", resultado.Periodos[1].Observacion, StringComparison.Ordinal);
         Assert.Equal(1, resultado.LineasSinFechas);
@@ -59,9 +59,9 @@ public class ImportadorDeHistoriaLaboralTests
     public void Leer_MesesSueltosDeDosEmpleadores_NoLosMezcla()
     {
         const string texto = """
-            01/2010 30-22222222-7 FABRICA DE PRUEBA
-            01/2010 30-33333333-5 OTRA FIRMA FICTICIA
-            02/2010 30-22222222-7 FABRICA DE PRUEBA
+            01/2010 30-22222222-9 FABRICA DE PRUEBA
+            01/2010 30-33333333-9 OTRA FIRMA FICTICIA
+            02/2010 30-22222222-9 FABRICA DE PRUEBA
             """;
 
         var resultado = ImportadorDeHistoriaLaboral.Leer(texto);
@@ -101,14 +101,7 @@ public class ImportadorDeHistoriaLaboralTests
         var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer(linea).Periodos);
 
         Assert.Equal(TipoDeServicio.Autonomo, periodo.Tipo);
-        if (esMonotributo)
-        {
-            Assert.Contains("pregunta 44", periodo.Observacion, StringComparison.Ordinal);
-        }
-        else
-        {
-            Assert.Null(periodo.Observacion);
-        }
+        Assert.Contains(esMonotributo ? "pregunta 44" : "Se propone como autónomo", periodo.Observacion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -154,7 +147,7 @@ public class ImportadorDeHistoriaLaboralTests
     {
         const string texto = """
             HISTORIA LABORAL (ficticia)
-            CUIL 20-44444444-3
+            CUIL 20-44444444-5
 
             Total de meses: 120
             FIRMA X 01/01/2000 31/12/2000
@@ -201,9 +194,9 @@ public class ImportadorDeHistoriaLaboralTests
     [Fact]
     public void Leer_ImportesYNumerosSueltos_NoQuedanEnElNombre()
     {
-        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("1 | 30-11111111-9 | EMPRESA FICTICIA SA | 01/03/1995 | 31/12/2004 | $ 1.234,56 | 120").Periodos);
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("1 | 30-11111111-8 | EMPRESA FICTICIA SA | 01/03/1995 | 31/12/2004 | $ 1.234,56 | 120").Periodos);
 
-        Assert.Equal("EMPRESA FICTICIA SA (CUIT 30-11111111-9)", periodo.Empleador);
+        Assert.Equal("EMPRESA FICTICIA SA (CUIT 30-11111111-8)", periodo.Empleador);
     }
 
     [Fact]
@@ -262,23 +255,94 @@ public class ImportadorDeHistoriaLaboralTests
         Assert.Equal(122, computo.Total.TotalMeses);
     }
 
-    [Fact]
-    public void EstaSinCargar_FilaNueva_EsVerdadero()
+    [Theory]
+    [InlineData("GOBIERNO DE LA CIUDAD AUTONOMA DE BUENOS AIRES 01/03/1995 31/12/2004")]
+    [InlineData("UNIVERSIDAD AUTÓNOMA FICTICIA 01/03/1995 31/12/2004")]
+    public void Leer_EmpleadorConAutonoma_EsRelacionDeDependencia(string linea)
     {
-        Assert.True(new PrevisionAR.Web.Casos.FilaPeriodo().EstaSinCargar);
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer(linea).Periodos);
+
+        Assert.Equal(TipoDeServicio.RelacionDeDependencia, periodo.Tipo);
+        Assert.Null(periodo.Observacion);
+    }
+
+    [Fact]
+    public void Leer_LineaQueDiceAutonomo_LoPoneEnLaObservacion()
+    {
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("AUTONOMOS CAT. III 01/01/2005 31/12/2006").Periodos);
+
+        Assert.Equal(TipoDeServicio.Autonomo, periodo.Tipo);
+        Assert.Contains("autónomo", periodo.Observacion, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("FIRMA", null)]
-    [InlineData("", "2001-01-01")]
-    public void EstaSinCargar_FilaConAlgunDato_EsFalso(string empleador, string? desde)
+    [InlineData("Fecha de nacimiento: 01/01/1960")]
+    [InlineData("FIRMA X Fecha de emisión 05/12/2026")]
+    [InlineData("05/12/2026")]
+    public void Leer_UnaSolaFechaDeEncabezado_NoLaProponeYLaInforma(string linea)
     {
-        var fila = new PrevisionAR.Web.Casos.FilaPeriodo { Empleador = empleador };
-        if (desde is not null)
-        {
-            fila.Desde = DateOnly.Parse(desde, System.Globalization.CultureInfo.InvariantCulture);
-        }
+        var resultado = ImportadorDeHistoriaLaboral.Leer(linea);
 
-        Assert.False(fila.EstaSinCargar);
+        Assert.Empty(resultado.Periodos);
+        var noLeida = Assert.Single(resultado.NoLeidas);
+        Assert.Contains("Una sola fecha", noLeida.Motivo, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("FIRMA X 01/03/95 31/12/04")]
+    [InlineData("FIRMA X 2010-01-15 2012-12-31")]
+    [InlineData("FIRMA X ene-2010 dic-2012")]
+    [InlineData("FIRMA X marzo de 2010")]
+    public void Leer_FechaEnFormatoNoReconocido_LaInforma(string linea)
+    {
+        var resultado = ImportadorDeHistoriaLaboral.Leer(linea);
+
+        Assert.Empty(resultado.Periodos);
+        Assert.Equal("Formato de fecha no reconocido: cargue este período a mano.", Assert.Single(resultado.NoLeidas).Motivo);
+    }
+
+    [Fact]
+    public void Leer_PalabrasQueEmpiezanComoUnMes_NoSonFecha()
+    {
+        var resultado = ImportadorDeHistoriaLaboral.Leer("MARCOS FICTICIO 2010\nTotal de meses: 120");
+
+        Assert.Empty(resultado.NoLeidas);
+        Assert.Equal(2, resultado.LineasSinFechas);
+    }
+
+    [Fact]
+    public void Leer_HtmlSinCierreDeFila_NoMezclaFilas()
+    {
+        const string html = "<table><tr><td>&nbsp;</td><td>01/03/1995</td><td>31/12/2004</td><tr><td>OTRA</td><td>01/01/2005</td><td>31/12/2006</td></table>";
+
+        var resultado = ImportadorDeHistoriaLaboral.Leer(html);
+
+        Assert.Equal(2, resultado.Periodos.Count);
+        Assert.Equal("(sin nombre)", resultado.Periodos[0].Empleador);
+        Assert.Equal("OTRA", resultado.Periodos[1].Empleador);
+    }
+
+    [Fact]
+    public void Leer_FechaYMesesEnLaMismaLinea_LoObserva()
+    {
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("FIRMA X 01/2010 15/03/2009 31/12/2012").Periodos);
+
+        Assert.Contains("meses (mm/aaaa) que no se usaron", periodo.Observacion, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Leer_NumeroDeOnceDigitosSinVerificadorValido_NoEsCuit()
+    {
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("FIRMA X 11-12345678-0 01/03/1995 31/12/2004").Periodos);
+
+        Assert.DoesNotContain("CUIT", periodo.Empleador, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Leer_NumeroEnMedioDelNombre_SeConserva()
+    {
+        var periodo = Assert.Single(ImportadorDeHistoriaLaboral.Leer("EMPRESA 2000 SA 01/03/1995 31/12/2004").Periodos);
+
+        Assert.Equal("EMPRESA 2000 SA", periodo.Empleador);
     }
 }

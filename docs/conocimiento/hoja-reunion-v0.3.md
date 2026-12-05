@@ -80,6 +80,9 @@ Las tablas con casos para marcar de la hoja v0.2 (bloques D a H) siguen sirviend
 **18. [10]** ¿En qué formato le llega la historia laboral de ANSES (Mi ANSES, PRPA/PRPB, formularios)? ¿Nos puede pasar un ejemplo con los datos tapados?
 → ________________________________________________________________________
 
+**18 bis. [46]** *(Agregada después de armar la hoja.)* Si la historia laboral lista **meses declarados** ("01/2010", "02/2010"), ¿cada mes cuenta completo, aunque haya entrado o salido a mitad de mes? ¿Y un mes con aportes declarados pero no ingresados?
+☐ Cada mes completo ☐ Según los días trabajados ☐ Otro: ______________ · No ingresados: ☐ Cuentan ☐ No cuentan
+
 **19. [11]** ¿Qué le gustaría que el programa haga primero en su trabajo diario? ¿Qué le lleva más tiempo hoy?
 → ________________________________________________________________________
 

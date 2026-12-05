@@ -1,7 +1,8 @@
-﻿@page "/"
+@page "/"
 @rendermode InteractiveServer
 @using System.Reflection
 @using System.Text
+@using System.Text.RegularExpressions
 @using PrevisionAR.Motor.Computo
 @using PrevisionAR.Motor.Evaluacion
 @using PrevisionAR.Motor.Modelo
@@ -124,9 +125,10 @@
             <p class="nota">
                 Abra la historia laboral (la página de Mi ANSES o su PDF), seleccione todo el texto (Ctrl+A), cópielo (Ctrl+C)
                 y péguelo acá (Ctrl+V). También puede abrir un archivo .txt o .html. El programa <strong>propone</strong> los
-                períodos: revíselos antes de agregarlos. El texto no se guarda ni se envía a ningún lado.
+                períodos: revíselos antes de agregarlos. Todos entran como "Con aportes": cambie el origen de los que no los
+                tengan. El texto no se guarda ni se envía a ningún lado.
             </p>
-            <textarea rows="8" class="texto-importar" @bind="_textoAImportar" placeholder="Pegue acá el texto de la historia laboral"></textarea>
+            <textarea rows="8" class="texto-importar" @bind="_textoAImportar" @bind:after="DescartarPropuestaVieja" placeholder="Pegue acá el texto de la historia laboral"></textarea>
             <p>
                 <label>
                     O abrir un archivo:
@@ -180,7 +182,7 @@
                     <ul>
                         @foreach (var linea in importacion.NoLeidas)
                         {
-                            <li>Línea @linea.Linea: "@linea.Texto". @linea.Motivo</li>
+                            <li>Línea @linea.Linea del texto leído: "@linea.Texto". @linea.Motivo</li>
                         }
                     </ul>
                 }
@@ -345,7 +347,16 @@
             return;
         }
 
-        _importacion = ImportadorDeHistoriaLaboral.Leer(_textoAImportar);
+        try
+        {
+            _importacion = ImportadorDeHistoriaLaboral.Leer(_textoAImportar);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            _mensajeImportacion = "El texto tiene un formato que el programa no puede leer. Cargue los períodos a mano.";
+            return;
+        }
+
         if (_importacion.Periodos.Count == 0 && _importacion.NoLeidas.Count == 0)
         {
             _mensajeImportacion = "No se encontraron fechas en el texto. Verifique que copió la historia laboral completa.";
@@ -366,8 +377,9 @@
         try
         {
             await using var flujo = e.File.OpenReadStream(maximoEnBytes);
-            using var lector = new StreamReader(flujo, Encoding.UTF8);
-            _textoAImportar = await lector.ReadToEndAsync();
+            using var memoria = new MemoryStream();
+            await flujo.CopyToAsync(memoria);
+            _textoAImportar = TextoDelArchivo.Decodificar(memoria.ToArray());
         }
         catch (IOException)
         {
@@ -400,7 +412,16 @@
         _importacion = null;
         _textoAImportar = string.Empty;
         _calculo = null;
-        _mensajeImportacion = $"Se agregaron {cantidad} períodos a la tabla. Revíselos y toque \"Calcular\".";
+        var periodos = cantidad == 1 ? "1 período" : $"{cantidad} períodos";
+        _mensajeImportacion = reemplazar
+            ? $"La tabla se reemplazó por {periodos}. Revíselos y toque \"Calcular\"."
+            : $"Se agregaron {periodos} a la tabla. Revíselos y toque \"Calcular\".";
+    }
+
+    // Si el texto cambia después de "Leer", la propuesta en pantalla ya no corresponde: se saca para no aceptar otra cosa.
+    private void DescartarPropuestaVieja()
+    {
+        _importacion = null;
     }
 
     private void DescartarImportacion()

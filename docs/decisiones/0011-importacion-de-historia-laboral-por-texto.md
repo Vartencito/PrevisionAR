@@ -30,7 +30,8 @@ Opción A.
 - Produce **períodos propuestos**, con observaciones para revisar (sin fecha de fin, monotributo, casas particulares, meses sueltos agrupados), y la lista de líneas que no pudo leer, con su número.
 - La tabla de carga no cambia hasta que el abogado toca "Agregar a la tabla" o "Reemplazar la tabla".
 - Lo importado entra como "Con aportes", porque es lo que registra ANSES. El abogado puede cambiarlo.
-- **A VALIDAR:** el formato real de Mi ANSES (pregunta 10). Además, un mes declarado se toma completo.
+- **A VALIDAR:** el formato real de Mi ANSES (pregunta 10). Además, un mes declarado se toma completo y todo entra "con aportes" (pregunta 46).
+- **Ante la duda, se informa y no se propone** (ajustes de la revisión): una fecha sola sin empleador o con rótulo de encabezado (nacimiento, emisión) va a "líneas no leídas"; las fechas en otro formato (aaaa-mm-dd, dd/mm/aa, "ene 2010") también; solo "autónomo/s" o "monotributo" como palabra entera marcan autónomo ("Ciudad Autónoma" no); un número de 11 dígitos es CUIT solo si su dígito verificador es correcto. El archivo se lee en UTF-8 o, si no lo es o el HTML lo declara, en Latin-1.
 - Blazor recibe hasta 1 MB por mensaje (`MaximumReceiveMessageSize` en `Program.cs`) para que entre un texto largo pegado. Es seguro porque la app solo atiende a esta PC (ADR 0009).
 
 ## Consecuencias
