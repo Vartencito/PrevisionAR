@@ -58,6 +58,19 @@ public class CodigoPuroDeLaWebTests
         Assert.True(infracciones.Count == 0, $"{prohibido} en: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
     }
 
+    /// <summary>
+    /// ADR 0017: Chat/ usa Components/Formato.cs para escribir fechas y meses como el informe. Vive junto a Blazor, así
+    /// que se controla aparte que siga siendo puro.
+    /// </summary>
+    [Fact]
+    public void FormatoUsadoPorElChat_SinDiscoRedNiBlazor()
+    {
+        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Components", "Formato.cs"));
+        string[] prohibidos = ["File.", "Directory.", "HttpClient", "IJSRuntime", "Microsoft.AspNetCore", "Sqlite", "BaseDeCasos"];
+
+        Assert.All(prohibidos, p => Assert.DoesNotContain(p, texto, StringComparison.Ordinal));
+    }
+
     /// <summary>ADR 0015: las piezas que deciden sobre las actualizaciones son puras; la red y el disco van aparte.</summary>
     [Theory]
     [InlineData("VersionPublicada.cs")]

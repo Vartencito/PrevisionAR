@@ -160,4 +160,59 @@ public class ArmadoDelContextoTests
         Assert.Equal("carpeta 123", armado.Alias["C4"]);
         Assert.Equal([4L], armado.CasosIncluidos);
     }
+
+    /// <summary>Revisión del PR 80: con ciertos presupuestos los resúmenes no entraban pero figuraban como incluidos.</summary>
+    [Fact]
+    public void Armar_CualquierPresupuesto_LoIncluidoEsLoQueFiguraEnLosHechos()
+    {
+        var base_ = Cincuenta();
+        for (var disponibles = 200; disponibles <= 8000; disponibles += 7)
+        {
+            var armado = ArmadoDelContexto.Armar(Pedido(base_, disponibles: disponibles));
+            var hechos = armado.ParaElAsistente.Hechos;
+
+            Assert.True(hechos.Length <= disponibles, $"Se pasó del presupuesto con {disponibles}.");
+            Assert.Equal(hechos.Contains("RESÚMENES", StringComparison.Ordinal), armado.Incluido.Any(i => i.StartsWith("Resumen", StringComparison.Ordinal)));
+            foreach (var id in armado.CasosIncluidos)
+            {
+                Assert.Contains($"[C{id}]", hechos, StringComparison.Ordinal);
+            }
+
+            var resumidos = armado.CasosIncluidos.Count;
+            if (resumidos < base_.Count)
+            {
+                Assert.Contains(armado.NoEntro, n => n.StartsWith($"{base_.Count - resumidos} casos quedaron fuera", StringComparison.Ordinal));
+            }
+        }
+    }
+
+    [Fact]
+    public void Armar_CuartoMarcadoQueSeNombra_EntraComoNombrado()
+    {
+        var armado = ArmadoDelContexto.Armar(Pedido(Cincuenta(), "¿Y el C4?", marcados: [1, 2, 3, 4], disponibles: 50000));
+
+        Assert.Contains("Detalle de C4", armado.Incluido);
+        Assert.Equal(4, armado.Incluido.Count(i => i.StartsWith("Detalle", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Armar_DetalleDelCasoActualNoEntra_LoAvisa()
+    {
+        var actual = CasosParaElChat.DeLaPantalla(null, CasosDePrueba.ConSuperposicion("En pantalla"), EvaluacionDeDerecho.Evaluar(CasosDePrueba.ConSuperposicion().ADatosDelCaso()));
+
+        var armado = ArmadoDelContexto.Armar(Pedido([], actual: actual, disponibles: 50));
+
+        Assert.Empty(armado.ParaElAsistente.Hechos);
+        Assert.Contains(armado.NoEntro, n => n.StartsWith("No entró el detalle de Actual", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Armar_BaseVaciaSinCasoActual_HechosVacios()
+    {
+        var armado = ArmadoDelContexto.Armar(Pedido([]));
+
+        Assert.Empty(armado.ParaElAsistente.Hechos);
+        Assert.Empty(armado.Incluido);
+        Assert.Empty(armado.NoEntro);
+    }
 }

@@ -158,6 +158,13 @@
     private bool _guardado;
     private int _intento;
 
+    // "Probar conexión" espera poco: es solo para saber si Ollama responde, no para generar texto.
+    private static readonly TimeSpan TiempoDeLaPrueba = TimeSpan.FromSeconds(15);
+
+    // Cambia cada vez que se limpian los resultados: una prueba que termina tarde no muestra datos de una configuración vieja.
+    private int _numeroDePrueba;
+    private readonly CancellationTokenSource _cancelacionDeLaPrueba = new();
+
     private string _direccion = string.Empty;
     private string _modelo = string.Empty;
     private int _ventana;
@@ -182,7 +189,12 @@
         Actualizador.Cambio += AlCambiar;
     }
 
-    public void Dispose() => Actualizador.Cambio -= AlCambiar;
+    public void Dispose()
+    {
+        Actualizador.Cambio -= AlCambiar;
+        _cancelacionDeLaPrueba.Cancel();
+        _cancelacionDeLaPrueba.Dispose();
+    }
 
     private void AlCambiar() => _ = InvokeAsync(StateHasChanged);
 
@@ -208,6 +220,7 @@
 
     private void LimpiarResultados()
     {
+        _numeroDePrueba++;
         _asistenteGuardado = false;
         _errorDelAsistente = null;
         _prueba = null;
@@ -253,16 +266,32 @@
         }
 
         _probando = true;
+        var numero = _numeroDePrueba;
         try
         {
-            using var proveedor = CrearProveedor(configuracion with { TiempoMaximo = TimeSpan.FromSeconds(15) });
-            _prueba = await proveedor.Comprobar(CancellationToken.None);
-            _instalados = _prueba switch
+            using var proveedor = CrearProveedor(configuracion with { TiempoMaximo = TiempoDeLaPrueba });
+            var estado = await proveedor.Comprobar(_cancelacionDeLaPrueba.Token);
+            if (numero != _numeroDePrueba)
+            {
+                return;
+            }
+
+            _prueba = estado;
+            _instalados = estado switch
             {
                 EstadoDelProveedor.Listo listo => listo.ModelosInstalados,
                 EstadoDelProveedor.FaltaElModelo falta => falta.ModelosInstalados,
                 _ => _instalados,
             };
+        }
+        catch (OperationCanceledException)
+        {
+            // Se salió de la pantalla mientras se probaba: no hay nada que mostrar.
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Un error imprevisto no tiene que cerrar la pestaña: se informa y el resto de la pantalla sigue andando.
+            _errorDelAsistente = "No se pudo probar la conexión. Revise la dirección y vuelva a intentar.";
         }
         finally
         {

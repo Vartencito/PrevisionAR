@@ -24,7 +24,7 @@ public static class TextoDelCaso
 
         texto.AppendLine(CultureInfo.InvariantCulture, $" — fecha de cálculo {Formato.Fecha(datos.FechaDeCalculo)}");
         texto.AppendLine(CultureInfo.InvariantCulture,
-            $"Datos cargados: {Formato.Sexo(datos.Sexo)}, nacido el {Formato.Fecha(datos.FechaDeNacimiento)}. Régimen diferencial indicado: {(datos.TrabajoEnRegimenDiferencial ? "Sí" : "No")}.");
+            $"Datos cargados: {Formato.Sexo(datos.Sexo)}, fecha de nacimiento {Formato.Fecha(datos.FechaDeNacimiento)}. Régimen diferencial indicado: {(datos.TrabajoEnRegimenDiferencial ? "Sí" : "No")}.");
         texto.AppendLine(CultureInfo.InvariantCulture, $"Períodos ({datos.Filas.Count}):");
         foreach (var fila in datos.Filas)
         {

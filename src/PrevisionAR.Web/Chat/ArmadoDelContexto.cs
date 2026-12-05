@@ -50,6 +50,8 @@ public static class ArmadoDelContexto
 
     private const string Separador = "\n\n";
 
+    private const string EncabezadoDeResumenes = "RESÚMENES (del más reciente al más viejo):";
+
     public static ContextoArmado Armar(PedidoDeContexto pedido)
     {
         ArgumentNullException.ThrowIfNull(pedido);
@@ -78,8 +80,9 @@ public static class ArmadoDelContexto
 
         // 2 y 3. Marcados y nombrados, en detalle (hasta 3 de cada uno).
         var porId = deLaBase.Where(c => c.Id is not null).ToDictionary(c => c.Id!.Value);
-        var marcados = pedido.Marcados.Distinct().Where(porId.ContainsKey).Take(MaximoDeMarcados);
-        var nombrados = CasosNombrados.Buscar(pedido.Pregunta, deLaBase).Where(id => !pedido.Marcados.Contains(id)).Take(MaximoDeNombrados);
+        var marcados = pedido.Marcados.Distinct().Where(porId.ContainsKey).Take(MaximoDeMarcados).ToList();
+        // Se excluyen solo los marcados que se tomaron: un cuarto marcado que además se nombra entra como nombrado.
+        var nombrados = CasosNombrados.Buscar(pedido.Pregunta, deLaBase).Where(id => !marcados.Contains(id)).Take(MaximoDeNombrados);
         foreach (var id in marcados.Concat(nombrados))
         {
             var caso = porId[id];
@@ -113,32 +116,37 @@ public static class ArmadoDelContexto
             .OrderByDescending(c => c.ModificadoEl).ThenByDescending(c => c.Id).ToList();
         if (paraResumir.Count > 0)
         {
-            var notaMasLarga = NotaDeResumenes(paraResumir.Count, paraResumir.Count, deLaBase.Count);
-            var lineas = new List<string>();
-            var largo = "RESÚMENES (del más reciente al más viejo):".Length;
-            foreach (var caso in paraResumir)
+            // Primero se arma la sección con todos los que podrían entrar y se sacan líneas del final hasta que entre
+            // con su nota real; recién entonces se marcan los casos como incluidos. Así "Se usó" nunca dice más de lo
+            // que de verdad recibe el modelo.
+            var lineas = paraResumir.Select(TextoDelCaso.Resumen).ToList();
+            // Largo de la sección con las primeras k líneas, sin armar el texto en cada intento (la base puede ser grande).
+            var largoDeLineas = lineas.Sum(l => 1 + l.Length);
+            var cantidad = lineas.Count;
+            while (cantidad > 0 && !armado.Entra(EncabezadoDeResumenes.Length + largoDeLineas + 1 + NotaDeResumenes(cantidad, paraResumir.Count, deLaBase.Count).Length))
             {
-                var linea = TextoDelCaso.Resumen(caso);
-                if (!armado.Entra(largo + 1 + linea.Length + 1 + notaMasLarga.Length))
+                cantidad--;
+                largoDeLineas -= 1 + lineas[cantidad].Length;
+            }
+
+            if (cantidad > 0 && armado.Agregar(SeccionDeResumenes(lineas, cantidad, paraResumir.Count, deLaBase.Count)))
+            {
+                foreach (var caso in paraResumir.Take(cantidad))
                 {
-                    break;
+                    armado.Incluir(caso, null);
                 }
 
-                lineas.Add(linea);
-                largo += 1 + linea.Length;
-                armado.Incluir(caso, null);
+                armado.Incluido.Add($"Resumen de {cantidad} de {paraResumir.Count} casos");
+            }
+            else
+            {
+                cantidad = 0;
             }
 
-            if (lineas.Count > 0)
+            var lineasIncluidas = cantidad;
+            if (lineasIncluidas < paraResumir.Count)
             {
-                var nota = NotaDeResumenes(lineas.Count, paraResumir.Count, deLaBase.Count);
-                armado.Agregar(string.Join('\n', ["RESÚMENES (del más reciente al más viejo):", .. lineas, nota]));
-                armado.Incluido.Add($"Resumen de {lineas.Count} de {paraResumir.Count} casos");
-            }
-
-            if (lineas.Count < paraResumir.Count)
-            {
-                armado.NoEntro.Add($"{paraResumir.Count - lineas.Count} casos quedaron fuera de los resúmenes (solo figuran en el índice). Para verlos, nómbrelos o márquelos.");
+                armado.NoEntro.Add($"{paraResumir.Count - lineasIncluidas} casos quedaron fuera de los resúmenes (solo figuran en el índice). Para verlos, nómbrelos o márquelos.");
             }
         }
 
@@ -193,6 +201,9 @@ public static class ArmadoDelContexto
             texto.Append(CultureInfo.InvariantCulture, $" y {lista.Count - MaximoDeAliasPorLista} más");
         }
     }
+
+    private static string SeccionDeResumenes(List<string> lineas, int cantidad, int paraResumir, int total) =>
+        string.Join('\n', [EncabezadoDeResumenes, .. lineas.Take(cantidad), NotaDeResumenes(cantidad, paraResumir, total)]);
 
     private static string NotaDeResumenes(int incluidos, int paraResumir, int total) =>
         incluidos == paraResumir

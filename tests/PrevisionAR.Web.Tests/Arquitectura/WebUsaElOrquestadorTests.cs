@@ -72,13 +72,18 @@ public class WebUsaElOrquestadorTests
     {
         var infracciones = ArchivosDeLaWeb()
             .Select(a => (Archivo: a, Texto: File.ReadAllText(a)))
-            .Where(x => x.Texto.Contains("MensajeDelChat", StringComparison.Ordinal) || x.Texto.Contains("RespuestaDelModelo", StringComparison.Ordinal))
+            .Where(x => ArchivoDelChat(x.Texto))
             .Where(x => x.Texto.Contains(prohibido, StringComparison.Ordinal))
             .Select(x => Path.GetFileName(x.Archivo))
             .ToList();
 
         Assert.True(infracciones.Count == 0, $"{prohibido} junto a mensajes del chat en: {string.Join(", ", infracciones)}");
     }
+
+    // Un archivo "del chat" es el que puede tener en las manos texto del modelo, aunque lo recorra con var.
+    private static bool ArchivoDelChat(string texto) =>
+        new[] { "MensajeDelChat", "RespuestaDelModelo", "Conversacion", "AsistenteDelChat", "PrevisionAR.Asistente.Chat" }
+            .Any(d => texto.Contains(d, StringComparison.Ordinal));
 
     private static List<string> ArchivosDeLaWeb()
     {
