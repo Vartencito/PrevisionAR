@@ -25,6 +25,8 @@ public class VersionPublicadaTests
     [InlineData(null)]
     [InlineData(" v0.4.0")]
     [InlineData("V0.4.0")]
+    [InlineData("v0.4.0\n")]
+    [InlineData("v0.٤.0")]
     public void TryLeer_OtraForma_NoEsUnaVersionPublicada(string? texto)
     {
         Assert.False(VersionPublicada.TryLeer(texto, out _));

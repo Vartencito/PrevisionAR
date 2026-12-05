@@ -13,7 +13,10 @@ public enum ModoDeEjecucion
     Instalado,
 }
 
-/// <summary>Decide el modo comparando rutas, sin leer el disco.</summary>
+/// <summary>
+/// Decide el modo comparando rutas como texto, sin leer el disco. Una ruta equivalente escrita de otra forma (nombre
+/// corto 8.3, enlace simbólico) se toma como zip: en la duda, no se consulta.
+/// </summary>
 public static class ModosDeEjecucion
 {
     /// <summary>Carpeta del programa instalado, relativa a <c>%LOCALAPPDATA%</c>. Fija en el .iss (DefaultDirName, DisableDirPage).</summary>

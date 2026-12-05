@@ -43,6 +43,7 @@ public readonly partial record struct VersionPublicada(int Mayor, int Menor, int
 
     private static int Numero(Match coincidencia, int grupo) => int.Parse(coincidencia.Groups[grupo].Value, CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^v?(\d{1,6})\.(\d{1,6})\.(\d{1,6})$", RegexOptions.None, 1000)]
+    // [0-9] y no \d: \d acepta dígitos de otros alfabetos ("٤") que int.Parse no lee. \z y no $: $ acepta un salto final.
+    [GeneratedRegex(@"^v?([0-9]{1,6})\.([0-9]{1,6})\.([0-9]{1,6})\z", RegexOptions.None, 1000)]
     private static partial Regex Forma();
 }

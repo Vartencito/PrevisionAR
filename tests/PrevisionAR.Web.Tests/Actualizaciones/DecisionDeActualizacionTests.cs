@@ -10,6 +10,7 @@ public class DecisionDeActualizacionTests
     [Theory]
     [InlineData(ModoDeEjecucion.Desarrollo, "0.4.1", true)]
     [InlineData(ModoDeEjecucion.Zip, "0.4.1", true)]
+    [InlineData(ModoDeEjecucion.Zip, "0.4.1", false)]
     [InlineData(ModoDeEjecucion.Instalado, "0.4.1", false)]
     [InlineData(ModoDeEjecucion.Instalado, "0.0.0-prueba.12", true)]
     [InlineData(ModoDeEjecucion.Instalado, "desconocida", true)]
@@ -76,6 +77,23 @@ public class DecisionDeActualizacionTests
         var mezclada = new VersionEnGitHub("v0.5.0", [Archivo("PrevisionAR-v0.4.9-instalador-windows.exe"), Archivo(HuellasPublicadas.NombreDelArchivo)]);
 
         Assert.IsType<DecisionDeActualizacion.SinNovedades>(DecisionDeActualizacion.ConVersiones(Actual, [mezclada]));
+    }
+
+    [Fact]
+    public void ConVersiones_MayorIncompletaYMenorCompleta_NuncaBajaDeVersion()
+    {
+        var sinInstalador = new VersionEnGitHub("v0.6.0", [Archivo(HuellasPublicadas.NombreDelArchivo)]);
+
+        Assert.IsType<DecisionDeActualizacion.SinNovedades>(DecisionDeActualizacion.ConVersiones(Actual, [sinInstalador, Completa("v0.4.0")]));
+    }
+
+    [Fact]
+    public void ConVersiones_InstaladorRepetidoEnLaMismaVersion_LaSalta()
+    {
+        var instalador = DecisionDeActualizacion.NombreDelInstalador(new VersionPublicada(0, 5, 0));
+        var repetida = new VersionEnGitHub("v0.5.0", [Archivo(instalador), Archivo(instalador), Archivo(HuellasPublicadas.NombreDelArchivo)]);
+
+        Assert.IsType<DecisionDeActualizacion.SinNovedades>(DecisionDeActualizacion.ConVersiones(Actual, [repetida]));
     }
 
     [Fact]

@@ -56,18 +56,28 @@ public abstract record DecisionDeActualizacion
     /// </summary>
     public static DecisionDeActualizacion ConVersiones(VersionPublicada actual, IReadOnlyList<VersionEnGitHub> versiones)
     {
-        var candidatas =
-            from v in versiones
-            let leida = VersionPublicada.TryLeer(v.Etiqueta, out var numero) && v.Etiqueta.StartsWith('v') ? numero : (VersionPublicada?)null
-            where leida is not null && leida.Value > actual
-            let instalador = Unico(v, NombreDelInstalador(leida.Value))
-            let huellas = Unico(v, HuellasPublicadas.NombreDelArchivo)
-            where instalador is not null && huellas is not null
-            orderby leida.Value descending
-            select new Descargar(leida.Value, instalador, huellas);
+        Descargar? mejor = null;
+        foreach (var version in versiones)
+        {
+            if (!EsEtiquetaPublicada(version.Etiqueta, out var numero) || numero <= actual || (mejor is not null && numero <= mejor.Version))
+            {
+                continue;
+            }
 
-        return candidatas.FirstOrDefault() ?? (DecisionDeActualizacion)new SinNovedades();
+            var instalador = Unico(version, NombreDelInstalador(numero));
+            var huellas = Unico(version, HuellasPublicadas.NombreDelArchivo);
+            if (instalador is not null && huellas is not null)
+            {
+                mejor = new Descargar(numero, instalador, huellas);
+            }
+        }
+
+        return mejor ?? (DecisionDeActualizacion)new SinNovedades();
     }
+
+    // En GitHub, las etiquetas de versión llevan la "v" adelante ("v0.4.1").
+    private static bool EsEtiquetaPublicada(string etiqueta, out VersionPublicada version) =>
+        VersionPublicada.TryLeer(etiqueta, out version) && etiqueta.StartsWith('v');
 
     private static ArchivoPublicado? Unico(VersionEnGitHub version, string nombre)
     {

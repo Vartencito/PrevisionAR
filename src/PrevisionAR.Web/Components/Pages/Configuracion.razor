@@ -31,7 +31,8 @@
     {
         <p>
             <label>
-                <input type="checkbox" checked="@(_estado == EstadoDeLasActualizaciones.Activadas)" @onchange="Cambiar" />
+                @* @key cambia con cada intento: si guardar falla, la casilla se vuelve a dibujar con el valor guardado de verdad. *@
+                <input @key="_intento" type="checkbox" checked="@(_estado == EstadoDeLasActualizaciones.Activadas)" @onchange="Cambiar" />
                 Actualizaciones automáticas
             </label>
         </p>
@@ -69,6 +70,7 @@
     private EstadoDeLasActualizaciones _estado;
     private string? _error;
     private bool _guardado;
+    private int _intento;
 
     protected override void OnInitialized() => _estado = Preferencias.Leer();
 
@@ -87,5 +89,6 @@
         }
 
         _estado = Preferencias.Leer();
+        _intento++;
     }
 }

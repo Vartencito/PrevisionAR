@@ -67,7 +67,9 @@ public sealed class PreferenciasDelPrograma(string carpetaDeDatos, bool esDesarr
 
     /// <summary>
     /// Guarda la elección del abogado. Escribe en un archivo aparte y lo pone en su lugar al final, para que un corte
-    /// a mitad de camino no deje un archivo a medias. Puede lanzar IOException o UnauthorizedAccessException.
+    /// a mitad de camino no deje un archivo a medias (como mucho queda un ".nuevo" suelto, que la próxima vez se pisa).
+    /// Si dos pestañas guardan a la vez, una puede fallar: la pantalla muestra el error y relee el valor guardado.
+    /// Puede lanzar IOException o UnauthorizedAccessException.
     /// </summary>
     public void CambiarActualizacionesAutomaticas(bool activadas)
     {
