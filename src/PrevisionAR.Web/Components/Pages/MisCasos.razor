@@ -4,6 +4,7 @@
 @using PrevisionAR.Web.Guardado
 @inject BaseDeCasos Base
 @inject IJSRuntime JS
+@implements IDisposable
 
 <PageTitle>Previsión AR — Mis casos</PageTitle>
 
@@ -74,11 +75,57 @@ else
     <p><a href="papelera">Papelera</a> (los casos borrados se eliminan al abrir el programa, cumplidos @BaseDeCasos.DiasEnLaPapelera días).</p>
 }
 
+@* Fuera del "else": restaurar sirve justamente cuando la base está dañada o no se puede usar (ADR 0012, decisión 6). *@
+<section>
+    <h2>Copia de seguridad</h2>
+    <p class="nota">
+        Descargue una copia de vez en cuando y guárdela fuera de esta PC (un pendrive o un disco externo): si la PC se rompe,
+        con la copia recupera todos los casos. La copia incluye los casos de la papelera y no está cifrada: guárdela en un lugar seguro.
+    </p>
+
+    @if (_mensajeDeRespaldo is not null)
+    {
+        <p class="@(_respaldoFallo ? "error" : "nota")" role="@(_respaldoFallo ? "alert" : "status")">@_mensajeDeRespaldo</p>
+    }
+
+    @if (Base.Preparacion.EstaLista)
+    {
+        <p><button type="button" @onclick="DescargarCopia">Descargar copia de seguridad</button></p>
+    }
+
+    @if (_revision is { SePuedeRestaurar: true } revision)
+    {
+        <p role="alert">
+            @TextoDeConfirmacion(revision)
+            La base actual no se borra: queda guardada en la misma carpeta, por si quiere volver atrás.
+        </p>
+        <button type="button" @onclick="Restaurar">Sí, restaurar la copia</button>
+        <button type="button" @onclick="CancelarRestauracion">Cancelar</button>
+    }
+    else
+    {
+        <p>
+            <label>
+                Restaurar una copia (reemplaza todos los casos de esta PC):
+                <InputFile @key="_intentosDeRestauracion" OnChange="ElegirCopia" accept=".db" />
+            </label>
+        </p>
+    }
+</section>
+
 @code {
     private IReadOnlyList<CasoGuardado> _casos = [];
     private string _filtro = string.Empty;
     private string? _mensaje;
     private long? _confirmandoBorrar;
+    private string? _mensajeDeRespaldo;
+    private bool _respaldoFallo;
+    private RevisionDeRespaldo? _revision;
+    private string? _copiaElegida;
+    private int _intentosDeRestauracion;
+
+    // Una base de un estudio con miles de casos pesa unos pocos MB; el límite solo evita subir por error un archivo enorme.
+    private const long TamanoMaximoDeLaCopia = 512L * 1024 * 1024;
 
     // El filtro es en memoria: una lista de casos de un estudio entra cómoda (ADR 0012, decisión 8).
     private List<CasoGuardado> Filtrados => _casos.Where(c => TextosDeCasos.Coincide(c, _filtro)).ToList();
@@ -91,6 +138,127 @@ else
         _mensaje = Base.Borrar(caso.Id) ?? $"\"{TextosDeCasos.Nombre(caso)}\" se pasó a la papelera.";
         _casos = Base.Listar();
     }
+
+    // La copia se arma en un archivo de paso dentro de la carpeta de datos y se borra apenas se descarga.
+    private async Task DescargarCopia()
+    {
+        var temporal = Base.NuevaRutaTemporal();
+        try
+        {
+            var error = Base.CopiarA(temporal);
+            if (error is not null)
+            {
+                MostrarRespaldo(error, fallo: true);
+                return;
+            }
+
+            await using (var flujo = File.OpenRead(temporal))
+            {
+                using var referencia = new DotNetStreamReference(flujo);
+                var nombre = $"PrevisionAR-respaldo-{DateTime.Today:yyyy-MM-dd}.db";
+                await JS.InvokeVoidAsync("descargarArchivo", nombre, referencia, "application/octet-stream");
+            }
+
+            MostrarRespaldo("Copia de seguridad descargada. Guárdela fuera de esta PC.", fallo: false);
+        }
+        catch (Exception ex) when (ex is JSException or IOException or UnauthorizedAccessException)
+        {
+            MostrarRespaldo("No se pudo descargar la copia. Recargue la página e intente de nuevo.", fallo: true);
+        }
+        finally
+        {
+            BorrarSiExiste(temporal);
+        }
+    }
+
+    // Sube la copia a un archivo de paso y la revisa sin tocar la base: recién después se pide confirmación.
+    private async Task ElegirCopia(InputFileChangeEventArgs e)
+    {
+        _intentosDeRestauracion++;
+        DescartarCopiaElegida();
+        var temporal = Base.NuevaRutaTemporal();
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(temporal)!);
+            await using (var destino = File.Create(temporal))
+            {
+                await e.File.OpenReadStream(TamanoMaximoDeLaCopia).CopyToAsync(destino);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            BorrarSiExiste(temporal);
+            MostrarRespaldo("No se pudo leer la copia elegida (¿es más grande de 512 MB?).", fallo: true);
+            return;
+        }
+
+        var revision = Base.RevisarRespaldo(temporal);
+        if (!revision.SePuedeRestaurar)
+        {
+            BorrarSiExiste(temporal);
+            MostrarRespaldo(revision.Error!, fallo: true);
+            return;
+        }
+
+        (_copiaElegida, _revision, _mensajeDeRespaldo) = (temporal, revision, null);
+    }
+
+    private void Restaurar()
+    {
+        var copia = _copiaElegida!;
+        (_copiaElegida, _revision) = (null, null);
+        var restauracion = Base.Restaurar(copia);
+        BorrarSiExiste(copia);
+        if (restauracion.FueExitosa)
+        {
+            MostrarRespaldo($"Copia restaurada. La base anterior quedó en {restauracion.RutaDeLaBaseAnterior ?? "(no había)"}; si no la necesita, puede borrarla.", fallo: false);
+        }
+        else
+        {
+            var anterior = restauracion.RutaDeLaBaseAnterior is { } ruta ? $" La base anterior quedó en {ruta}." : string.Empty;
+            MostrarRespaldo(restauracion.Error + anterior, fallo: true);
+        }
+
+        _casos = Base.Listar();
+    }
+
+    private void CancelarRestauracion()
+    {
+        DescartarCopiaElegida();
+        _mensajeDeRespaldo = null;
+    }
+
+    private static string TextoDeConfirmacion(RevisionDeRespaldo revision) =>
+        revision.CasosActuales is { } actuales
+            ? $"Se reemplazarán los {actuales} casos de esta PC por los {revision.CasosDelRespaldo} de la copia."
+            : $"La base actual no se puede usar: se reemplazará por la copia, que tiene {revision.CasosDelRespaldo} casos.";
+
+    private void MostrarRespaldo(string mensaje, bool fallo) => (_mensajeDeRespaldo, _respaldoFallo) = (mensaje, fallo);
+
+    private void DescartarCopiaElegida()
+    {
+        if (_copiaElegida is not null)
+        {
+            BorrarSiExiste(_copiaElegida);
+        }
+
+        (_copiaElegida, _revision) = (null, null);
+    }
+
+    private static void BorrarSiExiste(string ruta)
+    {
+        try
+        {
+            File.Delete(ruta);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Queda como archivo de paso: se borra la próxima vez que se abre el programa (BorrarTemporales).
+        }
+    }
+
+    // Si el abogado se va de la página sin confirmar, la copia subida no queda en la carpeta de datos.
+    public void Dispose() => DescartarCopiaElegida();
 
     // Descarga el .previsionar.json (ADR 0007): para otra PC o la carpeta del cliente.
     private async Task Exportar(CasoGuardado caso)

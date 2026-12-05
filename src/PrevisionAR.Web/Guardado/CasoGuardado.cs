@@ -43,3 +43,18 @@ public sealed record GuardadoDeCaso(long? Id, DateTimeOffset? ModificadoEl, stri
 
 /// <summary>Un caso abierto desde la base, con la fecha de modificación leída en la misma consulta (control de otra ventana).</summary>
 public sealed record CasoAbierto(AperturaDeCaso Apertura, DateTimeOffset? ModificadoEl);
+
+/// <summary>
+/// Lo que se sabe de una copia de seguridad antes de restaurarla: cuántos casos trae y cuántos hay hoy (nulo si la base
+/// actual no se puede leer), o por qué no sirve. Se muestra en la confirmación.
+/// </summary>
+public sealed record RevisionDeRespaldo(int CasosDelRespaldo, int? CasosActuales, string? Error)
+{
+    public bool SePuedeRestaurar => Error is null;
+}
+
+/// <summary>Resultado de restaurar: dónde quedó la base anterior (para deshacer), o por qué no se restauró.</summary>
+public sealed record RestauracionDeLaBase(string? RutaDeLaBaseAnterior, string? Error)
+{
+    public bool FueExitosa => Error is null;
+}
