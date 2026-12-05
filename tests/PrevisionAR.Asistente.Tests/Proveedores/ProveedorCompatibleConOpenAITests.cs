@@ -241,6 +241,10 @@ public class ProveedorCompatibleConOpenAITests
         Assert.Throws<ArgumentException>(() => ProveedorCompatibleConOpenAI.Crear(Local with { Direccion = new Uri(direccion) }));
 
     [Fact]
+    public void Crear_DireccionNula_Lanza() =>
+        Assert.Throws<ArgumentException>(() => ProveedorCompatibleConOpenAI.Crear(Local with { Direccion = null! }));
+
+    [Fact]
     public void Crear_ModeloVacio_Lanza() =>
         Assert.Throws<ArgumentException>(() => ProveedorCompatibleConOpenAI.Crear(Local with { Modelo = " " }));
 

@@ -41,7 +41,7 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
     /// <summary>Crea su propio cliente HTTP: así la Web nunca escribe código de red (su test de arquitectura).</summary>
     public static ProveedorCompatibleConOpenAI Crear(ConfiguracionDelProveedor configuracion)
     {
-        ArgumentNullException.ThrowIfNull(configuracion);
+        Validar(configuracion); // antes de crear el cliente, para no dejarlo sin liberar si la configuración es inválida
         return new ProveedorCompatibleConOpenAI(configuracion, new HttpClient(CrearManejador()));
     }
 
@@ -268,7 +268,7 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
     private static void Validar(ConfiguracionDelProveedor configuracion)
     {
         ArgumentNullException.ThrowIfNull(configuracion);
-        if (!configuracion.Direccion.IsAbsoluteUri || (configuracion.Direccion.Scheme != Uri.UriSchemeHttp && configuracion.Direccion.Scheme != Uri.UriSchemeHttps))
+        if (configuracion.Direccion is null || !configuracion.Direccion.IsAbsoluteUri || (configuracion.Direccion.Scheme != Uri.UriSchemeHttp && configuracion.Direccion.Scheme != Uri.UriSchemeHttps))
         {
             throw new ArgumentException("La dirección tiene que empezar con http:// o https://.", nameof(configuracion));
         }
