@@ -42,7 +42,7 @@ Contenido, de arriba hacia abajo:
 6. Botones **"Abrir mi correo"** y **"Copiar texto"**, y la **dirección de destino escrita** al lado, para copiarla a mano.
 7. Texto chico: "Se abre su programa de correo con el mensaje listo. Usted lo revisa y lo envía. El responsable del proyecto verá su dirección de correo. Previsión AR no envía nada por su cuenta." (ver pregunta 3 sobre quién más lo lee).
 
-### Qué se agrega automáticamente: solo la versión del programa
+### Qué se agrega automáticamente: propuesta de agregar solo la versión del programa (pendiente, pregunta 6)
 
 ```
 Asunto: [Previsión AR] Problema – v0.4.1
@@ -56,7 +56,7 @@ Versión del programa: 0.4.1
 Enviado desde "Reportar un problema" de Previsión AR. No incluye datos de su computadora ni de sus casos.
 ```
 
-Por qué la versión es aceptable: sin ella, la IA no sabe si el problema ya se corrigió ni puede reproducirlo en la versión correcta. **No identifica a nadie** (todos los abogados con esa versión tienen el mismo número), no dice nada de la PC ni de los casos, y **se ve en la vista previa**. Nada más: ni sistema operativo, ni navegador, ni registros, ni el caso abierto, ni la ruta de la base.
+Por qué la IA la propone (la decisión es del responsable, porque él pidió "solo lo que escribe"; si dice que no, el asunto y el cuerpo van sin la versión y se le pregunta al abogado cuando haga falta): sin ella, la IA no sabe si el problema ya se corrigió ni puede reproducirlo en la versión correcta. **No identifica a nadie** (todos los abogados con esa versión tienen el mismo número), no dice nada de la PC ni de los casos, y **se ve en la vista previa**. Nada más: ni sistema operativo, ni navegador, ni registros, ni el caso abierto, ni la ruta de la base.
 
 ### Límite de largo del `mailto:` y alternativa
 
@@ -205,7 +205,7 @@ La pantalla le pasa `VersionDeLaApp.Actual` (ya existe en `Casos/`). La firma de
 En `tests/PrevisionAR.Web.Tests/Reportes/` (todo puro, corre igual en Linux y Windows). Todos los datos son **inventados** (CUIL con verificador válido calculado para el test, no de personas reales).
 
 **Detector:**
-- Avisa: CUIL válido con guiones (`20-12345678-6` u otro válido inventado) y sin guiones; "DNI 12345678", "D.N.I. 12.345.678", "documento 7.654.321"; `12.345.678` suelto; `ana.ejemplo@correo.com`; `+54 9 11 1234-5678`, `11 1234-5678`, `(0351) 423-4567`, "cel 1512345678".
+- Avisa: CUIL válido con guiones (`20-12345678-6` u otro válido inventado) y sin guiones; "DNI 12345678", "D.N.I. 12.345.678", "documento 7.654.321"; `12.345.678` suelto; `ana.ejemplo@example.com`; `+54 9 11 1234-5678`, `11 1234-5678`, `(0351) 423-4567`, "cel 1512345678".
 - No avisa: un número de 11 dígitos con verificador incorrecto; `$ 1.234.567,89` y `1.234.567,89`; fechas `01/02/2020` y `2020-02-01`; "trabajé de 2010-2015"; "Ley 24.241" y "Res. 2018/2023"; "R001"; un texto normal de dos párrafos sobre una superposición de períodos.
 - `Tapar` reemplaza todos los fragmentos detectados y deja el resto idéntico.
 - `Importacion/ValidacionDeCuit.cs`: los casos que hoy cubre el importador siguen pasando (los tests del importador no cambian).
@@ -213,7 +213,7 @@ En `tests/PrevisionAR.Web.Tests/Reportes/` (todo puro, corre igual en Linux y Wi
 **Armado del correo:**
 - El cuerpo es **exactamente** la plantilla de la decisión 1 con el tipo, la versión y el texto (comparación de texto completa): no hay nada más.
 - Codificación: acentos, `ñ`, `&`, `?`, `#`, `%`, `+` y saltos de línea quedan bien en el enlace (se decodifica y da el texto original); espacios como `%20`.
-- La versión aparece en el asunto y en el cuerpo.
+- La versión aparece en el asunto y en el cuerpo (solo si el responsable aprueba la pregunta 6).
 - Un texto corto entra en el enlace; uno de 3.000 caracteres con acentos no entra, y entonces el enlace lleva el cuerpo corto y `TextoParaCopiar` el completo.
 - El enlace nunca supera `LargoMaximoDelEnlace`.
 
@@ -267,3 +267,4 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 3. **Quién lee el reporte (privacidad):** el texto que el responsable pega en una sesión lo procesa el asistente de IA (y, por lo tanto, su proveedor). ¿La pantalla lo dice? Texto propuesto: "Su mensaje lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y sin datos suyos."
 4. **Correo web:** ¿se suman más adelante botones "Abrir en Gmail" / "Abrir en Outlook.com" si en la beta muchos abogados no tienen programa de correo configurado?
 5. **Fase B:** ¿se conecta un conector de correo o una tarea programada para leer la casilla? Y, si se hace, ¿las respuestas de "error de carga" quedan siempre como borrador para que usted las envíe, o se envían solas con una plantilla aprobada?
+6. **Versión del programa en el correo** (decisión 1): usted pidió "nunca recolectar información del sistema, solo lo que escribe". La versión no identifica a nadie y se ve en la vista previa, pero es un dato que el abogado no escribió. ¿Se agrega (recomendado, para saber si el problema ya está corregido) o no?

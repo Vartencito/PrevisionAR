@@ -51,8 +51,8 @@ Reglas:
 |-----------|----------|
 | Instalación con ventanas (el abogado ve la casilla) | Si ya existe el archivo, la casilla arranca con **el valor guardado** (el que el abogado haya elegido dentro del programa); si no existe, **marcada**. Escribe lo que el abogado deje. Hay que anular la memoria propia de Inno Setup (`UsePreviousTasks`), que si no mostraría lo elegido en la instalación anterior y no lo cambiado en el programa |
 | Instalación silenciosa con archivo existente (la que lanza la propia actualización) | **No toca el archivo** |
-| Instalación silenciosa sin archivo (un técnico instalando en varias PC) | Escribe `true`, salvo que se pase `/ACTUALIZACIONES=no` |
-| Archivo que no existe al abrir el programa (borrado a mano) o que no se puede leer | **Desactivadas** y el archivo dañado no se pisa. La pantalla "Configuración" lo muestra y deja activarlas. Criterio: el programa sale a internet solo con una elección registrada |
+| Instalación silenciosa sin archivo (un técnico instalando en varias PC) | Escribe `true`, salvo que se pase `/ACTUALIZACIONES=no`. Ojo: así queda activada la red sin que el abogado vea la casilla (incluido en la pregunta 1) |
+| Archivo que no existe al abrir el programa (borrado a mano) o que no se puede leer | **Desactivadas** (propuesta, pendiente de la pregunta 6) y el archivo dañado no se pisa. La pantalla "Configuración" lo muestra y deja activarlas. Criterio: el programa sale a internet solo con una elección registrada |
 | Versión `.zip` | No consulta nunca (decisión 2); la pantalla lo explica |
 
 ## Decisión 2 — Cuándo y cómo consulta
@@ -151,7 +151,7 @@ El paso "Actualizar" de la guía también cambia: "Con las actualizaciones autom
 
 - Una versión nueva **actualiza el esquema** de la base al arrancar, si cambió (ADR 0012, `Preparar()`, en una transacción).
 - Una versión anterior **no puede abrir** una base más nueva (ADR 0012 lo detecta y avisa). Por eso **no hay "volver atrás" automático** y la decisión 3 nunca baja de versión.
-- Con actualizaciones automáticas, la migración ocurre sin que el abogado lo elija. **Recomendación:** antes de migrar, `Preparar()` hace una copia `casos-antes-de-actualizar-v1.db` (con `VACUUM INTO`, como el respaldo) en la misma carpeta y conserva solo la última. Así, si una versión nueva tiene un problema con la base, hay de dónde recuperar. Es un cambio del ADR 0012 y toca manejo de datos (una copia más de los casos en la PC): ver pregunta 5.
+- Con actualizaciones automáticas, la migración ocurre sin que el abogado lo elija. **Propuesta (pendiente de la pregunta 5; no se implementa sin su sí):** antes de migrar, `Preparar()` hace una copia `casos-antes-de-actualizar-v1.db` (con `VACUUM INTO`, como el respaldo) en la misma carpeta y conserva solo la última. Así, si una versión nueva tiene un problema con la base, hay de dónde recuperar. Es un cambio del ADR 0012 y toca manejo de datos (una copia más de los casos en la PC): ver pregunta 5.
 - La guía explica: "Si una versión nueva le trae un problema, avísenos desde 'Reportar un problema' (ADR 0016). No instale una versión anterior encima: no podría abrir sus casos."
 
 ## Decisión 8 — Qué pasa si algo falla
@@ -179,7 +179,8 @@ src/PrevisionAR.Web/
     ClienteDeGitHub.cs             LA ÚNICA clase de toda la solución que usa HttpClient. Lista de servidores, User-Agent,
                                    redirecciones a mano, tiempos y tamaño máximo.
     Actualizador.cs                BackgroundService: consulta, descarga, verifica, guarda el estado para la pantalla y
-                                   lanza el instalador al cerrar. Único lugar fuera de Guardado/ que escribe en disco
+                                   lanza el instalador al cerrar (el delegado real con `Process.Start` se arma aquí;
+                                   los tests le pasan uno falso). Único lugar fuera de Guardado/ que escribe en disco
                                    (solo en actualizacion\) y, con Program.cs, el único que inicia un proceso.
     EstadoDeLaActualizacion.cs     Record inmutable que lee la pantalla (sin novedades, descargando, pendiente, error).
   Guardado/
@@ -331,7 +332,7 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 
 ## Pendiente del responsable
 
-1. **Texto de privacidad** (decisión 6): aprobar o corregir el texto nuevo de la guía y el de la casilla del instalador. Es la promesa que cambia.
+1. **Texto de privacidad** (decisión 6): aprobar o corregir el texto nuevo de la guía y el de la casilla del instalador. Es la promesa que cambia. Incluye que la instalación silenciosa sin archivo (un técnico instalando en varias PC) deje las actualizaciones activadas salvo `/ACTUALIZACIONES=no`.
 2. **Versión `.zip`:** confirmar que **no** consulta nunca (recomendado). La alternativa sería que avise "hay una versión nueva" sin instalar, lo que también la haría salir a internet.
 3. **Firma de las huellas** (decisión 5): ¿acepta guardar una clave privada propia (con copia de respaldo) y correr un comando de firma por cada versión? Recomendado antes de ampliar la beta. Sin paquete nuevo (ECDSA de .NET y `openssl`).
 4. **Proteger la cuenta y las etiquetas** (acción suya en GitHub, antes de publicar la primera versión con actualizaciones): verificación en dos pasos con llave o *passkey* y una regla para que solo él pueda crear etiquetas `v*`.
