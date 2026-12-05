@@ -46,7 +46,17 @@ var rutaDeLaBase = CarpetaDeDatos.RutaDeLaBase(
     builder.Environment.IsDevelopment());
 if (CarpetaDeDatos.EstaDentroDe(rutaDeLaBase, AppContext.BaseDirectory))
 {
-    throw new InvalidOperationException($"La carpeta de datos no puede estar dentro de la carpeta del programa: {rutaDeLaBase}");
+    // Ahí los casos se perderían o duplicarían al actualizar el programa (ADR 0012, decisión 4).
+    Console.WriteLine($"No se pudo iniciar Previsión AR: la carpeta de datos ({rutaDeLaBase}) está dentro de la carpeta del programa.");
+    Console.WriteLine("Elija otra carpeta con --CarpetaDeDatos o quite esa opción para usar la carpeta habitual.");
+    if (esVersionDelAbogado)
+    {
+        Console.WriteLine("Presione una tecla para cerrar.");
+        Console.ReadKey();
+    }
+
+    Environment.ExitCode = 1;
+    return;
 }
 
 var baseDeCasos = new BaseDeCasos(rutaDeLaBase, TimeProvider.System);

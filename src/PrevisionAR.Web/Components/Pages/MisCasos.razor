@@ -13,7 +13,7 @@
 
 @if (!Base.Preparacion.EstaLista)
 {
-    <p class="error">@Base.Preparacion.Error</p>
+    <p class="error" role="alert">@Base.Preparacion.Error</p>
 }
 else
 {
@@ -32,7 +32,7 @@ else
 
     @if (_mensaje is not null)
     {
-        <p class="nota">@_mensaje</p>
+        <p class="nota" role="status">@_mensaje</p>
     }
 
     @if (Filtrados.Count == 0)
@@ -43,27 +43,27 @@ else
     {
         <table class="tabla">
             <thead>
-                <tr><th>Referencia</th><th>Creado</th><th>Modificado</th><th></th></tr>
+                <tr><th>Referencia</th><th>Creado</th><th>Modificado</th><th>Acciones</th></tr>
             </thead>
             <tbody>
                 @foreach (var caso in Filtrados)
                 {
                     <tr>
-                        <td>@NombreDelCaso(caso)</td>
-                        <td>@Fecha(caso.CreadoEl)</td>
-                        <td>@Fecha(caso.ModificadoEl)</td>
+                        <td>@TextosDeCasos.Nombre(caso)</td>
+                        <td>@TextosDeCasos.DiaYHora(caso.CreadoEl)</td>
+                        <td>@TextosDeCasos.DiaYHora(caso.ModificadoEl)</td>
                         <td>
                             @if (_confirmandoBorrar == caso.Id)
                             {
-                                <span>¿Borrar? Va a la papelera por @BaseDeCasos.DiasEnLaPapelera días.</span>
+                                <span role="alert">¿Borrar "@TextosDeCasos.Nombre(caso)"? Va a la papelera por @BaseDeCasos.DiasEnLaPapelera días.</span>
                                 <button type="button" @onclick="() => Borrar(caso)">Sí, borrar</button>
                                 <button type="button" @onclick="() => _confirmandoBorrar = null">Cancelar</button>
                             }
                             else
                             {
-                                <a class="boton" href="@($"?caso={caso.Id}")">Abrir</a>
-                                <button type="button" @onclick="() => Exportar(caso)">Exportar</button>
-                                <button type="button" @onclick="() => _confirmandoBorrar = caso.Id">Borrar</button>
+                                <a class="boton" href="@($"?caso={caso.Id}")" aria-label="@($"Abrir {TextosDeCasos.Nombre(caso)}")">Abrir</a>
+                                <button type="button" @onclick="() => Exportar(caso)" aria-label="@($"Exportar {TextosDeCasos.Nombre(caso)}")">Exportar</button>
+                                <button type="button" @onclick="() => _confirmandoBorrar = caso.Id" aria-label="@($"Borrar {TextosDeCasos.Nombre(caso)}")">Borrar</button>
                             }
                         </td>
                     </tr>
@@ -72,7 +72,7 @@ else
         </table>
     }
 
-    <p><a href="papelera">Papelera</a> (los casos borrados se eliminan solos a los @BaseDeCasos.DiasEnLaPapelera días).</p>
+    <p><a href="papelera">Papelera</a> (los casos borrados se eliminan al abrir el programa, cumplidos @BaseDeCasos.DiasEnLaPapelera días).</p>
 }
 
 @code {
@@ -82,21 +82,14 @@ else
     private long? _confirmandoBorrar;
 
     // El filtro es en memoria: una lista de casos de un estudio entra cómoda (ADR 0012, decisión 8).
-    private List<CasoGuardado> Filtrados => _casos
-        .Where(c => string.IsNullOrWhiteSpace(_filtro) || c.Referencia.Contains(_filtro.Trim(), StringComparison.CurrentCultureIgnoreCase))
-        .ToList();
+    private List<CasoGuardado> Filtrados => _casos.Where(c => TextosDeCasos.Coincide(c, _filtro)).ToList();
 
     protected override void OnInitialized() => _casos = Base.Listar();
-
-    internal static string NombreDelCaso(CasoGuardado caso) =>
-        string.IsNullOrWhiteSpace(caso.Referencia) ? $"(sin referencia) – creado el {caso.CreadoEl.ToLocalTime():dd'/'MM'/'yyyy}" : caso.Referencia;
-
-    private static string Fecha(DateTimeOffset fecha) => fecha.ToLocalTime().ToString("dd'/'MM'/'yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private void Borrar(CasoGuardado caso)
     {
         _confirmandoBorrar = null;
-        _mensaje = Base.Borrar(caso.Id) ?? $"\"{NombreDelCaso(caso)}\" se pasó a la papelera.";
+        _mensaje = Base.Borrar(caso.Id) ?? $"\"{TextosDeCasos.Nombre(caso)}\" se pasó a la papelera.";
         _casos = Base.Listar();
     }
 
@@ -116,7 +109,7 @@ else
         try
         {
             await JS.InvokeVoidAsync("descargarArchivo", ArchivoDeCasos.NombreSugerido(DateOnly.FromDateTime(DateTime.Today)), referencia);
-            _mensaje = $"\"{NombreDelCaso(caso)}\" exportado a un archivo.";
+            _mensaje = $"\"{TextosDeCasos.Nombre(caso)}\" exportado a un archivo.";
         }
         catch (JSException)
         {

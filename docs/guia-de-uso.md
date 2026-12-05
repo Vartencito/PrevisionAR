@@ -1,6 +1,6 @@
 # Previsión AR — Guía de uso
 
-Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
+Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 
 ## Qué hace (y qué no)
 
@@ -15,7 +15,7 @@ Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
 - El programa corre **solo en su computadora**. No usa internet ni manda datos a ningún servidor.
 - Solo se puede abrir desde la misma PC: otra computadora de la red no tiene acceso.
 - Los casos que **guarde** quedan en esta PC, en la carpeta de datos del programa de su usuario de Windows (`%LOCALAPPDATA%\PrevisionAR\casos.db`; la ruta exacta se ve en "Mis casos"). No se envían a ningún lado y **no están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
-- Un caso borrado va a la **papelera** y se elimina solo a los 30 días (o antes, si usted la vacía). Al eliminarse, el programa sobrescribe esos datos dentro del archivo. Como con cualquier archivo, el disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker.
+- Un caso borrado va a la **papelera** y se elimina la primera vez que abre el programa después de 30 días (o antes, si usted la vacía). Al eliminarse, el programa sobrescribe esos datos dentro del archivo. Como con cualquier archivo, el disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker.
 - "Exportar a archivo" descarga un `.previsionar.json` (normalmente en "Descargas"). Ese archivo y los PDF del informe quedan donde usted los guarde, bajo su resguardo, como cualquier documento del expediente.
 
 ## Instalar

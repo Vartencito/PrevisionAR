@@ -36,6 +36,29 @@ public class CarpetaDeDatosTests
         var programa = Path.Combine(Local, "Programs", "PrevisionAR");
 
         Assert.False(CarpetaDeDatos.EstaDentroDe(CarpetaDeDatos.RutaDeLaBase(null, Local, esDesarrollo: false), programa));
-        Assert.True(CarpetaDeDatos.EstaDentroDe(Path.Combine(programa, "casos.db"), programa));
+    }
+
+    [Fact]
+    public void EstaDentroDe_RutaDentroDelPrograma_EsVerdadero()
+    {
+        var programa = Path.Combine(Local, "Programs", "PrevisionAR");
+
+        Assert.True(CarpetaDeDatos.EstaDentroDe(Path.Combine(programa, "datos", "casos.db"), programa));
+    }
+
+    [Fact]
+    public void EstaDentroDe_CarpetaHermanaConElMismoPrefijo_EsFalso()
+    {
+        var programa = Path.Combine(Local, "PrevisionAR");
+
+        Assert.False(CarpetaDeDatos.EstaDentroDe(Path.Combine(Local, "PrevisionAR2", "casos.db"), programa));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RutaDeLaBase_CarpetaConfiguradaVacia_UsaLaDeSiempre(string configurada)
+    {
+        Assert.Equal(CarpetaDeDatos.RutaDeLaBase(null, Local, esDesarrollo: false), CarpetaDeDatos.RutaDeLaBase(configurada, Local, esDesarrollo: false));
     }
 }
