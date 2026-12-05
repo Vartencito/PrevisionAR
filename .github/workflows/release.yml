@@ -80,6 +80,7 @@ jobs:
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.publicar.outputs.version }}
+      INNO_SETUP: '6.7.1' # versión fija, para que el armado sea repetible
     steps:
       - uses: actions/checkout@v7
 
@@ -88,18 +89,17 @@ jobs:
           name: programa
           path: publicar/PrevisionAR
 
-      # Versión fija, para que el armado sea repetible.
       - name: Instalar Inno Setup
-        run: |
-          choco search innosetup --exact --all-versions --limit-output | Select-Object -Last 15
-          if (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") { (Get-Item "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe").VersionInfo.ProductVersion }
-          exit 0
+        run: choco install innosetup --version=${{ env.INNO_SETUP }} --allow-downgrade --no-progress -y
 
+      # Se comprueba que compiló exactamente la versión fija (el runner trae otra preinstalada que puede cambiar).
       - name: Compilar el instalador
-        run: >
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          "/DVersion=$env:VERSION" "/DOrigen=$env:GITHUB_WORKSPACE\publicar\PrevisionAR"
-          "/O$env:GITHUB_WORKSPACE\salida" instalador\PrevisionAR.iss
+        run: |
+          $salida = & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
+            "/DOrigen=$env:GITHUB_WORKSPACE\publicar\PrevisionAR" "/O$env:GITHUB_WORKSPACE\salida" instalador\PrevisionAR.iss
+          $salida
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup no pudo compilar (código $LASTEXITCODE)" }
+          if (-not ($salida -match "Compiler engine version: Inno Setup $env:INNO_SETUP")) { throw "No compiló con Inno Setup $env:INNO_SETUP" }
 
       # Prueba de punta a punta (ADR 0013): instalar sin administrador, abrir, desinstalar y que los casos sigan.
       - name: Probar el instalador
