@@ -47,8 +47,10 @@ public class CodigoPuroDeLaWebTests
                 && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !a.StartsWith(guardado, StringComparison.Ordinal));
 
-        var infracciones = archivos.Where(a => File.ReadAllText(a).Contains("Microsoft.Data.Sqlite", StringComparison.Ordinal)
-            || File.ReadAllText(a).Contains("SqliteConnection", StringComparison.Ordinal)).ToList();
+        var infracciones = archivos.Select(a => (Archivo: a, Texto: File.ReadAllText(a)))
+            .Where(x => x.Texto.Contains("Microsoft.Data.Sqlite", StringComparison.Ordinal) || x.Texto.Contains("SqliteConnection", StringComparison.Ordinal))
+            .Select(x => x.Archivo)
+            .ToList();
 
         Assert.True(infracciones.Count == 0, $"SQLite fuera de Guardado/: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
     }

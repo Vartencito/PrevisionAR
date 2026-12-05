@@ -52,10 +52,10 @@ public sealed class BaseDeCasos
     }
 
     /// <summary>Casos activos, el modificado más recientemente primero. Vacío si la base no está lista.</summary>
-    public IReadOnlyList<CasoGuardado> Listar() => ListarDonde("borrado_el IS NULL", "modificado_el DESC");
+    public IReadOnlyList<CasoGuardado> Listar() => ListarCasos(enPapelera: false);
 
     /// <summary>Casos en la papelera, el borrado más recientemente primero.</summary>
-    public IReadOnlyList<CasoGuardado> ListarPapelera() => ListarDonde("borrado_el IS NOT NULL", "borrado_el DESC");
+    public IReadOnlyList<CasoGuardado> ListarPapelera() => ListarCasos(enPapelera: true);
 
     /// <summary>Abre un caso activo con la misma validación y migración que un archivo (<see cref="ArchivoDeCasos.Abrir"/>).</summary>
     public AperturaDeCaso Abrir(long id)
@@ -82,6 +82,12 @@ public sealed class BaseDeCasos
     public GuardadoDeCaso Guardar(long? id, CasoEnEdicion caso, string versionDeLaApp, DateTimeOffset? modificadoAlAbrir)
     {
         ArgumentNullException.ThrowIfNull(caso);
+        if (id is not null && modificadoAlAbrir is null)
+        {
+            // Error de programación, no del abogado: para actualizar hace falta saber cuándo se abrió el caso.
+            throw new ArgumentException("Para actualizar un caso hace falta la fecha de modificación con la que se abrió.", nameof(modificadoAlAbrir));
+        }
+
         if (!_preparacion.EstaLista)
         {
             return new GuardadoDeCaso(null, null, _preparacion.Error);
@@ -114,7 +120,7 @@ public sealed class BaseDeCasos
                 WHERE id = $id AND borrado_el IS NULL AND modificado_el = $modificadoAlAbrir
                 """,
                 ("$referencia", referencia), ("$contenido", contenido), ("$ahora", Texto(ahora)), ("$id", id.Value),
-                ("$modificadoAlAbrir", modificadoAlAbrir is { } m ? Texto(m) : DBNull.Value));
+                ("$modificadoAlAbrir", Texto(modificadoAlAbrir!.Value)));
             if (actualizar.ExecuteNonQuery() == 1)
             {
                 return new GuardadoDeCaso(id, ahora, null);
@@ -139,7 +145,10 @@ public sealed class BaseDeCasos
             ? Modificar("DELETE FROM casos WHERE borrado_el IS NOT NULL")
             : Modificar("DELETE FROM casos WHERE id = $id AND borrado_el IS NOT NULL", ("$id", id.Value));
 
-    /// <summary>Elimina de verdad los casos con <see cref="DiasEnLaPapelera"/> días o más en la papelera. Se llama al abrir la app.</summary>
+    /// <summary>
+    /// Elimina de verdad los casos que cumplieron <see cref="DiasEnLaPapelera"/> días en la papelera (a los 30 días exactos
+    /// se eliminan; un instante antes, no). Se llama al abrir la app.
+    /// </summary>
     public int EliminarVencidos()
     {
         if (!_preparacion.EstaLista)
@@ -162,6 +171,13 @@ public sealed class BaseDeCasos
         {
             if (File.Exists(_rutaDelArchivo))
             {
+                // Un guardado cortado a mitad (corte de luz, ventana cerrada) deja un "-journal" que SQLite deshace solo,
+                // pero solo con permiso de escritura. Abrir así no modifica un archivo que no sea SQLite.
+                if (File.Exists(_rutaDelArchivo + "-journal"))
+                {
+                    RecuperarGuardadoCortado();
+                }
+
                 // Primero se mira sin poder escribir: un archivo ajeno o de una versión más nueva queda intacto.
                 var (version, tablas) = LeerEsquema();
                 if (version > EsquemaDeLaBase.VersionActual)
@@ -198,6 +214,13 @@ public sealed class BaseDeCasos
         }
     }
 
+    private void RecuperarGuardadoCortado()
+    {
+        using var conexion = Abrir(SqliteOpenMode.ReadWrite);
+        using var comando = Comando(conexion, "PRAGMA user_version");
+        comando.ExecuteScalar();
+    }
+
     private (long Version, HashSet<string> Tablas) LeerEsquema()
     {
         using var conexion = Abrir(SqliteOpenMode.ReadOnly);
@@ -218,7 +241,22 @@ public sealed class BaseDeCasos
     private void ActualizarDesde(long version)
     {
         using var conexion = Abrir(SqliteOpenMode.ReadWriteCreate);
+
+        // BeginTransaction toma el permiso de escritura enseguida (BEGIN IMMEDIATE). Se vuelve a leer la versión ya
+        // adentro: otra ventana del programa pudo haber creado o actualizado el esquema entre la lectura y este punto.
         using var transaccion = conexion.BeginTransaction();
+        using (var leer = Comando(conexion, "PRAGMA user_version"))
+        {
+            leer.Transaction = transaccion;
+            var actual = (long)leer.ExecuteScalar()!;
+            if (actual >= EsquemaDeLaBase.VersionActual)
+            {
+                return;
+            }
+
+            version = Math.Max(version, actual);
+        }
+
         if (version == 0)
         {
             EjecutarSql(conexion, transaccion, EsquemaDeLaBase.CrearVersion1);
@@ -241,17 +279,19 @@ public sealed class BaseDeCasos
         comando.ExecuteNonQuery();
     }
 
-    private IReadOnlyList<CasoGuardado> ListarDonde(string condicion, string orden)
+    private IReadOnlyList<CasoGuardado> ListarCasos(bool enPapelera)
     {
+        var sql = enPapelera
+            ? "SELECT id, referencia, creado_el, modificado_el, borrado_el FROM casos WHERE borrado_el IS NOT NULL ORDER BY borrado_el DESC, id DESC"
+            : "SELECT id, referencia, creado_el, modificado_el, borrado_el FROM casos WHERE borrado_el IS NULL ORDER BY modificado_el DESC, id DESC";
         if (!_preparacion.EstaLista)
         {
             return [];
         }
 
-        // condicion y orden son constantes de esta clase, nunca texto del usuario.
         return Ejecutar<IReadOnlyList<CasoGuardado>>(conexion =>
         {
-            using var comando = Comando(conexion, $"SELECT id, referencia, creado_el, modificado_el, borrado_el FROM casos WHERE {condicion} ORDER BY {orden}, id DESC");
+            using var comando = Comando(conexion, sql);
             using var lector = comando.ExecuteReader();
             var casos = new List<CasoGuardado>();
             while (lector.Read())
@@ -293,6 +333,11 @@ public sealed class BaseDeCasos
         catch (SqliteException ex)
         {
             return siFalla($"No se pudo usar la base de casos ({ex.Message}).");
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException)
+        {
+            // Una fila editada a mano con otro programa: se informa en vez de cortar la pantalla.
+            return siFalla("La base de casos tiene datos que no se pueden leer. Restaure una copia de seguridad.");
         }
     }
 

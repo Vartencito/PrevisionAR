@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace PrevisionAR.Web.Guardado;
 
 /// <summary>
@@ -31,5 +33,5 @@ public static class EsquemaDeLaBase
     /// exista solo la versión 1. Al sumar la versión 2: agregar <c>[1] = "ALTER TABLE ...; PRAGMA user_version = 2;"</c>,
     /// subir <see cref="VersionActual"/> y crear el test que parte del SQL fijo de la versión 1.
     /// </summary>
-    public static readonly IReadOnlyDictionary<int, string> Pasos = new Dictionary<int, string>();
+    public static readonly FrozenDictionary<int, string> Pasos = new Dictionary<int, string>().ToFrozenDictionary();
 }

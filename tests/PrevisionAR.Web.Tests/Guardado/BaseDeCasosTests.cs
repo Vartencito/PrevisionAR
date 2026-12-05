@@ -196,14 +196,15 @@ public sealed class BaseDeCasosTests : IDisposable
     }
 
     [Theory]
-    [InlineData(29, 1)]
-    [InlineData(30, 0)]
-    public void EliminarVencidos_SegunLosDiasEnLaPapelera_EliminaDesdeLos30(int dias, int quedan)
+    [InlineData(29 * 24 * 60, 1)]
+    [InlineData(30 * 24 * 60 - 1, 1)]
+    [InlineData(30 * 24 * 60, 0)]
+    public void EliminarVencidos_SegunLosMinutosEnLaPapelera_EliminaALos30Dias(int minutos, int quedan)
     {
         var baseDeCasos = BaseLista();
         var guardado = baseDeCasos.Guardar(null, Caso(), Version, null);
         baseDeCasos.Borrar(guardado.Id!.Value);
-        _reloj.Avanzar(TimeSpan.FromDays(dias));
+        _reloj.Avanzar(TimeSpan.FromMinutes(minutos));
 
         baseDeCasos.EliminarVencidos();
 
@@ -246,7 +247,7 @@ public sealed class BaseDeCasosTests : IDisposable
     }
 
     [Fact]
-    public void VaciarPapelera_CasoEliminado_NoQuedaEnLosBytesDelArchivo()
+    public void EliminarDeLaPapelera_Nulo_ElCasoNoQuedaEnLosBytesDelArchivo()
     {
         // secure_delete: lo eliminado se sobrescribe; la referencia no puede quedar escondida en el archivo.
         const string marca = "REFERENCIA-UNICA-FICTICIA-7f3a9c";
@@ -377,6 +378,158 @@ public sealed class BaseDeCasosTests : IDisposable
         var exportado = ArchivoDeCasos.Guardar(baseDeCasos.Abrir(guardado.Id!.Value).Caso!, Version);
 
         AssertMismoCaso(desdeArchivo, ArchivoDeCasos.Abrir(exportado).Caso);
+    }
+
+    [Fact]
+    public void Preparar_GuardadoCortadoAMitad_RecuperaLaBaseSola()
+    {
+        // Simula un corte de luz a mitad de un guardado: queda un "-journal" pendiente de deshacer.
+        var baseDeCasos = BaseLista();
+        baseDeCasos.Guardar(null, Caso("Antes del corte"), Version, null);
+        var copia = Path.Combine(_carpeta, "copia", "casos.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(copia)!);
+        using (var conexion = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Ruta, Pooling = false }.ToString()))
+        {
+            conexion.Open();
+            using var cache = conexion.CreateCommand();
+            cache.CommandText = "PRAGMA cache_size = 1";
+            cache.ExecuteNonQuery();
+            using var transaccion = conexion.BeginTransaction();
+            using var comando = conexion.CreateCommand();
+            comando.Transaction = transaccion;
+            comando.CommandText = "UPDATE casos SET contenido = $grande";
+            comando.Parameters.AddWithValue("$grande", new string('x', 200_000));
+            comando.ExecuteNonQuery();
+            File.Copy(Ruta, copia);
+            File.Copy(Ruta + "-journal", copia + "-journal");
+        }
+
+        var recuperada = new BaseDeCasos(copia, _reloj);
+
+        Assert.True(recuperada.Preparar().EstaLista, recuperada.Preparacion.Error);
+        Assert.Equal("Antes del corte", Assert.Single(recuperada.Listar()).Referencia);
+        Assert.NotNull(recuperada.Abrir(recuperada.Listar()[0].Id).Caso);
+        Assert.False(File.Exists(copia + "-journal"));
+    }
+
+    [Fact]
+    public void EliminarVencidos_DistintasAntiguedades_EliminaSoloLosVencidos()
+    {
+        var baseDeCasos = BaseLista();
+        var viejo = baseDeCasos.Guardar(null, Caso("Viejo"), Version, null);
+        var nuevo = baseDeCasos.Guardar(null, Caso("Nuevo"), Version, null);
+        baseDeCasos.Borrar(viejo.Id!.Value);
+        _reloj.Avanzar(TimeSpan.FromDays(20));
+        baseDeCasos.Borrar(nuevo.Id!.Value);
+        _reloj.Avanzar(TimeSpan.FromDays(10));
+
+        Assert.Equal(1, baseDeCasos.EliminarVencidos());
+
+        Assert.Equal("Nuevo", Assert.Single(baseDeCasos.ListarPapelera()).Referencia);
+    }
+
+    [Fact]
+    public void ListarPapelera_VariosBorrados_ElBorradoMasRecientePrimero()
+    {
+        var baseDeCasos = BaseLista();
+        var a = baseDeCasos.Guardar(null, Caso("A"), Version, null);
+        var b = baseDeCasos.Guardar(null, Caso("B"), Version, null);
+        baseDeCasos.Borrar(b.Id!.Value);
+        _reloj.Avanzar(TimeSpan.FromMinutes(1));
+        baseDeCasos.Borrar(a.Id!.Value);
+
+        Assert.Equal(["A", "B"], baseDeCasos.ListarPapelera().Select(c => c.Referencia));
+    }
+
+    [Fact]
+    public void Borrar_DosVeces_LaSegundaAvisaYNoCambiaLaFecha()
+    {
+        var baseDeCasos = BaseLista();
+        var guardado = baseDeCasos.Guardar(null, Caso(), Version, null);
+        baseDeCasos.Borrar(guardado.Id!.Value);
+        var borradoEl = Assert.Single(baseDeCasos.ListarPapelera()).BorradoEl;
+        _reloj.Avanzar(TimeSpan.FromDays(5));
+
+        Assert.Equal(BaseDeCasos.MensajeYaNoEsta, baseDeCasos.Borrar(guardado.Id.Value));
+
+        Assert.Equal(borradoEl, Assert.Single(baseDeCasos.ListarPapelera()).BorradoEl);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Recuperar_CasoActivoOInexistente_Avisa(bool existe)
+    {
+        var baseDeCasos = BaseLista();
+        var id = existe ? baseDeCasos.Guardar(null, Caso(), Version, null).Id!.Value : 999;
+
+        Assert.Equal(BaseDeCasos.MensajeYaNoEsta, baseDeCasos.Recuperar(id));
+    }
+
+    [Fact]
+    public void Abrir_IdInexistente_Avisa()
+    {
+        Assert.Equal(BaseDeCasos.MensajeYaNoEsta, BaseLista().Abrir(999).Error);
+    }
+
+    [Fact]
+    public void Guardar_ActualizarSinFechaDeApertura_EsUnErrorDeProgramacion()
+    {
+        var baseDeCasos = BaseLista();
+        var guardado = baseDeCasos.Guardar(null, Caso(), Version, null);
+
+        Assert.Throws<ArgumentException>(() => baseDeCasos.Guardar(guardado.Id, Caso(), Version, null));
+    }
+
+    [Fact]
+    public void Operaciones_ArchivoBorradoDespuesDePreparar_DevuelvenMensaje()
+    {
+        var baseDeCasos = BaseLista();
+        File.Delete(Ruta);
+
+        Assert.Empty(baseDeCasos.Listar());
+        Assert.False(baseDeCasos.Guardar(null, Caso(), Version, null).FueExitoso);
+        Assert.NotNull(baseDeCasos.Abrir(1).Error);
+    }
+
+    [Fact]
+    public void Listar_FechaEditadaAMano_DevuelveVacioSinCortar()
+    {
+        var baseDeCasos = BaseLista();
+        baseDeCasos.Guardar(null, Caso(), Version, null);
+        EscribirBase("UPDATE casos SET modificado_el = 'ayer'");
+
+        Assert.Empty(baseDeCasos.Listar());
+    }
+
+    [Fact]
+    public void Preparar_BaseSqliteSinTablas_CreaElEsquema()
+    {
+        EscribirBase("PRAGMA user_version = 0; VACUUM;");
+
+        Assert.True(new BaseDeCasos(Ruta, _reloj).Preparar().EstaLista);
+        Assert.Equal(EsquemaDeLaBase.VersionActual, VersionDelArchivo(Ruta));
+    }
+
+    [Fact]
+    public void Preparar_EsquemaYaCreadoPorOtraVentana_NoFalla()
+    {
+        var primera = new BaseDeCasos(Ruta, _reloj);
+        var segunda = new BaseDeCasos(Ruta, _reloj);
+
+        Assert.True(primera.Preparar().EstaLista);
+        Assert.True(segunda.Preparar().EstaLista);
+    }
+
+    [Fact]
+    public void Esquema_Pasos_CubrenTodasLasVersionesAnteriores()
+    {
+        for (var v = 1; v < EsquemaDeLaBase.VersionActual; v++)
+        {
+            Assert.True(EsquemaDeLaBase.Pasos.ContainsKey(v), $"Falta el paso de la versión {v} a la {v + 1}.");
+        }
+
+        Assert.All(EsquemaDeLaBase.Pasos.Keys, v => Assert.InRange(v, 1, EsquemaDeLaBase.VersionActual - 1));
     }
 
     private void EscribirBase(string sql)
