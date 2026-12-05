@@ -4,6 +4,7 @@
 - **Fecha:** 2026-12-05
 - **Issue:** #37 (versión v0.4, "Distribución y beta" en `docs/plan-del-proyecto.md`) · relacionado con #36 (SQLite, ADR 0012)
 - **Amplía:** ADR 0009 (el `.zip` autocontenido sigue publicándose)
+- **Reemplazada en parte por:** ADR 0015 (05/12/2026), en la decisión 4: el programa instalado **sí** se actualiza solo si el abogado deja activada la casilla "Actualizaciones automáticas". El resto de este ADR sigue vigente
 
 ## Contexto
 
@@ -58,6 +59,8 @@ Conclusión: no cambia la arquitectura del código. Se agrega un script de insta
 **Pregunta para el responsable (privacidad):** ¿se ofrece borrar los casos al desinstalar (recomendado, con "No" por defecto), o nunca se ofrece y la guía explica cómo borrarlos a mano? Ofrecerlo ayuda a quien deja de usar el programa en una PC compartida; no ofrecerlo elimina el riesgo de un clic equivocado.
 
 ## Decisión 4 — Actualizaciones
+
+> **Reemplazada por el ADR 0015 (Actualizaciones automáticas).** Lo que sigue es el texto original, que vale solo como historia y para la versión `.zip`.
 
 **Sin actualización automática.** El programa no sale a internet (es parte de la promesa de privacidad de la guía). Para actualizar, el abogado descarga el instalador nuevo y lo ejecuta: reemplaza el programa y conserva los casos. Un aviso de "hay versión nueva" exigiría consultar GitHub desde el programa: si se pide, va a un ADR aparte, con aprobación del responsable.
 
@@ -158,6 +161,6 @@ Aceptó todas las recomendaciones:
 
 1. Inno Setup.
 2. Al desinstalar se ofrece borrar los casos, con "No" por defecto (en desinstalación silenciosa, nunca).
-3. Sin actualización automática.
+3. Sin actualización automática. (Reemplazado el 05/12/2026 por el ADR 0015.)
 4. Sin firma en la beta, con `SHA256SUMS.txt`.
 5. Los criterios de este ADR son los del issue #37.
