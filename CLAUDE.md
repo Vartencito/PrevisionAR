@@ -73,11 +73,13 @@ docs/
 .claude/
   agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software
   commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas
+instalador/
+  PrevisionAR.iss            Instalador de Windows (Inno Setup, por usuario, ADR 0013). Lo compila release.yml
 herramientas/
   estado_del_proyecto.py     Genera docs/estado-del-proyecto.md desde GitHub
 .github/
   workflows/ci.yml           Compila y corre tests en cada push y PR
-  workflows/release.yml      Arma la versión para abogados al subir una etiqueta v* (ADR 0009)
+  workflows/release.yml      Arma zip + instalador al subir una etiqueta v* (ADR 0009 y 0013); en PRs del instalador solo arma y prueba
   dependabot.yml             Actualizaciones mensuales de dependencias
 ```
 

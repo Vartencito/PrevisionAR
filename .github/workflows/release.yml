@@ -1,11 +1,24 @@
-# Arma la versión para abogados (ADR 0009): un .zip con el programa para Windows que no necesita instalar .NET.
-# Se dispara al subir una etiqueta de versión (por ejemplo v0.1.0). La etiqueta la crea el responsable
-# cuando decide publicar; nunca se publica sola con cada cambio.
+# Arma la versión para abogados (ADR 0009 y 0013): un instalador para Windows y un .zip "sin instalar", los dos con el
+# programa autocontenido (no hace falta instalar .NET), más SHA256SUMS.txt con la huella de cada archivo.
+#
+# Cuándo corre:
+# - Al subir una etiqueta de versión (por ejemplo v0.4.0): arma, prueba y PUBLICA en GitHub Releases. La etiqueta la
+#   crea el responsable cuando decide publicar; nunca se publica sola con cada cambio.
+# - A mano (workflow_dispatch) o en un PR que toque el instalador o este archivo: arma y prueba, pero no publica.
+#   Los archivos quedan como artefactos de la ejecución, para revisarlos.
+#
+# Trabajos separados (ADR 0013, decisión 6): si falla el instalador no se publica nada a medias, y solo el último,
+# que corre únicamente con etiqueta, puede escribir en el repositorio.
 name: Publicar versión
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'instalador/**'
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
@@ -13,8 +26,8 @@ permissions:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # necesario para crear la versión en GitHub Releases
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
 
@@ -22,27 +35,160 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # Con etiqueta, la versión es la de la etiqueta (v0.4.0 → 0.4.0); si no, una de prueba que no se publica.
+      - name: Versión
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-prueba.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
       # No se publica nada que no pase los tests.
       - name: Tests
         run: dotnet test --configuration Release
 
       - name: Armar el programa para Windows (autocontenido)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: >
           dotnet publish src/PrevisionAR.Web --configuration Release
           --runtime win-x64 --self-contained true -p:PublishSingleFile=true
-          --output ./publicar/PrevisionAR -p:Version=${GITHUB_REF_NAME#v}
+          --output ./publicar/PrevisionAR "-p:Version=$VERSION"
 
       - name: Comprimir
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           cp docs/guia-de-uso.md ./publicar/PrevisionAR/LEEME.md
           cp LICENSE ./publicar/PrevisionAR/
-          cd publicar && zip -r "PrevisionAR-${GITHUB_REF_NAME}-windows.zip" PrevisionAR
+          test -f ./publicar/PrevisionAR/e_sqlite3.dll # sin ella no se pueden guardar casos (ADR 0012)
+          cd publicar && zip -r "PrevisionAR-v${VERSION}-windows.zip" PrevisionAR
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programa
+          path: publicar/PrevisionAR/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip
+          path: publicar/*.zip
+          if-no-files-found: error
+
+  instalador:
+    needs: publicar
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.publicar.outputs.version }}
+      INNO_SETUP: '6.7.1' # versión fija, para que el armado sea repetible
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: programa
+          path: publicar/PrevisionAR
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup --version=${{ env.INNO_SETUP }} --allow-downgrade --no-progress -y
+
+      # Se comprueba que compiló exactamente la versión fija (el runner trae otra preinstalada que puede cambiar).
+      - name: Compilar el instalador
+        run: |
+          $salida = & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
+            "/DOrigen=$env:GITHUB_WORKSPACE\publicar\PrevisionAR" "/O$env:GITHUB_WORKSPACE\salida" instalador\PrevisionAR.iss
+          $salida
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup no pudo compilar (código $LASTEXITCODE)" }
+          if (-not ($salida -match ("Compiler engine version: Inno Setup " + [regex]::Escape($env:INNO_SETUP) + "$"))) { throw "No compiló con Inno Setup $env:INNO_SETUP" }
+
+      # Prueba de punta a punta (ADR 0013): instalar sin administrador, abrir, desinstalar y que los casos sigan.
+      - name: Probar el instalador
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $instalador = (Get-ChildItem "$env:GITHUB_WORKSPACE\salida\*.exe" | Select-Object -First 1).FullName
+          Start-Process $instalador -ArgumentList '/VERYSILENT','/CURRENTUSER','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+
+          $programa = "$env:LOCALAPPDATA\Programs\PrevisionAR"
+          foreach ($archivo in 'PrevisionAR.Web.exe', 'e_sqlite3.dll', 'wwwroot', 'LEEME.md', 'LICENSE') {
+            if (-not (Test-Path "$programa\$archivo")) { throw "Falta $archivo en $programa" }
+          }
+          $menu = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter 'Previsi*n AR.lnk'
+          if (-not $menu) { throw 'Falta el acceso directo del menú Inicio' }
+
+          $proceso = Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' -PassThru
+          $responde = $false
+          for ($i = 0; $i -lt 60 -and -not $responde; $i++) {
+            Start-Sleep -Seconds 1
+            try { $responde = (Invoke-WebRequest 'http://127.0.0.1:5064/' -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { }
+          }
+          Stop-Process -Id $proceso.Id -Force
+          if (-not $responde) { throw 'El programa instalado no respondió en http://127.0.0.1:5064' }
+
+          $base = "$env:LOCALAPPDATA\PrevisionAR\casos.db"
+          if (-not (Test-Path $base)) { throw "El programa no creó la base de casos en $base" }
+
+          Start-Sleep -Seconds 2
+          Start-Process "$programa\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          # El desinstalador se copia a una carpeta temporal y sigue desde ahí: se espera a que termine de borrar.
+          for ($i = 0; $i -lt 60 -and (Test-Path "$programa\PrevisionAR.Web.exe"); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path "$programa\PrevisionAR.Web.exe") { throw 'La desinstalación no quitó el programa' }
+          if (-not (Test-Path $base)) { throw 'La desinstalación silenciosa borró los casos' }
+          Write-Output 'Instalar, abrir, desinstalar y conservar los casos: correcto.'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: salida/*.exe
+          if-no-files-found: error
+
+  # Corre siempre (también en los PR), para que la lista de huellas se pruebe antes de publicar de verdad.
+  huellas:
+    needs: [publicar, instalador]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{zip,instalador}' # solo lo que se publica; no la carpeta "programa"
+          path: descargas
+          merge-multiple: true
+
+      - name: Huellas (SHA256SUMS.txt)
+        working-directory: descargas
+        run: |
+          test "$(ls -1 | wc -l)" -eq 2 # exactamente el zip y el instalador
+          sha256sum *-windows.zip *-instalador-windows.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huellas
+          path: descargas/SHA256SUMS.txt
+          if-no-files-found: error
+
+  crear-version:
+    needs: huellas
+    # Solo al subir una etiqueta: ni a mano (aunque se elija una etiqueta) ni en un PR.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # necesario para crear la versión en GitHub Releases; solo este trabajo lo tiene
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{zip,instalador,huellas}'
+          path: descargas
+          merge-multiple: true
 
       - name: Crear la versión en GitHub Releases
+        working-directory: descargas
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" "publicar/PrevisionAR-${GITHUB_REF_NAME}-windows.zip"
+          gh release create "$GITHUB_REF_NAME" *-instalador-windows.exe *-windows.zip SHA256SUMS.txt
+          --repo "$GITHUB_REPOSITORY"
           --title "Previsión AR $GITHUB_REF_NAME"
-          --notes "Versión de prueba para abogados. Instrucciones en docs/guia-de-uso.md (también incluidas en el .zip como LEEME.md)."
+          --notes "Versión de prueba para abogados. Lo más simple es el instalador (.exe); el .zip sirve para usarlo sin instalar. SHA256SUMS.txt tiene la huella de cada archivo. Instrucciones en docs/guia-de-uso.md (también incluidas como LEEME.md)."
           --prerelease
