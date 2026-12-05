@@ -209,14 +209,17 @@ Cada fase es uno o más PR chicos, con build, tests, CI en verde y revisión del
 - Con proveedor externo, la promesa "no usa internet" pasa a tener una excepción explícita, confirmada en cada envío y registrada.
 - La calidad depende del modelo que use el abogado; un modelo local chico en una PC común puede ser lento o flojo. Por eso todo es opcional y la carga a mano sigue siendo el camino principal.
 
-## Pendiente del responsable
+## Decidido por el responsable (05/12/2026)
 
-1. **Alcance:** ¿se empieza esta etapa ya (fases 1 y 2 en paralelo con la v0.4) o después de la beta? El MVP hoy deja fuera la IA.
-2. **Arquitectura central:** ¿proyecto `PrevisionAR.Asistente` sin referencia al motor (recomendado) o carpeta en la Web?
-3. **Dependencia:** ¿se aprueba PdfPig para leer PDF (fase 1, sin IA)?
-4. **Privacidad, proveedor externo:** ¿se aprueba el esquema de apagado por defecto + confirmación en cada envío + registro con huella **sin guardar el texto enviado**? ¿O el registro debe guardar el texto completo?
-5. **Privacidad, clave:** ¿se guarda cifrada con la cuenta de Windows (paquete `ProtectedData`) o se pide en cada sesión?
-6. **Privacidad, red del estudio:** ¿confirma que un servidor en la red del estudio cuenta como externo (pide confirmación)?
-7. **Privacidad, documentos:** ¿los documentos subidos se descartan al cerrar (recomendado por ahora) o se guardan con el caso?
-8. **Tapar CUIL y DNI** antes de enviar afuera: ¿se hace (fase 4) o no hace falta?
-9. **Equipos de los abogados:** ¿qué PC tienen (memoria, placa de video)? Define si un modelo local es viable o si en la práctica van a usar uno externo.
+- **Cuándo:** después de la base SQLite y el instalador. Primero la fase 1 (leer el PDF sin IA) y después las fases con IA.
+- **Proveedor externo:** se **tapan el CUIL, el DNI y el nombre** antes de enviar, y el registro guarda **solo la huella**, no el texto.
+- **Clave del proveedor externo:** se guarda cifrada con la cuenta de Windows (no eligió pedirla en cada sesión).
+- **Documentos subidos:** se descartan al cerrar (no eligió guardarlos con el caso).
+
+## Pendiente del responsable (antes de la fase correspondiente)
+
+1. **Arquitectura central:** ¿proyecto `PrevisionAR.Asistente` sin referencia al motor (recomendado) o carpeta en la Web?
+2. **Dependencia:** ¿se aprueba PdfPig para leer PDF (fase 1, sin IA)?
+3. **Dependencia:** el paquete `System.Security.Cryptography.ProtectedData` para guardar la clave cifrada.
+4. **Privacidad, red del estudio:** ¿confirma que un servidor en la red del estudio cuenta como externo (pide confirmación)?
+5. **Equipos de los abogados:** ¿qué PC tienen (memoria, placa de video)? Define si un modelo local es viable.

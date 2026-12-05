@@ -1,6 +1,6 @@
 # 0013 — Instalador para Windows
 
-- **Estado:** Propuesta aprobada por el responsable el 05/12/2026 ("hagamos un instalador de windows y base ligera con sqlite para que todo se guarde en la computadora de la persona"). La aprobación cubre **hacer** el instalador; las decisiones de "Pendiente del responsable" esperan su "sí" explícito antes de implementarse
+- **Estado:** Aceptada por el responsable el 05/12/2026 ("hagamos un instalador de windows y base ligera con sqlite para que todo se guarde en la computadora de la persona"), con todas las recomendaciones de este ADR
 - **Fecha:** 2026-12-05
 - **Issue:** #37 (versión v0.4, "Distribución y beta" en `docs/plan-del-proyecto.md`) · relacionado con #36 (SQLite, ADR 0012)
 - **Amplía:** ADR 0009 (el `.zip` autocontenido sigue publicándose)
@@ -152,10 +152,12 @@ Puede hacerse antes o después del ADR 0012; si va antes, la carpeta de datos se
 - Sigue el aviso de SmartScreen; se reevalúa la firma con lo que digan los abogados de la beta.
 - La ventana negra del programa sigue (cerrarla es salir). Ocultarla requiere un ícono junto al reloj para salir: fuera de este ADR, se evalúa si los abogados lo piden.
 
-## Pendiente del responsable
+## Decisiones del responsable (05/12/2026)
 
-1. **Herramienta:** confirmar Inno Setup (recomendado).
-2. **Privacidad:** ¿al desinstalar se ofrece borrar los casos con "No" por defecto (recomendado) o nunca se ofrece?
-3. Confirmar **sin actualización automática** (el programa sigue sin salir a internet).
-4. Confirmar **sin firma** en la beta, con `SHA256SUMS.txt`.
-5. El issue #37 remite a `docs/plan-del-proyecto.md` (v0.4 "Distribución y beta"): los criterios de este ADR pasan a ser los del issue.
+Aceptó todas las recomendaciones:
+
+1. Inno Setup.
+2. Al desinstalar se ofrece borrar los casos, con "No" por defecto (en desinstalación silenciosa, nunca).
+3. Sin actualización automática.
+4. Sin firma en la beta, con `SHA256SUMS.txt`.
+5. Los criterios de este ADR son los del issue #37.

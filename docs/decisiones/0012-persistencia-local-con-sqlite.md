@@ -1,6 +1,6 @@
 # 0012 — Guardar los casos en la PC del abogado con SQLite
 
-- **Estado:** Propuesta aprobada por el responsable el 05/12/2026 ("hagamos un instalador de windows y base ligera con sqlite para que todo se guarde en la computadora de la persona"). La aprobación cubre **hacer** la base local con SQLite; las decisiones marcadas en "Pendiente del responsable" (privacidad y arquitectura central) esperan su "sí" explícito antes de implementarse
+- **Estado:** Aceptada por el responsable el 05/12/2026 ("hagamos un instalador de windows y base ligera con sqlite para que todo se guarde en la computadora de la persona"). Ese mismo día aceptó las recomendaciones de este ADR y eligió la **papelera de 30 días** para el borrado (ver "Decisiones del responsable")
 - **Fecha:** 2026-12-05
 - **Issue:** #36 (versión v0.4) · relacionado con #37 (instalador, ADR 0013)
 - **Reemplaza en parte:** ADR 0007 (el archivo `.previsionar.json` sigue, pero pasa a ser importar/exportar, no la única forma de guardar)
@@ -88,7 +88,8 @@ CREATE TABLE casos (
     referencia          TEXT NOT NULL,      -- copia de la referencia, para listar sin abrir el JSON
     contenido           TEXT NOT NULL,      -- JSON del formato PrevisionAR.Caso (ADR 0007), con su versionDelFormato
     creado_el           TEXT NOT NULL,      -- fecha y hora UTC, ISO 8601
-    modificado_el       TEXT NOT NULL
+    modificado_el       TEXT NOT NULL,
+    borrado_el          TEXT NULL           -- en la papelera desde esta fecha (UTC); NULL = activo
 );
 ```
 
@@ -157,10 +158,16 @@ Detalles:
 
 | Opción | Pros | Contras |
 |--------|------|---------|
-| **Borrado definitivo con confirmación** (recomendada) | Lo que se borra desaparece. Se activa `PRAGMA secure_delete = ON`, que **sobrescribe** el espacio liberado: el caso borrado no queda escondido dentro del archivo. | Un borrado por error no se deshace (salvo con un respaldo). Se mitiga con la confirmación, que muestra la referencia del caso. |
-| Papelera (marcar como borrado y eliminar a los 30 días) | Se puede deshacer. | Los datos siguen en la PC después de "borrar". Más código (columna, limpieza, pantalla de papelera). |
+| Borrado definitivo con confirmación | Lo que se borra desaparece. Se activa `PRAGMA secure_delete = ON`, que **sobrescribe** el espacio liberado: el caso borrado no queda escondido dentro del archivo. | Un borrado por error no se deshace (salvo con un respaldo). Se mitiga con la confirmación, que muestra la referencia del caso. |
+| **Papelera (marcar como borrado y eliminar a los 30 días)** (elegida por el responsable) | Se puede deshacer. | Los datos siguen en la PC después de "borrar". Más código (columna, limpieza, pantalla de papelera). |
 
-**Recomendación: borrado definitivo con confirmación y `secure_delete`.** Es privacidad: **pregunta para el responsable.** Los respaldos que el abogado haya descargado antes siguen teniendo el caso; la guía lo aclara.
+**Decisión del responsable (05/12/2026): papelera de 30 días.** Cómo funciona:
+
+- "Borrar" marca el caso con `borrado_el` (fecha y hora local) y lo saca de la lista. La pantalla "Papelera" lo muestra con la fecha en que se eliminará y deja **recuperarlo**.
+- Al abrir la app se eliminan de verdad los casos con más de 30 días en la papelera. La fecha la da el reloj del sistema **en la Web** (el motor sigue sin reloj, regla 3), inyectado como parámetro para poder probarlo.
+- "Vaciar papelera" y "Eliminar ahora" (un caso) eliminan sin esperar, con confirmación.
+- La eliminación definitiva usa `PRAGMA secure_delete = ON`, que **sobrescribe** el espacio liberado: el caso no queda escondido dentro del archivo.
+- Los respaldos descargados antes siguen teniendo el caso; la guía lo aclara.
 
 ### Respaldo
 
@@ -168,7 +175,7 @@ Detalles:
 |--------|------|---------|
 | R1. Solo explicar en la guía cómo copiar la carpeta | Cero código. | El abogado no encuentra la carpeta oculta. Copiar con el programa abierto puede llevarse una base a medio escribir. |
 | **R2. "Descargar copia de seguridad" y "Restaurar copia"** (recomendada) | Un botón arma una copia coherente con `VACUUM INTO` y la descarga (mismo mecanismo que "Guardar caso" hoy). El abogado la guarda donde quiera: pendrive, disco externo o la carpeta del estudio. | Un poco de código y una pantalla. Restaurar reemplaza todos los casos: hay que confirmarlo. |
-| R3. Copias automáticas periódicas en la misma PC | Sin acción del abogado. | No protegen si se rompe el disco (están en el mismo disco). Guardan casos que el abogado ya borró (choca con el borrado definitivo). |
+| R3. Copias automáticas periódicas en la misma PC | Sin acción del abogado. | No protegen si se rompe el disco (están en el mismo disco). Guardan casos que el abogado ya borró (alargan la vida de lo que se elimina de la papelera). |
 
 **Recomendación: R2.**
 
@@ -225,7 +232,18 @@ public sealed class BaseDeCasos(string rutaDelArchivo, TimeProvider reloj)
     /// <summary>id null = caso nuevo. Falla sin pisar si otro lo modificó después de modificadoAlAbrir.</summary>
     public GuardadoDeCaso Guardar(long? id, CasoEnEdicion caso, string versionDeLaApp, DateTimeOffset? modificadoAlAbrir);
 
-    public void Borrar(long id);
+    /// <summary>Lo pasa a la papelera (borrado_el = ahora).</summary>
+    public void Borrar(long id, DateTimeOffset ahora);
+
+    public void Recuperar(long id);
+
+    public IReadOnlyList<CasoGuardado> ListarPapelera();
+
+    /// <summary>Elimina de verdad (secure_delete) los casos con más de 30 días en la papelera. Se llama al abrir la app.</summary>
+    public int EliminarVencidos(DateTimeOffset ahora);
+
+    /// <summary>Elimina de verdad uno (id) o todos los de la papelera (id null), con secure_delete.</summary>
+    public void EliminarDeLaPapelera(long? id);
 
     /// <summary>Copia coherente de toda la base (VACUUM INTO), para el respaldo.</summary>
     public void CopiarA(string rutaDeDestino);
@@ -248,7 +266,8 @@ En `tests/PrevisionAR.Web.Tests/Guardado/`, con SQLite de verdad sobre un archiv
 - **Actualizar:** guardar dos veces el mismo id actualiza y cambia `modificado_el`, sin crear otro caso.
 - **Dos ventanas:** guardar con un `modificadoAlAbrir` viejo falla con el mensaje y no cambia la base.
 - **Listar:** ordena por modificado, el más reciente primero.
-- **Borrar:** el caso desaparece de la lista; además, el texto de su referencia (ficticia y única) **no aparece en los bytes del archivo** después de borrar (prueba de `secure_delete`).
+- **Papelera:** borrar saca el caso de la lista y lo pasa a la papelera; recuperarlo lo devuelve igual. Con un reloj fijo, a los 30 días se elimina y a los 29 no.
+- **Eliminar de verdad:** después de vaciar la papelera, el texto de su referencia (ficticia y única) **no aparece en los bytes del archivo** (prueba de `secure_delete`).
 - **Esquema:** una base nueva queda con `user_version = 1`. Un script SQL fijo de la **versión 1**, escrito en el test y que nunca se modifica, crea una base vieja; cuando exista la versión 2, ese test garantiza que se actualiza sin perder casos.
 - **Base más nueva o ajena:** `user_version` mayor, archivo de texto con extensión `.db`, base sin tabla `casos`: devuelve el mensaje y **el archivo queda idéntico** (mismo hash).
 - **Compatibilidad con el archivo:** el JSON de referencia v1 de los tests de `ArchivoDeCasos` guardado en la base abre igual; exportar un caso de la base y abrirlo con `ArchivoDeCasos.Abrir` da el mismo caso.
@@ -275,8 +294,8 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 - Criterios: (1) todos los tests de "Cómo se prueba" salvo respaldo en verde; (2) el motor no cambia (diff vacío en `src/PrevisionAR.Motor`); (3) `*.db` en `.gitignore`; (4) `docs/arquitectura.md`, `docs/roadmap-tecnico.md` y `CLAUDE.md` (estructura) actualizados.
 
 **PR 2 — Guardar y abrir desde la base** (tamaño M)
-- `Program.cs` (ruta y registro), botones de `Home.razor`, página "Mis casos" con abrir, exportar, borrar y filtro. Guía de uso actualizada (privacidad y uso).
-- Criterios: (1) guardar un caso, cerrar la ventana negra, volver a abrir el programa: el caso está en "Mis casos" y "Calcular" da lo mismo; (2) un `.previsionar.json` de v0.1 se abre con "Abrir archivo" y, al guardar, aparece en la lista; (3) "Exportar a archivo" baja un archivo que abre igual en la v0.1; (4) borrar pide confirmación y el caso desaparece; (5) con una base de versión posterior, la app arranca, avisa y permite exportar; (6) en la carpeta del programa no se crea ningún archivo de datos.
+- `Program.cs` (ruta y registro), botones de `Home.razor`, página "Mis casos" con abrir, exportar, borrar y filtro; página "Papelera" con recuperar, eliminar ahora y vaciar; limpieza de vencidos al abrir la app. Guía de uso actualizada (privacidad y uso).
+- Criterios: (1) guardar un caso, cerrar la ventana negra, volver a abrir el programa: el caso está en "Mis casos" y "Calcular" da lo mismo; (2) un `.previsionar.json` de v0.1 se abre con "Abrir archivo" y, al guardar, aparece en la lista; (3) "Exportar a archivo" baja un archivo que abre igual en la v0.1; (4) borrar pide confirmación y el caso pasa a la papelera, de donde se puede recuperar; vaciar la papelera lo elimina; (5) con una base de versión posterior, la app arranca, avisa y permite exportar; (6) en la carpeta del programa no se crea ningún archivo de datos.
 
 **PR 3 — Respaldo** (tamaño S)
 - "Descargar copia de seguridad", "Restaurar copia" y la ruta en "Mis casos". Tests de respaldo.
@@ -292,11 +311,13 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 - El archivo `.previsionar.json` pasa a ser importar/exportar. Su formato y su versión siguen siendo la única definición del caso guardado.
 - La fila "Capa de datos" de `docs/arquitectura.md` queda cubierta con una carpeta, no con un proyecto; el proyecto `PrevisionAR.Datos` se reevalúa con una segunda interfaz.
 
-## Pendiente del responsable
+## Decisiones del responsable (05/12/2026)
 
-1. **Arquitectura central:** ¿carpeta `Guardado/` dentro de la Web (recomendado) o proyecto `PrevisionAR.Datos`?
-2. **Dependencia nueva:** confirmar `Microsoft.Data.Sqlite` sin Entity Framework (recomendado).
-3. **Privacidad:** ¿base sin cifrar, como el archivo (recomendado)?
-4. **Privacidad:** ¿borrado definitivo con confirmación y sobrescritura (recomendado) o papelera?
-5. **Privacidad:** ¿ubicación `%LOCALAPPDATA%\PrevisionAR` (recomendado, no se sube a OneDrive) o una carpeta visible en Documentos?
-6. El issue #36 solo dice "Requiere ADR y aprobación del responsable (arquitectura central)". Los criterios de este ADR (plan de implementación) pasan a ser los del issue: confirmar que alcanzan.
+Aceptó todas las recomendaciones, salvo el borrado:
+
+1. Carpeta `Guardado/` dentro de la Web (sin proyecto nuevo).
+2. `Microsoft.Data.Sqlite` sin Entity Framework.
+3. Base sin cifrar, como el archivo.
+4. **Papelera de 30 días** (Decisión 6), en vez de borrado definitivo.
+5. Ubicación `%LOCALAPPDATA%\PrevisionAR`.
+6. Los criterios de este ADR (plan de implementación) son los del issue #36.
