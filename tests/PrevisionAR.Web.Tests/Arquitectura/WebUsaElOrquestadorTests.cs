@@ -70,6 +70,9 @@ public class WebUsaElOrquestadorTests
     [InlineData("EvaluacionDeDerecho")]
     public void RespuestaDelModelo_NoVuelveAlCasoNiAlMotor(string prohibido)
     {
+        // Si el test no encuentra el chat (por ejemplo, porque se renombró), no estaría controlando nada.
+        Assert.Contains(ArchivosDeLaWeb(), a => a.EndsWith("ChatDelAsistente.razor", StringComparison.Ordinal) && ArchivoDelChat(File.ReadAllText(a)));
+
         var infracciones = ArchivosDeLaWeb()
             .Select(a => (Archivo: a, Texto: File.ReadAllText(a)))
             .Where(x => ArchivoDelChat(x.Texto))
@@ -81,9 +84,10 @@ public class WebUsaElOrquestadorTests
     }
 
     // Un archivo "del chat" es el que puede tener en las manos texto del modelo, aunque lo recorra con var.
-    private static bool ArchivoDelChat(string texto) =>
-        new[] { "MensajeDelChat", "RespuestaDelModelo", "Conversacion", "AsistenteDelChat", "PrevisionAR.Asistente.Chat" }
-            .Any(d => texto.Contains(d, StringComparison.Ordinal));
+    private static readonly string[] DisparadoresDelChat =
+        ["MensajeDelChat", "RespuestaDelModelo", "Conversacion", "AsistenteDelChat", "PrevisionAR.Asistente.Chat"];
+
+    private static bool ArchivoDelChat(string texto) => DisparadoresDelChat.Any(d => texto.Contains(d, StringComparison.Ordinal));
 
     private static List<string> ArchivosDeLaWeb()
     {

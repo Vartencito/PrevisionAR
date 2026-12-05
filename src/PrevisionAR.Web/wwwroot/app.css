@@ -229,3 +229,28 @@ a.boton {
     text-decoration: none;
     color: inherit;
 }
+
+/* Chat del asistente (ADR 0017). Nada de esto se imprime: va dentro de .solo-pantalla. */
+.chat .conversacion {
+    padding-left: 1.5rem;
+}
+
+.chat .texto-del-chat {
+    white-space: pre-wrap;
+}
+
+.chat .pregunta-al-asistente {
+    display: block;
+    margin-top: 0.75rem;
+}
+
+.chat .pregunta-al-asistente textarea {
+    display: block;
+    width: 100%;
+    max-width: 48rem;
+    font: inherit;
+}
+
+.chat .acciones-del-chat {
+    margin-top: 0.5rem;
+}

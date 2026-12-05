@@ -1,0 +1,86 @@
+@page "/asistente"
+@using PrevisionAR.Web.Chat
+@using PrevisionAR.Web.Components.Chat
+@using PrevisionAR.Web.Guardado
+@inject BaseDeCasos Base
+
+<PageTitle>Previsión AR — Asistente de IA</PageTitle>
+
+@*
+    ADR 0017, decisión 4: preguntas sobre todos los casos guardados. La página lee la base y le pasa los casos al chat
+    ya calculados; el chat no toca la base. Se pueden marcar hasta 3 casos para que el asistente los vea en detalle.
+*@
+
+<div class="solo-pantalla">
+    <h1>Asistente de IA</h1>
+    <p>
+        Haga preguntas sobre sus casos guardados. El asistente ve un índice de todos los casos, un resumen de cada uno y,
+        en detalle, los que marque abajo o nombre en la pregunta (por su referencia o por su código, como C12).
+    </p>
+
+    <ChatDelAsistente LeerCasos="LeerCasos" Marcados="_marcados" />
+
+    <section>
+        <h2>Casos para mirar en detalle</h2>
+        @if (_casos.Count == 0)
+        {
+            <p class="nota">Todavía no hay casos guardados. Cargue uno en "Cómputo y requisitos de la PBU" y toque "Guardar".</p>
+        }
+        else
+        {
+            <p class="nota">Puede marcar hasta @ArmadoDelContexto.MaximoDeMarcados. Marcados: @_marcados.Count.</p>
+            <label>
+                Buscar:
+                <input type="search" @bind="_filtro" @bind:event="oninput" placeholder="Referencia, nombre o código" />
+            </label>
+            <ul class="casos-del-asistente">
+                @foreach (var caso in Filtrados)
+                {
+                    var id = caso.Id!.Value;
+                    var marcado = _marcados.Contains(id);
+                    <li>
+                        <label>
+                            <input type="checkbox" checked="@marcado" @onchange="e => Marcar(id, e.Value is true)"
+                                   disabled="@(!marcado && _marcados.Count >= ArmadoDelContexto.MaximoDeMarcados)" />
+                            <strong>@caso.Alias</strong> · @TextoDelCaso.Referencia(caso) · @TextoDelCaso.Veredicto(caso)
+                        </label>
+                        <a href="/?caso=@id">Abrir</a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<CasoParaElChat> _casos = [];
+    private List<long> _marcados = [];
+    private string _filtro = string.Empty;
+
+    private IEnumerable<CasoParaElChat> Filtrados
+    {
+        get
+        {
+            var buscado = CasosNombrados.Normalizar(_filtro);
+            return buscado.Length == 0
+                ? _casos
+                : _casos.Where(c => CasosNombrados.Normalizar($"{c.Alias} {TextoDelCaso.Referencia(c)}").Contains(buscado, StringComparison.Ordinal));
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _casos = [.. LeerCasos().Where(c => c.Id is not null)];
+    }
+
+    // Se recalcula en cada pregunta: el abogado puede haber guardado o cambiado casos en otra pestaña.
+    private IReadOnlyList<CasoParaElChat> LeerCasos() => CasosParaElChat.Calcular(Base.AbrirActivos());
+
+    private void Marcar(long id, bool marcar)
+    {
+        // Lista nueva para que el chat reciba el cambio como parámetro distinto.
+        _marcados = marcar
+            ? (_marcados.Contains(id) || _marcados.Count >= ArmadoDelContexto.MaximoDeMarcados ? _marcados : [.. _marcados, id])
+            : [.. _marcados.Where(m => m != id)];
+    }
+}

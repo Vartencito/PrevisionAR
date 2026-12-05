@@ -1,0 +1,348 @@
+@using PrevisionAR.Asistente.Chat
+@using PrevisionAR.Asistente.Proveedores
+@using PrevisionAR.Web.Chat
+@using PrevisionAR.Web.Guardado
+@implements IDisposable
+@inject ConfiguracionDelAsistente ConfiguracionDelAsistente
+@inject Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI> CrearProveedor
+
+@*
+    ADR 0017, decisión 4: el mismo chat en la página "Asistente" y en la pantalla de carga. La conversación vive solo en
+    este componente (en memoria): no se escribe en disco ni en registros. Nada de esto se imprime (solo-pantalla).
+    La respuesta del modelo solo se muestra: nunca vuelve al caso, a la base ni al motor (test de arquitectura). Por eso
+    los casos llegan ya calculados desde la página (LeerCasos), y este archivo no toca la base.
+*@
+
+<div class="chat solo-pantalla">
+    <p class="aviso" role="note">@TextosDelAsistente.AvisoFijo</p>
+
+    @if (_estado is not null and not EstadoDelProveedor.Listo)
+    {
+        <div class="aviso" role="status">
+            <p>@TextosDelAsistente.Estado(_estado)</p>
+            @if (_estado is EstadoDelProveedor.SinServidor)
+            {
+                <ol>
+                    @foreach (var paso in TextosDelAsistente.PasosDeInstalacion(_configuracion.Modelo))
+                    {
+                        <li>@paso</li>
+                    }
+                </ol>
+                <p class="nota">@TextosDelAsistente.Requisitos</p>
+            }
+            <button type="button" @onclick="Comprobar" disabled="@_comprobando">Comprobar de nuevo</button>
+        </div>
+    }
+
+    <p class="nota">@PresentacionDelChat.Usando(_descripcion) · <a href="configuracion">Cambiar en Configuración</a></p>
+
+    @if (_turnos.Count > 0)
+    {
+        <ol class="conversacion" aria-live="polite">
+            @foreach (var turno in _turnos)
+            {
+                <li class="pregunta">
+                    <strong>Usted:</strong> <span class="texto-del-chat">@turno.Pregunta</span>
+                    @if (turno.SeUso is not null)
+                    {
+                        <p class="nota">@turno.SeUso</p>
+                    }
+                    @foreach (var aviso in turno.NoEntro)
+                    {
+                        <p class="nota">@aviso</p>
+                    }
+                </li>
+                <li class="respuesta">
+                    @if (turno.Respuesta is not { } respuesta)
+                    {
+                        <p class="aviso">@(turno.Aviso ?? PresentacionDelChat.Cancelado)</p>
+                    }
+                    else
+                    {
+                    @switch (respuesta.Estado)
+                    {
+                        case EstadoDelMensaje.RespuestaControlada:
+                            <strong>Asistente:</strong>
+                            <span class="texto-del-chat">
+                                @foreach (var segmento in PresentacionDelChat.Segmentos(respuesta.Texto, turno.Alias))
+                                {
+                                    @if (!segmento.EsAlias)
+                                    {
+                                        @segmento.Texto
+                                    }
+                                    else if (segmento.Enlace is not null)
+                                    {
+                                        <a href="@segmento.Enlace" target="@(AbrirEnlacesEnPestanaNueva ? "_blank" : null)">@segmento.Texto@(segmento.Referencia is null ? "" : $" ({segmento.Referencia})")</a>
+                                    }
+                                    else
+                                    {
+                                        @(segmento.Referencia is null ? segmento.Texto : $"{segmento.Texto} ({segmento.Referencia})")
+                                    }
+                                }
+                            </span>
+                            <p class="nota">@PresentacionDelChat.PieDeRespuesta(respuesta.Modelo)</p>
+                            break;
+                        case EstadoDelMensaje.RespuestaDescartada:
+                            <p class="aviso">@PresentacionDelChat.AvisoDeDescarte</p>
+                            <details>
+                                <summary>Ver por qué</summary>
+                                <p>No figuran en los resultados del programa:</p>
+                                <ul>
+                                    @foreach (var dato in respuesta.NoEncontrados)
+                                    {
+                                        <li>@dato</li>
+                                    }
+                                </ul>
+                            </details>
+                            <button type="button" @onclick="() => PreguntarDeNuevo(turno.Pregunta)" disabled="@_esperando">Preguntar de nuevo</button>
+                            break;
+                        case EstadoDelMensaje.Error:
+                            <p class="aviso">@respuesta.Texto</p>
+                            <button type="button" @onclick="() => PreguntarDeNuevo(turno.Pregunta)" disabled="@_esperando">Preguntar de nuevo</button>
+                            break;
+                    }
+                    }
+                </li>
+            }
+        </ol>
+    }
+
+    @if (_esperando)
+    {
+        @* El reloj queda fuera de la región anunciada: si no, un lector de pantalla lo leería cada segundo. *@
+        <p>
+            <span role="status">@PresentacionDelChat.Pensando</span>
+            <span aria-live="off">(@PresentacionDelChat.TiempoTranscurrido(DateTimeOffset.Now - _inicioDeLaEspera))</span>
+            <button type="button" @onclick="Cancelar">Cancelar</button>
+        </p>
+    }
+
+    @if (_avisoAntesDeEnviar is not null)
+    {
+        <p class="aviso" role="alert">@_avisoAntesDeEnviar</p>
+    }
+
+    <label class="pregunta-al-asistente">
+        Su pregunta:
+        <textarea rows="3" @bind="_pregunta" @bind:event="oninput" disabled="@_esperando"
+                  placeholder="Por ejemplo: ¿qué casos cumplen los requisitos?"></textarea>
+    </label>
+    <div class="acciones-del-chat">
+        <button type="button" class="principal" @onclick="Enviar" disabled="@(_esperando || string.IsNullOrWhiteSpace(_pregunta))">Enviar</button>
+        @if (MostrarExplicar)
+        {
+            <button type="button" @onclick="Explicar" disabled="@_esperando">Explicar este informe</button>
+        }
+        <button type="button" @onclick="NuevaConversacion" disabled="@(_esperando || _turnos.Count == 0)">Nueva conversación</button>
+    </div>
+</div>
+
+@code {
+    /// <summary>El caso de la pantalla de carga con su último cálculo vigente; nulo en la página "Asistente".</summary>
+    [Parameter] public CasoParaElChat? CasoActual { get; set; }
+
+    /// <summary>Si no es nulo, el chat no envía y muestra este aviso (por ejemplo, "Toque Calcular...").</summary>
+    [Parameter] public string? MotivoParaNoEnviar { get; set; }
+
+    /// <summary>Ids que el abogado marcó para mirar en detalle (página "Asistente").</summary>
+    [Parameter] public IReadOnlyList<long> Marcados { get; set; } = [];
+
+    /// <summary>Lee y calcula los casos guardados. Lo da la página, que es la que tiene acceso a la base.</summary>
+    [Parameter, EditorRequired] public Func<IReadOnlyList<CasoParaElChat>> LeerCasos { get; set; } = () => [];
+
+    /// <summary>Muestra el atajo "Explicar este informe" (pantalla de carga).</summary>
+    [Parameter] public bool MostrarExplicar { get; set; }
+
+    /// <summary>
+    /// En la pantalla de carga los casos se abren en otra pestaña: abrirlos en la misma reemplazaría el caso en edición
+    /// sin preguntar, y nada del chat puede cambiar el caso del abogado.
+    /// </summary>
+    [Parameter] public bool AbrirEnlacesEnPestanaNueva { get; set; }
+
+    // "Comprobar" espera poco: es solo para saber si Ollama responde, no para generar texto.
+    private static readonly TimeSpan TiempoDeLaComprobacion = TimeSpan.FromSeconds(15);
+
+    // Cada cuánto se redibuja el tiempo de espera.
+    private static readonly TimeSpan IntervaloDelReloj = TimeSpan.FromSeconds(1);
+
+    private const string AvisoDeErrorInesperado =
+        "Ocurrió un error inesperado con el asistente. El resto del programa sigue funcionando; si se repite, avísenos desde \"Reportar un problema\".";
+
+    // Una pregunta y lo que se vio debajo. La tabla de alias es de esa pregunta: nunca va al modelo.
+    private sealed record Turno(
+        string Pregunta,
+        MensajeDelChat? Respuesta,
+        string? SeUso,
+        IReadOnlyList<string> NoEntro,
+        IReadOnlyDictionary<string, string> Alias,
+        string? Aviso);
+
+    private readonly List<Turno> _turnos = [];
+    private Conversacion? _conversacion;
+    private ConfiguracionDelProveedor _configuracion = ConfiguracionDelProveedor.PorDefecto;
+    private string _descripcion = string.Empty;
+    private EstadoDelProveedor? _estado;
+    private bool _comprobando;
+    private string _pregunta = string.Empty;
+    private string? _avisoAntesDeEnviar;
+    private bool _esperando;
+    private DateTimeOffset _inicioDeLaEspera;
+    private CancellationTokenSource? _cancelacion;
+    private Timer? _reloj;
+
+    protected override void OnInitialized() => LeerConfiguracion();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Comprobar();
+        }
+    }
+
+    private void LeerConfiguracion()
+    {
+        _configuracion = ConfiguracionDelAsistente.Leer().Configuracion;
+        using var proveedor = CrearProveedor(_configuracion);
+        _descripcion = proveedor.Descripcion;
+    }
+
+    // Comprueba que Ollama responda, con un tope corto para no dejar la pantalla esperando.
+    private async Task Comprobar()
+    {
+        _comprobando = true;
+        StateHasChanged();
+        try
+        {
+            LeerConfiguracion();
+            using var proveedor = CrearProveedor(_configuracion with { TiempoMaximo = TiempoDeLaComprobacion });
+            _estado = await proveedor.Comprobar(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Un imprevisto no puede cerrar la pantalla (en la de carga se perdería el caso sin guardar).
+            _estado = new EstadoDelProveedor.Fallo(AvisoDeErrorInesperado);
+        }
+        finally
+        {
+            _comprobando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Explicar()
+    {
+        _pregunta = PresentacionDelChat.ExplicarEsteInforme;
+        await Enviar();
+    }
+
+    private async Task PreguntarDeNuevo(string pregunta)
+    {
+        _pregunta = pregunta;
+        await Enviar();
+    }
+
+    private void NuevaConversacion()
+    {
+        _turnos.Clear();
+        _conversacion = null;
+        _avisoAntesDeEnviar = null;
+    }
+
+    private void Cancelar() => _cancelacion?.Cancel();
+
+    private async Task Enviar()
+    {
+        var pregunta = _pregunta.Trim();
+        _avisoAntesDeEnviar = null;
+        if (pregunta.Length == 0 || _esperando)
+        {
+            return;
+        }
+
+        if (MotivoParaNoEnviar is not null)
+        {
+            _avisoAntesDeEnviar = MotivoParaNoEnviar;
+            return;
+        }
+
+        // Se toman ahora, junto con el control de arriba: después de esperar, la pantalla puede haber cambiado y el
+        // caso a la vista ya no ser el que se controló.
+        var casoActual = CasoActual;
+        var marcados = Marcados;
+
+        // Se lee de nuevo por si el abogado cambió la configuración en otra pestaña.
+        LeerConfiguracion();
+        using var proveedor = CrearProveedor(_configuracion);
+        if (proveedor.EsExterno)
+        {
+            _avisoAntesDeEnviar = TextosDelAsistente.Externa;
+            return;
+        }
+
+        // Una conversación queda atada a su proveedor: si cambió, se empieza otra (ADR 0017, decisión 3).
+        if (_conversacion is null || _conversacion.DescripcionDelProveedor != proveedor.Descripcion)
+        {
+            var habiaTurnos = _turnos.Count > 0;
+            NuevaConversacion();
+            _conversacion = Conversacion.Nueva(proveedor);
+            if (habiaTurnos)
+            {
+                _avisoAntesDeEnviar = "Cambió la configuración del asistente: se empezó una conversación nueva.";
+            }
+        }
+
+        _esperando = true;
+        _inicioDeLaEspera = DateTimeOffset.Now;
+        _cancelacion = new CancellationTokenSource();
+        _reloj = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, IntervaloDelReloj, IntervaloDelReloj);
+        StateHasChanged();
+        try
+        {
+            var conversacion = _conversacion;
+            var presupuesto = new PresupuestoDelChat(_configuracion.VentanaEnTokens);
+            IReadOnlyList<CasoParaElChat> casos;
+            try
+            {
+                casos = await Task.Run(LeerCasos, _cancelacion.Token);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _avisoAntesDeEnviar = "No se pudieron leer los casos guardados. Cierre y vuelva a abrir el programa; si se repite, avísenos desde \"Reportar un problema\".";
+                return;
+            }
+
+            var disponibles = AsistenteDelChat.CaracteresParaLosHechos(conversacion, pregunta, presupuesto);
+            var armado = ArmadoDelContexto.Armar(new PedidoDeContexto(casoActual, casos, marcados, pregunta, disponibles));
+
+            var nueva = await AsistenteDelChat.Preguntar(
+                conversacion, armado.PreguntaParaEnviar, armado.ParaElAsistente, proveedor, presupuesto, permiso: null, _cancelacion.Token);
+            _conversacion = nueva;
+            _turnos.Add(new Turno(pregunta, nueva.Mensajes[^1], PresentacionDelChat.SeUso(armado.Incluido), armado.NoEntro, armado.Alias, null));
+            _pregunta = string.Empty;
+        }
+        catch (OperationCanceledException)
+        {
+            _turnos.Add(new Turno(pregunta, null, null, [], new Dictionary<string, string>(), PresentacionDelChat.Cancelado));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Un imprevisto (armado, red, proveedor) no puede cerrar la pantalla: queda como un turno con aviso.
+            _turnos.Add(new Turno(pregunta, null, null, [], new Dictionary<string, string>(), AvisoDeErrorInesperado));
+        }
+        finally
+        {
+            _esperando = false;
+            _reloj?.Dispose();
+            _reloj = null;
+            _cancelacion?.Dispose();
+            _cancelacion = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _cancelacion?.Cancel();
+        _reloj?.Dispose();
+    }
+}

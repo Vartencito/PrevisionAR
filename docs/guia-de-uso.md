@@ -15,10 +15,11 @@ Guía completa para abogados previsionalistas y para quien prueba el programa. E
 9. [Guardar, abrir y organizar casos](#9-guardar-abrir-y-organizar-casos)
 10. [Copia de seguridad y restaurar](#10-copia-de-seguridad-y-restaurar)
 11. [Controlar el detalle del beneficio](#11-controlar-el-detalle-del-beneficio)
-12. [Configuración y actualizaciones](#12-configuración-y-actualizaciones)
-13. [Reportar un problema](#13-reportar-un-problema)
-14. [Si algo no anda](#14-si-algo-no-anda)
-15. [Glosario](#15-glosario)
+12. [Asistente de IA: preguntas sobre sus casos](#12-asistente-de-ia-preguntas-sobre-sus-casos)
+13. [Configuración y actualizaciones](#13-configuración-y-actualizaciones)
+14. [Reportar un problema](#14-reportar-un-problema)
+15. [Si algo no anda](#15-si-algo-no-anda)
+16. [Glosario](#16-glosario)
 
 ---
 
@@ -36,6 +37,7 @@ Previsión AR es un programa **gratuito y libre** que corre en su computadora co
 - **Control del detalle del beneficio:** con los datos del detalle de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
 - **Importa la historia laboral** pegando su texto o abriendo el PDF de ANSES, y propone los períodos para que usted los revise.
 - **Guarda sus casos** en la PC, con papelera, búsqueda y copia de seguridad.
+- **Asistente de IA (opcional):** un chat que explica el informe y responde preguntas sobre sus casos guardados, con un modelo de IA que corre en su PC. No calcula ni decide.
 
 **Lo que todavía no hace:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones) ni lectura de PDF escaneados (fotos).
 
@@ -49,6 +51,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 - **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
 - **Papelera:** un caso borrado se elimina definitivamente la primera vez que abre el programa después de 30 días, o antes si vacía la papelera. Al eliminarse, el programa sobrescribe esos datos dentro del archivo. El disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad descargadas antes siguen teniendo el caso.
 - **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
+- **Asistente de IA:** habla con Ollama, otro programa de su PC, en la dirección `127.0.0.1`: los datos no salen de la computadora. La conversación no se guarda.
 - **Documentos importados:** el texto o el PDF que importa no se guarda: se lee, se proponen los períodos y se descarta.
 
 ## 3. Instalar, actualizar y desinstalar
@@ -68,7 +71,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 ### Actualizar
 
-- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 12).
+- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 13).
 - **A mano:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**.
 - No instale una versión anterior encima de una más nueva: no podría abrir sus casos.
 
@@ -93,6 +96,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 | Cómputo y requisitos de la PBU | Cargar un caso, calcularlo e imprimir el informe |
 | Control del detalle del beneficio | Recalcular la PC y la PAP de un beneficio ya otorgado |
 | Mis casos | Los casos guardados, la papelera y la copia de seguridad |
+| Asistente | Preguntas al asistente de IA sobre todos sus casos guardados |
 | Configuración | Versión del programa, actualizaciones automáticas y asistente de IA |
 | Reportar un problema | Avisar un error, una queja o una sugerencia |
 
@@ -231,7 +235,56 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 4. Las solicitudes anteriores al 01/07/2007 quedan fuera de alcance, porque la PAP era del 0,85 %. El programa lo avisa y no calcula.
 5. Esta pantalla no se guarda con el caso: para conservarla, toque **Imprimir informe o guardar como PDF**.
 
-## 12. Configuración y actualizaciones
+## 12. Asistente de IA: preguntas sobre sus casos
+
+El asistente es un chat: usted le escribe una pregunta sobre el caso que tiene en pantalla o sobre sus casos guardados, y le contesta en lenguaje claro. Es **opcional**: el resto del programa funciona igual sin él.
+
+**Qué hace y qué no:**
+
+- **Repite y explica** los resultados que calculó el programa: servicios, superposiciones, edad, requisitos de la PBU, avisos.
+- **No calcula ni decide.** Si le pide un cálculo nuevo ("¿y si trabaja dos años más?"), le va a pedir que cargue el período y toque **Calcular**.
+- **No es un criterio jurídico** ni reemplaza el informe. Verifique siempre en el informe.
+- **Nada del chat cambia sus casos**, se guarda o se imprime. Si sale de la página, cambia el caso en pantalla o cierra el programa, la conversación se borra. En la pantalla de carga, los enlaces a otros casos se abren en otra pestaña, para no perder lo que está editando.
+
+**Instalarlo (una sola vez):** el asistente usa **Ollama**, un programa gratuito que hace funcionar un modelo de IA en su propia PC.
+
+1. Descargue Ollama para Windows desde su página oficial (ollama.com) e instálelo.
+2. Abra "Símbolo del sistema" y escriba `ollama pull llama3.2:3b`. Descarga unos 2 GB, una sola vez.
+3. En Previsión AR, abra **Configuración** y toque **Probar conexión**: tiene que decir "Conectado".
+
+Requisitos: 8 GB de memoria y 3 GB libres en disco. Sin placa de video funciona, pero **lento**: una respuesta puede tardar uno o dos minutos. Mientras tanto se ve el tiempo transcurrido y el botón **Cancelar**.
+
+**Privacidad:** con la dirección que viene (`http://127.0.0.1:11434/v1`) los datos van de Previsión AR a Ollama **dentro de su PC** y no salen a internet. Arriba del chat dice siempre "Usando: Local: …". Una dirección externa (otra computadora o un servicio en internet) figura como "todavía no habilitada" y el programa no le envía nada.
+
+**Preguntar sobre el caso en pantalla:**
+
+1. Cargue el caso y toque **Calcular**.
+2. Debajo de "Cálculo", toque **Preguntar al asistente sobre este caso**.
+3. Toque **Explicar este informe** o escriba su pregunta y toque **Enviar**.
+
+Si todavía no calculó, o cambió algún dato después de calcular, el chat dice **"Toque Calcular antes de preguntar"** y no envía nada. Así cada número de la respuesta está en el informe que tiene a la vista.
+
+**Preguntar sobre todos sus casos:** en el menú, **Asistente**. El asistente ve un **índice** de todos sus casos guardados (cuántos cumplen, cuáles tienen superposiciones, etc.), un **resumen** de cada uno y, **en detalle**, los que marque en la lista de abajo (hasta 3) o nombre en la pregunta por su referencia ("¿qué pasa con carpeta 123?", solo si la referencia tiene 4 letras o más) o por su código ("C12"; úselo para referencias cortas). Por ejemplo: "¿Qué casos cumplen los requisitos?" o "¿Qué casos tienen superposiciones?".
+
+**Cómo leer la respuesta:**
+
+- Los casos aparecen con su código y su referencia, como **C12 (carpeta 123)**. Si toca el enlace, se abre ese caso.
+- Debajo de cada pregunta, **"Se usó"** dice qué datos vio el asistente (por ejemplo, "detalle de C12, índice de 42 casos y resumen de 30 de 41 casos") y avisa si algo no entró.
+- Debajo de cada respuesta, el pie dice el modelo usado y aclara que no es un criterio jurídico.
+- **Nueva conversación** borra la charla y empieza de cero.
+
+**El control de las respuestas:** antes de mostrar una respuesta, el programa revisa que **cada número, fecha y norma** que menciona figure en los datos que calculó. Si el asistente inventó algo (por ejemplo, un cálculo propio o una ley que no figura en los resultados del programa), **la respuesta no se muestra**: aparece un aviso, **Ver por qué** (lo que no se encontró) y **Preguntar de nuevo**.
+
+**Límites del control:** no detecta un razonamiento equivocado con números correctos (por ejemplo, decir "cumple" cuando el informe dice "no cumple"), un consejo jurídico sin números ni una norma citada sin número ni la palabra "ley". Por eso: **ante cualquier duda, manda el informe**.
+
+**Si no anda:**
+
+- "No se encontró un modelo de IA en esta PC": Ollama no está abierto o no está instalado. Siga los pasos de arriba y toque **Comprobar de nuevo**.
+- "Falta el modelo": escriba `ollama pull llama3.2:3b` o elija en Configuración uno de los modelos instalados.
+- "El pedido no entró en la memoria del modelo": desmarque casos, haga una pregunta más corta o suba la **ventana de contexto** en Configuración (si su PC tiene memoria de sobra).
+- Se demora mucho: es normal sin placa de video. Puede tocar **Cancelar** y seguir usando el programa.
+
+## 13. Configuración y actualizaciones
 
 **Configuración** muestra:
 
@@ -248,7 +301,7 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 
 Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
 
-## 13. Reportar un problema
+## 14. Reportar un problema
 
 En el menú, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.
 
@@ -260,7 +313,7 @@ En el menú, a la derecha, **Reportar un problema** sirve para avisar un error, 
 
 El programa no envía nada por su cuenta: el correo sale desde su casilla, así que el responsable del proyecto verá su dirección de correo. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.
 
-## 14. Si algo no anda
+## 15. Si algo no anda
 
 | Qué pasa | Qué hacer |
 |---|---|
@@ -270,9 +323,9 @@ El programa no envía nada por su cuenta: el correo sale desde su casilla, así 
 | La pantalla se ve sin formato (versión .zip) | Extraiga el .zip completo antes de abrir el programa |
 | "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró la ventana negra o se cortó el programa: vuelva a abrir Previsión AR y recargue la página |
 | "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 10) |
-| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 13) con datos ficticios o tapados |
+| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 14) con datos ficticios o tapados |
 
-## 15. Glosario
+## 16. Glosario
 
 - **PBU (Prestación Básica Universal):** parte fija del haber. Exige edad (65 hombres, 60 mujeres) y 30 años de servicios con aportes (Ley 24.241, art. 19).
 - **PC (Prestación Compensatoria):** reconoce los servicios **anteriores** a julio de 1994.
