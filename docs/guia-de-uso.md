@@ -1,104 +1,283 @@
 # Previsión AR — Guía de uso
 
-Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
+Guía completa para abogados previsionalistas y para quien prueba el programa. Explica cada pantalla, cada botón y cómo leer los resultados.
 
-## Qué hace (y qué no)
+**Índice**
 
-- **Hace:** calcula los años de servicios con aportes de una historia laboral, detecta superposiciones, verifica si la persona cumple la edad y los 30 años para la PBU (con compensación de edad) y arma un informe con el paso a paso y las normas que respaldan cada regla.
-- **Avisa, sin calcular,** cuando puede corresponder un régimen diferencial o especial (construcción, docentes, insalubres, aeronavegantes, rurales, etc.).
-- **Controla el detalle del beneficio** (pantalla aparte): con los años y promedios que figuran en el "detalle del beneficio" de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
-- **No hace todavía:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones). La historia laboral se carga a mano o se importa (pegando su texto o abriendo su PDF): el programa propone los períodos y usted los revisa. Todavía no lee PDF escaneados (fotos o imágenes).
-- Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES.
+1. [Qué es y qué hace](#1-qué-es-y-qué-hace)
+2. [Privacidad y seguridad](#2-privacidad-y-seguridad)
+3. [Instalar, actualizar y desinstalar](#3-instalar-actualizar-y-desinstalar)
+4. [Abrir y cerrar el programa](#4-abrir-y-cerrar-el-programa)
+5. [Primeros 5 minutos: probar con un ejemplo](#5-primeros-5-minutos-probar-con-un-ejemplo)
+6. [Cargar y calcular un caso](#6-cargar-y-calcular-un-caso)
+7. [Importar la historia laboral de ANSES](#7-importar-la-historia-laboral-de-anses)
+8. [Cómo leer el informe](#8-cómo-leer-el-informe)
+9. [Guardar, abrir y organizar casos](#9-guardar-abrir-y-organizar-casos)
+10. [Copia de seguridad y restaurar](#10-copia-de-seguridad-y-restaurar)
+11. [Controlar el detalle del beneficio](#11-controlar-el-detalle-del-beneficio)
+12. [Configuración y actualizaciones](#12-configuración-y-actualizaciones)
+13. [Reportar un problema](#13-reportar-un-problema)
+14. [Si algo no anda](#14-si-algo-no-anda)
+15. [Glosario](#15-glosario)
 
-## Privacidad
+---
+
+## 1. Qué es y qué hace
+
+Previsión AR es un programa **gratuito y libre** que corre en su computadora con Windows. Sirve para revisar casos del régimen general (Ley 24.241).
+
+**Lo que hace:**
+
+- **Cómputo de servicios:** suma los años, meses y días de servicios con aportes de una historia laboral. Separa lo anterior y lo posterior a julio de 1994 y la relación de dependencia de los servicios autónomos.
+- **Superposiciones:** detecta los tramos en que dos trabajos se pisan y los cuenta una sola vez.
+- **Requisitos de la PBU:** verifica la edad (65 años los hombres y 60 las mujeres) y los 30 años de servicios, incluida la compensación de edad excedente por servicios faltantes.
+- **Informe auditable:** el paso a paso, con la norma que respalda cada regla y la lista de criterios que todavía no confirmó un previsionalista. Se imprime o se guarda como PDF.
+- **Aviso de régimen diferencial o especial:** avisa cuando puede corresponder uno (construcción, docentes, insalubres, aeronavegantes, rurales, etc.), sin calcularlo.
+- **Control del detalle del beneficio:** con los datos del detalle de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
+- **Importa la historia laboral** pegando su texto o abriendo el PDF de ANSES, y propone los períodos para que usted los revise.
+- **Guarda sus casos** en la PC, con papelera, búsqueda y copia de seguridad.
+
+**Lo que todavía no hace:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones) ni lectura de PDF escaneados (fotos).
+
+Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES. Las reglas están en revisión con previsionalistas. Cada criterio no confirmado figura en el informe.
+
+## 2. Privacidad y seguridad
 
 - El programa corre **solo en su computadora**. Sus casos nunca se envían a ningún servidor.
-- **Actualizaciones automáticas** (vienen activadas; se cambian en "Configuración" o al instalar): el programa funciona sin internet y lo usa **solo para esto**. Al abrirse, consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X": GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si las desactiva, el programa no usa internet para nada.
-- La versión `.zip` (sin instalar) no consulta nunca: se actualiza a mano.
-- Solo se puede abrir desde la misma PC: otra computadora de la red no tiene acceso.
-- Los casos que **guarde** quedan en esta PC, en la carpeta de datos del programa de su usuario de Windows (`%LOCALAPPDATA%\PrevisionAR\casos.db`; la ruta exacta se ve en "Mis casos"). No se envían a ningún lado y **no están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
-- Un caso borrado va a la **papelera** y se elimina la primera vez que abre el programa después de 30 días (o antes, si usted la vacía). Al eliminarse, el programa sobrescribe esos datos dentro del archivo. Como con cualquier archivo, el disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad que haya descargado antes siguen teniendo ese caso.
-- "Exportar a archivo" descarga un `.previsionar.json` (normalmente en "Descargas"). Ese archivo y los PDF del informe quedan donde usted los guarde, bajo su resguardo, como cualquier documento del expediente.
+- Solo se puede abrir **desde la misma PC**: otra computadora de la red no tiene acceso.
+- **Internet:** el programa funciona sin internet y lo usa **solo para esto**: las **actualizaciones automáticas**, que vienen activadas (se cambian al instalar o en "Configuración"). Con ellas activadas, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si desactiva las actualizaciones, el programa no usa internet para nada. La versión `.zip` (sin instalar) nunca consulta.
+- **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
+- **Papelera:** un caso borrado se elimina definitivamente la primera vez que abre el programa después de 30 días, o antes si vacía la papelera. Al eliminarse, el programa sobrescribe esos datos dentro del archivo. El disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad descargadas antes siguen teniendo el caso.
+- **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
+- **Documentos importados:** el texto o el PDF que importa no se guarda: se lee, se proponen los períodos y se descarta.
 
-## Instalar
+## 3. Instalar, actualizar y desinstalar
 
-1. Descargue el **instalador** `PrevisionAR-vX.Y.Z-instalador-windows.exe` desde la página de versiones del proyecto: <https://github.com/Vartencito/PrevisionAR/releases>.
-2. Ábralo. Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma comercial: haga clic en **Más información** → **Ejecutar de todas formas**. Es software libre: el código está publicado en GitHub para quien quiera revisarlo.
-3. Siga los pasos. **No pide permisos de administrador** y no hace falta instalar nada más. Deja un acceso directo en el menú Inicio (y en el escritorio, si deja marcada esa casilla). Uno de los pasos es la casilla **Actualizaciones automáticas** (ver Privacidad).
-4. **Actualizar:** con las actualizaciones automáticas activadas, no tiene que hacer nada. Si las desactivó o usa el .zip, descargue el instalador de la versión nueva y ábralo: reemplaza el programa y **conserva sus casos**. No instale una versión anterior encima de una más nueva: no podría abrir sus casos. Si una versión nueva le trae un problema, avísenos desde "Reportar un problema".
-5. **Desinstalar:** antes, descargue una copia de seguridad desde "Mis casos" y **cierre la ventana negra** del programa. Después: Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar. Al final pregunta si también borra los casos guardados en esta PC: la respuesta por defecto es **No**. Si elige No, al volver a instalar los encuentra como estaban.
+### Instalar
 
-**Sin instalar (alternativa):** en la misma página está `PrevisionAR-vX.Y.Z-windows.zip`. Haga clic derecho → **Extraer todo** → elija una carpeta y abra **PrevisionAR.Web.exe** de esa carpeta. Usa los mismos casos que la versión instalada.
+1. Entre a la página de versiones del proyecto: <https://github.com/Vartencito/PrevisionAR/releases>. En la versión más reciente, descargue el **instalador** `PrevisionAR-vX.Y.Z-instalador-windows.exe`.
+2. Ábralo. Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma comercial. Haga clic en **Más información** → **Ejecutar de todas formas**. Es software libre: el código está publicado para quien quiera revisarlo.
+3. Siga los pasos. **No pide permisos de administrador** y no hace falta instalar nada más.
+   - Deja un acceso directo en el menú Inicio y, si deja marcada esa casilla, en el escritorio.
+   - Uno de los pasos es la casilla **Actualizaciones automáticas**. Viene marcada y se puede cambiar después en "Configuración".
+4. Al terminar, puede abrir el programa desde la última pantalla del instalador.
+
+**Sin instalar (alternativa):** en la misma página está `PrevisionAR-vX.Y.Z-windows.zip`. Haga clic derecho → **Extraer todo**, elija una carpeta y abra **PrevisionAR.Web.exe** desde esa carpeta. No lo abra desde adentro del .zip. Usa los mismos casos que la versión instalada, pero no se actualiza sola.
 
 **Comprobar la descarga (opcional, para un técnico):** `SHA256SUMS.txt` tiene la huella de cada archivo. En PowerShell, `Get-FileHash <archivo>` debe dar el mismo número.
 
-## Abrir
+### Actualizar
 
-1. Busque **Previsión AR** en el menú Inicio (o use el acceso directo del escritorio). Si usa el .zip, haga doble clic en **PrevisionAR.Web.exe**.
-2. La primera vez, Windows puede volver a mostrar el aviso "Windows protegió su PC": **Más información** → **Ejecutar de todas formas**.
-3. Se abre una ventana negra (es el programa funcionando: **no la cierre** mientras lo usa) y el navegador con la pantalla de Previsión AR.
-4. Si el navegador no se abre solo, escriba esta dirección en el navegador: `http://127.0.0.1:5064`.
-5. Para salir, cierre la ventana negra.
+- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 12).
+- **A mano:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**.
+- No instale una versión anterior encima de una más nueva: no podría abrir sus casos.
 
-## Usar
+### Desinstalar
 
-1. **Probar con un ejemplo:** en "Ejemplos", elija un caso de la lista y toque **Cargar ejemplo**. Debajo aparece qué resultado debería dar. Toque **Calcular** y compare.
-2. **Cargar un caso propio:**
-   - Referencia del caso (opcional, por ejemplo un número de carpeta). Sale en el informe.
-   - Fecha de nacimiento y sexo.
-   - Si trabajó en alguna actividad con régimen diferencial o especial (casilla; por defecto, no).
-   - **Importar desde Mi ANSES (opcional):** en "Historia laboral", abra "Importar desde la historia laboral de Mi ANSES". Copie todo el texto de la historia laboral (de la página o del PDF: Ctrl+A y Ctrl+C), péguelo en el cuadro y toque **Leer**. También puede **abrir el PDF** de la historia laboral (o un archivo .txt o .html): el texto que leyó aparece en el cuadro, para que lo vea. Si alguna página es un escaneo, el programa le avisa cuál no pudo leer. El PDF no se guarda ni se envía a ningún lado (se lee sin IA). El programa muestra los períodos que encontró, con una columna "Revisar" y la lista de líneas que no pudo leer. Revíselos y toque **Agregar a la tabla** o **Reemplazar la tabla**. Nada se carga sin que usted lo acepte, y el texto no se guarda.
-     - **Con el PDF "Toda la historia laboral" de ANSES**, el programa reconoce sus secciones. Propone un período por trabajo, con el día del alta y de la baja que figuran en "Relación laboral", y no repite el trabajo por aparecer también en el resumen. Si la persona sigue trabajando, el período queda sin fecha de fin. Las secciones que todavía no se leen (autónomos, monotributo, servicios anteriores a 07/94, etc.) no se pasan por alto: si tienen datos, aparecen en la lista de líneas no leídas para que las cargue a mano.
-   - Un renglón por cada período de la historia laboral: empleador, desde, hasta (vacío si sigue trabajando), tipo y origen ("Con aportes" o "Sin aportes", en una lista). **Agregar período** suma un renglón.
-   - Fecha de cálculo: normalmente, la fecha de la solicitud.
-3. Toque **Calcular**. Abajo aparece el informe: si cumple los requisitos, el paso a paso, el cómputo separado antes y después de julio de 1994, las superposiciones y los períodos que no se computaron.
-4. **Guardar el caso para seguir otro día:** toque **Guardar**. El caso queda en **Mis casos** (menú de arriba), aunque cierre el programa. Para retomarlo, entre a Mis casos y toque **Abrir**; se puede buscar por referencia. Se guardan solo los datos cargados: al abrirlo, toque **Calcular** de nuevo. **Nuevo caso** deja la pantalla en blanco.
-   - **Llevar un caso a otra PC o a la carpeta del cliente:** **Exportar a archivo** (en la pantalla del caso o en Mis casos) descarga un `.previsionar.json`. En la otra PC, use **Abrir archivo** y después **Guardar** para sumarlo a sus casos. Los archivos guardados con la versión anterior se abren igual.
-   - **Borrar:** en Mis casos, **Borrar** lo pasa a la **Papelera**, donde se puede **Recuperar** durante 30 días.
-   - **Copia de seguridad:** al pie de Mis casos, **Descargar copia de seguridad** baja un archivo `PrevisionAR-respaldo-AAAA-MM-DD.db` con todos sus casos (también los de la papelera). Guárdelo **fuera de esta PC** (pendrive o disco externo) y hágalo seguido: si la PC se rompe, es la única forma de recuperar los casos. La copia no está cifrada.
-   - **Restaurar una copia:** en el mismo lugar, elija el archivo `.db`. El programa lo revisa y le dice cuántos casos tiene antes de reemplazar nada. La base que tenía no se borra: queda en la misma carpeta con el nombre `casos-antes-de-restaurar-AAAA-MM-DD-HHmm.db`, por si quiere volver atrás (si no la necesita, puede borrarla a mano).
-5. **Imprimir o guardar como PDF:** toque **Imprimir informe o guardar como PDF**. En la ventana de impresión elija su impresora o "Guardar como PDF". En el papel sale solo el informe, sin los campos de carga.
+1. Antes, descargue una copia de seguridad desde "Mis casos" y **cierre la ventana negra** del programa.
+2. Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar.
+3. Al final pregunta si también borra los casos guardados en esta PC. La respuesta por defecto es **No**: si elige No, al volver a instalar los encuentra como estaban.
 
-## Controlar el detalle del beneficio
+## 4. Abrir y cerrar el programa
 
-1. Arriba de la pantalla, toque **Control del detalle del beneficio**.
-2. Copie del detalle de ANSES:
-   - la fecha de solicitud;
-   - el tiempo tomado antes y después de julio de 1994, en años y meses, por relación de dependencia, autónomos y simultáneos (los vacíos valen cero);
-   - los promedios ("Haber Rel. Dep." y "Haber Autónomos");
-   - la PC y la PAP liquidadas;
-   - si lo tiene, el haber mínimo vigente a la solicitud (sin él no se controla el tope de la PC).
-3. Toque **Controlar**. Aparece una tabla con lo que calcula el programa, lo liquidado y la diferencia ("a favor" o "en contra" del beneficiario), el paso a paso con las normas y los criterios todavía no confirmados.
-4. Solicitudes anteriores al 01/07/2007 quedan fuera de alcance (la PAP era 0,85 %): el programa lo avisa y no calcula.
-5. Esta pantalla no se guarda en el archivo del caso: para conservarla, imprímala o guárdela como PDF.
+1. Busque **Previsión AR** en el menú Inicio o use el acceso directo del escritorio. Con el .zip, haga doble clic en **PrevisionAR.Web.exe**.
+2. La primera vez, Windows puede volver a mostrar "Windows protegió su PC": **Más información** → **Ejecutar de todas formas**.
+3. Se abre una **ventana negra**: es el programa funcionando, **no la cierre** mientras lo usa. También se abre el navegador con la pantalla de Previsión AR.
+4. Si el navegador no se abre solo, escriba en el navegador `http://127.0.0.1:5064`.
+5. **Para salir, cierre la ventana negra.** Cerrar solo la pestaña del navegador deja el programa abierto.
 
-## Cómo leer el resultado
+**El menú de arriba** está en todas las pantallas:
 
-- **Años, meses y días:** "27a 0m 0d" son 27 años, 0 meses y 0 días.
-- **Superposiciones:** cuando dos trabajos se pisan en el tiempo, ese tramo se cuenta una sola vez.
-- **Aviso de régimen diferencial o especial:** aparece si marcó la casilla, o si la persona no cumple el régimen general y tiene 50 años o más. No cambia el resultado: es una señal para revisar la certificación de servicios. Trae una lista de referencia con la norma de cada régimen.
-- **Criterios no confirmados:** al final del informe hay una lista de criterios que todavía no confirmó un previsionalista, como el tratamiento de los días sueltos. Si alguno no coincide con lo que hace ANSES, el resultado puede cambiar. **Su opinión sobre esos puntos es lo más útil para nosotros.**
+| Opción | Para qué |
+|---|---|
+| Cómputo y requisitos de la PBU | Cargar un caso, calcularlo e imprimir el informe |
+| Control del detalle del beneficio | Recalcular la PC y la PAP de un beneficio ya otorgado |
+| Mis casos | Los casos guardados, la papelera y la copia de seguridad |
+| Configuración | Versión del programa y actualizaciones automáticas |
+| Reportar un problema | Avisar un error, una queja o una sugerencia |
 
-## Si algo no anda o no coincide
+## 5. Primeros 5 minutos: probar con un ejemplo
 
-- **"No se pudo iniciar: el programa ya está abierto"**: ya hay una ventana negra abierta. Use esa, o ciérrela y vuelva a abrir el programa.
-- **La pantalla se ve sin formato**: extraiga el .zip completo antes de abrir el programa (no lo abra desde adentro del .zip).
+1. En **Cómputo y requisitos de la PBU**, sección **Ejemplos**, elija un caso de la lista y toque **Cargar ejemplo**.
+2. Debajo de la lista aparece qué debería dar ese caso. Los ejemplos salen de las fichas de reglas del proyecto y usan datos ficticios.
+3. Toque **Calcular** y compare el informe con lo esperado.
 
-Anote el caso (con datos ficticios o tapados), qué resultado esperaba y cuál le dio el programa, y avísenos desde **Reportar un problema**. **No envíe datos reales de clientes.**
+Ejemplos disponibles:
 
-## Configuración
+| Ejemplo | Qué muestra |
+|---|---|
+| R002 caso 1 | Hombre que cumple edad y 30 años de aportes, sin compensación |
+| R002 caso 3 | No cumple: le faltan 5 meses de edad; los servicios de más no compensan edad |
+| R002 caso 5 | Cumple gracias a la compensación de edad excedente |
+| R002 caso 7 | La compensación no alcanza (redondeo a validar) |
+| R002 caso 9 | 359 meses y 20 días: los días sueltos no completan el mes 360 (a validar) |
+| R001 caso 11 | Dependencia y autónomo al mismo tiempo: el tramo simultáneo se cuenta una vez |
+| Mixto | Antes y después de 1994, autónomo, superposición y un período sin aportes |
 
-En el menú, **Configuración** muestra la versión del programa, la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas. El programa funciona sin internet; con la casilla activada, usa internet solo para buscar e instalar versiones nuevas. Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
+## 6. Cargar y calcular un caso
 
-Cuando hay una versión nueva lista, arriba de todas las pantallas aparece **"Hay una versión nueva… Se instalará cuando cierre el programa"**, con **Qué cambió** (abre la página de esa versión) e **Instalar ahora** (guarde sus casos antes: el programa se cierra y vuelve a abrirse solo en menos de un minuto).
+Todo se hace en **Cómputo y requisitos de la PBU**, de arriba hacia abajo.
 
-## Reportar un problema
+### Caso
 
-En el menú de arriba, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.
+- **Guardar:** guarda el caso en "Mis casos". Si el caso ya estaba guardado, actualiza ese mismo caso.
+- **Guardar como caso nuevo** (aparece cuando el caso ya está guardado): guarda una copia aparte, para probar variantes sin tocar el original.
+- **Nuevo caso:** deja la pantalla en blanco. Si hay cambios sin guardar, primero pregunta (**Sí, descartar los cambios** o **Cancelar**).
+- **Exportar a archivo:** descarga un `.previsionar.json` para llevar el caso a otra PC o archivarlo con el expediente.
+- **Abrir archivo:** abre un `.previsionar.json`. Después toque **Guardar** si quiere sumarlo a sus casos. Los archivos de versiones anteriores se abren igual.
 
-1. Elija el tipo (Problema, Queja o Sugerencia) y escriba qué hizo, qué esperaba y qué pasó. Hasta 3.000 caracteres.
-2. Toque **Preparar el correo**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** reemplaza esos datos por "[dato quitado]".
-3. Revise la vista previa. Es **exactamente** lo que se envía: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte. Nada de su computadora ni de sus casos.
-4. Toque **Abrir mi correo**, **Abrir en Gmail** o **Abrir en Outlook.com**, revise el mensaje y envíelo. Si no se abre nada, use **Copiar texto** y mándelo a la dirección que aparece en pantalla.
+### Persona
 
-El programa no envía nada por su cuenta: el correo sale desde su casilla. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.
+- **Referencia del caso** (opcional): por ejemplo, el número de carpeta. Sale en el informe y sirve para buscarlo en "Mis casos". **Use una referencia, no el nombre del cliente**, si va a compartir el informe o un reporte.
+- **Fecha de nacimiento** y **sexo** (Hombre o Mujer).
+- Casilla **Trabajó en alguna actividad con régimen diferencial o especial**: márquela si corresponde (construcción, docentes, insalubres, aeronavegantes, rurales, etc.). No cambia el cálculo: hace que el informe muestre el aviso del régimen.
+
+### Historia laboral
+
+Un renglón por cada período:
+
+| Columna | Qué poner |
+|---|---|
+| Empleador o actividad | Nombre del empleador (o "Autónomo", "Monotributo", etc.) |
+| Desde | Primer día del período |
+| Hasta (vacío = sigue) | Último día. Vacío si sigue trabajando: se toma hasta la fecha de cálculo |
+| Tipo | Relación de dependencia o Autónomo |
+| Con aportes | Con aportes o Sin aportes. Los períodos sin aportes se muestran en el informe pero no se computan |
+
+- **Agregar período** suma un renglón; **Quitar** borra ese renglón.
+- Para no cargar todo a mano, use **Importar desde la historia laboral de Mi ANSES** (sección 7).
+
+### Cálculo
+
+- **Fecha de cálculo (solicitud):** normalmente, la fecha de la solicitud. Los períodos sin fecha de fin se cuentan hasta este día y la edad se mide a este día.
+- Toque **Calcular**. Abajo aparece el informe. Si falta un dato o hay una fecha imposible, el programa lo dice antes de calcular.
+- **Imprimir informe o guardar como PDF:** abre la ventana de impresión. Elija su impresora o "Guardar como PDF". En el papel sale solo el informe, sin los campos de carga.
+- Si cambia un dato después de calcular, vuelva a tocar **Calcular**: el informe muestra siempre los datos con que se calculó.
+
+## 7. Importar la historia laboral de ANSES
+
+En **Historia laboral**, abra **Importar desde la historia laboral de Mi ANSES**.
+
+1. Tiene dos formas:
+   - **Abrir el archivo:** elija el **PDF** de la historia laboral, o un `.txt` o `.html`. El texto leído aparece en el cuadro, para que lo vea.
+   - **Pegar el texto:** copie todo el texto de la historia laboral (Ctrl+A y Ctrl+C en la página o en el PDF) y péguelo en el cuadro.
+2. Al abrir un archivo, la lectura empieza sola; si pegó el texto, toque **Leer**. El programa muestra una tabla con los **períodos que propone**. La columna **Revisar** explica lo que conviene mirar.
+3. Abajo aparecen las **líneas que no pudo leer**, con su número. Esos datos se cargan a mano.
+4. Elija **Agregar a la tabla** (suma a lo que ya había), **Reemplazar la tabla** (borra lo anterior) o **Descartar**. **Nada se carga sin que usted lo acepte.**
+
+**Con el PDF "Toda la historia laboral" de ANSES**, el programa reconoce sus secciones:
+
+- Propone **un período por trabajo**, desde el alta hasta la baja que figuran en "Relación laboral". No repite el trabajo por aparecer también en el resumen y en los aportes mes a mes.
+- Si la persona **sigue trabajando**, el período queda sin fecha de fin.
+- Si hay **meses sin aportes** en medio de un trabajo, lo corta en dos y lo avisa.
+- Si un alta o una baja no coincide con los meses con aportes, o un empleador lo recontrató, **lo avisa** en la columna Revisar.
+- Las secciones que todavía no se leen (servicios anteriores a 07/94, autónomos, monotributo, casas particulares, etc.) **no se pasan por alto**: si tienen datos, aparecen en las líneas no leídas.
+
+Con otros formatos, el programa busca en cada renglón fechas, CUIT y nombres, y avisa todo lo dudoso. Todo lo importado entra como "Con aportes", porque es lo que registra ANSES: cámbielo si corresponde.
+
+**No lee PDF escaneados** (fotos o imágenes): si una página no tiene texto, el programa le avisa cuál.
+
+## 8. Cómo leer el informe
+
+El informe tiene estas partes, en este orden:
+
+1. **Encabezado:** referencia del caso, fecha de emisión y fecha de cálculo.
+2. **Datos considerados:** los datos con que se calculó.
+3. **Requisitos de la PBU:** si **cumple** o **no cumple** la edad y los 30 años, y por qué. Si hubo compensación de edad por servicios, muestra cuántos meses de edad excedente se usaron.
+4. **Aviso: posible régimen diferencial o especial** (solo si corresponde): aparece si marcó la casilla, o si la persona no cumple el régimen general y tiene 50 años o más. **No cambia el resultado:** es una señal para revisar la certificación de servicios. Trae la norma de cada régimen.
+5. **Cómputo de servicios:** el total en años, meses y días. "27a 3m 10d" son 27 años, 3 meses y 10 días.
+6. **Desglose por tramo y tipo:** antes y después de julio de 1994 (sirve para la PC y la PAP), en relación de dependencia y autónomo.
+7. **Superposiciones (contadas una sola vez):** los tramos en que dos trabajos se pisan.
+8. **Períodos no computados:** los cargados como "Sin aportes" y lo que no se pudo contar, con el motivo.
+9. **Normas aplicadas:** cada regla con su norma (ley, decreto y artículo).
+10. **Criterios todavía no confirmados por un previsionalista:** por ejemplo, cómo se cuentan los días sueltos. Si alguno no coincide con lo que hace ANSES, el resultado puede cambiar. **Su opinión sobre esos puntos es lo más útil para el proyecto.**
+
+## 9. Guardar, abrir y organizar casos
+
+**Mis casos** (menú de arriba) lista los casos guardados en esta PC, con referencia, fecha de creación y de última modificación.
+
+- **Buscar:** escriba parte de la referencia.
+- **Abrir:** lleva el caso a la pantalla de cálculo. Se guardan los datos cargados, no el informe: al abrirlo, toque **Calcular** de nuevo.
+- **Exportar:** descarga ese caso como `.previsionar.json`.
+- **Borrar:** lo pasa a la **Papelera** (pide confirmación).
+
+**Papelera** (enlace debajo de la lista de "Mis casos"): muestra los casos borrados, cuándo se borraron y desde qué día se eliminan.
+
+- **Recuperar:** lo devuelve a "Mis casos".
+- **Eliminar ahora:** lo borra definitivamente (confirma con **Sí, eliminar**).
+- **Vaciar papelera:** elimina todos (confirma con **Sí, vaciar**).
+- Lo que queda en la papelera se elimina solo al abrir el programa, cumplidos 30 días.
+
+## 10. Copia de seguridad y restaurar
+
+Al pie de **Mis casos**, sección **Copia de seguridad**:
+
+- **Descargar copia de seguridad:** baja `PrevisionAR-respaldo-AAAA-MM-DD.db` con **todos** sus casos, también los de la papelera. Guárdelo **fuera de esta PC** (pendrive, disco externo) y hágalo seguido: si la PC se rompe, es la única forma de recuperarlos. La copia no está cifrada.
+- **Restaurar una copia:** elija un archivo `.db`. El programa lo revisa y le dice cuántos casos tiene antes de reemplazar nada. Confirme con **Sí, restaurar la copia**. La base que tenía no se borra: queda en la misma carpeta como `casos-antes-de-restaurar-AAAA-MM-DD-HHmm.db`, por si quiere volver atrás.
+
+## 11. Controlar el detalle del beneficio
+
+Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del "detalle del beneficio" de ANSES.
+
+1. En el menú, toque **Control del detalle del beneficio**.
+2. Copie del detalle:
+   - **Solicitud:** la fecha de solicitud.
+   - **Tiempo tomado:** años y meses antes y después de julio de 1994, en relación de dependencia, autónomos y simultáneos, como figura en el detalle. Los vacíos valen cero.
+   - **Importes del detalle:** "Haber Rel. Dep." y "Haber Autónomos" (los promedios), la PC y la PAP liquidadas y, si lo tiene, el haber mínimo vigente a la solicitud. Sin el haber mínimo no se controla el tope de la PC.
+3. Toque **Controlar**. Aparece:
+   - una tabla con lo que calcula el programa, lo liquidado y la **diferencia**, a favor o en contra del beneficiario;
+   - **Cómo se calculó**, paso a paso con las normas;
+   - **Normas y criterios todavía no confirmados**.
+4. Las solicitudes anteriores al 01/07/2007 quedan fuera de alcance, porque la PAP era del 0,85 %. El programa lo avisa y no calcula.
+5. Esta pantalla no se guarda con el caso: para conservarla, toque **Imprimir informe o guardar como PDF**.
+
+## 12. Configuración y actualizaciones
+
+**Configuración** muestra:
+
+- la **versión del programa**, que conviene mencionar al reportar un problema;
+- la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas.
+
+**Cómo funcionan las actualizaciones automáticas:**
+
+1. Al abrir el programa, unos segundos después, consulta si hay una versión nueva.
+2. Si la hay, la descarga y comprueba su huella. Arriba de todas las pantallas aparece **"Hay una versión nueva… Se instalará cuando cierre el programa"**.
+3. Al cerrar el programa (la ventana negra), se instala sola. La próxima vez que lo abra ya está actualizado, con sus casos intactos.
+4. Desde el aviso: **Qué cambió** abre la página de esa versión. **Instalar ahora** pide confirmación (**Instalar ahora** o **Cancelar**); al confirmar, cierra el programa, instala y lo vuelve a abrir en menos de un minuto: **guarde sus casos antes**.
+
+Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
+
+## 13. Reportar un problema
+
+En el menú, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.
+
+1. En **¿Qué quiere enviar?** elija Problema, Queja o Sugerencia.
+2. En **Su mensaje**, escriba qué hizo, qué esperaba y qué pasó, hasta 3.000 caracteres. **No escriba datos reales de clientes.**
+3. Toque **Preparar el correo**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** los reemplaza por "[dato quitado]"; **Enviar igual** los deja.
+4. Revise **Esto es exactamente lo que se envía**: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte. Nada de su computadora ni de sus casos.
+5. Toque **Abrir mi correo**, **Abrir en Gmail** o **Abrir en Outlook.com**, revise el mensaje y envíelo. Si no se abre nada, use **Copiar texto** y péguelo en un correo a la dirección que aparece en pantalla. Si el mensaje es largo, los botones son **Copiar texto y abrir mi correo**, **Copiar texto y abrir Gmail** y **Copiar texto y abrir Outlook.com**: copian el texto y abren el correo para que lo pegue.
+
+El programa no envía nada por su cuenta: el correo sale desde su casilla, así que el responsable del proyecto verá su dirección de correo. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.
+
+## 14. Si algo no anda
+
+| Qué pasa | Qué hacer |
+|---|---|
+| "Windows protegió su PC" | **Más información** → **Ejecutar de todas formas** (el programa no tiene firma comercial) |
+| "No se pudo iniciar Previsión AR: el programa ya está abierto o el puerto 5064 está en uso." | Ya hay una ventana negra abierta: use esa, o ciérrela y vuelva a abrir el programa |
+| El navegador no se abre solo | Escriba `http://127.0.0.1:5064` en el navegador |
+| La pantalla se ve sin formato (versión .zip) | Extraiga el .zip completo antes de abrir el programa |
+| "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró la ventana negra o se cortó el programa: vuelva a abrir Previsión AR y recargue la página |
+| "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 10) |
+| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 13) con datos ficticios o tapados |
+
+## 15. Glosario
+
+- **PBU (Prestación Básica Universal):** parte fija del haber. Exige edad (65 hombres, 60 mujeres) y 30 años de servicios con aportes (Ley 24.241, art. 19).
+- **PC (Prestación Compensatoria):** reconoce los servicios **anteriores** a julio de 1994.
+- **PAP (Prestación Adicional por Permanencia):** reconoce los servicios **posteriores** a julio de 1994.
+- **Compensación de edad por servicios:** por cada 2 años de edad que sobran, se compensa 1 año de servicios que falta (Ley 24.241, art. 19).
+- **Superposición:** dos trabajos al mismo tiempo. Ese tiempo se cuenta una sola vez.
+- **Período sin aportes:** se muestra en el informe pero no se computa.
+- **Régimen diferencial o especial:** regímenes con requisitos distintos (construcción, docentes, insalubres, etc.). El programa solo los avisa.
+- **Criterio no confirmado (A VALIDAR):** una forma de calcular que la norma no define con precisión y que todavía no confirmó un previsionalista.
