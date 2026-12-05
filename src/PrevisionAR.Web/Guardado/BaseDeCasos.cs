@@ -21,6 +21,14 @@ public sealed class BaseDeCasos
 
     public const string MensajeYaNoEsta = "El caso ya no está en \"Mis casos\" (se borró). Guárdelo como caso nuevo.";
 
+    /// <summary>Comienzo del nombre de los archivos de paso del respaldo; los que queden por un corte se borran al abrir.</summary>
+    public const string PrefijoDeTemporales = "previsionar-temporal-";
+
+    public const string MensajeNoEsRespaldo = "El archivo elegido no es una copia de seguridad de Previsión AR o está dañado. No se cambió nada.";
+
+    public const string MensajeRespaldoMasNuevo =
+        "La copia de seguridad es de una versión más nueva de Previsión AR. Actualice el programa antes de restaurarla. No se cambió nada.";
+
     private const string FormatoDeFecha = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 
     private readonly string _rutaDelArchivo;
@@ -38,6 +46,9 @@ public sealed class BaseDeCasos
     }
 
     public string RutaDelArchivo => _rutaDelArchivo;
+
+    /// <summary>Mueve un archivo. Los tests lo reemplazan para simular un archivo tomado (antivirus, otra ventana).</summary>
+    internal Action<string, string> MoverArchivo { get; init; } = (origen, destino) => File.Move(origen, destino);
 
     public PreparacionDeLaBase Preparacion => _preparacion;
 
@@ -177,6 +188,278 @@ public sealed class BaseDeCasos
         }, _ => 0);
     }
 
+    /// <summary>
+    /// Arma la copia de seguridad para descargar: un flujo de solo lectura sobre un archivo de paso que se borra solo
+    /// al cerrar el flujo (también si la descarga falla). Quien lo recibe tiene que cerrarlo (<c>await using</c>).
+    /// </summary>
+    public CopiaParaDescargar PrepararCopiaParaDescargar()
+    {
+        var nombre = $"PrevisionAR-respaldo-{_reloj.GetLocalNow():yyyy-MM-dd}.db";
+        var temporal = NuevaRutaTemporal();
+        var error = CopiarA(temporal);
+        if (error is not null)
+        {
+            BorrarSinFallar(temporal);
+            return new CopiaParaDescargar(null, nombre, error);
+        }
+
+        try
+        {
+            var flujo = new FileStream(temporal, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920, FileOptions.DeleteOnClose);
+            return new CopiaParaDescargar(flujo, nombre, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            BorrarSinFallar(temporal);
+            return new CopiaParaDescargar(null, nombre, $"No se pudo preparar la copia: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Recibe la copia que eligió el abogado: la pasa a un archivo de paso y la revisa sin tocar la base. Si no sirve, o
+    /// algo se corta a mitad, el archivo de paso se borra enseguida. Si sirve, queda en la <see cref="CopiaRecibida"/>
+    /// hasta que se restaure o se descarte (Dispose).
+    /// </summary>
+    public async Task<CopiaRecibida> RecibirCopiaAsync(Stream origen, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(origen);
+        var temporal = NuevaRutaTemporal();
+        var entregada = false;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(temporal)!);
+            await using (var destino = File.Create(temporal))
+            {
+                await origen.CopyToAsync(destino, cancelacion);
+            }
+
+            var revision = RevisarRespaldo(temporal);
+            if (!revision.SePuedeRestaurar)
+            {
+                return new CopiaRecibida(null, revision);
+            }
+
+            entregada = true;
+            return new CopiaRecibida(temporal, revision);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new CopiaRecibida(null, new RevisionDeRespaldo(0, null, $"No se pudo leer la copia elegida: {ex.Message}"));
+        }
+        finally
+        {
+            if (!entregada)
+            {
+                BorrarSinFallar(temporal);
+            }
+        }
+    }
+
+    /// <summary>Restaura una copia recibida con <see cref="RecibirCopiaAsync"/> y borra su archivo de paso, salga bien o mal.</summary>
+    public RestauracionDeLaBase Restaurar(CopiaRecibida copia)
+    {
+        ArgumentNullException.ThrowIfNull(copia);
+        if (copia.Ruta is null)
+        {
+            return new RestauracionDeLaBase(null, copia.Revision.Error ?? "La copia ya se usó. Elíjala de nuevo.");
+        }
+
+        try
+        {
+            return Restaurar(copia.Ruta);
+        }
+        finally
+        {
+            copia.Dispose();
+        }
+    }
+
+    // Ruta nueva y única para un archivo de paso, en la carpeta de datos: nunca sale de ahí y queda en el mismo disco que la base.
+    internal string NuevaRutaTemporal() =>
+        Path.Combine(Path.GetDirectoryName(_rutaDelArchivo)!, $"{PrefijoDeTemporales}{Guid.NewGuid():N}.db");
+
+    /// <summary>Borra los archivos de paso que hayan quedado (programa cerrado a mitad de un respaldo). Se llama al abrir la app.</summary>
+    public void BorrarTemporales()
+    {
+        var carpeta = Path.GetDirectoryName(_rutaDelArchivo)!;
+        if (!Directory.Exists(carpeta))
+        {
+            return;
+        }
+
+        foreach (var archivo in Directory.EnumerateFiles(carpeta, PrefijoDeTemporales + "*"))
+        {
+            BorrarSinFallar(archivo);
+        }
+    }
+
+    /// <summary>
+    /// Copia coherente de toda la base, papelera incluida (<c>VACUUM INTO</c>), en <paramref name="rutaDeDestino"/>, que no
+    /// tiene que existir. Devuelve un mensaje si no se pudo, o nulo.
+    /// </summary>
+    public string? CopiarA(string rutaDeDestino)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaDeDestino);
+        if (!_preparacion.EstaLista)
+        {
+            return _preparacion.Error;
+        }
+
+        return Ejecutar(conexion =>
+        {
+            using var comando = Comando(conexion, "VACUUM INTO $destino", ("$destino", Path.GetFullPath(rutaDeDestino)));
+            comando.ExecuteNonQuery();
+            return (string?)null;
+        }, error => error);
+    }
+
+    /// <summary>
+    /// Revisa una copia de seguridad sin modificarla: que sea SQLite, que no esté dañada, que tenga la tabla de casos y que
+    /// no sea de una versión más nueva. Cuenta los casos (sin la papelera) para la confirmación.
+    /// </summary>
+    public RevisionDeRespaldo RevisarRespaldo(string rutaDelRespaldo)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaDelRespaldo);
+        if (!File.Exists(rutaDelRespaldo))
+        {
+            return new RevisionDeRespaldo(0, null, MensajeNoEsRespaldo);
+        }
+
+        try
+        {
+            var (version, tablas) = LeerEsquema(rutaDelRespaldo);
+            if (version > EsquemaDeLaBase.VersionActual)
+            {
+                return new RevisionDeRespaldo(0, null, MensajeRespaldoMasNuevo);
+            }
+
+            if (version == 0 || !tablas.Contains("casos"))
+            {
+                return new RevisionDeRespaldo(0, null, MensajeNoEsRespaldo);
+            }
+
+            using var conexion = Abrir(rutaDelRespaldo, SqliteOpenMode.ReadOnly);
+            using (var control = Comando(conexion, "PRAGMA quick_check"))
+            {
+                if (control.ExecuteScalar() as string != "ok")
+                {
+                    return new RevisionDeRespaldo(0, null, MensajeNoEsRespaldo);
+                }
+            }
+
+            using var contar = Comando(conexion, "SELECT COUNT(*) FROM casos WHERE borrado_el IS NULL");
+            var delRespaldo = (int)(long)contar.ExecuteScalar()!;
+            int? actuales = _preparacion.EstaLista ? Listar().Count : null;
+            return new RevisionDeRespaldo(delRespaldo, actuales, null);
+        }
+        catch (SqliteException)
+        {
+            return new RevisionDeRespaldo(0, null, MensajeNoEsRespaldo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new RevisionDeRespaldo(0, null, $"No se pudo leer la copia de seguridad: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Reemplaza la base por la copia de seguridad (que se mueve, no se copia). La base actual no se borra: queda al lado,
+    /// renombrada con la fecha, para poder deshacer. Funciona también si la base actual está dañada o es más nueva:
+    /// justamente para eso sirve el respaldo. Después prepara la base restaurada (si es de un esquema anterior, la actualiza).
+    /// Límite conocido: en Linux o macOS, una operación de otra ventana que tenga la base abierta justo en ese instante
+    /// escribe en la anterior (renombrar no corta las conexiones abiertas). En Windows el renombre falla y se informa.
+    /// La ventana es mínima: no hay pool y cada operación abre y cierra su conexión.
+    /// </summary>
+    public RestauracionDeLaBase Restaurar(string rutaDelRespaldo)
+    {
+        var revision = RevisarRespaldo(rutaDelRespaldo);
+        if (!revision.SePuedeRestaurar)
+        {
+            return new RestauracionDeLaBase(null, revision.Error);
+        }
+
+        // Un "-journal" al lado de la base es un guardado en curso: si se cambiara el archivo por debajo, SQLite aplicaría
+        // ese journal a la copia restaurada. Con la base lista se espera; con la base dañada (journal que SQLite no pudo
+        // deshacer), el journal se va junto con la base anterior, para que restaurar siga siendo posible.
+        var journal = _rutaDelArchivo + "-journal";
+        if (File.Exists(journal) && _preparacion.EstaLista)
+        {
+            return new RestauracionDeLaBase(null, "Se está guardando un caso en otra ventana. Espere un momento y vuelva a intentar. No se cambió nada.");
+        }
+
+        string? anterior = null;
+        try
+        {
+            if (File.Exists(_rutaDelArchivo))
+            {
+                var destino = RutaParaLaBaseAnterior();
+                MoverArchivo(_rutaDelArchivo, destino);
+                anterior = destino;
+                if (File.Exists(journal))
+                {
+                    MoverArchivo(journal, anterior + "-journal");
+                }
+            }
+
+            try
+            {
+                MoverArchivo(rutaDelRespaldo, _rutaDelArchivo);
+            }
+            catch (Exception ex) when (anterior is not null && ex is IOException or UnauthorizedAccessException)
+            {
+                // Si la copia no pudo ocupar su lugar, la base anterior vuelve a donde estaba: no se pierde nada.
+                // Si tampoco puede volver, el catch de abajo le dice al abogado dónde quedaron sus casos.
+                MoverArchivo(anterior, _rutaDelArchivo);
+                anterior = null;
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (anterior is not null && !File.Exists(_rutaDelArchivo))
+            {
+                // La base quedó fuera de su lugar: se marca como no lista para no crear una vacía encima en esta sesión.
+                _preparacion = new PreparacionDeLaBase(
+                    $"No se pudo restaurar la copia y sus casos no pudieron volver a su lugar: están en {anterior}. " +
+                    $"Cierre el programa y cambie el nombre de ese archivo a {Path.GetFileName(_rutaDelArchivo)}.");
+                return new RestauracionDeLaBase(anterior, _preparacion.Error);
+            }
+
+            return new RestauracionDeLaBase(null, $"No se pudo restaurar la copia (¿hay otra ventana del programa usando la base?): {ex.Message} No se cambió nada.");
+        }
+
+        var preparacion = Preparar();
+        return preparacion.EstaLista
+            ? new RestauracionDeLaBase(anterior, null)
+            : new RestauracionDeLaBase(anterior, preparacion.Error);
+    }
+
+    // "casos-antes-de-restaurar-2026-12-05-1430.db", en hora local para que el abogado la reconozca; sin pisar otra.
+    private string RutaParaLaBaseAnterior()
+    {
+        var carpeta = Path.GetDirectoryName(_rutaDelArchivo)!;
+        var nombre = $"{Path.GetFileNameWithoutExtension(_rutaDelArchivo)}-antes-de-restaurar-{_reloj.GetLocalNow():yyyy-MM-dd-HHmm}";
+        var ruta = Path.Combine(carpeta, nombre + ".db");
+        for (var n = 2; Path.Exists(ruta); n++)
+        {
+            ruta = Path.Combine(carpeta, $"{nombre}-{n}.db");
+        }
+
+        return ruta;
+    }
+
+    internal static void BorrarSinFallar(string ruta)
+    {
+        try
+        {
+            File.Delete(ruta);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Si está tomado, se intenta de nuevo la próxima vez que se abra el programa.
+        }
+    }
+
     private PreparacionDeLaBase PrepararSinGuardarEstado()
     {
         var mensajeAjena = $"El archivo {_rutaDelArchivo} no es una base de casos de Previsión AR o está dañado. No se modificó: restaure una copia de seguridad o muévalo a otra carpeta.";
@@ -192,7 +475,7 @@ public sealed class BaseDeCasos
                 }
 
                 // Primero se mira sin poder escribir: un archivo ajeno o de una versión más nueva queda intacto.
-                var (version, tablas) = LeerEsquema();
+                var (version, tablas) = LeerEsquema(_rutaDelArchivo);
                 if (version > EsquemaDeLaBase.VersionActual)
                 {
                     return new PreparacionDeLaBase(MensajeBaseMasNueva);
@@ -232,9 +515,9 @@ public sealed class BaseDeCasos
         comando.ExecuteScalar();
     }
 
-    private (long Version, HashSet<string> Tablas) LeerEsquema()
+    private static (long Version, HashSet<string> Tablas) LeerEsquema(string ruta)
     {
-        using var conexion = Abrir(SqliteOpenMode.ReadOnly);
+        using var conexion = Abrir(ruta, SqliteOpenMode.ReadOnly);
         using var version = Comando(conexion, "PRAGMA user_version");
         var numero = (long)version.ExecuteScalar()!;
         using var tablas = Comando(conexion, "SELECT name FROM sqlite_master WHERE type = 'table'");
@@ -359,10 +642,12 @@ public sealed class BaseDeCasos
         }
     }
 
-    private SqliteConnection Abrir(SqliteOpenMode modo)
+    private SqliteConnection Abrir(SqliteOpenMode modo) => Abrir(_rutaDelArchivo, modo);
+
+    private static SqliteConnection Abrir(string ruta, SqliteOpenMode modo)
     {
-        // Sin pool: el archivo no queda tomado entre operaciones (se puede respaldar, y borrar en los tests).
-        var cadena = new SqliteConnectionStringBuilder { DataSource = _rutaDelArchivo, Mode = modo, Pooling = false }.ToString();
+        // Sin pool: el archivo no queda tomado entre operaciones (se puede respaldar, restaurar y borrar en los tests).
+        var cadena = new SqliteConnectionStringBuilder { DataSource = ruta, Mode = modo, Pooling = false }.ToString();
         var conexion = new SqliteConnection(cadena);
         conexion.Open();
         if (modo != SqliteOpenMode.ReadOnly)
