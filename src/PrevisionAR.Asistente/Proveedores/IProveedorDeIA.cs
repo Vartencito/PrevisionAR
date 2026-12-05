@@ -42,7 +42,8 @@ public sealed record PedidoAlModelo(
     string VersionDeLasInstrucciones,
     int MaximoDeTokensDeRespuesta);
 
-/// <summary>Respuesta del modelo, o el motivo por el que no la hay.</summary>
+/// <summary>Respuesta del modelo, o el motivo por el que no la hay. Con <see cref="Problema"/>, el texto va vacío:
+/// los fallos se arman siempre con <see cref="Fallida"/>.</summary>
 /// <param name="Texto">Lo que respondió el modelo; vacío si hubo un problema.</param>
 /// <param name="Modelo">El modelo que respondió (o el configurado, si no respondió).</param>
 /// <param name="TokensDelPedido">"usage.prompt_tokens" si el servidor lo informa (para detectar recortes).</param>
@@ -68,8 +69,11 @@ public enum TipoDeProblema
     /// <summary>No respondió dentro del tiempo máximo.</summary>
     TiempoAgotado,
 
-    /// <summary>Respondió algo que no se entiende (JSON roto, sin "choices", error HTTP).</summary>
+    /// <summary>Respondió algo que no se entiende (JSON roto, sin "choices", error HTTP o una redirección).</summary>
     RespuestaInvalida,
+
+    /// <summary>La respuesta quedó cortada por el tope de largo ("finish_reason": "length").</summary>
+    RespuestaCortada,
 
     /// <summary>La dirección no es de esta PC y el envío afuera todavía no está habilitado.</summary>
     ExternoNoHabilitado,

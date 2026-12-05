@@ -31,6 +31,15 @@ internal sealed class ManejadorHttpFalso : HttpMessageHandler
             ? Json(HttpStatusCode.OK, modelos)
             : Json(estadoDelChat, chat)));
 
+    /// <summary>Un servidor de esta PC que intenta reenviar el pedido a otra dirección.</summary>
+    public static ManejadorHttpFalso Redirige(HttpStatusCode estado, string destino) =>
+        new((_, _) =>
+        {
+            var respuesta = new HttpResponseMessage(estado) { Content = new StringContent(string.Empty) };
+            respuesta.Headers.Location = new Uri(destino);
+            return Task.FromResult(respuesta);
+        });
+
     /// <summary>Servidor apagado: la conexión se rechaza.</summary>
     public static ManejadorHttpFalso Apagado() =>
         new((_, _) => throw new HttpRequestException("Conexión rechazada (simulada)"));

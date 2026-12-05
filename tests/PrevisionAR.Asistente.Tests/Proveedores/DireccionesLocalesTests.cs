@@ -21,6 +21,10 @@ public class DireccionesLocalesTests
     [InlineData("http://127.0.0.1.ejemplo.com/v1")]
     [InlineData("http://localhost.ejemplo.com/v1")]
     [InlineData("http://127.0.0.2:11434/v1")]
+    [InlineData("http://0.0.0.0:11434/v1")]
+    [InlineData("http://[fe80::1]:11434/v1")]
+    [InlineData("http://[::ffff:127.0.0.1]:11434/v1")]
+    [InlineData("ftp://localhost/v1")]
     public void EsLocal_DireccionDeOtraPc_Falso(string direccion) =>
         Assert.False(DireccionesLocales.EsLocal(new Uri(direccion)));
 

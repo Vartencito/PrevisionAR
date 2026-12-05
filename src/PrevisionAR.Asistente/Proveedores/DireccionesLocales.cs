@@ -9,7 +9,7 @@ public static class DireccionesLocales
     public static bool EsLocal(Uri direccion)
     {
         ArgumentNullException.ThrowIfNull(direccion);
-        if (!direccion.IsAbsoluteUri)
+        if (!direccion.IsAbsoluteUri || (direccion.Scheme != Uri.UriSchemeHttp && direccion.Scheme != Uri.UriSchemeHttps))
         {
             return false;
         }

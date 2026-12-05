@@ -23,12 +23,13 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
 
     private ProveedorCompatibleConOpenAI(ConfiguracionDelProveedor configuracion, HttpClient cliente)
     {
+        Validar(configuracion);
         _configuracion = configuracion;
         _cliente = cliente;
         // El tiempo máximo se controla en cada pedido, para distinguirlo de una cancelación del abogado.
         _cliente.Timeout = Timeout.InfiniteTimeSpan;
         EsExterno = !DireccionesLocales.EsLocal(configuracion.Direccion);
-        Descripcion = $"{(EsExterno ? "Externo" : "Local")}: {configuracion.Direccion} ({configuracion.Modelo})";
+        Descripcion = $"{(EsExterno ? "Externo" : "Local")}: {SinUsuarioNiClave(configuracion.Direccion)} ({configuracion.Modelo})";
     }
 
     /// <summary>Para los tests, con un manejador HTTP falso.</summary>
@@ -41,8 +42,14 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
     public static ProveedorCompatibleConOpenAI Crear(ConfiguracionDelProveedor configuracion)
     {
         ArgumentNullException.ThrowIfNull(configuracion);
-        return new ProveedorCompatibleConOpenAI(configuracion, new HttpClient());
+        return new ProveedorCompatibleConOpenAI(configuracion, new HttpClient(CrearManejador()));
     }
+
+    /// <summary>
+    /// Sin redirecciones ni proxy: un servidor de esta PC no puede reenviar el pedido (con los datos del caso) a otra
+    /// máquina, y el proxy del sistema no lo saca de la PC. Así "local" quiere decir local (ADR 0017, decisión 3).
+    /// </summary>
+    internal static SocketsHttpHandler CrearManejador() => new() { AllowAutoRedirect = false, UseProxy = false };
 
     public string Descripcion { get; }
 
@@ -59,6 +66,11 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         try
         {
             using var respuesta = await _cliente.GetAsync(Url("models"), tope.Token).ConfigureAwait(false);
+            if (EsRedireccion(respuesta.StatusCode))
+            {
+                return new EstadoDelProveedor.Fallo(MensajeDeRedireccion);
+            }
+
             if (!respuesta.IsSuccessStatusCode)
             {
                 return new EstadoDelProveedor.Fallo($"El servidor respondió con un error ({(int)respuesta.StatusCode}) al pedir la lista de modelos.");
@@ -78,7 +90,7 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         {
             return new EstadoDelProveedor.SinServidor(MensajeSinServidor());
         }
-        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        catch (OperationCanceledException) when (tope.IsCancellationRequested && !cancelacion.IsCancellationRequested)
         {
             return new EstadoDelProveedor.Fallo(MensajeTiempoAgotado());
         }
@@ -113,7 +125,13 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
 
             using var respuesta = await _cliente.SendAsync(mensaje, tope.Token).ConfigureAwait(false);
             var texto = await respuesta.Content.ReadAsStringAsync(tope.Token).ConfigureAwait(false);
-            if (respuesta.StatusCode == HttpStatusCode.NotFound)
+            if (EsRedireccion(respuesta.StatusCode))
+            {
+                return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.RespuestaInvalida, MensajeDeRedireccion);
+            }
+
+            // Ollama responde 404 con "model ... not found". Otro 404 suele ser una dirección mal escrita (sin /v1).
+            if (respuesta.StatusCode == HttpStatusCode.NotFound && texto.Contains("model", StringComparison.OrdinalIgnoreCase))
             {
                 return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.FaltaElModelo,
                     $"El servidor no tiene el modelo \"{modelo}\". Con Ollama se descarga con: ollama pull {modelo}");
@@ -132,7 +150,7 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         {
             return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.SinServidor, MensajeSinServidor());
         }
-        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        catch (OperationCanceledException) when (tope.IsCancellationRequested && !cancelacion.IsCancellationRequested)
         {
             return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.TiempoAgotado, MensajeTiempoAgotado());
         }
@@ -159,7 +177,7 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
             EscribirMensaje(json, "system", pedido.Instrucciones);
             foreach (var mensaje in pedido.Mensajes)
             {
-                EscribirMensaje(json, mensaje.Rol == RolDelMensaje.Abogado ? "user" : "assistant", mensaje.Texto);
+                EscribirMensaje(json, RolEnLaApi(mensaje.Rol), mensaje.Texto);
             }
 
             json.WriteEndArray();
@@ -172,6 +190,13 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
 
         return memoria.ToArray();
     }
+
+    private static string RolEnLaApi(RolDelMensaje rol) => rol switch
+    {
+        RolDelMensaje.Abogado => "user",
+        RolDelMensaje.Asistente => "assistant",
+        _ => throw new ArgumentOutOfRangeException(nameof(rol), rol, "Rol de mensaje desconocido."),
+    };
 
     private static void EscribirMensaje(Utf8JsonWriter json, string rol, string texto)
     {
@@ -206,6 +231,7 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
             || !raiz.TryGetProperty("choices", out var opciones)
             || opciones.ValueKind != JsonValueKind.Array
             || opciones.GetArrayLength() == 0
+            || opciones[0].ValueKind != JsonValueKind.Object
             || !opciones[0].TryGetProperty("message", out var mensaje)
             || mensaje.ValueKind != JsonValueKind.Object
             || !mensaje.TryGetProperty("content", out var contenido)
@@ -214,9 +240,16 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
             return null;
         }
 
+        // Cortada por max_tokens: el texto quedó a medias y puede cambiar de sentido.
+        if (opciones[0].TryGetProperty("finish_reason", out var fin) && fin.ValueKind == JsonValueKind.String && fin.GetString() == "length")
+        {
+            return RespuestaDelModelo.Fallida(modeloConfigurado, TipoDeProblema.RespuestaCortada,
+                "La respuesta del modelo quedó cortada por su largo. Haga una pregunta más concreta.");
+        }
+
         var modelo = raiz.TryGetProperty("model", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString()! : modeloConfigurado;
         int? tokens = raiz.TryGetProperty("usage", out var uso) && uso.ValueKind == JsonValueKind.Object
-            && uso.TryGetProperty("prompt_tokens", out var t) && t.TryGetInt32(out var n)
+            && uso.TryGetProperty("prompt_tokens", out var t) && t.ValueKind == JsonValueKind.Number && t.TryGetInt32(out var n)
             ? n
             : null;
         return new RespuestaDelModelo(contenido.GetString()!, modelo, tokens);
@@ -226,6 +259,34 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
     private static bool EstaInstalado(string modelo, IReadOnlyList<string> instalados) =>
         instalados.Any(i => string.Equals(i, modelo, StringComparison.OrdinalIgnoreCase)
             || (!modelo.Contains(':', StringComparison.Ordinal) && string.Equals(i, modelo + ":latest", StringComparison.OrdinalIgnoreCase)));
+
+    private const string MensajeDeRedireccion = "El servidor quiso reenviar el pedido a otra dirección. Por seguridad no se siguió: revise la dirección configurada.";
+
+    private static bool EsRedireccion(HttpStatusCode estado) => (int)estado is >= 300 and < 400;
+
+    /// <summary>Errores de programación (la pantalla de configuración valida antes): fallan fuerte.</summary>
+    private static void Validar(ConfiguracionDelProveedor configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(configuracion);
+        if (!configuracion.Direccion.IsAbsoluteUri || (configuracion.Direccion.Scheme != Uri.UriSchemeHttp && configuracion.Direccion.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException("La dirección tiene que empezar con http:// o https://.", nameof(configuracion));
+        }
+
+        if (string.IsNullOrWhiteSpace(configuracion.Modelo))
+        {
+            throw new ArgumentException("Falta el nombre del modelo.", nameof(configuracion));
+        }
+
+        if (configuracion.TiempoMaximo <= TimeSpan.Zero || configuracion.TiempoMaximo.TotalMilliseconds > int.MaxValue)
+        {
+            throw new ArgumentException("El tiempo máximo tiene que ser positivo.", nameof(configuracion));
+        }
+    }
+
+    /// <summary>Lo que se muestra y se registra nunca lleva un usuario o una clave escritos en la dirección.</summary>
+    private static string SinUsuarioNiClave(Uri direccion) =>
+        new UriBuilder(direccion) { UserName = string.Empty, Password = string.Empty }.Uri.AbsoluteUri.TrimEnd('/');
 
     private CancellationTokenSource TopeDeTiempo(CancellationToken cancelacion)
     {

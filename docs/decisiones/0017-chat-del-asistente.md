@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptada por la IA (ADR 0010), a pedido del responsable. El proyecto `PrevisionAR.Asistente`, el proveedor (local por defecto, externo opcional) y su privacidad ya los aprobó el responsable en el ADR 0014. Dos puntos quedan **pendientes del responsable** (ver al final); el diseño funciona sin ellos, con la opción más prudente por defecto
 - **Fecha:** 2026-12-05
-- **Issue:** a crear (etapa 2)
+- **Issue:** sin issue propio (pedido directo del responsable); PR 1 en #78
 - **Relacionados:** ADR 0014 (asistente de IA; este ADR **ajusta** la firma de `IProveedorDeIA`, decisión 6), ADR 0012 (base local), ADR 0015 (red encerrada en una clase), ADR 0016 (detector de datos personales)
 
 ## Contexto
@@ -17,7 +17,7 @@ Reglas que no cambian:
 - **Privacidad aprobada (ADR 0014):** local sin confirmación; externo apagado por defecto, con CUIL, DNI y nombre tapados, confirmación en cada envío y registro de la huella SHA-256 (no del texto). Clave cifrada con la cuenta de Windows.
 - **Equipos:** PC comunes de oficina con Windows, sin placa de video (ADR 0014). Modelos chicos, con poca ventana de contexto y lentos.
 
-Estado del código hoy: la fase 1 del ADR 0014 (PDF sin IA) está hecha; **el proyecto `PrevisionAR.Asistente` todavía no existe**. Este ADR lo crea en su primer PR, con las piezas que también va a usar la fase 2 (leer documentos).
+Estado del código al escribir este ADR: la fase 1 del ADR 0014 (PDF sin IA) estaba hecha y el proyecto `PrevisionAR.Asistente` no existía. Este ADR lo crea en su primer PR, con las piezas que también va a usar la fase 2 (leer documentos).
 
 ### ¿Se cumple algún disparador de `docs/arquitectura.md`?
 
@@ -290,7 +290,15 @@ public sealed record MensajeAlModelo(RolDelMensaje Rol, string Texto);
 public sealed record PedidoAlModelo(string Instrucciones, IReadOnlyList<MensajeAlModelo> Mensajes, string VersionDeLasInstrucciones, int MaximoDeTokensDeRespuesta);
 
 /// <param name="TokensDelPedido">usage.prompt_tokens si el servidor lo informa (para detectar recortes).</param>
-public sealed record RespuestaDelModelo(string Texto, string Modelo, int? TokensDelPedido);
+public sealed record RespuestaDelModelo(string Texto, string Modelo, int? TokensDelPedido)
+{
+    /// <summary>Si no es null, no hay respuesta (texto vacío) y esto dice por qué. Se arma con Fallida(...).</summary>
+    public ProblemaDelPedido? Problema { get; init; }
+}
+
+public sealed record ProblemaDelPedido(TipoDeProblema Tipo, string Mensaje);
+
+public enum TipoDeProblema { SinServidor, FaltaElModelo, TiempoAgotado, RespuestaInvalida, RespuestaCortada, ExternoNoHabilitado }
 
 public abstract record EstadoDelProveedor
 {
@@ -314,7 +322,10 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA
 }
 ```
 
-- El pedido va con `temperature: 0`, `seed` fija y `max_tokens`. Los errores esperables (no responde, 404 de modelo, JSON roto, tiempo agotado) vuelven como `RespuestaDelModelo` fallida o `EstadoDelProveedor`, no como excepciones a la pantalla. La única excepción es usar un externo sin permiso: es un error de programación y tiene que fallar fuerte.
+- El pedido va con `temperature: 0`, `seed` fija y `max_tokens`. Los errores esperables (no responde, 404 de modelo, JSON roto, tiempo agotado, respuesta cortada por `finish_reason: "length"`, redirección) vuelven como `RespuestaDelModelo` con `Problema` o como `EstadoDelProveedor`, no como excepciones a la pantalla.
+- **Dirección externa:** en la fase local, `Pedir` devuelve el problema `ExternoNoHabilitado` y `Comprobar` el estado `ExternoNoHabilitado`, con o sin permiso, sin ningún pedido HTTP. En la fase externa, un externo **sin permiso** es un error de programación y lanza; con permiso, envía.
+- **Sin redirecciones ni proxy** (`SocketsHttpHandler` con `AllowAutoRedirect = false` y `UseProxy = false`): un programa que escuche en `127.0.0.1` no puede reenviar el pedido a otra máquina, y el proxy del sistema no lo saca de la PC. Una respuesta 3xx vuelve como problema.
+- Una configuración inválida (dirección que no es http o https, modelo vacío, tiempo no positivo) lanza al crear el proveedor: la pantalla de Configuración la valida antes (PR 4).
 
 ### Tipos del chat
 

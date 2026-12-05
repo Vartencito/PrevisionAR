@@ -65,6 +65,24 @@ public class ProveedorCompatibleConOpenAITests
         Assert.Equal(proveedor.CuerpoDelPedido(DosMensajes), proveedor.CuerpoDelPedido(DosMensajes));
     }
 
+    /// <summary>
+    /// Los bytes exactos del cuerpo: la huella del permiso de la fase externa depende de que no cambien entre
+    /// versiones. Si este test falla por un cambio deliberado del formato, hay que decirlo en el PR.
+    /// </summary>
+    [Fact]
+    public void CuerpoDelPedido_FormatoFijo_BytesEsperados()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador);
+        var pedido = new PedidoAlModelo("Instrucción", [new MensajeAlModelo(RolDelMensaje.Abogado, "¿Cuántos?")], "chat-1", 512);
+
+        var cuerpo = System.Text.Encoding.UTF8.GetString(proveedor.CuerpoDelPedido(pedido));
+
+        Assert.Equal(
+            """{"model":"llama3.2:3b","messages":[{"role":"system","content":"Instrucci\u00F3n"},{"role":"user","content":"\u00BFCu\u00E1ntos?"}],"temperature":0,"seed":17,"max_tokens":512,"stream":false}""",
+            cuerpo);
+    }
+
     [Fact]
     public async Task Pedir_SinClave_NoMandaAutorizacion()
     {
@@ -138,6 +156,9 @@ public class ProveedorCompatibleConOpenAITests
     [InlineData("""{"model":"llama3.2:3b"}""")]
     [InlineData("""{"choices":[]}""")]
     [InlineData("[1,2]")]
+    [InlineData("""{"choices":[1]}""")]
+    [InlineData("""{"choices":[null]}""")]
+    [InlineData("""{"choices":[{"message":"hola"}]}""")]
     public async Task Pedir_RespuestaRotaOSinChoices_RespuestaInvalidaSinExcepcion(string cuerpo)
     {
         using var manejador = ManejadorHttpFalso.ComoOllama(chat: cuerpo);
@@ -146,6 +167,130 @@ public class ProveedorCompatibleConOpenAITests
         var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
 
         Assert.Equal(TipoDeProblema.RespuestaInvalida, respuesta.Problema!.Tipo);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"812\"")]
+    public async Task Pedir_PromptTokensQueNoEsNumero_SinTokensYSinProblema(string tokens)
+    {
+        var cuerpo = """{"choices":[{"message":{"role":"assistant","content":"Hola."}}],"usage":{"prompt_tokens":""" + tokens + "}}";
+        using var manejador = ManejadorHttpFalso.ComoOllama(chat: cuerpo);
+        using var proveedor = Proveedor(manejador);
+
+        var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Null(respuesta.Problema);
+        Assert.Null(respuesta.TokensDelPedido);
+        Assert.Equal("Hola.", respuesta.Texto);
+    }
+
+    [Fact]
+    public async Task Pedir_RespuestaCortadaPorElLargo_RespuestaCortada()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama(chat: """{"choices":[{"message":{"role":"assistant","content":"El caso tiene"},"finish_reason":"length"}]}""");
+        using var proveedor = Proveedor(manejador);
+
+        var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.RespuestaCortada, respuesta.Problema!.Tipo);
+        Assert.Equal(string.Empty, respuesta.Texto);
+    }
+
+    [Fact]
+    public async Task Pedir_404SinMencionarElModelo_RespuestaInvalidaNoFaltaElModelo()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama(chat: "404 page not found", estadoDelChat: HttpStatusCode.NotFound);
+        using var proveedor = Proveedor(manejador);
+
+        var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.RespuestaInvalida, respuesta.Problema!.Tipo);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TemporaryRedirect)]
+    [InlineData(HttpStatusCode.PermanentRedirect)]
+    [InlineData(HttpStatusCode.Found)]
+    public async Task Pedir_ServidorLocalRedirigeAOtraPc_UnSoloPedidoYProblema(HttpStatusCode redireccion)
+    {
+        using var manejador = ManejadorHttpFalso.Redirige(redireccion, "http://192.168.0.10:11434/v1/chat/completions");
+        using var proveedor = Proveedor(manejador);
+
+        var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+        var estado = await proveedor.Comprobar(CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.RespuestaInvalida, respuesta.Problema!.Tipo);
+        Assert.IsType<EstadoDelProveedor.Fallo>(estado);
+        Assert.Equal(2, manejador.Pedidos);
+    }
+
+    [Fact]
+    public void CrearManejador_SinRedireccionesNiProxy()
+    {
+        using var manejador = ProveedorCompatibleConOpenAI.CrearManejador();
+
+        Assert.False(manejador.AllowAutoRedirect);
+        Assert.False(manejador.UseProxy);
+    }
+
+    [Theory]
+    [InlineData("ftp://localhost/v1")]
+    [InlineData("file:///C:/modelos")]
+    public void Crear_DireccionQueNoEsHttp_Lanza(string direccion) =>
+        Assert.Throws<ArgumentException>(() => ProveedorCompatibleConOpenAI.Crear(Local with { Direccion = new Uri(direccion) }));
+
+    [Fact]
+    public void Crear_ModeloVacio_Lanza() =>
+        Assert.Throws<ArgumentException>(() => ProveedorCompatibleConOpenAI.Crear(Local with { Modelo = " " }));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Crear_TiempoMaximoNoPositivo_Lanza(int segundos) =>
+        Assert.Throws<ArgumentException>(() => ProveedorCompatibleConOpenAI.Crear(Local with { TiempoMaximo = TimeSpan.FromSeconds(segundos) }));
+
+    [Theory]
+    [InlineData("http://127.0.0.1:11434/v1/")]
+    [InlineData("http://127.0.0.1:11434/v1")]
+    public async Task Pedir_DireccionConOSinBarraFinal_MismaUrl(string direccion)
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, Local with { Direccion = new Uri(direccion) });
+
+        await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Equal("http://127.0.0.1:11434/v1/chat/completions", manejador.UltimoPedido!.RequestUri!.AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task Pedir_DireccionSinV1_SeUsaTalCual()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, Local with { Direccion = new Uri("http://localhost:1234") });
+
+        await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Equal("http://localhost:1234/chat/completions", manejador.UltimoPedido!.RequestUri!.AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task Comprobar_CanceladoPorElAbogado_LanzaCancelacion()
+    {
+        using var manejador = ManejadorHttpFalso.Lento();
+        using var proveedor = Proveedor(manejador);
+        using var cancelacion = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => proveedor.Comprobar(cancelacion.Token));
+    }
+
+    [Fact]
+    public void Descripcion_DireccionConUsuarioYClave_NoLosMuestra()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, Local with { Direccion = new Uri("http://usuario:secreto@127.0.0.1:11434/v1") });
+
+        Assert.Equal("Local: http://127.0.0.1:11434/v1 (llama3.2:3b)", proveedor.Descripcion);
     }
 
     [Fact]
