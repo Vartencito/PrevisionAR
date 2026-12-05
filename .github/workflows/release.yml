@@ -66,13 +66,13 @@ jobs:
           test -f ./publicar/PrevisionAR/e_sqlite3.dll # sin ella no se pueden guardar casos (ADR 0012)
           cd publicar && zip -r "PrevisionAR-v${VERSION}-windows.zip" PrevisionAR
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: programa
           path: publicar/PrevisionAR/
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: zip
           path: publicar/*.zip
@@ -162,7 +162,7 @@ jobs:
           if (-not (Test-Path $base)) { throw 'La desinstalación silenciosa borró los casos' }
           Write-Output 'Instalar, abrir, actualizar en silencio, desinstalar y conservar los casos: correcto.'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: instalador
           path: salida/*.exe
@@ -186,7 +186,7 @@ jobs:
           sha256sum *-windows.zip *-instalador-windows.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: huellas
           path: descargas/SHA256SUMS.txt
