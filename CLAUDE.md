@@ -46,6 +46,8 @@ No avanzar sin su "sí" explícito en:
 - Arquitectura central (proyectos nuevos, dependencias nuevas, base de datos, IA)
 - Reglas previsionales ya marcadas como **Validada**
 
+El resto de las revisiones (fichas en borrador, ADR internos del motor y PRs propios) las hace la IA con evidencia verificable, por delegación del responsable: ver ADR 0010.
+
 ## Estructura
 
 ```

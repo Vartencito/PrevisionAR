@@ -1,6 +1,6 @@
 # R007 — Control del detalle del beneficio: PC y PAP
 
-- **Estado:** Borrador con criterios y casos (A VALIDAR, no implementar hasta que el responsable lo revise)
+- **Estado:** Borrador revisado: aprobado para implementar el 2026-12-05 (revisión delegada, ADR 0010). Los puntos A VALIDAR siguen pendientes del previsionalista
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Issue:** [#41](https://github.com/Vartencito/PrevisionAR/issues/41) (candidata, v0.3)
 - **Depende de:** R005 (haber inicial), de donde salen las normas. Esta ficha usa solo la parte de R005 que **no necesita índices de actualización**.
@@ -110,3 +110,11 @@ Los casos 1 a 4 son de **detalles reales de ANSES** (anonimizados, `casos-dorado
 ## Preguntas abiertas
 
 En `docs/conocimiento/preguntas-previsionalista.md`: P-35 (truncamiento), P-36 (tope de la PAP), P-42 (6 meses exactos), R005-P5 (Anexo I, servicios mixtos). Para el abogado: si el control le sirve tal como está planteado (pregunta 8.6 de `hoja-reunion-v0.1.md`).
+
+## Revisión (2026-12-05, delegada por el responsable, ADR 0010)
+
+**Aprobada para implementar.** Evidencia:
+
+- **Casos 1 a 10:** se rehicieron las cuentas con un script en decimal, truncando a centavos. Coinciden todas con la ficha. Los casos 1 a 4 coinciden además con lo que liquidó ANSES en CD-002 y CD-004.
+- **Tope de la PC:** el texto oficial de la Res. SSS 6/2009 dice "0,208 haberes mínimos, por cada año de servicios con aportes computados", desde el 01/03/2009 ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-150950/texto)). Lo ubica en la reglamentación del haber máximo de la PC del art. 26 de la Ley 24.241.
+- **Lo que queda abierto** no frena la implementación, porque cada punto queda aislado en una constante o un método marcado A VALIDAR: 6 meses exactos (P-42), truncamiento (P-35) y tope de la PAP (P-36).
