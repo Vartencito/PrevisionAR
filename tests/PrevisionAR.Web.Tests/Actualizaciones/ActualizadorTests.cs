@@ -171,9 +171,93 @@ public sealed class ActualizadorTests : IDisposable
         Assert.True(File.Exists(Path.Combine(CarpetaDeActualizacion, Instalador)));
     }
 
+    [Fact]
+    public async Task InstalarAhora_ElLanzamientoFalla_SiguePendienteYSeReintentaAlCerrar()
+    {
+        var falla = true;
+        var actualizador = Crear(HuellaDe(Contenido), lanzar: (ruta, argumentos) =>
+        {
+            if (falla)
+            {
+                falla = false;
+                throw new System.ComponentModel.Win32Exception("no se pudo");
+            }
+
+            _lanzados.Add((ruta, argumentos));
+        });
+        await actualizador.Comprobar(CancellationToken.None);
+
+        Assert.False(actualizador.InstalarAhora());
+        Assert.IsType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado);
+        actualizador.AlCerrar();
+
+        Assert.DoesNotContain("/ABRIRALTERMINAR", Assert.Single(_lanzados).Argumentos);
+    }
+
+    [Fact]
+    public async Task InstalarAhora_DesactivadasDespuesDeDescargar_NoInstala()
+    {
+        var actualizador = Crear(HuellaDe(Contenido));
+        await actualizador.Comprobar(CancellationToken.None);
+
+        new PreferenciasDelPrograma(_carpeta).CambiarActualizacionesAutomaticas(false);
+
+        Assert.False(actualizador.InstalarAhora());
+        actualizador.AlCerrar();
+        Assert.Empty(_lanzados);
+    }
+
+    [Fact]
+    public async Task Comprobar_VersionOmitidaYOtraMayor_DescargaLaMayor()
+    {
+        Directory.CreateDirectory(CarpetaDeActualizacion);
+        File.WriteAllText(Path.Combine(CarpetaDeActualizacion, "omitir-0.5.0"), "");
+        var actualizador = Crear(HuellaDe(Contenido), versiones: ["v0.5.0", "v0.6.0"]);
+
+        await actualizador.Comprobar(CancellationToken.None);
+
+        Assert.Equal(new VersionPublicada(0, 6, 0), Assert.IsType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado).Version);
+    }
+
+    [Fact]
+    public async Task Comprobar_RespuestaDeGitHubConValoresNulos_FalloSinExcepcion()
+    {
+        var actualizador = Crear(HuellaDe(Contenido), jsonDeVersiones: """[{"tag_name": "v0.5.0", "assets": [{"name": null, "browser_download_url": null, "size": 1}]}]""");
+
+        await actualizador.Comprobar(CancellationToken.None);
+
+        Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado);
+    }
+
+    [Fact]
+    public async Task Comprobar_DesactivadaDuranteLaDescarga_NoQuedaNadaPendiente()
+    {
+        Actualizador? actualizador = null;
+        actualizador = Crear(HuellaDe(Contenido), alDescargar: () =>
+        {
+            new PreferenciasDelPrograma(_carpeta).CambiarActualizacionesAutomaticas(false);
+            actualizador!.Desactivar();
+        });
+
+        await actualizador.Comprobar(CancellationToken.None);
+        actualizador.AlCerrar();
+
+        Assert.IsNotType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado);
+        Assert.Empty(Directory.GetFiles(CarpetaDeActualizacion));
+        Assert.Empty(_lanzados);
+    }
+
     private static string HuellaDe(byte[] contenido) => Convert.ToHexStringLower(SHA256.HashData(contenido));
 
-    private Actualizador Crear(string huellaPublicada, bool activadas = true, ModoDeEjecucion modo = ModoDeEjecucion.Instalado, string versionActual = "0.4.1")
+    private Actualizador Crear(
+        string huellaPublicada,
+        bool activadas = true,
+        ModoDeEjecucion modo = ModoDeEjecucion.Instalado,
+        string versionActual = "0.4.1",
+        Action<string, IReadOnlyList<string>>? lanzar = null,
+        string[]? versiones = null,
+        string? jsonDeVersiones = null,
+        Action? alDescargar = null)
     {
         var preferencias = new PreferenciasDelPrograma(_carpeta);
         preferencias.CambiarActualizacionesAutomaticas(activadas);
@@ -181,28 +265,41 @@ public sealed class ActualizadorTests : IDisposable
             () =>
             {
                 _clientesCreados++;
-                return new ClienteDeGitHub(new ManejadorFalso(GitHubFalso(huellaPublicada)), versionActual);
+                return new ClienteDeGitHub(new ManejadorFalso(GitHubFalso(huellaPublicada, versiones ?? ["v0.5.0"], jsonDeVersiones, alDescargar)), versionActual);
             },
             preferencias,
             new EjecucionDelPrograma(modo, versionActual),
             _carpeta,
-            (ruta, argumentos) => _lanzados.Add((ruta, argumentos)));
+            lanzar ?? ((ruta, argumentos) => _lanzados.Add((ruta, argumentos))));
     }
 
-    private static Func<HttpRequestMessage, HttpResponseMessage> GitHubFalso(string huellaPublicada) => pedido =>
+    // Cada versión publica su instalador (con el mismo contenido ficticio) y un SHA256SUMS.txt con la huella dada.
+    private static Func<HttpRequestMessage, HttpResponseMessage> GitHubFalso(string huellaPublicada, string[] versiones, string? jsonDeVersiones, Action? alDescargar) => pedido =>
     {
         var direccion = pedido.RequestUri!.AbsoluteUri;
         if (pedido.RequestUri == ClienteDeGitHub.DireccionDeLasVersiones)
         {
-            return ManejadorFalso.Texto($$"""
-                [{"tag_name": "v0.5.0", "assets": [
-                  {"name": "{{Instalador}}", "browser_download_url": "https://github.com/Vartencito/PrevisionAR/releases/download/v0.5.0/{{Instalador}}", "size": {{Contenido.Length}}},
-                  {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/Vartencito/PrevisionAR/releases/download/v0.5.0/SHA256SUMS.txt", "size": 100}]}]
-                """);
+            return ManejadorFalso.Texto(jsonDeVersiones ?? "[" + string.Join(',', versiones.Select(JsonDeUnaVersion)) + "]");
         }
 
-        return direccion.EndsWith("SHA256SUMS.txt", StringComparison.Ordinal)
-            ? ManejadorFalso.Texto($"{huellaPublicada}  {Instalador}\n")
-            : ManejadorFalso.Bytes(Contenido);
+        if (direccion.EndsWith("SHA256SUMS.txt", StringComparison.Ordinal))
+        {
+            var etiqueta = direccion.Split('/')[^2];
+            return ManejadorFalso.Texto($"{huellaPublicada}  PrevisionAR-{etiqueta}-instalador-windows.exe\n");
+        }
+
+        alDescargar?.Invoke();
+        return ManejadorFalso.Bytes(Contenido);
     };
+
+    private static string JsonDeUnaVersion(string etiqueta)
+    {
+        var instalador = $"PrevisionAR-{etiqueta}-instalador-windows.exe";
+        var descargas = $"https://github.com/Vartencito/PrevisionAR/releases/download/{etiqueta}";
+        return $$"""
+            {"tag_name": "{{etiqueta}}", "assets": [
+              {"name": "{{instalador}}", "browser_download_url": "{{descargas}}/{{instalador}}", "size": {{Contenido.Length}}},
+              {"name": "SHA256SUMS.txt", "browser_download_url": "{{descargas}}/SHA256SUMS.txt", "size": 100}]}
+            """;
+    }
 }

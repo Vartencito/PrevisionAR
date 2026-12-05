@@ -129,7 +129,7 @@ public sealed class Actualizador : BackgroundService
             _lanzar(ruta, ArgumentosDeInstalacion(abrirAlTerminar: true));
             return version;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             return null;
         }
@@ -175,7 +175,7 @@ public sealed class Actualizador : BackgroundService
             _descarga?.Cancel();
         }
 
-        if (Estado is EstadoDeLaActualizacion.Pendiente && _preferencias.ActualizacionesAutomaticas())
+        if (Estado is EstadoDeLaActualizacion.Pendiente)
         {
             Lanzar(abrirAlTerminar: false);
         }
@@ -228,6 +228,12 @@ public sealed class Actualizador : BackgroundService
         {
             // Se cerró el programa mientras esperaba o descargaba: no pasa nada, se intenta en el próximo arranque.
         }
+#pragma warning disable CA1031 // Una actualización nunca puede cerrar el programa: cualquier imprevisto queda como "no se pudo".
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            CambiarEstado(new EstadoDeLaActualizacion.Fallo("No se pudo comprobar si hay versiones nuevas. Se volverá a intentar la próxima vez.", Ahora()));
+        }
     }
 
     private async Task DescargarYVerificar(ClienteDeGitHub cliente, DecisionDeActualizacion.Descargar descargar, CancellationToken cancelar)
@@ -242,6 +248,12 @@ public sealed class Actualizador : BackgroundService
             {
                 // Solo existe con su nombre final si ya se verificó su huella en un arranque anterior.
                 CambiarEstado(new EstadoDeLaActualizacion.Pendiente(descargar.Version, pagina));
+                return;
+            }
+
+            if (!_preferencias.ActualizacionesAutomaticas())
+            {
+                CambiarEstado(new EstadoDeLaActualizacion.NoConsulta("Las actualizaciones automáticas están desactivadas."));
                 return;
             }
 
@@ -313,33 +325,33 @@ public sealed class Actualizador : BackgroundService
         }
     }
 
+    // Lanza el instalador una sola vez: queda marcado solo si el lanzamiento salió bien, así un "Instalar ahora"
+    // fallido se reintenta al cerrar. Relee la preferencia: si se desactivó mientras tanto, no instala nada.
     private bool Lanzar(bool abrirAlTerminar)
     {
         lock (_cerrojo)
         {
-            if (_yaLanzado)
+            if (_yaLanzado || !_preferencias.ActualizacionesAutomaticas())
             {
                 return false;
             }
 
-            _yaLanzado = true;
-        }
+            var pendiente = BuscarPendiente();
+            if (pendiente is null)
+            {
+                return false;
+            }
 
-        var pendiente = BuscarPendiente();
-        if (pendiente is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            _lanzar(pendiente.Value.Ruta, ArgumentosDeInstalacion(abrirAlTerminar));
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            CambiarEstado(new EstadoDeLaActualizacion.Fallo("No se pudo iniciar el instalador de la versión nueva.", Ahora()));
-            return false;
+            try
+            {
+                _lanzar(pendiente.Value.Ruta, ArgumentosDeInstalacion(abrirAlTerminar));
+                _yaLanzado = true;
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                return false;
+            }
         }
     }
 

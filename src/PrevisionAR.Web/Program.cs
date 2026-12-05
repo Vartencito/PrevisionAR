@@ -89,7 +89,9 @@ var app = builder.Build();
 
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador
 // vuelve a abrir el programa (ADR 0015, decisión 4). Es la única vez que el inicio espera por una actualización.
-if (app.Services.GetRequiredService<Actualizador>().InstalarPendienteAlArrancar() is { } versionNueva)
+// Solo si no hay otra copia abierta: un segundo doble clic no puede cerrar el programa que el abogado está usando.
+using var copiaUnica = new Mutex(initiallyOwned: false, @"Local\PrevisionAR-programa", out var esLaUnicaCopia);
+if (esLaUnicaCopia && app.Services.GetRequiredService<Actualizador>().InstalarPendienteAlArrancar() is { } versionNueva)
 {
     Console.WriteLine($"Instalando la versión {versionNueva.Etiqueta}. El programa se abrirá solo en unos segundos.");
     return;

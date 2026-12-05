@@ -76,7 +76,7 @@ public sealed class ClienteDeGitHub : IDisposable
         {
             return new Respuesta<IReadOnlyList<VersionEnGitHub>>(LeerVersiones(texto.Contenido!), null);
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or KeyNotFoundException or UriFormatException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or KeyNotFoundException or UriFormatException or ArgumentException)
         {
             return new Respuesta<IReadOnlyList<VersionEnGitHub>>(null, "GitHub respondió algo que no se pudo leer.");
         }

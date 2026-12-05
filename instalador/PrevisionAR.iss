@@ -33,6 +33,8 @@ UninstallDisplayIcon={app}\PrevisionAR.Web.exe
 ; Si el programa está abierto, el instalador pide cerrarlo antes de reemplazarlo (en la actualización silenciosa lo
 ; cierra solo, con /CLOSEAPPLICATIONS).
 CloseApplications=yes
+; Nunca dos instaladores a la vez (por ejemplo, la actualización al cerrar y una instalación a mano).
+SetupMutex=PrevisionAR-instalador
 RestartApplications=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
