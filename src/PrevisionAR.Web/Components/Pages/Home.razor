@@ -6,6 +6,8 @@
 @using PrevisionAR.Motor.Modelo
 @using PrevisionAR.Motor.Requisitos
 @using PrevisionAR.Web.Casos
+@using PrevisionAR.Web.Chat
+@using PrevisionAR.Web.Components.Chat
 @using PrevisionAR.Web.Guardado
 @using PrevisionAR.Web.Importacion
 @inject IJSRuntime JS
@@ -244,6 +246,20 @@
         }
     </section>
 
+    <section>
+        <button type="button" class="desplegable" aria-expanded="@(_chatAbierto ? "true" : "false")" @onclick="() => _chatAbierto = !_chatAbierto">
+            @(_chatAbierto ? "▾" : "▸") Preguntar al asistente sobre este caso
+        </button>
+        @if (_chatAbierto)
+        {
+            @* ADR 0017: el chat ve el último cálculo que está en pantalla; si quedó viejo, no envía. *@
+            <ChatDelAsistente CasoActual="CasoActualParaElChat"
+                              MotivoParaNoEnviar="@(CasoActualParaElChat is null ? PresentacionDelChat.TocarCalcular : null)"
+                              LeerCasos="LeerCasosParaElChat"
+                              MostrarExplicar="true" />
+        }
+    </section>
+
     @if (_error is not null)
     {
         <p class="error">@_error</p>
@@ -440,7 +456,8 @@
         {
             var datos = _caso.ADatosDelCaso();
             var evaluacion = EvaluacionDeDerecho.Evaluar(datos);
-            _calculo = new CalculoHecho(datos, evaluacion, Hoy, _caso.Referencia);
+            var contenido = Contenido(_caso);
+            _calculo = new CalculoHecho(datos, evaluacion, Hoy, _caso.Referencia, contenido, ArchivoDeCasos.Abrir(contenido).Caso);
         }
         catch (HistoriaLaboralInvalidaException ex)
         {
@@ -665,5 +682,24 @@
     /// Lo que se usó en el último cálculo. Se guarda aparte de los campos editables para que el informe
     /// muestre exactamente los datos con que se calculó, aunque después se edite la tabla.
     /// </summary>
-    private sealed record CalculoHecho(DatosDelCaso Datos, ResultadoEvaluacionDeDerecho Evaluacion, DateOnly FechaDeEmision, string Referencia);
+    /// <param name="Contenido">El caso tal como estaba al calcular: si la pantalla cambió, el cálculo quedó viejo para el chat.</param>
+    /// <param name="Copia">Una copia de esos datos para el chat (la tabla de la pantalla se sigue editando).</param>
+    private sealed record CalculoHecho(
+        DatosDelCaso Datos,
+        ResultadoEvaluacionDeDerecho Evaluacion,
+        DateOnly FechaDeEmision,
+        string Referencia,
+        string Contenido,
+        CasoEnEdicion? Copia);
+
+    private bool _chatAbierto;
+
+    // ADR 0017: el caso de la pantalla con el cálculo que el abogado tiene a la vista; nulo si no calculó o cambió algo
+    // después (misma comparación que "cambios sin guardar").
+    private CasoParaElChat? CasoActualParaElChat =>
+        _calculo is { Copia: { } copia } calculo && calculo.Contenido == Contenido(_caso)
+            ? CasosParaElChat.DeLaPantalla(_idGuardado, copia, calculo.Evaluacion)
+            : null;
+
+    private IReadOnlyList<CasoParaElChat> LeerCasosParaElChat() => CasosParaElChat.Calcular(Base.AbrirActivos());
 }
