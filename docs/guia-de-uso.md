@@ -71,7 +71,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 ### Actualizar
 
-- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 12).
+- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 13).
 - **A mano:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**.
 - No instale una versión anterior encima de una más nueva: no podría abrir sus casos.
 
@@ -244,7 +244,7 @@ El asistente es un chat: usted le escribe una pregunta sobre el caso que tiene e
 - **Repite y explica** los resultados que calculó el programa: servicios, superposiciones, edad, requisitos de la PBU, avisos.
 - **No calcula ni decide.** Si le pide un cálculo nuevo ("¿y si trabaja dos años más?"), le va a pedir que cargue el período y toque **Calcular**.
 - **No es un criterio jurídico** ni reemplaza el informe. Verifique siempre en el informe.
-- **Nada del chat cambia sus casos**, se guarda o se imprime. Si sale de la página o cierra el programa, la conversación se borra.
+- **Nada del chat cambia sus casos**, se guarda o se imprime. Si sale de la página, cambia el caso en pantalla o cierra el programa, la conversación se borra. En la pantalla de carga, los enlaces a otros casos se abren en otra pestaña, para no perder lo que está editando.
 
 **Instalarlo (una sola vez):** el asistente usa **Ollama**, un programa gratuito que hace funcionar un modelo de IA en su propia PC.
 
@@ -264,7 +264,7 @@ Requisitos: 8 GB de memoria y 3 GB libres en disco. Sin placa de video funciona,
 
 Si todavía no calculó, o cambió algún dato después de calcular, el chat dice **"Toque Calcular antes de preguntar"** y no envía nada. Así cada número de la respuesta está en el informe que tiene a la vista.
 
-**Preguntar sobre todos sus casos:** en el menú, **Asistente**. El asistente ve un **índice** de todos sus casos guardados (cuántos cumplen, cuáles tienen superposiciones, etc.), un **resumen** de cada uno y, **en detalle**, los que marque en la lista de abajo (hasta 3) o nombre en la pregunta por su referencia ("¿qué pasa con carpeta 123?") o por su código ("C12"). Por ejemplo: "¿Qué casos cumplen los requisitos?" o "¿Qué casos tienen superposiciones?".
+**Preguntar sobre todos sus casos:** en el menú, **Asistente**. El asistente ve un **índice** de todos sus casos guardados (cuántos cumplen, cuáles tienen superposiciones, etc.), un **resumen** de cada uno y, **en detalle**, los que marque en la lista de abajo (hasta 3) o nombre en la pregunta por su referencia ("¿qué pasa con carpeta 123?", solo si la referencia tiene 4 letras o más) o por su código ("C12"; úselo para referencias cortas). Por ejemplo: "¿Qué casos cumplen los requisitos?" o "¿Qué casos tienen superposiciones?".
 
 **Cómo leer la respuesta:**
 
@@ -273,7 +273,7 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 - Debajo de cada respuesta, el pie dice el modelo usado y aclara que no es un criterio jurídico.
 - **Nueva conversación** borra la charla y empieza de cero.
 
-**El control de las respuestas:** antes de mostrar una respuesta, el programa revisa que **cada número, fecha y norma** que menciona figure en los datos que calculó. Si el asistente inventó algo (por ejemplo, un cálculo propio o una ley que no aplica), **la respuesta no se muestra**: aparece un aviso, **Ver por qué** (lo que no se encontró) y **Preguntar de nuevo**.
+**El control de las respuestas:** antes de mostrar una respuesta, el programa revisa que **cada número, fecha y norma** que menciona figure en los datos que calculó. Si el asistente inventó algo (por ejemplo, un cálculo propio o una ley que no figura en los resultados del programa), **la respuesta no se muestra**: aparece un aviso, **Ver por qué** (lo que no se encontró) y **Preguntar de nuevo**.
 
 **Límites del control:** no detecta un razonamiento equivocado con números correctos (por ejemplo, decir "cumple" cuando el informe dice "no cumple"), un consejo jurídico sin números ni una norma citada sin número ni la palabra "ley". Por eso: **ante cualquier duda, manda el informe**.
 
@@ -323,7 +323,7 @@ El programa no envía nada por su cuenta: el correo sale desde su casilla, así 
 | La pantalla se ve sin formato (versión .zip) | Extraiga el .zip completo antes de abrir el programa |
 | "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró la ventana negra o se cortó el programa: vuelva a abrir Previsión AR y recargue la página |
 | "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 10) |
-| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 13) con datos ficticios o tapados |
+| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 14) con datos ficticios o tapados |
 
 ## 16. Glosario
 

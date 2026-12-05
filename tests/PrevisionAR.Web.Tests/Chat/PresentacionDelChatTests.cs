@@ -49,6 +49,16 @@ public class PresentacionDelChatTests
     }
 
     [Fact]
+    public void Segmentos_TablaSinCasoActual_ActualQuedaComoTexto()
+    {
+        var segmentos = PresentacionDelChat.Segmentos("Actual y C12.", new Dictionary<string, string>(StringComparer.Ordinal) { ["C12"] = "carpeta 123" });
+
+        Assert.False(segmentos[0].EsAlias);
+        Assert.StartsWith("Actual", segmentos[0].Texto, StringComparison.Ordinal);
+        Assert.True(segmentos[1].EsAlias);
+    }
+
+    [Fact]
     public void Segmentos_CualquierTexto_NoPierdeNiAgregaCaracteres()
     {
         const string texto = "Según C12, el caso Actual\ny C7: (C12).";
@@ -97,7 +107,7 @@ public class PresentacionDelChatTests
 
     /// <summary>El atajo no puede habilitar números en el control: la pregunta forma parte de lo que se acepta.</summary>
     [Fact]
-    public void ExplicarEsteInforme_SinCifras()
+    public void ExplicarEsteInforme_TextoDelAtajo_NoTieneCifras()
     {
         Assert.DoesNotContain(PresentacionDelChat.ExplicarEsteInforme, char.IsDigit);
     }

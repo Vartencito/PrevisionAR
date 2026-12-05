@@ -250,14 +250,18 @@
         <button type="button" class="desplegable" aria-expanded="@(_chatAbierto ? "true" : "false")" @onclick="() => _chatAbierto = !_chatAbierto">
             @(_chatAbierto ? "▾" : "▸") Preguntar al asistente sobre este caso
         </button>
-        @if (_chatAbierto)
-        {
-            @* ADR 0017: el chat ve el último cálculo que está en pantalla; si quedó viejo, no envía. *@
-            <ChatDelAsistente CasoActual="CasoActualParaElChat"
-                              MotivoParaNoEnviar="@(CasoActualParaElChat is null ? PresentacionDelChat.TocarCalcular : null)"
+        @* ADR 0017: el chat ve el último cálculo que está en pantalla; si quedó viejo, no envía. Se oculta en vez de
+           desmontarse, para que cerrar el desplegable no borre la conversación. @key la reinicia al cambiar de caso:
+           las respuestas anteriores hablaban de otros datos. *@
+        <div hidden="@(!_chatAbierto)">
+            @{ var casoParaElChat = CasoActualParaElChat; }
+            <ChatDelAsistente @key="_versionDelCaso"
+                              CasoActual="casoParaElChat"
+                              MotivoParaNoEnviar="@(casoParaElChat is null ? PresentacionDelChat.TocarCalcular : null)"
                               LeerCasos="LeerCasosParaElChat"
-                              MostrarExplicar="true" />
-        }
+                              MostrarExplicar="true"
+                              AbrirEnlacesEnPestanaNueva="true" />
+        </div>
     </section>
 
     @if (_error is not null)
@@ -457,7 +461,8 @@
             var datos = _caso.ADatosDelCaso();
             var evaluacion = EvaluacionDeDerecho.Evaluar(datos);
             var contenido = Contenido(_caso);
-            _calculo = new CalculoHecho(datos, evaluacion, Hoy, _caso.Referencia, contenido, ArchivoDeCasos.Abrir(contenido).Caso);
+            _calculo = new CalculoHecho(datos, evaluacion, Hoy, _caso.Referencia, contenido, ArchivoDeCasos.Abrir(contenido).Caso
+                ?? throw new InvalidOperationException("No se pudo copiar el caso recién calculado."));
         }
         catch (HistoriaLaboralInvalidaException ex)
         {
@@ -664,6 +669,7 @@
     // Cambia el caso en pantalla y limpia los resultados: nunca se muestra un resultado de otros datos.
     private void Reemplazar(CasoEnEdicion caso)
     {
+        _versionDelCaso++;
         _caso = caso;
         _idGuardado = null;
         _modificadoAlAbrir = null;
@@ -690,15 +696,18 @@
         DateOnly FechaDeEmision,
         string Referencia,
         string Contenido,
-        CasoEnEdicion? Copia);
+        CasoEnEdicion Copia);
 
     private bool _chatAbierto;
+
+    // Cambia cada vez que se reemplaza el caso en pantalla (nuevo, abrir, ejemplo): reinicia la conversación del chat.
+    private int _versionDelCaso;
 
     // ADR 0017: el caso de la pantalla con el cálculo que el abogado tiene a la vista; nulo si no calculó o cambió algo
     // después (misma comparación que "cambios sin guardar").
     private CasoParaElChat? CasoActualParaElChat =>
-        _calculo is { Copia: { } copia } calculo && calculo.Contenido == Contenido(_caso)
-            ? CasosParaElChat.DeLaPantalla(_idGuardado, copia, calculo.Evaluacion)
+        _calculo is { } calculo && calculo.Contenido == Contenido(_caso)
+            ? CasosParaElChat.DeLaPantalla(_idGuardado, calculo.Copia, calculo.Evaluacion)
             : null;
 
     private IReadOnlyList<CasoParaElChat> LeerCasosParaElChat() => CasosParaElChat.Calcular(Base.AbrirActivos());

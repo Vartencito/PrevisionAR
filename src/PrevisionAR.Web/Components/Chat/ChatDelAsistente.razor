@@ -72,7 +72,7 @@
                                     }
                                     else if (segmento.Enlace is not null)
                                     {
-                                        <a href="@segmento.Enlace">@segmento.Texto@(segmento.Referencia is null ? "" : $" ({segmento.Referencia})")</a>
+                                        <a href="@segmento.Enlace" target="@(AbrirEnlacesEnPestanaNueva ? "_blank" : null)">@segmento.Texto@(segmento.Referencia is null ? "" : $" ({segmento.Referencia})")</a>
                                     }
                                     else
                                     {
@@ -109,8 +109,10 @@
 
     @if (_esperando)
     {
-        <p role="status">
-            @PresentacionDelChat.Pensando (@PresentacionDelChat.TiempoTranscurrido(DateTimeOffset.Now - _inicioDeLaEspera))
+        @* El reloj queda fuera de la región anunciada: si no, un lector de pantalla lo leería cada segundo. *@
+        <p>
+            <span role="status">@PresentacionDelChat.Pensando</span>
+            <span aria-live="off">(@PresentacionDelChat.TiempoTranscurrido(DateTimeOffset.Now - _inicioDeLaEspera))</span>
             <button type="button" @onclick="Cancelar">Cancelar</button>
         </p>
     }
@@ -150,6 +152,21 @@
 
     /// <summary>Muestra el atajo "Explicar este informe" (pantalla de carga).</summary>
     [Parameter] public bool MostrarExplicar { get; set; }
+
+    /// <summary>
+    /// En la pantalla de carga los casos se abren en otra pestaña: abrirlos en la misma reemplazaría el caso en edición
+    /// sin preguntar, y nada del chat puede cambiar el caso del abogado.
+    /// </summary>
+    [Parameter] public bool AbrirEnlacesEnPestanaNueva { get; set; }
+
+    // "Comprobar" espera poco: es solo para saber si Ollama responde, no para generar texto.
+    private static readonly TimeSpan TiempoDeLaComprobacion = TimeSpan.FromSeconds(15);
+
+    // Cada cuánto se redibuja el tiempo de espera.
+    private static readonly TimeSpan IntervaloDelReloj = TimeSpan.FromSeconds(1);
+
+    private const string AvisoDeErrorInesperado =
+        "Ocurrió un error inesperado con el asistente. El resto del programa sigue funcionando; si se repite, avísenos desde \"Reportar un problema\".";
 
     // Una pregunta y lo que se vio debajo. La tabla de alias es de esa pregunta: nunca va al modelo.
     private sealed record Turno(
@@ -198,8 +215,13 @@
         try
         {
             LeerConfiguracion();
-            using var proveedor = CrearProveedor(_configuracion with { TiempoMaximo = TimeSpan.FromSeconds(15) });
+            using var proveedor = CrearProveedor(_configuracion with { TiempoMaximo = TiempoDeLaComprobacion });
             _estado = await proveedor.Comprobar(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Un imprevisto no puede cerrar la pantalla (en la de carga se perdería el caso sin guardar).
+            _estado = new EstadoDelProveedor.Fallo(AvisoDeErrorInesperado);
         }
         finally
         {
@@ -244,6 +266,11 @@
             return;
         }
 
+        // Se toman ahora, junto con el control de arriba: después de esperar, la pantalla puede haber cambiado y el
+        // caso a la vista ya no ser el que se controló.
+        var casoActual = CasoActual;
+        var marcados = Marcados;
+
         // Se lee de nuevo por si el abogado cambió la configuración en otra pestaña.
         LeerConfiguracion();
         using var proveedor = CrearProveedor(_configuracion);
@@ -256,14 +283,19 @@
         // Una conversación queda atada a su proveedor: si cambió, se empieza otra (ADR 0017, decisión 3).
         if (_conversacion is null || _conversacion.DescripcionDelProveedor != proveedor.Descripcion)
         {
+            var habiaTurnos = _turnos.Count > 0;
             NuevaConversacion();
             _conversacion = Conversacion.Nueva(proveedor);
+            if (habiaTurnos)
+            {
+                _avisoAntesDeEnviar = "Cambió la configuración del asistente: se empezó una conversación nueva.";
+            }
         }
 
         _esperando = true;
         _inicioDeLaEspera = DateTimeOffset.Now;
         _cancelacion = new CancellationTokenSource();
-        _reloj = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        _reloj = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, IntervaloDelReloj, IntervaloDelReloj);
         StateHasChanged();
         try
         {
@@ -281,7 +313,7 @@
             }
 
             var disponibles = AsistenteDelChat.CaracteresParaLosHechos(conversacion, pregunta, presupuesto);
-            var armado = ArmadoDelContexto.Armar(new PedidoDeContexto(CasoActual, casos, Marcados, pregunta, disponibles));
+            var armado = ArmadoDelContexto.Armar(new PedidoDeContexto(casoActual, casos, marcados, pregunta, disponibles));
 
             var nueva = await AsistenteDelChat.Preguntar(
                 conversacion, armado.PreguntaParaEnviar, armado.ParaElAsistente, proveedor, presupuesto, permiso: null, _cancelacion.Token);
@@ -292,6 +324,11 @@
         catch (OperationCanceledException)
         {
             _turnos.Add(new Turno(pregunta, null, null, [], new Dictionary<string, string>(), PresentacionDelChat.Cancelado));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Un imprevisto (armado, red, proveedor) no puede cerrar la pantalla: queda como un turno con aviso.
+            _turnos.Add(new Turno(pregunta, null, null, [], new Dictionary<string, string>(), AvisoDeErrorInesperado));
         }
         finally
         {
