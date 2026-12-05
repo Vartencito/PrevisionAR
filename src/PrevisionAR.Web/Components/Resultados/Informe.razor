@@ -43,7 +43,7 @@
                         <td>@Formato.Fecha(p.Desde)</td>
                         <td>@Formato.Fecha(p.Hasta, "sigue")</td>
                         <td>@Formato.Tipo(p.Tipo)</td>
-                        <td>@(p.ConAportes ? "Con aportes" : "Sin aportes")</td>
+                        <td>@Formato.Origen(p.Origen)</td>
                     </tr>
                 }
             </tbody>

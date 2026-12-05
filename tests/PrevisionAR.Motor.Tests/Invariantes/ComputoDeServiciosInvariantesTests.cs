@@ -107,7 +107,7 @@ public class ComputoDeServiciosInvariantesTests
         for (var i = 0; i < Historias; i++)
         {
             var historia = generador.Historia();
-            var sinAportes = generador.Periodo("Extra") with { ConAportes = false };
+            var sinAportes = generador.Periodo("Extra") with { Origen = OrigenDelServicio.SinAportes };
             var ampliada = new HistoriaLaboral(historia.Periodos.Append(sinAportes));
             var fecha = new DateOnly(2026, 1, 1);
 
@@ -125,7 +125,7 @@ public class ComputoDeServiciosInvariantesTests
         for (var i = 0; i < Historias; i++)
         {
             var historia = generador.Historia();
-            var extra = generador.Periodo("Extra") with { ConAportes = true };
+            var extra = generador.Periodo("Extra") with { Origen = OrigenDelServicio.ConAportes };
             var ampliada = new HistoriaLaboral(historia.Periodos.Append(extra));
             var fecha = new DateOnly(2026, 1, 1);
 
@@ -139,7 +139,7 @@ public class ComputoDeServiciosInvariantesTests
     private static HashSet<int> DiasCubiertosConAportes(HistoriaLaboral historia, DateOnly fecha)
     {
         var dias = new HashSet<int>();
-        foreach (var periodo in historia.Periodos.Where(p => p.ConAportes && p.Desde <= fecha))
+        foreach (var periodo in historia.Periodos.Where(p => p.Origen == OrigenDelServicio.ConAportes && p.Desde <= fecha))
         {
             var hasta = periodo.Hasta is { } h && h < fecha ? h : fecha;
             for (var dia = periodo.Desde.DayNumber; dia <= hasta.DayNumber; dia++)

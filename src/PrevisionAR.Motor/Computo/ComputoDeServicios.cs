@@ -57,6 +57,11 @@ public static class ComputoDeServicios
     {
         foreach (var periodo in historia.Periodos)
         {
+            if (!Enum.IsDefined(periodo.Origen))
+            {
+                throw new HistoriaLaboralInvalidaException(periodo, "el origen del servicio no es válido.");
+            }
+
             if (periodo.Hasta is { } hasta && hasta < periodo.Desde)
             {
                 throw new HistoriaLaboralInvalidaException(periodo, "la fecha hasta es anterior a la fecha desde.");
@@ -72,7 +77,7 @@ public static class ComputoDeServicios
 
         foreach (var periodo in historia.Periodos)
         {
-            if (!periodo.ConAportes)
+            if (!EsComputable(periodo.Origen))
             {
                 noComputados.Add(new PeriodoNoComputado(periodo, MotivoNoComputado.SinAportes));
                 continue;
@@ -91,6 +96,15 @@ public static class ComputoDeServicios
 
         return (computables, noComputados);
     }
+
+    // R001 computa solo servicios con aportes (Decreto 679/95, art. 2). El switch es exhaustivo a propósito:
+    // un origen nuevo (por ejemplo, una moratoria de R004) obliga a decidir acá cómo se trata.
+    private static bool EsComputable(OrigenDelServicio origen) => origen switch
+    {
+        OrigenDelServicio.ConAportes => true,
+        OrigenDelServicio.SinAportes => false,
+        _ => throw new ArgumentOutOfRangeException(nameof(origen), origen, "Origen del servicio no contemplado por R001."),
+    };
 
     private static List<Superposicion> DetectarSuperposiciones(List<TramoComputable> tramos)
     {

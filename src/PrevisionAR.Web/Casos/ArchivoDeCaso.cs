@@ -20,6 +20,6 @@ public sealed record PersonaEnArchivo(DateOnly? FechaDeNacimiento, string? Sexo)
 
 /// <summary>
 /// Un período tal como estaba en pantalla. <c>Tipo</c>: "relacionDeDependencia" o "autonomo".
-/// <c>Origen</c>: "conAportes" o "sinAportes" (se suman valores con el issue #40, sin cambiar de versión).
+/// <c>Origen</c>: "conAportes" o "sinAportes" (R004 sumará valores de moratoria, sin cambiar de versión).
 /// </summary>
 public sealed record PeriodoEnArchivo(string? Empleador, DateOnly? Desde, DateOnly? Hasta, string? Tipo, string? Origen);

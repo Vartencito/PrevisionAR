@@ -98,7 +98,14 @@
                                 <option value="@TipoDeServicio.Autonomo">Autónomo</option>
                             </select>
                         </td>
-                        <td><input type="checkbox" @bind="fila.ConAportes" /></td>
+                        <td>
+                            <select @bind="fila.Origen">
+                                @foreach (var origen in Enum.GetValues<OrigenDelServicio>())
+                                {
+                                    <option value="@origen">@Formato.Origen(origen)</option>
+                                }
+                            </select>
+                        </td>
                         <td><button type="button" @onclick="() => _caso.Filas.Remove(fila)">Quitar</button></td>
                     </tr>
                 }
