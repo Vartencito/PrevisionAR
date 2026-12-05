@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PrevisionAR.Motor\PrevisionAR.Motor.csproj" />
+    <!-- Chat del asistente (ADR 0017). El Asistente no ve el motor: la Web le pasa texto. -->
+    <ProjectReference Include="..\PrevisionAR.Asistente\PrevisionAR.Asistente.csproj" />
   </ItemGroup>
 
   <ItemGroup>

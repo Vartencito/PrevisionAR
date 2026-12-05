@@ -20,8 +20,11 @@ PrevisionAR.slnx
 src/
   PrevisionAR.Motor/        Motor previsional (sin dependencias externas)
   PrevisionAR.Web/          Interfaz Blazor (corre localmente)
+  PrevisionAR.Asistente/    Asistente de IA: habla con un modelo local y controla sus respuestas
 tests/
   PrevisionAR.Motor.Tests/  Pruebas del motor (xUnit)
+  PrevisionAR.Web.Tests/    Pruebas del código puro de la Web (xUnit)
+  PrevisionAR.Asistente.Tests/  Pruebas del asistente, sin red ni modelo (xUnit)
 docs/
   vision.md                 Visión, alcance y etapas
   decisiones/               Registro de decisiones (ADR)

@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/PrevisionAR.Asistente/PrevisionAR.Asistente.csproj" />
     <Project Path="src/PrevisionAR.Motor/PrevisionAR.Motor.csproj" />
     <Project Path="src/PrevisionAR.Web/PrevisionAR.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PrevisionAR.Asistente.Tests/PrevisionAR.Asistente.Tests.csproj" />
     <Project Path="tests/PrevisionAR.Motor.Tests/PrevisionAR.Motor.Tests.csproj" />
     <Project Path="tests/PrevisionAR.Web.Tests/PrevisionAR.Web.Tests.csproj" />
   </Folder>
