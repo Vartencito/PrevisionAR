@@ -52,7 +52,7 @@ Antes de mostrar una respuesta, `ControlDeLaRespuesta` (en el Asistente, puro) l
 
 **Ajustes de la revisión del PR 2** (casos con test en `ControlDeLaRespuestaTests`):
 
-- Las normas y los alias se buscan **solo en los hechos**; los números y las fechas, en los hechos o en la pregunta. Que el abogado pregunte "¿le aplica la Ley 27.705?" no convierte esa ley en un resultado del programa.
+- Las normas, los alias y las cantidades se buscan **solo en los hechos**; de la pregunta solo valen fechas, meses con año y años. Que el abogado pregunte "¿le aplica la Ley 27.705?" o "¿tiene 30 años de servicios?" no convierte esa ley o ese número en un resultado del programa: el modelo no puede confirmarlos repitiéndolos.
 - Un número con unidad de tiempo ("5 años") tiene que figurar con la misma unidad: "5 días" en los hechos no lo respalda. Sin esto, los números chicos (1 a 31) coincidían por azar casi siempre.
 - Un punto que no separa grupos de tres cifras es decimal: "36.5 años" es un cálculo y se descarta.
 - Fechas con barra, guion o punto, y en palabras ("5 de noviembre de 1990"); meses con año ("03/1988", "marzo de 1988"); "1º" y "N°" se leen sin el signo.

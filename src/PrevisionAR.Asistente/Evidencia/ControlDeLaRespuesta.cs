@@ -14,9 +14,9 @@ public sealed record ControlDeRespuesta(bool Aprobada, IReadOnlyList<string> NoE
 /// - normas y reglas (R002, Ley 24.241, Decreto 460/99, art. 19, Resolución, DNU, inc.): solo en los hechos, nunca
 ///   alcanza con que el abogado las haya nombrado en la pregunta;
 /// - alias y otros códigos con letras y números (C12, E3): en los hechos, tal cual;
-/// - fechas (con barra, guion, punto o "5 de marzo de 1990") y meses con año: en los hechos o en la pregunta;
-/// - números con unidad (36 años, 7 meses, "dos años"): el mismo número con la misma unidad;
-/// - números sueltos: el mismo número (miles, decimales y signo incluidos).
+/// - fechas (con barra, guion, punto o "5 de marzo de 1990"), meses con año y años: en los hechos o en la pregunta;
+/// - números con unidad (36 años, 7 meses, "dos años"): el mismo número con la misma unidad, en los hechos;
+/// - números sueltos: el mismo número (miles, decimales y signo incluidos), en los hechos.
 /// Así un cálculo propio de la IA, o una ley que el programa no usó, nunca llega a los ojos del abogado. No detecta un
 /// razonamiento equivocado con números correctos: por eso el aviso fijo.
 /// </summary>
@@ -27,7 +27,7 @@ public static partial class ControlDeLaRespuesta
 
     /// <param name="respuesta">Lo que respondió el modelo.</param>
     /// <param name="hechos">Lo que armó el programa con los resultados del motor.</param>
-    /// <param name="pregunta">Lo que escribió el abogado: aporta números y fechas, nunca normas ni alias.</param>
+    /// <param name="pregunta">Lo que escribió el abogado: aporta solo fechas, meses y años; nunca cantidades, normas ni alias.</param>
     public static ControlDeRespuesta Controlar(string respuesta, string hechos, string pregunta = "")
     {
         ArgumentNullException.ThrowIfNull(respuesta);
@@ -45,9 +45,12 @@ public static partial class ControlDeLaRespuesta
             {
                 ClaseDeDato.Norma or ClaseDeDato.Codigo => deLosHechos.Contiene(dato),
                 ClaseDeDato.Numero when EsAnio(dato.Normalizado) =>
-                    deLosHechos.Contiene(dato) || deLaPregunta.Contiene(dato)
-                    || deLosHechos.Anios.Contains(dato.Normalizado) || deLaPregunta.Anios.Contains(dato.Normalizado),
-                _ => deLosHechos.Contiene(dato) || deLaPregunta.Contiene(dato),
+                    deLosHechos.Contiene(dato) || deLosHechos.Anios.Contains(dato.Normalizado)
+                    || deLaPregunta.Contiene(dato) || deLaPregunta.Anios.Contains(dato.Normalizado),
+                ClaseDeDato.Fecha or ClaseDeDato.MesYAnio => deLosHechos.Contiene(dato) || deLaPregunta.Contiene(dato),
+                // Cantidades, solo de los hechos: si el abogado pregunta "¿tiene 30 años?", el modelo no puede
+                // confirmarlo repitiendo el número.
+                _ => deLosHechos.Contiene(dato),
             };
             if (!encontrado)
             {
@@ -300,7 +303,8 @@ public static partial class ControlDeLaRespuesta
     private static partial Regex Norma();
 
     // Una ley nombrada sin número: "Ley Bases", "la ley de moratoria". Tiene que figurar en los hechos.
-    [GeneratedRegex(@"(?<![\p{L}])[Ll]ey\s+(?<nombre>de\s+(?:la\s+|los\s+|las\s+)?[\p{L}]{4,}|[A-ZÁÉÍÓÚÑ][\p{L}]+)", RegexOptions.None)]
+    // Sin distinguir mayúsculas ("ley bases", "LEY BASES"); no cuentan los adjetivos comunes ("la ley vigente").
+    [GeneratedRegex(@"(?<![\p{L}])ley\s+(?!(?:vigente|aplicable|previsional|actual|general|anterior|nueva|citada|mencionada|que|y|o|para|la|lo|no|se)(?![\p{L}]))(?<nombre>de\s+(?:la\s+|los\s+|las\s+)?[\p{L}]{4,}|[\p{L}]{3,})", RegexOptions.IgnoreCase)]
     private static partial Regex LeyConNombre();
 
     // Fechas con el mismo separador (/, - o .) en las dos posiciones: 5/12/2026, 05-12-2026, 11.05.1990. Un guion

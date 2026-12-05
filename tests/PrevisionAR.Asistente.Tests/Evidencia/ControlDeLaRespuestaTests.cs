@@ -130,8 +130,27 @@ public class ControlDeLaRespuestaTests
     }
 
     [Fact]
-    public void Controlar_NumeroQueSoloEstaEnLaPregunta_Aprobada() =>
-        Assert.True(ControlDeLaRespuesta.Controlar("Con 2 años más no lo calculó el programa.", Enviado, "¿Y si trabaja 2 años más?").Aprobada);
+    public void Controlar_CantidadQueSoloEstaEnLaPregunta_Descartada()
+    {
+        // El modelo no puede confirmar un número que propuso el abogado.
+        var control = ControlDeLaRespuesta.Controlar("Sí, tiene 30 años de servicios (R001).", Enviado, "¿Tiene 30 años de servicios?");
+
+        Assert.Equal(["30 años"], control.NoEncontrados);
+    }
+
+    [Fact]
+    public void Controlar_FechaQueSoloEstaEnLaPregunta_Aprobada() =>
+        Assert.True(ControlDeLaRespuesta.Controlar("El programa no calculó nada al 01/01/2030.", Enviado, "¿Y al 01/01/2030?").Aprobada);
+
+    [Theory]
+    [InlineData("Aplica la ley bases.", "ley bases")]
+    [InlineData("Aplica la LEY BASES.", "LEY BASES")]
+    public void Controlar_LeyConNombreEnMinusculaOMayuscula_Descartada(string respuesta, string noEncontrado) =>
+        Assert.Contains(noEncontrado, ControlDeLaRespuesta.Controlar(respuesta, Enviado).NoEncontrados);
+
+    [Fact]
+    public void Controlar_LeyConAdjetivoComun_NoEsUnaNorma() =>
+        Assert.True(ControlDeLaRespuesta.Controlar("Según la ley vigente, cumple (R002).", Enviado).Aprobada);
 
     [Theory]
     [InlineData("Tiene 36.5 años de servicios.", "36.5 años")]
@@ -189,8 +208,8 @@ public class ControlDeLaRespuestaTests
         Assert.Equal(["99"], ControlDeLaRespuesta.Controlar("99 y otra vez 99.", Enviado).NoEncontrados);
 
     [Fact]
-    public void Controlar_NumeroDeLaPregunta_Aprobada() =>
-        Assert.True(ControlDeLaRespuesta.Controlar("Usted preguntó por 2030.", "¿Y en 2030?").Aprobada);
+    public void Controlar_AnioDeLaPregunta_Aprobada() =>
+        Assert.True(ControlDeLaRespuesta.Controlar("Usted preguntó por 2030.", Enviado, "¿Y en 2030?").Aprobada);
 
     [Fact]
     public void Controlar_RespuestaSinNumerosNiNormas_Aprobada() =>
