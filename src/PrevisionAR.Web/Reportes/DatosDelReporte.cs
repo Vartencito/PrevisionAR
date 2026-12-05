@@ -26,6 +26,16 @@ public sealed record DatosDelReporte
     /// <summary>Solo la ruta ("/mis-casos"), sin parámetros: "?caso=12" podría señalar un caso.</summary>
     public string Pantalla { get; }
 
+    /// <summary>
+    /// Enlace del menú a "Reportar un problema" desde la pantalla actual (ruta relativa como la da Blazor, por ejemplo
+    /// "casos?x=1"): lleva solo la ruta, nunca los parámetros.
+    /// </summary>
+    public static string EnlaceParaReportar(string rutaRelativa)
+    {
+        var ruta = SoloLaRuta(rutaRelativa);
+        return ruta.StartsWith("/reportar", StringComparison.Ordinal) ? "reportar" : $"reportar?desde={Uri.EscapeDataString(ruta)}";
+    }
+
     public string FechaYHoraComoTexto => FechaYHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
     // Acepta lo que da Blazor ("mis-casos?caso=3", "/mis-casos#x" o una dirección completa) y deja solo la ruta.

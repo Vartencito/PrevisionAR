@@ -27,8 +27,8 @@ public class CorreoDeReporteTests
 
         var correo = CorreoDeReporte.Armar(TipoDeReporte.Sugerencia, texto, Datos);
 
-        Assert.StartsWith($"mailto:{DestinoDeReportes.Direccion}?subject=", correo.EnlaceMailto, StringComparison.Ordinal);
-        var cuerpo = correo.EnlaceMailto[(correo.EnlaceMailto.IndexOf("&body=", StringComparison.Ordinal) + 6)..];
+        Assert.StartsWith($"mailto:{DestinoDeReportes.Direccion}?subject=", correo.Enlaces.Mailto, StringComparison.Ordinal);
+        var cuerpo = correo.Enlaces.Mailto[(correo.Enlaces.Mailto.IndexOf("&body=", StringComparison.Ordinal) + 6)..];
         Assert.DoesNotContain("+", cuerpo, StringComparison.Ordinal);
         Assert.Contains("%20", cuerpo, StringComparison.Ordinal);
         Assert.Contains("%0D%0A", cuerpo, StringComparison.Ordinal);
@@ -44,7 +44,7 @@ public class CorreoDeReporteTests
 
         Assert.False(correo.EntraEnElEnlace);
         Assert.Contains(texto.Trim(), correo.Cuerpo, StringComparison.Ordinal);
-        Assert.All([correo.EnlaceMailto, correo.EnlaceGmail, correo.EnlaceOutlook], enlace =>
+        Assert.All([correo.Enlaces.Mailto, correo.Enlaces.Gmail, correo.Enlaces.Outlook], enlace =>
         {
             Assert.True(enlace.Length <= CorreoDeReporte.LargoMaximoDelEnlace);
             Assert.Contains(Uri.EscapeDataString(CorreoDeReporte.CuerpoCorto), enlace, StringComparison.Ordinal);
@@ -52,11 +52,27 @@ public class CorreoDeReporteTests
     }
 
     [Fact]
-    public void Armar_TextoMasLargoQueElMaximo_Falla()
+    public void Armar_TextoDelLargoMaximo_LoIncluyeCompleto()
     {
-        var texto = new string('a', CorreoDeReporte.LargoMaximoDelTexto + 1);
+        var texto = new string('a', CorreoDeReporte.LargoMaximoDelTexto);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => CorreoDeReporte.Armar(TipoDeReporte.Queja, texto, Datos));
+        var correo = CorreoDeReporte.Armar(TipoDeReporte.Queja, texto, Datos);
+
+        Assert.Contains(texto, correo.Cuerpo, StringComparison.Ordinal);
+        Assert.False(correo.EntraEnElEnlace);
+    }
+
+    // "Tapar y continuar" puede dejar el texto un poco más largo que el máximo de la pantalla: no tiene que fallar.
+    [Fact]
+    public void Armar_TextoTapadoQueSuperaElMaximo_NoFalla()
+    {
+        var texto = new string('a', 2990) + " DNI 1234567";
+        var tapado = DetectorDeDatosPersonales.Tapar(texto, DetectorDeDatosPersonales.Buscar(texto));
+
+        var correo = CorreoDeReporte.Armar(TipoDeReporte.Problema, tapado, Datos);
+
+        Assert.True(tapado.Length > CorreoDeReporte.LargoMaximoDelTexto);
+        Assert.Contains(DetectorDeDatosPersonales.Reemplazo, correo.Cuerpo, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -65,10 +81,10 @@ public class CorreoDeReporteTests
         var correo = CorreoDeReporte.Armar(TipoDeReporte.Queja, "Hola", Datos);
         var para = Uri.EscapeDataString(DestinoDeReportes.Direccion);
 
-        Assert.StartsWith($"https://mail.google.com/mail/?view=cm&fs=1&to={para}&su=", correo.EnlaceGmail, StringComparison.Ordinal);
-        Assert.StartsWith($"https://outlook.live.com/mail/0/deeplink/compose?to={para}&subject=", correo.EnlaceOutlook, StringComparison.Ordinal);
-        Assert.Contains("&body=", correo.EnlaceGmail, StringComparison.Ordinal);
-        Assert.Contains("&body=", correo.EnlaceOutlook, StringComparison.Ordinal);
+        Assert.StartsWith($"https://mail.google.com/mail/?view=cm&fs=1&to={para}&su=", correo.Enlaces.Gmail, StringComparison.Ordinal);
+        Assert.StartsWith($"https://outlook.live.com/mail/0/deeplink/compose?to={para}&subject=", correo.Enlaces.Outlook, StringComparison.Ordinal);
+        Assert.Contains("&body=", correo.Enlaces.Gmail, StringComparison.Ordinal);
+        Assert.Contains("&body=", correo.Enlaces.Outlook, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -82,5 +98,16 @@ public class CorreoDeReporteTests
     public void DatosDelReporte_Pantalla_QuedaSoloLaRutaSinParametros(string? pantalla, string esperada)
     {
         Assert.Equal(esperada, new DatosDelReporte("0.4.1", new DateTime(2026, 12, 5), pantalla).Pantalla);
+    }
+
+    [Theory]
+    [InlineData("", "reportar?desde=%2F")]
+    [InlineData("casos", "reportar?desde=%2Fcasos")]
+    [InlineData("?caso=12", "reportar?desde=%2F")]
+    [InlineData("control-del-detalle#arriba", "reportar?desde=%2Fcontrol-del-detalle")]
+    [InlineData("reportar?desde=/casos", "reportar")]
+    public void EnlaceParaReportar_RutaActual_LlevaSoloLaRuta(string rutaRelativa, string esperado)
+    {
+        Assert.Equal(esperado, DatosDelReporte.EnlaceParaReportar(rutaRelativa));
     }
 }

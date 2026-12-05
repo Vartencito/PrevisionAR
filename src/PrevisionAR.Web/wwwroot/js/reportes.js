@@ -4,6 +4,12 @@ window.copiarTexto = async (texto) => {
         await navigator.clipboard.writeText(texto);
         return true;
     } catch {
+        // Sin permiso para el portapapeles: deja seleccionado el cuerpo de la vista previa para copiarlo con Ctrl+C.
+        const cuadro = document.querySelector('.vista-previa textarea');
+        if (cuadro) {
+            cuadro.focus();
+            cuadro.select();
+        }
         return false;
     }
 };

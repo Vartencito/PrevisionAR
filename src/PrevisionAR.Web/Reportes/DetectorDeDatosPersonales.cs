@@ -23,7 +23,10 @@ public static partial class DetectorDeDatosPersonales
 {
     public const string Reemplazo = "[dato quitado]";
 
-    private const int DigitosMinimosDeUnTelefono = 8;
+    // Un celular o fijo argentino completo tiene 10 dígitos (11 1234-5678, 0351 423-4567 sin el 0). Con "tel" o
+    // "cel" delante alcanza con 8: es claramente un teléfono aunque esté incompleto.
+    private const int DigitosDeUnTelefono = 10;
+    private const int DigitosDeUnTelefonoConPalabra = 8;
 
     public static IReadOnlyList<DatoPersonalDetectado> Buscar(string texto)
     {
@@ -72,23 +75,29 @@ public static partial class DetectorDeDatosPersonales
 
     private static string SoloDigitos(string texto) => new(texto.Where(char.IsAsciiDigit).ToArray());
 
-    // Un teléfono: 8 o más dígitos que empiezan como un número argentino (+54, 0, 11, 15) o que vienen después de
-    // "tel", "cel", "celular" o "whatsapp". Lo que parece una fecha ("01-02-2020") no cuenta.
+    // Un teléfono: 10 o más dígitos que empiezan como un número argentino (+54, 0, 11, 15), o 8 o más después de
+    // "tel", "cel", "celular" o "whatsapp". No cuentan las fechas ("01-02-2020"), los rangos de fechas o de años
+    // ("2010-2015", "11 2020 2021") ni los números seguidos de "pesos".
     private static bool EsTelefono(string texto, Match candidato)
     {
-        var digitos = SoloDigitos(candidato.Value);
-        if (digitos.Length < DigitosMinimosDeUnTelefono || PareceFecha().IsMatch(candidato.Value))
+        var valor = candidato.Value;
+        if (FechaDentro().IsMatch(valor) || AniosDentro().Count(valor) >= 2 || SiguenPesos().IsMatch(texto[(candidato.Index + candidato.Length)..]))
         {
             return false;
         }
 
-        var valor = candidato.Value.TrimStart('(', ' ');
-        var empiezaComoTelefono = valor.StartsWith("+54", StringComparison.Ordinal)
-            || valor.StartsWith('0')
-            || valor.StartsWith("11", StringComparison.Ordinal)
-            || valor.StartsWith("15", StringComparison.Ordinal);
-        var anterior = texto[..candidato.Index];
-        return empiezaComoTelefono || PalabraDeTelefonoAlFinal().IsMatch(anterior);
+        var digitos = SoloDigitos(valor).Length;
+        if (PalabraDeTelefonoAlFinal().IsMatch(texto[..candidato.Index]))
+        {
+            return digitos >= DigitosDeUnTelefonoConPalabra;
+        }
+
+        var sinParentesis = valor.TrimStart('(', ' ');
+        var empiezaComoTelefono = sinParentesis.StartsWith("+54", StringComparison.Ordinal)
+            || sinParentesis.StartsWith('0')
+            || sinParentesis.StartsWith("11", StringComparison.Ordinal)
+            || sinParentesis.StartsWith("15", StringComparison.Ordinal);
+        return empiezaComoTelefono && digitos >= DigitosDeUnTelefono;
     }
 
     [GeneratedRegex(@"[\w.+\-]+@[\w\-]+(\.[\w\-]+)+", RegexOptions.None, 1000)]
@@ -98,18 +107,25 @@ public static partial class DetectorDeDatosPersonales
     [GeneratedRegex(@"(?<![\d.,])\d{2}[\- ]?\d{2}\.?\d{3}\.?\d{3}[\- ]?\d(?!\d|[.,]\d)", RegexOptions.None, 1000)]
     private static partial Regex Cuil();
 
-    [GeneratedRegex(@"\b(DNI|D\.N\.I\.?|documento|LE|LC|L\.E\.|L\.C\.)\s*(n[°º.]?|nro\.?|n[uú]mero)?\s*:?\s*(?<numero>\d{1,2}\.?\d{3}\.?\d{3})(?!\d|[.,]\d)", RegexOptions.IgnoreCase, 1000)]
+    // "LE" y "LC" solo en mayúsculas: en minúsculas "le" es una palabra común ("se le 12345678").
+    [GeneratedRegex(@"\b(DNI|D\.N\.I\.?|documento|(?-i:LE|LC)|L\.E\.|L\.C\.)\s*(n[°º.]?|nro\.?|n[uú]mero)?\s*:?\s*(?<numero>\d{1,2}\.?\d{3}\.?\d{3})(?!\d|[.,]\d)", RegexOptions.IgnoreCase, 1000)]
     private static partial Regex DniConPalabra();
 
-    // 12.345.678 o 7.654.321 sueltos, salvo que sean importes: "$ 1.234.567" o "1.234.567,89".
-    [GeneratedRegex(@"(?<![\d.,]|\$\s{0,2})\d{1,2}\.\d{3}\.\d{3}(?!\d|[.,]\d)", RegexOptions.None, 1000)]
+    // 12.345.678 o 7.654.321 sueltos, salvo que sean importes: "$ 1.234.567", "1.234.567,89" o "1.500.000 pesos".
+    [GeneratedRegex(@"(?<![\d.,]|\$\s{0,2})\d{1,2}\.\d{3}\.\d{3}(?!\d|[.,]\d|\s*(?i:pesos|ars)\b)", RegexOptions.None, 1000)]
     private static partial Regex DniConPuntos();
 
     [GeneratedRegex(@"(?<![\w+])\+?\(?\d[\d \-()]{6,}\d(?!\d)", RegexOptions.None, 1000)]
     private static partial Regex Telefono();
 
-    [GeneratedRegex(@"^\d{1,2}[\- ]\d{1,2}[\- ]\d{4}$|^\d{4}[\- ]\d{1,2}[\- ]\d{1,2}$|^(19|20)\d{2}\s*-\s*(19|20)\d{2}$", RegexOptions.None, 1000)]
-    private static partial Regex PareceFecha();
+    [GeneratedRegex(@"(?<!\d)(\d{1,2}-\d{1,2}-\d{4}|\d{4}-\d{1,2}-\d{1,2})(?!\d)", RegexOptions.None, 1000)]
+    private static partial Regex FechaDentro();
+
+    [GeneratedRegex(@"(?<!\d)(19|20)\d{2}(?!\d)", RegexOptions.None, 1000)]
+    private static partial Regex AniosDentro();
+
+    [GeneratedRegex(@"^\s*(pesos|ars)\b", RegexOptions.IgnoreCase, 1000)]
+    private static partial Regex SiguenPesos();
 
     [GeneratedRegex(@"\b(tel|tel[eé]fono|cel|celular|whatsapp|wsp)\b\.?\s*:?\s*$", RegexOptions.IgnoreCase, 1000)]
     private static partial Regex PalabraDeTelefonoAlFinal();

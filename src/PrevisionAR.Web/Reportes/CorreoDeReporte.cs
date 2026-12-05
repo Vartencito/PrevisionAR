@@ -1,13 +1,18 @@
 namespace PrevisionAR.Web.Reportes;
 
-/// <param name="EnlaceMailto">Abre el programa de correo de la PC con el mensaje armado.</param>
-/// <param name="EnlaceGmail">Abre el mensaje armado en Gmail (formato no oficial: puede dejar de funcionar).</param>
-/// <param name="EnlaceOutlook">Abre el mensaje armado en Outlook.com (formato no oficial: puede dejar de funcionar).</param>
+/// <param name="Mailto">Abre el programa de correo de la PC con el mensaje armado.</param>
+/// <param name="Gmail">Abre el mensaje armado en Gmail (formato no oficial: puede dejar de funcionar).</param>
+/// <param name="Outlook">Abre el mensaje armado en Outlook.com (formato no oficial: puede dejar de funcionar).</param>
+public sealed record EnlacesDelCorreo(string Mailto, string Gmail, string Outlook)
+{
+    public bool EntranEn(int largoMaximo) => Mailto.Length <= largoMaximo && Gmail.Length <= largoMaximo && Outlook.Length <= largoMaximo;
+}
+
 /// <param name="EntraEnElEnlace">
 /// Falso si el mensaje es demasiado largo para un enlace: entonces los enlaces llevan un cuerpo corto que pide pegar
 /// el texto, y la pantalla copia <see cref="Cuerpo"/> completo antes de abrir el correo. Nunca se corta en silencio.
 /// </param>
-public sealed record CorreoArmado(string Asunto, string Cuerpo, string EnlaceMailto, string EnlaceGmail, string EnlaceOutlook, bool EntraEnElEnlace);
+public sealed record CorreoArmado(string Asunto, string Cuerpo, EnlacesDelCorreo Enlaces, bool EntraEnElEnlace);
 
 /// <summary>
 /// Arma el correo de "Reportar un problema" (ADR 0016): lo que escribió el abogado y la lista cerrada de
@@ -18,6 +23,10 @@ public static class CorreoDeReporte
     /// <summary>Largo máximo de cada enlace, ya codificado: los programas de correo de Windows cortan los largos.</summary>
     public const int LargoMaximoDelEnlace = 1800;
 
+    /// <summary>
+    /// Lo que deja escribir la pantalla. <see cref="Armar"/> no lo exige: "Tapar y continuar" puede alargar un poco el
+    /// texto ("[dato quitado]" ocupa más que un DNI corto) y eso no tiene que impedir el envío.
+    /// </summary>
     public const int LargoMaximoDelTexto = 3000;
 
     public const string CuerpoCorto = "Pegue aquí el texto que copió desde Previsión AR.";
@@ -27,10 +36,6 @@ public static class CorreoDeReporte
     public static CorreoArmado Armar(TipoDeReporte tipo, string texto, DatosDelReporte datos)
     {
         var limpio = texto.ReplaceLineEndings("\n").Trim();
-        if (limpio.Length > LargoMaximoDelTexto)
-        {
-            throw new ArgumentOutOfRangeException(nameof(texto), $"El texto supera los {LargoMaximoDelTexto} caracteres.");
-        }
 
         var asunto = $"[Previsión AR] {tipo} – v{datos.VersionDelPrograma}";
         var cuerpo = $"""
@@ -45,25 +50,22 @@ public static class CorreoDeReporte
             {Pie}
             """.ReplaceLineEndings("\n");
 
-        var completo = Enlaces(asunto, cuerpo);
-        var entra = completo.All(e => e.Length <= LargoMaximoDelEnlace);
-        var enlaces = entra ? completo : Enlaces(asunto, CuerpoCorto);
-        return new CorreoArmado(asunto, cuerpo, enlaces[0], enlaces[1], enlaces[2], entra);
+        var completos = ArmarEnlaces(asunto, cuerpo);
+        var entra = completos.EntranEn(LargoMaximoDelEnlace);
+        return new CorreoArmado(asunto, cuerpo, entra ? completos : ArmarEnlaces(asunto, CuerpoCorto), entra);
     }
 
     // RFC 6068: espacios como %20 (no "+") y saltos de línea como %0D%0A.
     private static string Codificar(string texto) => Uri.EscapeDataString(texto.ReplaceLineEndings("\r\n"));
 
-    private static string[] Enlaces(string asunto, string cuerpo)
+    private static EnlacesDelCorreo ArmarEnlaces(string asunto, string cuerpo)
     {
-        var para = Codificar(DestinoDeReportes.Direccion);
-        var a = Codificar(asunto);
-        var c = Codificar(cuerpo);
-        return
-        [
-            $"mailto:{DestinoDeReportes.Direccion}?subject={a}&body={c}",
-            $"https://mail.google.com/mail/?view=cm&fs=1&to={para}&su={a}&body={c}",
-            $"https://outlook.live.com/mail/0/deeplink/compose?to={para}&subject={a}&body={c}",
-        ];
+        var destinatario = Codificar(DestinoDeReportes.Direccion);
+        var asuntoCodificado = Codificar(asunto);
+        var cuerpoCodificado = Codificar(cuerpo);
+        return new EnlacesDelCorreo(
+            Mailto: $"mailto:{DestinoDeReportes.Direccion}?subject={asuntoCodificado}&body={cuerpoCodificado}",
+            Gmail: $"https://mail.google.com/mail/?view=cm&fs=1&to={destinatario}&su={asuntoCodificado}&body={cuerpoCodificado}",
+            Outlook: $"https://outlook.live.com/mail/0/deeplink/compose?to={destinatario}&subject={asuntoCodificado}&body={cuerpoCodificado}");
     }
 }

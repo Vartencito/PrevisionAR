@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@using PrevisionAR.Web.Reportes
 @inject NavigationManager Navegacion
 
 <nav class="menu solo-pantalla">
@@ -18,14 +19,5 @@
 
 @code {
     // ADR 0016: el reporte lleva la pantalla desde la que se abrió, solo la ruta (sin "?caso=…").
-    private string EnlaceParaReportar
-    {
-        get
-        {
-            var ruta = Navegacion.ToBaseRelativePath(Navegacion.Uri);
-            var corte = ruta.IndexOfAny(['?', '#']);
-            ruta = corte >= 0 ? ruta[..corte] : ruta;
-            return ruta.StartsWith("reportar", StringComparison.Ordinal) ? "reportar" : $"reportar?desde=/{Uri.EscapeDataString(ruta)}";
-        }
-    }
+    private string EnlaceParaReportar => DatosDelReporte.EnlaceParaReportar(Navegacion.ToBaseRelativePath(Navegacion.Uri));
 }

@@ -64,9 +64,9 @@ else if (_correo is null)
         @if (_correo.EntraEnElEnlace)
         {
             <p>
-                <a class="boton principal" href="@_correo.EnlaceMailto">Abrir mi correo</a>
-                <a class="boton" href="@_correo.EnlaceGmail" target="_blank" rel="noopener noreferrer">Abrir en Gmail</a>
-                <a class="boton" href="@_correo.EnlaceOutlook" target="_blank" rel="noopener noreferrer">Abrir en Outlook.com</a>
+                <a class="boton principal" href="@_correo.Enlaces.Mailto">Abrir mi correo</a>
+                <a class="boton" href="@_correo.Enlaces.Gmail" target="_blank" rel="noopener noreferrer">Abrir en Gmail</a>
+                <a class="boton" href="@_correo.Enlaces.Outlook" target="_blank" rel="noopener noreferrer">Abrir en Outlook.com</a>
                 <button type="button" @onclick="Copiar">Copiar texto</button>
             </p>
         }
@@ -74,9 +74,9 @@ else if (_correo is null)
         {
             <p class="nota">El mensaje es largo para abrirlo directamente: se copia el texto y el correo se abre pidiéndole que lo pegue.</p>
             <p>
-                <button type="button" class="principal" @onclick="() => CopiarYAbrir(_correo.EnlaceMailto, false)">Copiar texto y abrir mi correo</button>
-                <button type="button" @onclick="() => CopiarYAbrir(_correo.EnlaceGmail, true)">Copiar texto y abrir Gmail</button>
-                <button type="button" @onclick="() => CopiarYAbrir(_correo.EnlaceOutlook, true)">Copiar texto y abrir Outlook.com</button>
+                <button type="button" class="principal" @onclick="() => CopiarYAbrir(_correo.Enlaces.Mailto, false)">Copiar texto y abrir mi correo</button>
+                <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Gmail, true)">Copiar texto y abrir Gmail</button>
+                <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Outlook, true)">Copiar texto y abrir Outlook.com</button>
                 <button type="button" @onclick="Copiar">Copiar texto</button>
             </p>
         }
@@ -163,7 +163,7 @@ else if (_correo is null)
         var copiado = await JS.InvokeAsync<bool>("copiarTexto", _correo!.Cuerpo);
         _mensajeCopia = copiado
             ? "Texto copiado. Péguelo en el cuerpo del correo."
-            : "El navegador no dejó copiar. Seleccione el texto del cuadro de arriba y cópielo con Ctrl+C.";
+            : "El navegador no dejó copiar. El texto quedó seleccionado en el cuadro de arriba: cópielo con Ctrl+C.";
     }
 
     private async Task CopiarYAbrir(string enlace, bool enPestanaNueva)
@@ -178,6 +178,6 @@ else if (_correo is null)
         TipoDeDatoPersonal.Dni => "un DNI",
         TipoDeDatoPersonal.Correo => "un correo",
         TipoDeDatoPersonal.Telefono => "un teléfono",
-        _ => "un dato personal",
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, null),
     };
 }

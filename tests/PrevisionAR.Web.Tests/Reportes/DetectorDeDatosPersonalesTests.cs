@@ -68,6 +68,11 @@ public class DetectorDeDatosPersonalesTests
     [InlineData("trabajé de 2010-2015 en la fábrica")]
     [InlineData("según la Ley 24.241 y la Res. 2018/2023")]
     [InlineData("la regla R001 da 30 años")]
+    [InlineData("trabajó del 01-03-2015 - 31-12-2018 en relación de dependencia")]
+    [InlineData("los años 11 2020 2021 2022 no aparecen")]
+    [InlineData("un haber de 15000000 no puede ser")]
+    [InlineData("cobra 1.500.000 pesos")]
+    [InlineData("no se le 12345678 ve el aporte")]
     [InlineData("Cargué dos períodos que se superponen entre marzo y junio y el programa no me avisó.\n\nEsperaba ver el aviso de superposición en el resultado.")]
     public void Buscar_TextoSinDatosPersonales_NoAvisa(string texto)
     {
@@ -80,6 +85,14 @@ public class DetectorDeDatosPersonalesTests
         var detectados = DetectorDeDatosPersonales.Buscar("Cliente cuil 20-12345678-6, cel 1512345678, mail ana@example.com");
 
         Assert.Equal([TipoDeDatoPersonal.CuilOCuit, TipoDeDatoPersonal.Telefono, TipoDeDatoPersonal.Correo], detectados.Select(d => d.Tipo));
+    }
+
+    [Fact]
+    public void Buscar_LibretaEnMayusculas_LaDetectaComoDni()
+    {
+        var dato = Assert.Single(DetectorDeDatosPersonales.Buscar("LE 4.567.890"));
+
+        Assert.Equal(TipoDeDatoPersonal.Dni, dato.Tipo);
     }
 
     [Fact]
