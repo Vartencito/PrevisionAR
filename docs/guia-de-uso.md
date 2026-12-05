@@ -45,7 +45,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 - El programa corre **solo en su computadora**. Sus casos nunca se envían a ningún servidor.
 - Solo se puede abrir **desde la misma PC**: otra computadora de la red no tiene acceso.
-- **Internet:** el programa funciona sin internet. Lo usa solo para las **actualizaciones automáticas**, si están activadas. En ese caso, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si desactiva las actualizaciones, el programa no usa internet para nada. La versión `.zip` (sin instalar) nunca consulta.
+- **Internet:** el programa funciona sin internet y lo usa **solo para esto**: las **actualizaciones automáticas**, que vienen activadas (se cambian al instalar o en "Configuración"). Con ellas activadas, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si desactiva las actualizaciones, el programa no usa internet para nada. La versión `.zip` (sin instalar) nunca consulta.
 - **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
 - **Papelera:** un caso borrado se elimina definitivamente la primera vez que abre el programa después de 30 días, o antes si vacía la papelera. Al eliminarse, el programa sobrescribe esos datos dentro del archivo. El disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad descargadas antes siguen teniendo el caso.
 - **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
@@ -120,15 +120,15 @@ Todo se hace en **Cómputo y requisitos de la PBU**, de arriba hacia abajo.
 
 ### Caso
 
-- **Referencia del caso** (opcional): por ejemplo, el número de carpeta. Sale en el informe y sirve para buscarlo en "Mis casos". **Use una referencia, no el nombre del cliente**, si va a compartir el informe o un reporte.
 - **Guardar:** guarda el caso en "Mis casos". Si el caso ya estaba guardado, actualiza ese mismo caso.
-- **Guardar como caso nuevo:** guarda una copia aparte, para probar variantes sin tocar el original.
+- **Guardar como caso nuevo** (aparece cuando el caso ya está guardado): guarda una copia aparte, para probar variantes sin tocar el original.
 - **Nuevo caso:** deja la pantalla en blanco. Si hay cambios sin guardar, primero pregunta (**Sí, descartar los cambios** o **Cancelar**).
 - **Exportar a archivo:** descarga un `.previsionar.json` para llevar el caso a otra PC o archivarlo con el expediente.
 - **Abrir archivo:** abre un `.previsionar.json`. Después toque **Guardar** si quiere sumarlo a sus casos. Los archivos de versiones anteriores se abren igual.
 
 ### Persona
 
+- **Referencia del caso** (opcional): por ejemplo, el número de carpeta. Sale en el informe y sirve para buscarlo en "Mis casos". **Use una referencia, no el nombre del cliente**, si va a compartir el informe o un reporte.
 - **Fecha de nacimiento** y **sexo** (Hombre o Mujer).
 - Casilla **Trabajó en alguna actividad con régimen diferencial o especial**: márquela si corresponde (construcción, docentes, insalubres, aeronavegantes, rurales, etc.). No cambia el cálculo: hace que el informe muestre el aviso del régimen.
 
@@ -142,7 +142,7 @@ Un renglón por cada período:
 | Desde | Primer día del período |
 | Hasta (vacío = sigue) | Último día. Vacío si sigue trabajando: se toma hasta la fecha de cálculo |
 | Tipo | Relación de dependencia o Autónomo |
-| Origen | Con aportes o Sin aportes. Los períodos sin aportes se muestran pero no se computan |
+| Con aportes | Con aportes o Sin aportes. Los períodos sin aportes se muestran en el informe pero no se computan |
 
 - **Agregar período** suma un renglón; **Quitar** borra ese renglón.
 - Para no cargar todo a mano, use **Importar desde la historia laboral de Mi ANSES** (sección 7).
@@ -161,7 +161,7 @@ En **Historia laboral**, abra **Importar desde la historia laboral de Mi ANSES**
 1. Tiene dos formas:
    - **Abrir el archivo:** elija el **PDF** de la historia laboral, o un `.txt` o `.html`. El texto leído aparece en el cuadro, para que lo vea.
    - **Pegar el texto:** copie todo el texto de la historia laboral (Ctrl+A y Ctrl+C en la página o en el PDF) y péguelo en el cuadro.
-2. Toque **Leer**. El programa muestra una tabla con los **períodos que propone**. La columna **Revisar** explica lo que conviene mirar.
+2. Al abrir un archivo, la lectura empieza sola; si pegó el texto, toque **Leer**. El programa muestra una tabla con los **períodos que propone**. La columna **Revisar** explica lo que conviene mirar.
 3. Abajo aparecen las **líneas que no pudo leer**, con su número. Esos datos se cargan a mano.
 4. Elija **Agregar a la tabla** (suma a lo que ya había), **Reemplazar la tabla** (borra lo anterior) o **Descartar**. **Nada se carga sin que usted lo acepte.**
 
@@ -182,9 +182,9 @@ Con otros formatos, el programa busca en cada renglón fechas, CUIT y nombres, y
 El informe tiene estas partes, en este orden:
 
 1. **Encabezado:** referencia del caso, fecha de emisión y fecha de cálculo.
-2. **Requisitos de la PBU:** si **cumple** o **no cumple** la edad y los 30 años, y por qué. Si hubo compensación de edad por servicios, muestra cuántos meses de edad excedente se usaron.
-3. **Aviso: posible régimen diferencial o especial** (solo si corresponde): aparece si marcó la casilla, o si la persona no cumple el régimen general y tiene 50 años o más. **No cambia el resultado:** es una señal para revisar la certificación de servicios. Trae la norma de cada régimen.
-4. **Datos considerados:** los datos con que se calculó.
+2. **Datos considerados:** los datos con que se calculó.
+3. **Requisitos de la PBU:** si **cumple** o **no cumple** la edad y los 30 años, y por qué. Si hubo compensación de edad por servicios, muestra cuántos meses de edad excedente se usaron.
+4. **Aviso: posible régimen diferencial o especial** (solo si corresponde): aparece si marcó la casilla, o si la persona no cumple el régimen general y tiene 50 años o más. **No cambia el resultado:** es una señal para revisar la certificación de servicios. Trae la norma de cada régimen.
 5. **Cómputo de servicios:** el total en años, meses y días. "27a 3m 10d" son 27 años, 3 meses y 10 días.
 6. **Desglose por tramo y tipo:** antes y después de julio de 1994 (sirve para la PC y la PAP), en relación de dependencia y autónomo.
 7. **Superposiciones (contadas una sola vez):** los tramos en que dos trabajos se pisan.
@@ -201,11 +201,11 @@ El informe tiene estas partes, en este orden:
 - **Exportar:** descarga ese caso como `.previsionar.json`.
 - **Borrar:** lo pasa a la **Papelera** (pide confirmación).
 
-**Papelera** (enlace al pie de "Mis casos"): muestra los casos borrados, cuándo se borraron y desde qué día se eliminan.
+**Papelera** (enlace debajo de la lista de "Mis casos"): muestra los casos borrados, cuándo se borraron y desde qué día se eliminan.
 
 - **Recuperar:** lo devuelve a "Mis casos".
-- **Eliminar:** lo borra definitivamente (pide confirmación).
-- **Vaciar papelera:** elimina todos (pide confirmación).
+- **Eliminar ahora:** lo borra definitivamente (confirma con **Sí, eliminar**).
+- **Vaciar papelera:** elimina todos (confirma con **Sí, vaciar**).
 - Lo que queda en la papelera se elimina solo al abrir el programa, cumplidos 30 días.
 
 ## 10. Copia de seguridad y restaurar
@@ -243,7 +243,7 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 1. Al abrir el programa, unos segundos después, consulta si hay una versión nueva.
 2. Si la hay, la descarga y comprueba su huella. Arriba de todas las pantallas aparece **"Hay una versión nueva… Se instalará cuando cierre el programa"**.
 3. Al cerrar el programa (la ventana negra), se instala sola. La próxima vez que lo abra ya está actualizado, con sus casos intactos.
-4. Desde el aviso: **Qué cambió** abre la página de esa versión. **Instalar ahora** cierra el programa, instala y lo vuelve a abrir en menos de un minuto: **guarde sus casos antes**.
+4. Desde el aviso: **Qué cambió** abre la página de esa versión. **Instalar ahora** pide confirmación (**Instalar ahora** o **Cancelar**); al confirmar, cierra el programa, instala y lo vuelve a abrir en menos de un minuto: **guarde sus casos antes**.
 
 Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
 
@@ -255,20 +255,20 @@ En el menú, a la derecha, **Reportar un problema** sirve para avisar un error, 
 2. En **Su mensaje**, escriba qué hizo, qué esperaba y qué pasó, hasta 3.000 caracteres. **No escriba datos reales de clientes.**
 3. Toque **Preparar el correo**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** los reemplaza por "[dato quitado]"; **Enviar igual** los deja.
 4. Revise **Esto es exactamente lo que se envía**: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte. Nada de su computadora ni de sus casos.
-5. Toque **Copiar texto y abrir mi correo**, **Copiar texto y abrir Gmail** o **Copiar texto y abrir Outlook.com**, revise el mensaje y envíelo. Si no se abre nada, use **Copiar texto** y péguelo en un correo a la dirección que aparece en pantalla.
+5. Toque **Abrir mi correo**, **Abrir en Gmail** o **Abrir en Outlook.com**, revise el mensaje y envíelo. Si no se abre nada, use **Copiar texto** y péguelo en un correo a la dirección que aparece en pantalla. Si el mensaje es largo, los botones son **Copiar texto y abrir mi correo**, **Copiar texto y abrir Gmail** y **Copiar texto y abrir Outlook.com**: copian el texto y abren el correo para que lo pegue.
 
-El programa no envía nada por su cuenta: el correo sale desde su casilla. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.
+El programa no envía nada por su cuenta: el correo sale desde su casilla, así que el responsable del proyecto verá su dirección de correo. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.
 
 ## 14. Si algo no anda
 
 | Qué pasa | Qué hacer |
 |---|---|
 | "Windows protegió su PC" | **Más información** → **Ejecutar de todas formas** (el programa no tiene firma comercial) |
-| "No se pudo iniciar: el programa ya está abierto" | Ya hay una ventana negra abierta: use esa, o ciérrela y vuelva a abrir el programa |
+| "No se pudo iniciar Previsión AR: el programa ya está abierto o el puerto 5064 está en uso." | Ya hay una ventana negra abierta: use esa, o ciérrela y vuelva a abrir el programa |
 | El navegador no se abre solo | Escriba `http://127.0.0.1:5064` en el navegador |
 | La pantalla se ve sin formato (versión .zip) | Extraiga el .zip completo antes de abrir el programa |
 | "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró la ventana negra o se cortó el programa: vuelva a abrir Previsión AR y recargue la página |
-| "Mis casos" muestra un error de la base | La base es de una versión más nueva del programa: instale la última versión |
+| "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 10) |
 | El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 13) con datos ficticios o tapados |
 
 ## 15. Glosario
