@@ -98,7 +98,12 @@
                                 <option value="@TipoDeServicio.Autonomo">Autónomo</option>
                             </select>
                         </td>
-                        <td><input type="checkbox" @bind="fila.ConAportes" /></td>
+                        <td>
+                            <select @bind="fila.Origen">
+                                <option value="@OrigenDelServicio.ConAportes">Con aportes</option>
+                                <option value="@OrigenDelServicio.SinAportes">Sin aportes</option>
+                            </select>
+                        </td>
                         <td><button type="button" @onclick="() => _caso.Filas.Remove(fila)">Quitar</button></td>
                     </tr>
                 }

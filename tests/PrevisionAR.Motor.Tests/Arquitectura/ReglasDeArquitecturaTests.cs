@@ -1,4 +1,6 @@
 using System.Reflection;
+using PrevisionAR.Motor.Computo;
+using PrevisionAR.Motor.Modelo;
 
 namespace PrevisionAR.Motor.Tests.Arquitectura;
 
@@ -42,4 +44,19 @@ public class ReglasDeArquitecturaTests
 
         Assert.Empty(sinRegla);
     }
+
+    [Theory]
+    [MemberData(nameof(OrigenesDelServicio))]
+    public void ComputoDeServicios_CadaOrigenDelServicio_EstaContemplado(OrigenDelServicio origen)
+    {
+        // ADR 0008: cada regla decide con un switch exhaustivo qué orígenes cuenta. Si se agrega un valor al enum
+        // y R001 no lo contempla, este test falla en lugar de que el error aparezca con datos de un abogado.
+        var periodo = new PeriodoDeServicio("A (ficticio)", new DateOnly(2000, 1, 1), new DateOnly(2000, 12, 31), TipoDeServicio.RelacionDeDependencia, origen);
+
+        var resultado = ComputoDeServicios.Calcular(new HistoriaLaboral([periodo]), new DateOnly(2026, 1, 1));
+
+        Assert.NotNull(resultado);
+    }
+
+    public static TheoryData<OrigenDelServicio> OrigenesDelServicio() => [.. Enum.GetValues<OrigenDelServicio>()];
 }

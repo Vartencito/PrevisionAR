@@ -55,7 +55,7 @@ public static class ArchivoDeCasos
             Referencia: caso.Referencia,
             Persona: new PersonaEnArchivo(caso.FechaDeNacimiento, SexoATexto(caso.Sexo)),
             FechaDeCalculo: caso.FechaDeCalculo,
-            Periodos: [.. caso.Filas.Select(f => new PeriodoEnArchivo(f.Empleador, f.Desde, f.Hasta, TipoATexto(f.Tipo), OrigenATexto(f.ConAportes)))]);
+            Periodos: [.. caso.Filas.Select(f => new PeriodoEnArchivo(f.Empleador, f.Desde, f.Hasta, TipoATexto(f.Tipo), OrigenATexto(f.Origen)))]);
         return JsonSerializer.Serialize(archivo, Opciones);
     }
 
@@ -135,12 +135,12 @@ public static class ArchivoDeCasos
                 return AperturaDeCaso.Fallida($"{MensajeArchivoInvalido} Período {fila}: el tipo \"{Recortar(p.Tipo)}\" no es válido.");
             }
 
-            if (TextoAConAportes(p.Origen) is not { } conAportes)
+            if (TextoAOrigen(p.Origen) is not { } origen)
             {
                 return AperturaDeCaso.Fallida($"{MensajeArchivoInvalido} Período {fila}: el origen \"{Recortar(p.Origen)}\" no es válido.");
             }
 
-            caso.Filas.Add(new FilaPeriodo { Empleador = p.Empleador ?? string.Empty, Desde = desde, Hasta = p.Hasta, Tipo = tipo, ConAportes = conAportes });
+            caso.Filas.Add(new FilaPeriodo { Empleador = p.Empleador ?? string.Empty, Desde = desde, Hasta = p.Hasta, Tipo = tipo, Origen = origen });
         }
 
         return AperturaDeCaso.Exitosa(caso);
@@ -178,12 +178,17 @@ public static class ArchivoDeCasos
         _ => null,
     };
 
-    private static string OrigenATexto(bool conAportes) => conAportes ? "conAportes" : "sinAportes";
-
-    private static bool? TextoAConAportes(string? texto) => texto switch
+    private static string OrigenATexto(OrigenDelServicio origen) => origen switch
     {
-        "conAportes" => true,
-        "sinAportes" => false,
+        OrigenDelServicio.ConAportes => "conAportes",
+        OrigenDelServicio.SinAportes => "sinAportes",
+        _ => throw new ArgumentOutOfRangeException(nameof(origen), origen, "Origen no contemplado en el archivo de caso."),
+    };
+
+    private static OrigenDelServicio? TextoAOrigen(string? texto) => texto switch
+    {
+        "conAportes" => OrigenDelServicio.ConAportes,
+        "sinAportes" => OrigenDelServicio.SinAportes,
         _ => null,
     };
 }

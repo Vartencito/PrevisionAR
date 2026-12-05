@@ -35,7 +35,7 @@ public sealed class FilaPeriodo
 
     public TipoDeServicio Tipo { get; set; } = TipoDeServicio.RelacionDeDependencia;
 
-    public bool ConAportes { get; set; } = true;
+    public OrigenDelServicio Origen { get; set; } = OrigenDelServicio.ConAportes;
 
     public static FilaPeriodo DesdePeriodo(PeriodoDeServicio periodo)
     {
@@ -46,10 +46,10 @@ public sealed class FilaPeriodo
             Desde = periodo.Desde,
             Hasta = periodo.Hasta,
             Tipo = periodo.Tipo,
-            ConAportes = periodo.ConAportes,
+            Origen = periodo.Origen,
         };
     }
 
     public PeriodoDeServicio APeriodo() =>
-        new(string.IsNullOrWhiteSpace(Empleador) ? "(sin nombre)" : Empleador.Trim(), Desde, Hasta, Tipo, ConAportes);
+        new(string.IsNullOrWhiteSpace(Empleador) ? "(sin nombre)" : Empleador.Trim(), Desde, Hasta, Tipo, Origen);
 }

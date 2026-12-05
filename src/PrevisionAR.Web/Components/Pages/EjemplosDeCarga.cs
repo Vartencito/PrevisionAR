@@ -61,7 +61,7 @@ internal static class EjemplosDeCarga
             new(1958, 4, 15), Sexo.Hombre, FechaDeLasFichas,
             [
                 Dependencia("Empresa A (ficticia)", new(2000, 1, 1), new(2009, 12, 31)),
-                new("Actividad autónoma (ficticia)", new(2005, 1, 1), new(2014, 12, 31), TipoDeServicio.Autonomo, ConAportes: true),
+                new("Actividad autónoma (ficticia)", new(2005, 1, 1), new(2014, 12, 31), TipoDeServicio.Autonomo, OrigenDelServicio.ConAportes),
             ]),
         new(
             "Mixto — Antes y después de 1994, autónomo y período sin aportes",
@@ -69,11 +69,11 @@ internal static class EjemplosDeCarga
             new(1958, 4, 15), Sexo.Hombre, FechaDeLasFichas,
             [
                 Dependencia("Empresa A (ficticia)", new(1990, 1, 1), new(2009, 12, 31)),
-                new("Actividad autónoma (ficticia)", new(2005, 1, 1), new(2014, 12, 31), TipoDeServicio.Autonomo, ConAportes: true),
-                new("Empresa B sin aportes (ficticia)", new(2015, 1, 1), new(2016, 6, 30), TipoDeServicio.RelacionDeDependencia, ConAportes: false),
+                new("Actividad autónoma (ficticia)", new(2005, 1, 1), new(2014, 12, 31), TipoDeServicio.Autonomo, OrigenDelServicio.ConAportes),
+                new("Empresa B sin aportes (ficticia)", new(2015, 1, 1), new(2016, 6, 30), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.SinAportes),
             ]),
     ];
 
     private static PeriodoDeServicio Dependencia(string empleador, DateOnly desde, DateOnly hasta) =>
-        new(empleador, desde, hasta, TipoDeServicio.RelacionDeDependencia, ConAportes: true);
+        new(empleador, desde, hasta, TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes);
 }

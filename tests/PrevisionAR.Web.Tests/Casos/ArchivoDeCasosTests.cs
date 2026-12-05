@@ -37,7 +37,7 @@ public class ArchivoDeCasosTests
             FechaDeCalculo = new(2026, 1, 1),
         };
         caso.Filas.Add(new FilaPeriodo { Empleador = "Empresa A (ficticia)", Desde = new(1990, 1, 1), Hasta = new(2009, 12, 31) });
-        caso.Filas.Add(new FilaPeriodo { Empleador = "Autónomo (ficticio)", Desde = new(2010, 1, 1), Hasta = null, Tipo = TipoDeServicio.Autonomo, ConAportes = false });
+        caso.Filas.Add(new FilaPeriodo { Empleador = "Autónomo (ficticio)", Desde = new(2010, 1, 1), Hasta = null, Tipo = TipoDeServicio.Autonomo, Origen = OrigenDelServicio.SinAportes });
         return caso;
     }
 
@@ -128,8 +128,8 @@ public class ArchivoDeCasosTests
         Assert.Equal(new DateOnly(2026, 1, 1), caso.FechaDeCalculo);
         Assert.Equal(
             [
-                new PeriodoDeServicio("Empresa A (ficticia)", new(1990, 1, 1), new(2009, 12, 31), TipoDeServicio.RelacionDeDependencia, ConAportes: true),
-                new PeriodoDeServicio("Actividad autónoma (ficticia)", new(2005, 1, 1), null, TipoDeServicio.Autonomo, ConAportes: false),
+                new PeriodoDeServicio("Empresa A (ficticia)", new(1990, 1, 1), new(2009, 12, 31), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes),
+                new PeriodoDeServicio("Actividad autónoma (ficticia)", new(2005, 1, 1), null, TipoDeServicio.Autonomo, OrigenDelServicio.SinAportes),
             ],
             caso.Filas.Select(f => f.APeriodo()));
     }
