@@ -81,6 +81,8 @@ jobs:
   instalador:
     needs: publicar
     runs-on: windows-latest
+    # Si algo se cuelga (por ejemplo, el programa que abre el instalador), el trabajo falla en vez de esperar horas.
+    timeout-minutes: 20
     env:
       VERSION: ${{ needs.publicar.outputs.version }}
       INNO_SETUP: '6.7.1' # versión fija, para que el armado sea repetible
@@ -140,7 +142,12 @@ jobs:
           # desactivado las actualizaciones, el programa está abierto y se instala en silencio con /ABRIRALTERMINAR.
           # Tiene que cerrar el programa, reemplazarlo, volver a abrirlo y no tocar ni la preferencia ni los casos.
           Set-Content -Path $preferencias -Value '{"actualizacionesAutomaticas": false}' -NoNewline -Encoding ascii
-          Start-Process $instalador -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS','/ABRIRALTERMINAR' -Wait
+          # Sin -Wait: Start-Process -Wait espera también a los procesos hijos, y el programa que el instalador vuelve
+          # a abrir sigue corriendo. Se espera solo al instalador, con un tope de 5 minutos.
+          $actualizacion = Start-Process $instalador -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS','/ABRIRALTERMINAR' -PassThru
+          $null = $actualizacion.Handle # sin esto, PowerShell no guarda el código de salida
+          if (-not $actualizacion.WaitForExit(300000)) { throw 'La actualización silenciosa no terminó en 5 minutos' }
+          if ($actualizacion.ExitCode -ne 0) { throw "La actualización silenciosa terminó con el código $($actualizacion.ExitCode)" }
           if (-not $proceso.HasExited) { Stop-Process -Id $proceso.Id -Force; throw 'La actualización no cerró el programa abierto' }
           if (-not (Esperar-Respuesta)) { throw 'La actualización no volvió a abrir el programa' }
           if ((Get-Content $preferencias -Raw) -ne '{"actualizacionesAutomaticas": false}') { throw 'La actualización silenciosa cambió la preferencia del abogado' }
