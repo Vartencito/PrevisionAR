@@ -28,7 +28,7 @@ public class ControlDeLaRespuestaTests
         var control = ControlDeLaRespuesta.Controlar("Le faltan 372 meses.", Enviado);
 
         Assert.False(control.Aprobada);
-        Assert.Equal(["372"], control.NoEncontrados);
+        Assert.Equal(["372 meses"], control.NoEncontrados);
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public class ControlDeLaRespuestaTests
         var control = ControlDeLaRespuesta.Controlar("Le faltan 30 meses.", Enviado);
 
         Assert.False(control.Aprobada);
-        Assert.Equal(["30"], control.NoEncontrados);
+        Assert.Equal(["30 meses"], control.NoEncontrados);
     }
 
     [Fact]
@@ -113,8 +113,76 @@ public class ControlDeLaRespuestaTests
         Assert.True(ControlDeLaRespuesta.Controlar("Resumen:\n1. Cumple la edad (R002).\n2) Cumple los servicios.\n  3. Sin superposiciones.", Enviado).Aprobada);
 
     [Fact]
-    public void Controlar_AliasDeCasosYEmpleadores_NoSonNumeros() =>
-        Assert.True(ControlDeLaRespuesta.Controlar("El caso [C12] y el empleador E3 (C7).", Enviado).Aprobada);
+    public void Controlar_AliasQueEstaEnLosHechos_Aprobada() =>
+        Assert.True(ControlDeLaRespuesta.Controlar("El caso [C12] cumple (R002).", Enviado).Aprobada);
+
+    [Fact]
+    public void Controlar_AliasQueNoEstaEnLosHechos_Descartada() =>
+        Assert.Equal(["C99", "E3"], ControlDeLaRespuesta.Controlar("El caso [C99] y el empleador E3.", Enviado).NoEncontrados);
+
+    // Revisión del PR 2: caminos por los que un dato inventado pasaba el control.
+    [Fact]
+    public void Controlar_NormaQueSoloEstaEnLaPregunta_Descartada()
+    {
+        var control = ControlDeLaRespuesta.Controlar("Sí, le aplica la Ley 27.705 y la R004.", Enviado, "¿Le aplica la Ley 27.705 o la R004?");
+
+        Assert.Equal(["R004", "Ley 27.705"], control.NoEncontrados);
+    }
+
+    [Fact]
+    public void Controlar_NumeroQueSoloEstaEnLaPregunta_Aprobada() =>
+        Assert.True(ControlDeLaRespuesta.Controlar("Con 2 años más no lo calculó el programa.", Enviado, "¿Y si trabaja 2 años más?").Aprobada);
+
+    [Theory]
+    [InlineData("Tiene 36.5 años de servicios.", "36.5 años")]
+    [InlineData("Un 36.5 por ciento.", "36.5")]
+    [InlineData("Tiene 443meses.", "443meses")]
+    [InlineData("Según el artículo 47º de la Ley 24.241.", "artículo 47")]
+    [InlineData("Lo dice R0045.", "R0045")]
+    [InlineData("Lo dice R04.", "R04")]
+    [InlineData("Según la regla R 004.", "R 004")]
+    [InlineData("Según R-004.", "R-004")]
+    [InlineData("Nació el 4-5-1960.", "4-5-1960")]
+    [InlineData("Nació el 11.05.1990.", "11.05.1990")]
+    [InlineData("Nació el 5 de noviembre de 1990.", "5 de noviembre de 1990")]
+    [InlineData("Ver el Decreto 460/2016.", "Decreto 460/2016")]
+    [InlineData("Según la Resolución 123/2020.", "Resolución 123/2020")]
+    [InlineData("Por el DNU 70/2023.", "DNU 70/2023")]
+    [InlineData("Puede entrar en la ley de moratoria.", "ley de moratoria")]
+    [InlineData("Según la Ley Bases.", "Ley Bases")]
+    [InlineData("Le faltan 5 años.", "5 años")]
+    [InlineData("Le faltan\n15. Por eso no cumple.", "15")]
+    [InlineData("Faltan -36 meses.", "-36 meses")]
+    [InlineData("Cobraría un millón de pesos.", "un millón de pesos")]
+    [InlineData("En dos semanas.", "dos semanas")]
+    public void Controlar_DatoInventadoDisfrazado_Descartado(string respuesta, string noEncontrado)
+    {
+        var control = ControlDeLaRespuesta.Controlar(respuesta, Enviado);
+
+        Assert.False(control.Aprobada);
+        Assert.Contains(noEncontrado, control.NoEncontrados);
+    }
+
+    [Theory]
+    [InlineData("Ver el Decreto 460/99.", "Ver el Decreto 460/1999.")]
+    [InlineData("La ley número 24.241.", "Ley 24241")]
+    [InlineData("Ley Nro. 24.241.", "Ley 24241")]
+    [InlineData("LEY 24.241.", "Ley 24241")]
+    [InlineData("Arts. 19 y 20.", "art. 19 y art. 20")]
+    [InlineData("El 24.241 dice eso.", "Ley 24.241")]
+    [InlineData("Desde 03/1988.", "01/03/1988")]
+    [InlineData("Desde marzo de 1988.", "01/03/1988")]
+    [InlineData("Desde el 1 de marzo de 1988.", "01/03/1988")]
+    [InlineData("Trabajó 1988-1994.", "01/03/1988 a 30/06/1994")]
+    [InlineData("Del 01/03/1988-30/06/1994.", "01/03/1988 a 30/06/1994")]
+    [InlineData("Un 40 %.", "40 por ciento")]
+    [InlineData("Ley N° 24.241, art. 19.", "Ley 24.241, art. 19.")]
+    public void Controlar_DatoDeLosHechosEscritoDistinto_Aprobada(string respuesta, string hechos) =>
+        Assert.True(ControlDeLaRespuesta.Controlar(respuesta, hechos).Aprobada, string.Join(", ", ControlDeLaRespuesta.Controlar(respuesta, hechos).NoEncontrados));
+
+    [Fact]
+    public void Controlar_ListaQueEmpiezaEnUnoYSigue_SeIgnoraLaNumeracion() =>
+        Assert.True(ControlDeLaRespuesta.Controlar("1. Cumple la edad.\n2. Cumple los servicios.\n3. Sin superposiciones.", Enviado).Aprobada);
 
     [Fact]
     public void Controlar_NumeroRepetido_SeListaUnaVez() =>

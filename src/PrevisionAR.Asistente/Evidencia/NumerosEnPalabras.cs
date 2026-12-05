@@ -39,7 +39,8 @@ internal static class NumerosEnPalabras
                     actual = 0;
                     break;
                 case "millon" or "millones":
-                    total = (total + (actual == 0 ? 1 : actual)) * 1_000_000;
+                    // "un millón" → 1.000.000; "mil millones" → 1.000.000.000; "dos mil tres millones" → 2.003.000.000.
+                    total = (total + actual == 0 ? 1 : total + actual) * 1_000_000;
                     actual = 0;
                     break;
                 default:

@@ -63,6 +63,7 @@ public static class AsistenteDelChat
         ArgumentNullException.ThrowIfNull(conversacion);
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(proveedor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(pregunta);
         if (proveedor.EsExterno && contexto.Privacidad == PrivacidadDelContexto.Local)
         {
             throw new InvalidOperationException("Un contexto sin tapar no puede ir a un proveedor externo.");
@@ -98,9 +99,10 @@ public static class AsistenteDelChat
             return Aviso(AvisoDeRespuestaVacia, respuesta.Modelo);
         }
 
-        // Se controla contra lo que el programa armó en este pedido (hechos y pregunta), no contra respuestas
-        // anteriores: esas se controlaron con los datos de su momento, que pueden haber cambiado.
-        var control = ControlDeLaRespuesta.Controlar(respuesta.Texto, hechos + "\n" + pregunta);
+        // Se controla contra lo que el programa armó en este pedido, no contra respuestas anteriores: esas se
+        // controlaron con los datos de su momento, que pueden haber cambiado. Las normas, solo contra los hechos:
+        // que el abogado pregunte por una ley no la vuelve un resultado del programa.
+        var control = ControlDeLaRespuesta.Controlar(respuesta.Texto, hechos, pregunta);
         return control.Aprobada
             ? new MensajeDelChat(RolDelMensaje.Asistente, respuesta.Texto.Trim(), EstadoDelMensaje.RespuestaControlada, [], respuesta.Modelo)
             : new MensajeDelChat(RolDelMensaje.Asistente, string.Empty, EstadoDelMensaje.RespuestaDescartada, control.NoEncontrados, respuesta.Modelo);

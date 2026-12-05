@@ -48,7 +48,16 @@ Antes de mostrar una respuesta, `ControlDeLaRespuesta` (en el Asistente, puro) l
 1. **Números:** cada número de la respuesta tiene que figurar en el contexto o en la pregunta. Se normalizan antes de comparar: separador de miles (`24.241` = `24241`), fechas (`5/12/2026` = `05/12/2026`), porcentajes y decimales con coma. Los años sueltos (`2026`) se aceptan si aparecen como parte de una fecha del contexto; el día y el mes sueltos, no.
 2. **Números en palabras con unidad:** "dos años", "treinta meses", "diez mil pesos" se pasan a cifras y se controlan igual. "Dos casos" sin unidad de tiempo o dinero no se controla.
 3. **Normas y reglas:** cada código de ficha (`R\d{3}`) y cada "Ley N", "Decreto N", "art. N" tiene que figurar en el contexto. Así la IA no puede citar una norma que el programa no usó (regla 1).
-4. **Se ignoran** los números de lista al comienzo de un renglón ("1.", "2)") y los alias de casos que están en el contexto (`C12`).
+4. **Se ignoran** los números de lista al comienzo de un renglón ("1.", "2)") solo si la lista empieza en 1 y sigue de a uno. Los alias y cualquier otro código con letras y cifras (`C12`, `E3`) tienen que figurar tal cual en el contexto.
+
+**Ajustes de la revisión del PR 2** (casos con test en `ControlDeLaRespuestaTests`):
+
+- Las normas y los alias se buscan **solo en los hechos**; los números y las fechas, en los hechos o en la pregunta. Que el abogado pregunte "¿le aplica la Ley 27.705?" no convierte esa ley en un resultado del programa.
+- Un número con unidad de tiempo ("5 años") tiene que figurar con la misma unidad: "5 días" en los hechos no lo respalda. Sin esto, los números chicos (1 a 31) coincidían por azar casi siempre.
+- Un punto que no separa grupos de tres cifras es decimal: "36.5 años" es un cálculo y se descarta.
+- Fechas con barra, guion o punto, y en palabras ("5 de noviembre de 1990"); meses con año ("03/1988", "marzo de 1988"); "1º" y "N°" se leen sin el signo.
+- Normas reconocidas: R con cualquier cantidad de cifras (`R 004`, `R-004`, `R0045`), Ley, Leyes, Decreto (con su año: `460/99` = `460/1999` ≠ `460/2016`), Decreto-Ley, DNU, Resolución, Res., art., arts., artículo, inc., y "Ley" seguida de un nombre ("Ley Bases", "ley de moratoria").
+- **Límite conocido:** una norma citada de otra forma (por ejemplo, "la reforma previsional de tal año" sin número ni la palabra "ley") no se detecta. Lo cubren las instrucciones ("no mencione leyes que no figuren en los HECHOS") y el aviso fijo; se dice en la guía.
 
 | Si el control... | Qué se ve |
 |------------------|-----------|
@@ -127,6 +136,7 @@ En la pantalla de carga, el chat usa **el último cálculo** que el abogado tien
 
 - **Ventana configurable** (decisión 5), por defecto **4.096 tokens**. Se estima sin paquetes y del lado seguro: 1 token cada 3 caracteres (en español suele ser 1 cada 3,5 a 4).
 - **Reparto fijo:** 512 tokens para la respuesta (`max_tokens`), lo que ocupen las instrucciones (un test controla que no pasen de 1.500 caracteres), hasta el 20 % para la conversación anterior (los últimos turnos que entren, del más nuevo al más viejo) y el resto para el contexto. Con 4.096 tokens quedan unos 7.000 caracteres de contexto: el caso actual en detalle, el índice y unos 30 resúmenes.
+- **Estimación:** 3 caracteres por token no es conservador para textos con muchas fechas (en los modelos tipo Llama, "01/01/1990" ocupa unos 6 tokens). La defensa es el control de `prompt_tokens` (95 %); en la prueba manual del PR 5 se verifica que Ollama informe el total del pedido (y no solo lo que no tenía en caché) y, si no, se baja la cuenta a 2 caracteres por token.
 - **Por qué importa:** Ollama, si el pedido no entra en su ventana, **recorta el comienzo sin avisar** (y el comienzo son las instrucciones). Además, en CPU cada 1.000 tokens de pedido suman segundos de espera. Defensas: presupuesto conservador; recordatorio al final (decisión 1); y si la respuesta informa `usage.prompt_tokens` igual o mayor al 95 % de la ventana configurada, se descarta con "El pedido no entró en la memoria del modelo; baje la cantidad de casos marcados".
 - **Verificado en el PR 2 (05/12/2026)** en la documentación oficial de Ollama ([preguntas frecuentes](https://docs.ollama.com/faq) y [largo del contexto](https://docs.ollama.com/context-length)): la ventana por defecto es de 4.096 tokens (las versiones nuevas la suben según la memoria de la placa de video; en una PC sin placa queda baja), y se cambia para todo el servidor con la variable `OLLAMA_CONTEXT_LENGTH`. El parámetro por pedido (`num_ctx`) es de la API propia de Ollama, no del formato compatible con OpenAI que usa este programa. Por eso el valor por defecto de la configuración es 4.096 y la guía explica `OLLAMA_CONTEXT_LENGTH` como opción avanzada. Como las versiones cambian, la defensa real sigue siendo el control de `prompt_tokens` (95 %).
 - **Conversación anterior:** solo se reenvían las preguntas y las respuestas que **pasaron** el control. El contexto se vuelve a armar en cada pregunta con los datos de ese momento.

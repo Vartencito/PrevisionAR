@@ -55,7 +55,7 @@ public class AsistenteDelChatTests
         var respuesta = conversacion.Mensajes[^1];
         Assert.Equal(EstadoDelMensaje.RespuestaDescartada, respuesta.Estado);
         Assert.Equal(string.Empty, respuesta.Texto);
-        Assert.Equal(["372"], respuesta.NoEncontrados);
+        Assert.Equal(["372 meses"], respuesta.NoEncontrados);
     }
 
     [Fact]
@@ -167,6 +167,27 @@ public class AsistenteDelChatTests
         var conversacion = await Preguntar(proveedor, Conversacion.Nueva(proveedor), "¿Cumple?");
 
         Assert.Equal(AsistenteDelChat.AvisoDeRespuestaVacia, conversacion.Mensajes[^1].Texto);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Preguntar_PreguntaVacia_LanzaSinPedir(string pregunta)
+    {
+        var proveedor = ProveedorFalso.Responde("Hola.");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Preguntar(proveedor, Conversacion.Nueva(proveedor), pregunta));
+        Assert.Equal(0, proveedor.Pedidos);
+    }
+
+    [Fact]
+    public async Task Preguntar_NormaQueSoloNombroElAbogado_Descartada()
+    {
+        var proveedor = ProveedorFalso.Responde("Sí, le aplica la Ley 27.705 (R002).");
+
+        var conversacion = await Preguntar(proveedor, Conversacion.Nueva(proveedor), "¿Le aplica la Ley 27.705?");
+
+        Assert.Equal(["Ley 27.705"], conversacion.Mensajes[^1].NoEncontrados);
     }
 
     [Fact]
