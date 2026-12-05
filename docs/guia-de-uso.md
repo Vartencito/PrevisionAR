@@ -81,4 +81,15 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 - **"No se pudo iniciar: el programa ya está abierto"**: ya hay una ventana negra abierta. Use esa, o ciérrela y vuelva a abrir el programa.
 - **La pantalla se ve sin formato**: extraiga el .zip completo antes de abrir el programa (no lo abra desde adentro del .zip).
 
-Anote el caso (con datos ficticios o tapados), qué resultado esperaba y cuál le dio el programa, y páselo al responsable del proyecto. **No envíe datos reales de clientes.**
+Anote el caso (con datos ficticios o tapados), qué resultado esperaba y cuál le dio el programa, y avísenos desde **Reportar un problema**. **No envíe datos reales de clientes.**
+
+## Reportar un problema
+
+En el menú de arriba, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.
+
+1. Elija el tipo (Problema, Queja o Sugerencia) y escriba qué hizo, qué esperaba y qué pasó. Hasta 3.000 caracteres.
+2. Toque **Preparar el correo**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** reemplaza esos datos por "[dato quitado]".
+3. Revise la vista previa. Es **exactamente** lo que se envía: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte. Nada de su computadora ni de sus casos.
+4. Toque **Abrir mi correo**, **Abrir en Gmail** o **Abrir en Outlook.com**, revise el mensaje y envíelo. Si no se abre nada, use **Copiar texto** y mándelo a la dirección que aparece en pantalla.
+
+El programa no envía nada por su cuenta: el correo sale desde su casilla. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.

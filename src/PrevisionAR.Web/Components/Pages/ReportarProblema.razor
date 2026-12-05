@@ -1,0 +1,183 @@
+@page "/reportar"
+@using PrevisionAR.Web.Casos
+@using PrevisionAR.Web.Reportes
+@inject IJSRuntime JS
+
+<PageTitle>Previsión AR — Reportar un problema</PageTitle>
+
+@*
+    ADR 0016: el programa no envía nada. Arma un correo que el abogado ve completo y manda desde su propio correo.
+    Solo se agregan los datos de la lista cerrada (fecha y hora, versión y pantalla de origen): nada de la PC ni de los casos.
+*@
+<h1>Reportar un problema</h1>
+
+<p class="aviso">
+    <strong>No escriba nombres, CUIL, DNI ni otros datos de sus clientes.</strong>
+    Describa qué hizo, qué esperaba y qué pasó. Si necesita mostrar un caso, cárguelo de nuevo con datos inventados.
+</p>
+
+<fieldset class="tipo-de-reporte">
+    <legend>¿Qué quiere enviar?</legend>
+    @foreach (var tipo in Enum.GetValues<TipoDeReporte>())
+    {
+        <label>
+            <input type="radio" name="tipo" checked="@(_tipo == tipo)" @onchange="() => CambiarTipo(tipo)" />
+            @tipo
+        </label>
+    }
+</fieldset>
+
+<p>
+    <label for="texto-del-reporte">Su mensaje</label><br />
+    <textarea id="texto-del-reporte" class="texto-reporte" rows="10" maxlength="@CorreoDeReporte.LargoMaximoDelTexto"
+              value="@_texto" @oninput="CambiarTexto"></textarea><br />
+    <small>@_texto.Length de @CorreoDeReporte.LargoMaximoDelTexto caracteres</small>
+</p>
+
+@if (_detectados.Count > 0)
+{
+    <div class="aviso" role="alert">
+        <p>Parece que el mensaje tiene datos personales:</p>
+        <ul>
+            @foreach (var dato in _detectados)
+            {
+                <li>Parece @Descripcion(dato.Tipo): <code>@dato.Fragmento</code></li>
+            }
+        </ul>
+        <button type="button" class="principal" @onclick="Tapar">Tapar y continuar</button>
+        <button type="button" @onclick="EnviarIgual">Enviar igual</button>
+    </div>
+}
+else if (_correo is null)
+{
+    <p><button type="button" class="principal" disabled="@string.IsNullOrWhiteSpace(_texto)" @onclick="Preparar">Preparar el correo</button></p>
+}
+
+@if (_correo is not null)
+{
+    <section class="vista-previa">
+        <h2>Esto es exactamente lo que se envía</h2>
+        <p><strong>Para:</strong> @DestinoDeReportes.Direccion</p>
+        <p><strong>Asunto:</strong> @_correo.Asunto</p>
+        <textarea class="texto-reporte" rows="14" readonly aria-label="Cuerpo del correo">@_correo.Cuerpo</textarea>
+
+        @if (_correo.EntraEnElEnlace)
+        {
+            <p>
+                <a class="boton principal" href="@_correo.Enlaces.Mailto">Abrir mi correo</a>
+                <a class="boton" href="@_correo.Enlaces.Gmail" target="_blank" rel="noopener noreferrer">Abrir en Gmail</a>
+                <a class="boton" href="@_correo.Enlaces.Outlook" target="_blank" rel="noopener noreferrer">Abrir en Outlook.com</a>
+                <button type="button" @onclick="Copiar">Copiar texto</button>
+            </p>
+        }
+        else
+        {
+            <p class="nota">El mensaje es largo para abrirlo directamente: se copia el texto y el correo se abre pidiéndole que lo pegue.</p>
+            <p>
+                <button type="button" class="principal" @onclick="() => CopiarYAbrir(_correo.Enlaces.Mailto, false)">Copiar texto y abrir mi correo</button>
+                <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Gmail, true)">Copiar texto y abrir Gmail</button>
+                <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Outlook, true)">Copiar texto y abrir Outlook.com</button>
+                <button type="button" @onclick="Copiar">Copiar texto</button>
+            </p>
+        }
+
+        @if (_mensajeCopia is not null)
+        {
+            <p class="nota" role="status">@_mensajeCopia</p>
+        }
+
+        <p class="nota">
+            ¿No se abrió su correo? Copie el texto y envíelo desde su correo (Gmail, Outlook.com, el del estudio) a
+            <strong>@DestinoDeReportes.Direccion</strong>, con el asunto de arriba.
+        </p>
+    </section>
+}
+
+<p class="nota">
+    Se abre su programa de correo con el mensaje listo. Usted lo revisa y lo envía. El responsable del proyecto verá su
+    dirección de correo. Previsión AR no envía nada por su cuenta. Su mensaje lo lee el responsable del proyecto, con
+    ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y
+    sin datos suyos.
+</p>
+
+@code {
+    /// <summary>Pantalla desde la que se abrió (la pone el enlace del menú). Solo se usa la ruta, sin parámetros.</summary>
+    [SupplyParameterFromQuery(Name = "desde")]
+    public string? Desde { get; set; }
+
+    private TipoDeReporte _tipo = TipoDeReporte.Problema;
+    private string _texto = "";
+    private IReadOnlyList<DatoPersonalDetectado> _detectados = [];
+    private CorreoArmado? _correo;
+    private string? _mensajeCopia;
+
+    private void CambiarTipo(TipoDeReporte tipo)
+    {
+        _tipo = tipo;
+        Descartar();
+    }
+
+    private void CambiarTexto(ChangeEventArgs e)
+    {
+        var texto = e.Value?.ToString() ?? "";
+        _texto = texto.Length > CorreoDeReporte.LargoMaximoDelTexto ? texto[..CorreoDeReporte.LargoMaximoDelTexto] : texto;
+        Descartar();
+    }
+
+    // Cualquier cambio invalida la vista previa: lo que se ve siempre es lo que se envía.
+    private void Descartar()
+    {
+        _correo = null;
+        _detectados = [];
+        _mensajeCopia = null;
+    }
+
+    private void Preparar()
+    {
+        _detectados = DetectorDeDatosPersonales.Buscar(_texto);
+        if (_detectados.Count == 0)
+        {
+            Armar();
+        }
+    }
+
+    private void Tapar()
+    {
+        _texto = DetectorDeDatosPersonales.Tapar(_texto, _detectados);
+        _detectados = [];
+        Armar();
+    }
+
+    private void EnviarIgual()
+    {
+        _detectados = [];
+        Armar();
+    }
+
+    // La hora es la de la PC (la Web sí puede leer el reloj; el motor no).
+    private void Armar() =>
+        _correo = CorreoDeReporte.Armar(_tipo, _texto, new DatosDelReporte(VersionDeLaApp.Actual, DateTime.Now, Desde));
+
+    private async Task Copiar()
+    {
+        var copiado = await JS.InvokeAsync<bool>("copiarTexto", _correo!.Cuerpo);
+        _mensajeCopia = copiado
+            ? "Texto copiado. Péguelo en el cuerpo del correo."
+            : "El navegador no dejó copiar. El texto quedó seleccionado en el cuadro de arriba: cópielo con Ctrl+C.";
+    }
+
+    private async Task CopiarYAbrir(string enlace, bool enPestanaNueva)
+    {
+        await Copiar();
+        await JS.InvokeVoidAsync("abrirEnlace", enlace, enPestanaNueva);
+    }
+
+    private static string Descripcion(TipoDeDatoPersonal tipo) => tipo switch
+    {
+        TipoDeDatoPersonal.CuilOCuit => "un CUIL o CUIT",
+        TipoDeDatoPersonal.Dni => "un DNI",
+        TipoDeDatoPersonal.Correo => "un correo",
+        TipoDeDatoPersonal.Telefono => "un teléfono",
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, null),
+    };
+}
