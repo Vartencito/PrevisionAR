@@ -28,6 +28,18 @@ public sealed record PrestacionRecalculada(
 
     /// <summary>Calculada menos liquidada. Positiva: a favor del beneficiario. Nula si no se informó lo liquidado.</summary>
     public decimal? Diferencia => Liquidada is { } liquidada ? Calculada - liquidada : null;
+
+    /// <summary>
+    /// La diferencia en palabras, sin signo y con su sentido ("$ 13,80 a favor del beneficiario"). Nula si no se informó
+    /// lo liquidado. Es el único lugar que decide el sentido: lo usan la explicación y la pantalla.
+    /// </summary>
+    public string? DiferenciaEnTexto => Diferencia switch
+    {
+        null => null,
+        > 0m => $"{FormatoDeTexto.Pesos(Diferencia.Value)} a favor del beneficiario",
+        < 0m => $"{FormatoDeTexto.Pesos(-Diferencia.Value)} en contra del beneficiario",
+        _ => "sin diferencia",
+    };
 }
 
 /// <summary>Resultado del control del detalle del beneficio (R007).</summary>
