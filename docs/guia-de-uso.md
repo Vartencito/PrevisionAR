@@ -20,14 +20,20 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 
 ## Instalar
 
-1. Descargue el archivo `PrevisionAR-v0.1.x-windows.zip` desde la página de versiones del proyecto: <https://github.com/Vartencito/PrevisionAR/releases>.
-2. Haga clic derecho en el .zip → **Extraer todo** → elija una carpeta (por ejemplo, Documentos).
-3. No hace falta instalar nada más.
+1. Descargue el **instalador** `PrevisionAR-vX.Y.Z-instalador-windows.exe` desde la página de versiones del proyecto: <https://github.com/Vartencito/PrevisionAR/releases>.
+2. Ábralo. Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma comercial: haga clic en **Más información** → **Ejecutar de todas formas**. Es software libre: el código está publicado en GitHub para quien quiera revisarlo.
+3. Siga los pasos. **No pide permisos de administrador** y no hace falta instalar nada más. Deja un acceso directo en el menú Inicio (y en el escritorio, si deja marcada esa casilla).
+4. **Actualizar:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**. El programa no se actualiza solo (no usa internet).
+5. **Desinstalar:** Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar. Al final pregunta si también borra los casos guardados en esta PC: la respuesta por defecto es **No**. Si elige No, al volver a instalar los encuentra como estaban. Antes de elegir Sí, descargue una copia de seguridad desde "Mis casos".
+
+**Sin instalar (alternativa):** en la misma página está `PrevisionAR-vX.Y.Z-windows.zip`. Haga clic derecho → **Extraer todo** → elija una carpeta y abra **PrevisionAR.Web.exe** de esa carpeta. Usa los mismos casos que la versión instalada.
+
+**Comprobar la descarga (opcional, para un técnico):** `SHA256SUMS.txt` tiene la huella de cada archivo. En PowerShell, `Get-FileHash <archivo>` debe dar el mismo número.
 
 ## Abrir
 
-1. Entre a la carpeta `PrevisionAR` y haga doble clic en **PrevisionAR.Web.exe**.
-2. La primera vez, Windows puede mostrar "Windows protegió su PC" porque el programa no tiene firma comercial. Haga clic en **Más información** → **Ejecutar de todas formas**. Es software libre: el código está publicado en GitHub para quien quiera revisarlo.
+1. Busque **Previsión AR** en el menú Inicio (o use el acceso directo del escritorio). Si usa el .zip, haga doble clic en **PrevisionAR.Web.exe**.
+2. La primera vez, Windows puede volver a mostrar el aviso "Windows protegió su PC": **Más información** → **Ejecutar de todas formas**.
 3. Se abre una ventana negra (es el programa funcionando: **no la cierre** mientras lo usa) y el navegador con la pantalla de Previsión AR.
 4. Si el navegador no se abre solo, escriba esta dirección en el navegador: `http://127.0.0.1:5064`.
 5. Para salir, cierre la ventana negra.
