@@ -106,7 +106,7 @@ Todas las personas de la tabla son mujeres de 60 años justos (no tienen edad de
 - **13.** ¿Confirma que la PUAM sigue en 65 para todos e incompatible con trabajar?
 - **14.** Un viaje de más de 90 días: ¿suspende o hace perder la PUAM? ¿Corta los 10 años de residencia? (caso 22)
 - **15.** ¿Cómo se pasa de la PUAM a una jubilación?
-- **16.** ¿Quiere que el programa revise también la PUAM, o solo la PEA?
+- **16.** ~~¿Quiere que el programa revise también la PUAM, o solo la PEA?~~ Ya decidido por el responsable (05/12/2026): las dos.
 - **17.** Los "5 de los últimos 8 años", ¿se cuentan en meses (60 de 96)? ¿Y los días sueltos? (casos 9 y 10)
 
 ---
