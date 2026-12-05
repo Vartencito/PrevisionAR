@@ -1,7 +1,11 @@
 @page "/configuracion"
 @using PrevisionAR.Web.Actualizaciones
 @using PrevisionAR.Web.Guardado
+@using PrevisionAR.Web.Chat
+@using PrevisionAR.Asistente.Proveedores
 @inject PreferenciasDelPrograma Preferencias
+@inject ConfiguracionDelAsistente ConfiguracionDelAsistente
+@inject Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI> CrearProveedor
 @inject EjecucionDelPrograma Ejecucion
 @inject Actualizador Actualizador
 @implements IDisposable
@@ -72,19 +76,125 @@
     }
 </section>
 
+@* ADR 0017, decisión 5. Se guarda en asistente.json, aparte de preferencias.json (que reescribe el instalador). *@
+<section>
+    <h2>Asistente de IA</h2>
+    <p>
+        El asistente responde preguntas sobre sus casos usando un modelo de IA que corre en esta PC (por ejemplo, Ollama).
+        Previsión AR le habla solo en esta PC: los datos no salen de su computadora.
+    </p>
+
+    @if (_lecturaIlegible)
+    {
+        <p class="aviso">No se pudo leer la configuración guardada del asistente: se muestran los valores por defecto. Guarde para reemplazarla.</p>
+    }
+
+    <p>
+        <label>Dirección<br />
+            <input type="text" size="40" @bind="_direccion" @bind:after="LimpiarResultados" />
+        </label>
+        <br /><span class="nota">@TipoDeDireccion</span>
+    </p>
+    <p>
+        <label>Modelo<br />
+            <input type="text" list="modelos-instalados" @bind="_modelo" @bind:after="LimpiarResultados" />
+        </label>
+        <datalist id="modelos-instalados">
+            @foreach (var modelo in _instalados)
+            {
+                <option value="@modelo"></option>
+            }
+        </datalist>
+    </p>
+    <p>
+        <label>Ventana de contexto (tokens)<br />
+            <input type="number" min="@ConfiguracionDelAsistente.VentanaMinima" max="@ConfiguracionDelAsistente.VentanaMaxima" step="1024" @bind="_ventana" @bind:after="LimpiarResultados" />
+        </label>
+        <br /><span class="nota">Súbala solo si configuró su modelo para más.</span>
+    </p>
+    <p>
+        <label>Tiempo máximo de espera (minutos)<br />
+            <input type="number" min="1" max="@ConfiguracionDelAsistente.MinutosMaximos" @bind="_minutos" @bind:after="LimpiarResultados" />
+        </label>
+    </p>
+    <p>
+        <button type="button" @onclick="GuardarAsistente">Guardar</button>
+        <button type="button" @onclick="ProbarConexion" disabled="@_probando">Probar conexión</button>
+        <button type="button" @onclick="RestablecerAsistente">Valores por defecto</button>
+    </p>
+
+    @if (_errorDelAsistente is not null)
+    {
+        <p class="error" role="alert">@_errorDelAsistente</p>
+    }
+    else if (_asistenteGuardado)
+    {
+        <p class="nota" role="status">Guardado.</p>
+    }
+
+    @if (_probando)
+    {
+        <p class="nota" role="status">Probando la conexión…</p>
+    }
+    else if (_prueba is not null)
+    {
+        <p class="@(_prueba is EstadoDelProveedor.Listo ? "nota" : "aviso")" role="status">@TextosDelAsistente.Estado(_prueba)</p>
+        @if (_prueba is EstadoDelProveedor.SinServidor)
+        {
+            <ol>
+                @foreach (var paso in TextosDelAsistente.PasosDeInstalacion(_modelo))
+                {
+                    <li>@paso</li>
+                }
+            </ol>
+            <p class="nota">@TextosDelAsistente.Requisitos</p>
+        }
+    }
+</section>
+
 @code {
     private EstadoDeLasActualizaciones _estado;
     private string? _error;
     private bool _guardado;
     private int _intento;
 
+    // "Probar conexión" espera poco: es solo para saber si Ollama responde, no para generar texto.
+    private static readonly TimeSpan TiempoDeLaPrueba = TimeSpan.FromSeconds(15);
+
+    // Cambia cada vez que se limpian los resultados: una prueba que termina tarde no muestra datos de una configuración vieja.
+    private int _numeroDePrueba;
+    private readonly CancellationTokenSource _cancelacionDeLaPrueba = new();
+
+    private string _direccion = string.Empty;
+    private string _modelo = string.Empty;
+    private int _ventana;
+    private int _minutos;
+    private bool _lecturaIlegible;
+    private string? _errorDelAsistente;
+    private bool _asistenteGuardado;
+    private bool _probando;
+    private EstadoDelProveedor? _prueba;
+    private IReadOnlyList<string> _instalados = [];
+
+    private string TipoDeDireccion => Uri.TryCreate(_direccion.Trim(), UriKind.Absolute, out var uri)
+        ? TextosDelAsistente.TipoDeDireccion(uri)
+        : "Dirección incompleta.";
+
     protected override void OnInitialized()
     {
+        var lectura = ConfiguracionDelAsistente.Leer();
+        _lecturaIlegible = lectura.Ilegible;
+        Mostrar(lectura.Configuracion);
         _estado = Preferencias.Leer();
         Actualizador.Cambio += AlCambiar;
     }
 
-    public void Dispose() => Actualizador.Cambio -= AlCambiar;
+    public void Dispose()
+    {
+        Actualizador.Cambio -= AlCambiar;
+        _cancelacionDeLaPrueba.Cancel();
+        _cancelacionDeLaPrueba.Dispose();
+    }
 
     private void AlCambiar() => _ = InvokeAsync(StateHasChanged);
 
@@ -99,6 +209,95 @@
         EstadoDeLaActualizacion.Fallo fallo => $"Última comprobación: {fallo.ComprobadoEl:dd/MM/yyyy HH:mm}. {fallo.Mensaje}",
         _ => throw new ArgumentOutOfRangeException(nameof(estado), estado, null),
     };
+
+    private void Mostrar(ConfiguracionDelProveedor configuracion)
+    {
+        _direccion = configuracion.Direccion.OriginalString;
+        _modelo = configuracion.Modelo;
+        _ventana = configuracion.VentanaEnTokens;
+        _minutos = (int)configuracion.TiempoMaximo.TotalMinutes;
+    }
+
+    private void LimpiarResultados()
+    {
+        _numeroDePrueba++;
+        _asistenteGuardado = false;
+        _errorDelAsistente = null;
+        _prueba = null;
+    }
+
+    private void GuardarAsistente()
+    {
+        LimpiarResultados();
+        _errorDelAsistente = ConfiguracionDelAsistente.Validar(_direccion, _modelo, _ventana, _minutos, out var configuracion);
+        if (configuracion is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ConfiguracionDelAsistente.Guardar(configuracion);
+            _lecturaIlegible = false;
+            _asistenteGuardado = true;
+            Mostrar(configuracion);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _errorDelAsistente = "No se pudo guardar la configuración del asistente en la carpeta de datos del programa. Revise que haya espacio y permisos.";
+        }
+    }
+
+    private void RestablecerAsistente()
+    {
+        LimpiarResultados();
+        Mostrar(ConfiguracionDelProveedor.PorDefecto);
+    }
+
+    // Pide la lista de modelos con lo que está escrito en pantalla (aunque no esté guardado). No manda datos de casos;
+    // a una dirección externa no le pide nada (el proveedor lo rechaza sin conectarse).
+    private async Task ProbarConexion()
+    {
+        LimpiarResultados();
+        _errorDelAsistente = ConfiguracionDelAsistente.Validar(_direccion, _modelo, _ventana, _minutos, out var configuracion);
+        if (configuracion is null)
+        {
+            return;
+        }
+
+        _probando = true;
+        var numero = _numeroDePrueba;
+        try
+        {
+            using var proveedor = CrearProveedor(configuracion with { TiempoMaximo = TiempoDeLaPrueba });
+            var estado = await proveedor.Comprobar(_cancelacionDeLaPrueba.Token);
+            if (numero != _numeroDePrueba)
+            {
+                return;
+            }
+
+            _prueba = estado;
+            _instalados = estado switch
+            {
+                EstadoDelProveedor.Listo listo => listo.ModelosInstalados,
+                EstadoDelProveedor.FaltaElModelo falta => falta.ModelosInstalados,
+                _ => _instalados,
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            // Se salió de la pantalla mientras se probaba: no hay nada que mostrar.
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Un error imprevisto no tiene que cerrar la pestaña: se informa y el resto de la pantalla sigue andando.
+            _errorDelAsistente = "No se pudo probar la conexión. Revise la dirección y vuelva a intentar.";
+        }
+        finally
+        {
+            _probando = false;
+        }
+    }
 
     private void Cambiar(ChangeEventArgs e)
     {

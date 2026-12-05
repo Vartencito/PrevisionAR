@@ -393,18 +393,22 @@ public static class ControlDeLaRespuesta
 namespace PrevisionAR.Web.Chat;
 
 /// <summary>Un caso listo para el chat: lo cargado y lo que calculó el motor (o por qué no se pudo).</summary>
-public sealed record CasoParaElChat(long? Id, string Alias, CasoEnEdicion Caso, ResultadoEvaluacionDeDerecho? Resultado, string? ErrorDeCalculo);
+/// <param name="Caso">Nulo si el caso guardado no se pudo abrir. ModificadoEl ordena los resúmenes (nulo en el de la pantalla).</param>
+public sealed record CasoParaElChat(long? Id, string Alias, CasoEnEdicion? Caso, ResultadoEvaluacionDeDerecho? Resultado, string? ErrorDeCalculo, DateTimeOffset? ModificadoEl);
 
 public static class CasosParaElChat
 {
     /// <summary>Recalcula con EvaluacionDeDerecho.Evaluar. Recibe solo datos que cargó el abogado (base o pantalla).</summary>
     public static IReadOnlyList<CasoParaElChat> Calcular(IReadOnlyList<CasoActivo> casosDeLaBase);
+
+    /// <summary>El caso de la pantalla con el cálculo que el abogado tiene a la vista (no se recalcula).</summary>
+    public static CasoParaElChat DeLaPantalla(long? id, CasoEnEdicion caso, ResultadoEvaluacionDeDerecho resultado);
 }
 
 /// <param name="CasoActual">Con el último cálculo de la pantalla; nulo en la página "Asistente".</param>
 /// <param name="ParaEnvioExterno">Tapa por estructura (decisión 3). En la fase local siempre es false.</param>
 public sealed record PedidoDeContexto(CasoParaElChat? CasoActual, IReadOnlyList<CasoParaElChat> CasosDeLaBase,
-    IReadOnlyList<long> Marcados, string Pregunta, int CaracteresDisponibles, bool ParaEnvioExterno);
+    IReadOnlyList<long> Marcados, string Pregunta, int CaracteresDisponibles, bool ParaEnvioExterno = false);
 
 /// <param name="Alias">"C12" → "carpeta 123", "E3" → "Empresa A". Solo para la pantalla: nunca va al Asistente.</param>
 /// <param name="Incluido">"Detalle de C12", "Resumen de 30 de 42 casos"... para "Se usó" y para la confirmación.</param>

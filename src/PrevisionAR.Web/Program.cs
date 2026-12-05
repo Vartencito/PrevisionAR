@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using PrevisionAR.Asistente.Proveedores;
 using PrevisionAR.Web.Actualizaciones;
 using PrevisionAR.Web.Casos;
 using PrevisionAR.Web.Components;
@@ -79,6 +80,11 @@ var ejecucion = new EjecucionDelPrograma(
     VersionDeLaApp.Actual);
 builder.Services.AddSingleton(preferencias);
 builder.Services.AddSingleton(ejecucion);
+
+// Asistente de IA (ADR 0017): su configuración, en un archivo aparte, y la forma de crear el proveedor sin que la Web
+// escriba código de red (la red vive en el proyecto Asistente).
+builder.Services.AddSingleton(new ConfiguracionDelAsistente(carpetaDeDatos, builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton<Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI>>(ProveedorCompatibleConOpenAI.Crear);
 builder.Services.AddSingleton(servicios => new Actualizador(
     () => ClienteDeGitHub.ParaElPrograma(ejecucion.Version),
     preferencias,

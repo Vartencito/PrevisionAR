@@ -60,6 +60,7 @@ src/
                              salvo Actualizaciones/Actualizador.cs (solo la carpeta "actualizacion").
     Actualizaciones/         Actualizaciones automáticas (ADR 0015). ClienteDeGitHub.cs es la ÚNICA clase con red.
     Reportes/                "Reportar un problema": arma un correo prellenado, sin red ni disco (ADR 0016).
+    Chat/                    Arma, sin IA, el texto que ve el asistente (caso actual, índice y resúmenes). Puro (ADR 0017).
   PrevisionAR.Asistente/     IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
                              Sin referencias. La red, solo en Proveedores/ProveedorCompatibleConOpenAI.cs.
 tests/

@@ -93,7 +93,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 | Cómputo y requisitos de la PBU | Cargar un caso, calcularlo e imprimir el informe |
 | Control del detalle del beneficio | Recalcular la PC y la PAP de un beneficio ya otorgado |
 | Mis casos | Los casos guardados, la papelera y la copia de seguridad |
-| Configuración | Versión del programa y actualizaciones automáticas |
+| Configuración | Versión del programa, actualizaciones automáticas y asistente de IA |
 | Reportar un problema | Avisar un error, una queja o una sugerencia |
 
 ## 5. Primeros 5 minutos: probar con un ejemplo
@@ -236,7 +236,8 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 **Configuración** muestra:
 
 - la **versión del programa**, que conviene mencionar al reportar un problema;
-- la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas.
+- la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas;
+- la sección **Asistente de IA**: a qué programa de IA de esta PC se conecta (Ollama), con qué modelo, y el botón **Probar conexión**. Con una dirección local (la que viene) los datos no salen de la PC; una dirección externa figura como "todavía no habilitada" y no se le envía nada.
 
 **Cómo funcionan las actualizaciones automáticas:**
 
