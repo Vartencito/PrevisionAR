@@ -15,7 +15,7 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 - El programa corre **solo en su computadora**. No usa internet ni manda datos a ningún servidor.
 - Solo se puede abrir desde la misma PC: otra computadora de la red no tiene acceso.
 - Los casos que **guarde** quedan en esta PC, en la carpeta de datos del programa de su usuario de Windows (`%LOCALAPPDATA%\PrevisionAR\casos.db`; la ruta exacta se ve en "Mis casos"). No se envían a ningún lado y **no están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
-- Un caso borrado va a la **papelera** y se elimina la primera vez que abre el programa después de 30 días (o antes, si usted la vacía). Al eliminarse, el programa sobrescribe esos datos dentro del archivo. Como con cualquier archivo, el disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker.
+- Un caso borrado va a la **papelera** y se elimina la primera vez que abre el programa después de 30 días (o antes, si usted la vacía). Al eliminarse, el programa sobrescribe esos datos dentro del archivo. Como con cualquier archivo, el disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad que haya descargado antes siguen teniendo ese caso.
 - "Exportar a archivo" descarga un `.previsionar.json` (normalmente en "Descargas"). Ese archivo y los PDF del informe quedan donde usted los guarde, bajo su resguardo, como cualquier documento del expediente.
 
 ## Instalar
@@ -46,6 +46,8 @@ Versión de prueba. Para abogados previsionalistas. Lleva unos 5 minutos.
 4. **Guardar el caso para seguir otro día:** toque **Guardar**. El caso queda en **Mis casos** (menú de arriba), aunque cierre el programa. Para retomarlo, entre a Mis casos y toque **Abrir**; se puede buscar por referencia. Se guardan solo los datos cargados: al abrirlo, toque **Calcular** de nuevo. **Nuevo caso** deja la pantalla en blanco.
    - **Llevar un caso a otra PC o a la carpeta del cliente:** **Exportar a archivo** (en la pantalla del caso o en Mis casos) descarga un `.previsionar.json`. En la otra PC, use **Abrir archivo** y después **Guardar** para sumarlo a sus casos. Los archivos guardados con la versión anterior se abren igual.
    - **Borrar:** en Mis casos, **Borrar** lo pasa a la **Papelera**, donde se puede **Recuperar** durante 30 días.
+   - **Copia de seguridad:** al pie de Mis casos, **Descargar copia de seguridad** baja un archivo `PrevisionAR-respaldo-AAAA-MM-DD.db` con todos sus casos (también los de la papelera). Guárdelo **fuera de esta PC** (pendrive o disco externo) y hágalo seguido: si la PC se rompe, es la única forma de recuperar los casos. La copia no está cifrada.
+   - **Restaurar una copia:** en el mismo lugar, elija el archivo `.db`. El programa lo revisa y le dice cuántos casos tiene antes de reemplazar nada. La base que tenía no se borra: queda en la misma carpeta con el nombre `casos-antes-de-restaurar-AAAA-MM-DD-HHmm.db`, por si quiere volver atrás (si no la necesita, puede borrarla a mano).
 5. **Imprimir o guardar como PDF:** toque **Imprimir informe o guardar como PDF**. En la ventana de impresión elija su impresora o "Guardar como PDF". En el papel sale solo el informe, sin los campos de carga.
 
 ## Controlar el detalle del beneficio

@@ -62,6 +62,7 @@ if (CarpetaDeDatos.EstaDentroDe(rutaDeLaBase, AppContext.BaseDirectory))
 var baseDeCasos = new BaseDeCasos(rutaDeLaBase, TimeProvider.System);
 baseDeCasos.Preparar();
 baseDeCasos.EliminarVencidos();
+baseDeCasos.BorrarTemporales();
 builder.Services.AddSingleton(baseDeCasos);
 
 var app = builder.Build();
