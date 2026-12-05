@@ -28,6 +28,7 @@ La IA actualiza este archivo cada vez que agrega una pieza o cambia el plan.
 | Gestión con Kanban en GitHub y script de estado | Avance, pronóstico y qué hacer ahora (ADR 0005) | 2026-11-26 |
 | Analizadores de .NET y arreglos de la auditoría | Calidad verificada al compilar (ADR 0006) | 2026-11-26 |
 | Orquestador `EvaluacionDeDerecho` (R001 + R002 + R008) y test `WebUsaElOrquestadorTests` | La Web llama a un solo punto y el orden de las reglas lo decide el motor (ADR 0008) | 2026-12-05 |
+| Importación de la historia laboral por texto (`Web/Importacion`) | Propone períodos desde el texto de Mi ANSES; el abogado los acepta (ADR 0011, issue #55) | 2026-12-05 |
 | Agente `arquitecto-de-software` y `docs/arquitectura.md` | Diseño antes de cambios grandes; evolución por disparadores | 2026-11-26 |
 | Informe imprimible (HTML con estilos de impresión, "Guardar como PDF" del navegador) | Informe auditable con el paso a paso y las normas de cada ficha, sin librerías de PDF (issue #16) | 2026-11-27 |
 | `CatalogoDeFichas` en el motor, con test contra `docs/normativa/` | Única fuente de las normas que cita el informe | 2026-11-27 |

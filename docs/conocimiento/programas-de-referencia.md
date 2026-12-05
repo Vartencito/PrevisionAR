@@ -150,6 +150,8 @@ No son decisiones: son propuestas para el responsable. La regla general que sale
 
 ---
 
+**Para confirmar estas convenciones con BlueCorp:** `casos-para-comparar-con-bluecorp.md` trae 14 casos ficticios, con lo que da Previsión AR, para que alguien con BlueCorp (el abogado o el servicio del CASI) anote lo que da ese programa.
+
 ## 4. Lo que no se pudo averiguar
 
 - **Páginas sin abrir:** YouTube (tutoriales), GitHub (proyectos libres), alipso.com, LinkedIn, Mercado Libre y las calculadoras públicas. Lo que viene de ellas sigue como [buscador].

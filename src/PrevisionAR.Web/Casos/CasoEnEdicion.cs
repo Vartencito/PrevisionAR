@@ -43,6 +43,16 @@ public sealed class FilaPeriodo
 
     public OrigenDelServicio Origen { get; set; } = OrigenDelServicio.ConAportes;
 
+    /// <summary>La fila está tal como la crea "Agregar período" (sin ningún dato cargado).</summary>
+    public bool EstaSinCargar
+    {
+        get
+        {
+            var nueva = new FilaPeriodo();
+            return string.IsNullOrWhiteSpace(Empleador) && Desde == nueva.Desde && Hasta is null && Tipo == nueva.Tipo && Origen == nueva.Origen;
+        }
+    }
+
     public static FilaPeriodo DesdePeriodo(PeriodoDeServicio periodo)
     {
         ArgumentNullException.ThrowIfNull(periodo);

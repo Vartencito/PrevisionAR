@@ -3,7 +3,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// <summary>
 /// ADR 0007: la conversión del archivo de caso es pura (sin disco, JavaScript ni Blazor), para poder probarla
 /// y para que la app no deje copias de casos en la PC. Lo mismo vale para el formulario del detalle del beneficio
-/// (Detalle/, R007): solo traslada datos al motor.
+/// (Detalle/, R007) y para la importación de la historia laboral (Importacion/, issue #55).
 /// </summary>
 public class CodigoPuroDeLaWebTests
 {
@@ -16,6 +16,10 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Detalle", "Directory.")]
     [InlineData("Detalle", "IJSRuntime")]
     [InlineData("Detalle", "Microsoft.AspNetCore")]
+    [InlineData("Importacion", "File.")]
+    [InlineData("Importacion", "Directory.")]
+    [InlineData("Importacion", "IJSRuntime")]
+    [InlineData("Importacion", "Microsoft.AspNetCore")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
