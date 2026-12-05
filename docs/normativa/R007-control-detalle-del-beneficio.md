@@ -1,6 +1,6 @@
 # R007 — Control del detalle del beneficio: PC y PAP
 
-- **Estado:** Borrador revisado: aprobado para implementar el 2026-12-05 (revisión delegada, ADR 0010). Los puntos A VALIDAR siguen pendientes del previsionalista
+- **Estado:** Borrador revisado (ADR 0010) — **implementada** en el motor el 2026-12-05 (`Haber/ControlDelDetalle`), sin pantalla todavía. Los puntos A VALIDAR siguen pendientes del previsionalista
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Issue:** [#41](https://github.com/Vartencito/PrevisionAR/issues/41) (candidata, v0.3)
 - **Depende de:** R005 (haber inicial), de donde salen las normas. Esta ficha usa solo la parte de R005 que **no necesita índices de actualización**.
@@ -60,7 +60,7 @@ Dado lo que figura en el detalle del beneficio, el programa calcula para cada pr
 - PC y PAP liquidadas por ANSES (opcional: sin ellas, el programa solo calcula).
 - Haber mínimo vigente a la solicitud (opcional: sin él, no se controla el tope de la PC).
 
-**Validación:** meses negativos o un mes mayor que 11 → error. Hay meses de una clase sin su promedio → error. Solicitud anterior al 01/07/2007 → fuera de alcance.
+**Validación:** meses negativos o un mes mayor que 11 → error. Hay meses de una clase sin su promedio → error. Promedios o haber mínimo en cero o negativos, o importes liquidados negativos → error (un detalle de ANSES no los puede tener; agregado en la revisión del 2026-12-05). Solicitud anterior al 01/07/2007 → fuera de alcance, aunque haya otros errores en los datos.
 
 ## Convenciones (A VALIDAR)
 
