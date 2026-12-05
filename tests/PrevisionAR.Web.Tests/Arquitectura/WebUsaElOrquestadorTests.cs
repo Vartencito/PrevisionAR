@@ -1,0 +1,53 @@
+using System.Text.RegularExpressions;
+
+namespace PrevisionAR.Web.Tests.Arquitectura;
+
+/// <summary>
+/// ADR 0008: la Web no decide el orden de las reglas. Llama solo al orquestador (EvaluacionDeDerecho) y muestra
+/// lo que devuelve. Se revisa el texto de los .razor y .cs de la Web: ninguna llamada a métodos de las clases de las reglas que combina
+/// (leer sus constantes para mostrar textos sí se permite).
+/// R007 (ControlDelDetalle) no se incluye: es un control aparte del detalle del beneficio, no parte de la evaluación
+/// del derecho, y su pantalla lo llama directamente.
+/// </summary>
+public class WebUsaElOrquestadorTests
+{
+    [Theory]
+    [InlineData("RequisitosPbu")]
+    [InlineData("ComputoDeServicios")]
+    [InlineData("AvisoDeRegimenDiferencial")]
+    public void CodigoDeLaWeb_NoLlamaALasReglasDirectamente(string clase)
+    {
+        var raiz = Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web");
+        var archivos = Directory.EnumerateFiles(raiz, "*.*", SearchOption.AllDirectories)
+            .Where(a => a.EndsWith(".razor", StringComparison.Ordinal) || a.EndsWith(".cs", StringComparison.Ordinal))
+            .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(archivos);
+
+        // "Clase.Metodo(" sin nada pegado antes: no confunde ResultadoRequisitosPbu ni CatalogoDeFichas.RequisitosPbu.
+        var uso = new Regex($@"(?<![\w.]){clase}\.\w+\s*\(", RegexOptions.None, TimeSpan.FromSeconds(1));
+        var infracciones = archivos.Where(a => uso.IsMatch(File.ReadAllText(a))).ToList();
+
+        Assert.True(infracciones.Count == 0, $"La Web llama a un método de {clase}; tiene que usar EvaluacionDeDerecho.Evaluar. En: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
+    }
+
+    [Fact]
+    public void CodigoDeLaWeb_UsaElOrquestador()
+    {
+        var home = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Components", "Pages", "Home.razor"));
+
+        Assert.Contains("EvaluacionDeDerecho.Evaluar", home, StringComparison.Ordinal);
+    }
+
+    private static string RaizDelRepositorio()
+    {
+        var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
+        while (carpeta is not null && !File.Exists(Path.Combine(carpeta.FullName, "PrevisionAR.slnx")))
+        {
+            carpeta = carpeta.Parent;
+        }
+
+        return carpeta?.FullName ?? throw new InvalidOperationException("No se encontró PrevisionAR.slnx.");
+    }
+}
