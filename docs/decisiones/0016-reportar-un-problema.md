@@ -1,6 +1,6 @@
 # 0016 — Reportar un problema
 
-- **Estado:** Aceptada por el responsable el 05/12/2026 en lo que él decidió (la pantalla, el canal por **correo prellenado** y que nunca se recolecta información del sistema; ver "Decisiones del responsable"). El resto del diseño lo recomienda la IA y queda aprobado por delegación (ADR 0010), **salvo** lo listado en "Pendiente del responsable" (la casilla de destino, privacidad y automatización del correo)
+- **Estado:** Aceptada. El responsable decidió la pantalla, el canal por correo prellenado y que nunca se recolecta información del sistema, y el 05/12/2026 respondió todo lo pendiente (ver "Respuestas del responsable"). El resto lo aprueba la IA por delegación (ADR 0010)
 - **Fecha:** 2026-12-05
 - **Issue:** #68 (versión v0.4, "Distribución y beta")
 - **Relacionados:** ADR 0015 (actualizaciones automáticas: cómo llega la corrección), ADR 0010 (revisiones y merges delegados), ADR 0011 (importador, que ya valida CUIT)
@@ -40,23 +40,35 @@ Contenido, de arriba hacia abajo:
 4. **Advertencia del detector** (decisión 2), si corresponde.
 5. **Vista previa exacta** de lo que se envía (asunto, destinatario y cuerpo), sin nada oculto.
 6. Botones **"Abrir mi correo"** y **"Copiar texto"**, y la **dirección de destino escrita** al lado, para copiarla a mano.
-7. Texto chico: "Se abre su programa de correo con el mensaje listo. Usted lo revisa y lo envía. El responsable del proyecto verá su dirección de correo. Previsión AR no envía nada por su cuenta." (ver pregunta 3 sobre quién más lo lee).
+7. Texto chico: "Se abre su programa de correo con el mensaje listo. Usted lo revisa y lo envía. El responsable del proyecto verá su dirección de correo. Previsión AR no envía nada por su cuenta. Su mensaje lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y sin datos suyos." (aprobado por el responsable).
 
-### Qué se agrega automáticamente: propuesta de agregar solo la versión del programa (pendiente, pregunta 6)
+### Qué se agrega automáticamente: datos prácticos y no sensibles
+
+El responsable decidió (05/12/2026) incluir **los datos no sensibles que sirvan para detectar el error o evaluar la sugerencia**, "como fecha, hora, versión utilizada". La IA los fija en esta lista cerrada:
+
+| Dato | Para qué sirve | Por qué no es sensible |
+|------|----------------|------------------------|
+| Fecha y hora en que se armó el reporte | Ordenar los reportes y ubicar el problema en el tiempo (por ejemplo, después de una actualización) | No identifica a nadie |
+| Versión del programa | Saber si el problema ya está corregido y reproducirlo en esa versión | Todos los abogados con esa versión tienen el mismo número |
+| Pantalla desde la que se abrió el reporte (solo la ruta, por ejemplo `/mis-casos`) | Saber dónde pasó | Se quitan los parámetros de la dirección (`?caso=…`), que podrían señalar un caso |
+
+**Nada más**: ni sistema operativo, ni navegador, ni nombre de la PC o del usuario, ni registros, ni el caso abierto, ni la ruta de la base. Agregar un dato nuevo a esta lista es una decisión de privacidad del responsable. Todo se ve en la vista previa.
 
 ```
 Asunto: [Previsión AR] Problema – v0.4.1
 
 Tipo: Problema
+Fecha y hora: 05/12/2026 14:30
 Versión del programa: 0.4.1
+Pantalla: /mis-casos
 
 <texto del abogado>
 
 --
-Enviado desde "Reportar un problema" de Previsión AR. No incluye datos de su computadora ni de sus casos.
+Enviado desde "Reportar un problema" de Previsión AR. Incluye solo lo que usted escribió y los datos de arriba; nada de su computadora ni de sus casos.
 ```
 
-Por qué la IA la propone (la decisión es del responsable, porque él pidió "solo lo que escribe"; si dice que no, el asunto y el cuerpo van sin la versión y se le pregunta al abogado cuando haga falta): sin ella, la IA no sabe si el problema ya se corrigió ni puede reproducirlo en la versión correcta. **No identifica a nadie** (todos los abogados con esa versión tienen el mismo número), no dice nada de la PC ni de los casos, y **se ve en la vista previa**. Nada más: ni sistema operativo, ni navegador, ni registros, ni el caso abierto, ni la ruta de la base.
+La fecha y la hora las pasa la pantalla como parámetro (el armado del correo no lee el reloj, para poder probarlo).
 
 ### Límite de largo del `mailto:` y alternativa
 
@@ -71,7 +83,7 @@ Los enlaces `mailto:` largos fallan o se cortan en algunos programas de correo d
 
 Desde el navegador no se puede saber si `mailto:` abrió algo. Por eso la pantalla **siempre** muestra, junto al botón: "¿No se abrió su correo? Copie el texto y envíelo desde su correo web (Gmail, Outlook.com, el del estudio) a **<dirección>**". El botón "Copiar texto" usa el portapapeles del navegador (funciona en `127.0.0.1`); si el navegador no lo permite, el texto queda seleccionado en un cuadro de solo lectura para copiar con Ctrl+C.
 
-**Más adelante, si la beta muestra que es común:** botones "Abrir en Gmail" y "Abrir en Outlook.com" con el mensaje prellenado (son enlaces web de esos servicios, sin claves). No entran ahora porque esos formatos no son oficiales y pueden cambiar (pregunta 4).
+**Botones "Abrir en Gmail" y "Abrir en Outlook.com"** (aprobados por el responsable): enlaces web de esos servicios con destinatario, asunto y cuerpo prellenados, sin claves. Esos formatos no son oficiales y pueden cambiar: por eso el texto para copiar y la dirección escrita siguen siempre a la vista. Tienen el mismo límite de largo que el `mailto:`.
 
 ## Decisión 2 — Detector de datos personales
 
@@ -93,7 +105,7 @@ Una función pura `DetectorDeDatosPersonales.Buscar(texto)` que devuelve qué en
 | Bloquear el envío | El dato no sale desde la pantalla. | El abogado puede escribir lo mismo en su correo: protege poco. Un falso positivo (el CUIT público de un empleador, un importe) lo frustra y lo empuja a no usar la pantalla. |
 | **Advertir y pedir una confirmación** (recomendada) | El abogado ve exactamente qué fragmento parece un dato ("Parece un CUIL: 20-12345678-6") y tiene que tocar **"Tapar y continuar"** (reemplaza cada fragmento por `[dato quitado]`) o **"Enviar igual"**. Protege del descuido, que es el riesgo real. | Un clic más cuando hay un falso positivo. |
 
-**Recomendación: advertir con confirmación**, con "Tapar y continuar" como botón principal. (Pregunta 2.)
+**Decisión: advertir con confirmación** (aprobada por el responsable), con "Tapar y continuar" como botón principal.
 
 ## Decisión 3 — La dirección de destino
 
@@ -101,7 +113,7 @@ Va a quedar **en el código público** (y por lo tanto a la vista de cualquiera,
 
 - **Configuración en un solo lugar:** `Reportes/DestinoDeReportes.cs`, una constante con comentario. Un test de arquitectura impide que aparezca una dirección de correo en otro archivo de la Web.
 - **Recomendación:** una **casilla dedicada** solo a esto (no la personal del responsable), con filtro de spam, que se pueda cambiar o cerrar sin afectar otra cosa. Por ejemplo, una cuenta nueva de un servicio de correo gratuito con nombre del proyecto.
-- Mientras el responsable no la elija, la pantalla no se publica: el PR 2 queda esperando (pregunta 1).
+- El responsable eligió una casilla dedicada (05/12/2026); queda en `DestinoDeReportes.cs`.
 - Cambiar la casilla más adelante exige una versión nueva; con las actualizaciones automáticas (ADR 0015) llega sola. Conviene que la casilla vieja siga recibiendo un tiempo.
 
 ## Decisión 4 — El circuito del lado del proyecto
@@ -193,12 +205,15 @@ public static class CorreoDeReporte
     public const int LargoMaximoDelEnlace = 1800;
     public const int LargoMaximoDelTexto = 3000;
 
-    /// <summary>Solo recibe el tipo, el texto y la versión: no puede agregar nada más.</summary>
-    public static CorreoArmado Armar(TipoDeReporte tipo, string texto, string versionDelPrograma);
+    /// <summary>Solo recibe el tipo, el texto y los datos de la lista cerrada: no puede agregar nada más.</summary>
+    public static CorreoArmado Armar(TipoDeReporte tipo, string texto, DatosDelReporte datos);
 }
+
+/// <summary>La lista cerrada de datos no sensibles (decisión 1).</summary>
+public sealed record DatosDelReporte(string VersionDelPrograma, DateTime FechaYHora, string Pantalla);
 ```
 
-La pantalla le pasa `VersionDeLaApp.Actual` (ya existe en `Casos/`). La firma de `Armar` hace imposible meter un caso o datos del sistema.
+La pantalla le pasa `VersionDeLaApp.Actual` (ya existe en `Casos/`), la hora local y la ruta de la pantalla anterior. La firma de `Armar` hace imposible meter un caso o datos del sistema.
 
 ## Cómo se prueba
 
@@ -213,7 +228,7 @@ En `tests/PrevisionAR.Web.Tests/Reportes/` (todo puro, corre igual en Linux y Wi
 **Armado del correo:**
 - El cuerpo es **exactamente** la plantilla de la decisión 1 con el tipo, la versión y el texto (comparación de texto completa): no hay nada más.
 - Codificación: acentos, `ñ`, `&`, `?`, `#`, `%`, `+` y saltos de línea quedan bien en el enlace (se decodifica y da el texto original); espacios como `%20`.
-- La versión aparece en el asunto y en el cuerpo (solo si el responsable aprueba la pregunta 6).
+- La versión aparece en el asunto y en el cuerpo; la pantalla va sin parámetros (`/?caso=12` → `/`).
 - Un texto corto entra en el enlace; uno de 3.000 caracteres con acentos no entra, y entonces el enlace lleva el cuerpo corto y `TextoParaCopiar` el completo.
 - El enlace nunca supera `LargoMaximoDelEnlace`.
 
@@ -234,7 +249,7 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 - `Importacion/ValidacionDeCuit.cs` (extraído, el importador lo usa), `Reportes/` completo salvo la dirección real (queda un valor de ejemplo `reportes@example.invalid` que el test de arquitectura reconoce) y todos sus tests.
 - Criterios: (1) tests del detector y del armado en verde, con todos los casos de arriba; (2) los tests del importador no cambian y siguen en verde; (3) tests de arquitectura de `Reportes/` en verde.
 
-**PR 2 — Pantalla** (tamaño S; espera la pregunta 1)
+**PR 2 — Pantalla** (tamaño S)
 - `ReportarProblema.razor`, enlace en el menú, dirección real en `DestinoDeReportes.cs`, guía de uso ("Reportar un problema").
 - Criterios: (1) en Windows, "Abrir mi correo" abre el programa de correo con asunto, destinatario y cuerpo correctos, con acentos; (2) con un CUIL inventado válido aparece la advertencia y "Tapar y continuar" lo reemplaza; (3) con un texto largo, "Copiar texto y abrir mi correo" copia el texto completo; (4) la vista previa coincide con lo que llega.
 
@@ -260,7 +275,16 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 3. Nunca se recolecta información del sistema del abogado: solo lo que escribe.
 4. La IA valida con evidencia: los errores reales y las sugerencias importantes siguen el flujo CI/CD; los errores de carga reciben una respuesta con sugerencias.
 
-## Pendiente del responsable
+## Respuestas del responsable (05/12/2026)
+
+1. Casilla de destino: una dedicada, que queda en `Reportes/DestinoDeReportes.cs`.
+2. Detector: **advertir con confirmación**.
+3. Aviso de que el reporte lo lee el responsable con ayuda de una IA: **sí**, con el texto propuesto.
+4. Botones de Gmail y Outlook.com: **sí**.
+5. Fase B: las respuestas pueden **enviarse solas solo si pasan una verificación de cómo funciona el sistema más evidencia** (por ejemplo, la IA rehízo el caso con datos inventados y mostró que, bien cargado, da lo esperado). Si no hay esa evidencia, quedan como borrador para el responsable. Sigue necesitando un conector de correo, que hoy la sesión no tiene.
+6. Datos agregados al correo: **sí**, los no sensibles y prácticos (fecha, hora, versión y pantalla; ver decisión 1).
+
+## Preguntas que se le hicieron (historia)
 
 1. **Casilla de destino:** ¿qué dirección se usa? Va a quedar en el código público. Recomendado: una casilla nueva y dedicada (no la personal), con filtro de spam. Sin esto no se publica la pantalla (PR 2).
 2. **Detector:** confirmar **advertir con confirmación** ("Tapar y continuar" / "Enviar igual"), recomendado, en lugar de bloquear.

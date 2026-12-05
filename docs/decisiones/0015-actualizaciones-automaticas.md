@@ -1,6 +1,6 @@
 # 0015 — Actualizaciones automáticas
 
-- **Estado:** Aceptada por el responsable el 05/12/2026 en lo que él decidió (mecanismo, qué versiones llegan y casilla marcada por defecto; ver "Decisiones del responsable"). El resto del diseño lo recomienda la IA y queda aprobado por delegación (ADR 0010), **salvo** lo listado en "Pendiente del responsable" (privacidad, manejo de datos y una clave de firma)
+- **Estado:** Aceptada. El responsable decidió el mecanismo, qué versiones llegan y la casilla marcada por defecto, y el 05/12/2026 respondió todo lo pendiente (ver "Respuestas del responsable"). El resto lo aprueba la IA por delegación (ADR 0010)
 - **Fecha:** 2026-12-05
 - **Issue:** #67 (versión v0.4, "Distribución y beta")
 - **Reemplaza en parte:** ADR 0013, decisión 4 ("Sin actualización automática"). El resto del ADR 0013 sigue vigente: el instalador de Inno Setup es justamente lo que se descarga e instala
@@ -52,7 +52,7 @@ Reglas:
 | Instalación con ventanas (el abogado ve la casilla) | Si ya existe el archivo, la casilla arranca con **el valor guardado** (el que el abogado haya elegido dentro del programa); si no existe, **marcada**. Escribe lo que el abogado deje. Hay que anular la memoria propia de Inno Setup (`UsePreviousTasks`), que si no mostraría lo elegido en la instalación anterior y no lo cambiado en el programa |
 | Instalación silenciosa con archivo existente (la que lanza la propia actualización) | **No toca el archivo** |
 | Instalación silenciosa sin archivo (un técnico instalando en varias PC) | Escribe `true`, salvo que se pase `/ACTUALIZACIONES=no`. Ojo: así queda activada la red sin que el abogado vea la casilla (incluido en la pregunta 1) |
-| Archivo que no existe al abrir el programa (borrado a mano) o que no se puede leer | **Desactivadas** (propuesta, pendiente de la pregunta 6) y el archivo dañado no se pisa. La pantalla "Configuración" lo muestra y deja activarlas. Criterio: el programa sale a internet solo con una elección registrada |
+| Archivo que no existe al abrir el programa (borrado a mano) o que no se puede leer | **Desactivadas** (confirmado por el responsable) y el archivo dañado no se pisa. La pantalla "Configuración" lo muestra y deja activarlas. Criterio: el programa sale a internet solo con una elección registrada |
 | Versión `.zip` | No consulta nunca (decisión 2); la pantalla lo explica |
 
 ## Decisión 2 — Cuándo y cómo consulta
@@ -127,7 +127,7 @@ Además: un archivo bajado por el programa no tiene la "marca de internet" de Wi
 **Recomendación:**
 
 1. **Ya (antes de publicar la primera versión con actualizaciones):** proteger la cuenta y las etiquetas (pregunta 4).
-2. **Antes de ampliar la beta a más abogados:** firma de `SHA256SUMS.txt` con ECDSA P-256 y la clave del responsable (pregunta 3). Mientras no esté, las actualizaciones funcionan solo con la huella.
+2. ~~Firma de `SHA256SUMS.txt` con la clave del responsable.~~ **Descartada por el responsable** (05/12/2026): se mantiene la huella y la protección de la cuenta, que ya tiene hecha. Se puede reabrir con un ADR nuevo si la beta crece.
 
 Cuando se active la firma, una versión con la clave pública adentro rechaza versiones sin firma válida. Las PC con versiones anteriores (solo huella) se actualizan una vez a la versión con firma y desde ahí quedan protegidas.
 
@@ -143,7 +143,9 @@ Cuando se active la firma, una versión con la clave pública adentro rechaza ve
 > - **Actualizaciones automáticas** (vienen activadas; se cambian en "Configuración" o al instalar): al abrir el programa, consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X": GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si las desactiva, el programa no usa internet para nada.
 > - La versión `.zip` (sin instalar) no consulta nunca: se actualiza a mano.
 
-**Texto de la casilla en el instalador:** "Actualizaciones automáticas: al abrir el programa, consultar en GitHub si hay una versión nueva e instalarla al cerrar. No envía datos de sus casos. Se puede cambiar después en Configuración."
+**Texto de la casilla en el instalador** (con el pedido del responsable de aclarar que internet se usa solo para esto): "Actualizaciones automáticas. El programa funciona sin internet; si marca esta casilla, usará internet solo para esto: al abrirse, consulta en GitHub si hay una versión nueva y la instala cuando usted lo cierra. No envía datos de sus casos ni de su computadora. Puede cambiarlo después en Configuración."
+
+El mismo aviso ("internet se usa solo para buscar versiones nuevas") aparece al lado de la casilla de la pantalla "Configuración".
 
 El paso "Actualizar" de la guía también cambia: "Con las actualizaciones automáticas activadas, no tiene que hacer nada. Si las desactivó o usa el .zip, descargue el instalador de la versión nueva y ábralo: conserva sus casos."
 
@@ -151,7 +153,7 @@ El paso "Actualizar" de la guía también cambia: "Con las actualizaciones autom
 
 - Una versión nueva **actualiza el esquema** de la base al arrancar, si cambió (ADR 0012, `Preparar()`, en una transacción).
 - Una versión anterior **no puede abrir** una base más nueva (ADR 0012 lo detecta y avisa). Por eso **no hay "volver atrás" automático** y la decisión 3 nunca baja de versión.
-- Con actualizaciones automáticas, la migración ocurre sin que el abogado lo elija. **Propuesta (pendiente de la pregunta 5; no se implementa sin su sí):** antes de migrar, `Preparar()` hace una copia `casos-antes-de-actualizar-v1.db` (con `VACUUM INTO`, como el respaldo) en la misma carpeta y conserva solo la última. Así, si una versión nueva tiene un problema con la base, hay de dónde recuperar. Es un cambio del ADR 0012 y toca manejo de datos (una copia más de los casos en la PC): ver pregunta 5.
+- Con actualizaciones automáticas, la migración ocurre sin que el abogado lo elija. ~~Propuesta:~~ **Descartada por el responsable** (05/12/2026, no se hace): antes de migrar, `Preparar()` hace una copia `casos-antes-de-actualizar-v1.db` (con `VACUUM INTO`, como el respaldo) en la misma carpeta y conserva solo la última. Así, si una versión nueva tiene un problema con la base, hay de dónde recuperar. Es un cambio del ADR 0012 y toca manejo de datos (una copia más de los casos en la PC): ver pregunta 5.
 - La guía explica: "Si una versión nueva le trae un problema, avísenos desde 'Reportar un problema' (ADR 0016). No instale una versión anterior encima: no podría abrir sus casos."
 
 ## Decisión 8 — Qué pasa si algo falla
@@ -307,11 +309,11 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 - Lanzamiento al cerrar y en el arranque siguiente, `/ABRIRALTERMINAR` en el `.iss`, prueba nueva en `release.yml`.
 - Criterios: (1) la ejecución manual de `release.yml` en un PR termina en verde con la prueba de actualización silenciosa sobre el programa abierto; (2) tests del lanzamiento con delegado falso; (3) prueba manual del responsable (arriba) con dos versiones reales.
 
-**PR 5 — Firma de las huellas** (tamaño S, solo si el responsable dice que sí a la pregunta 3)
+**PR 5 — Firma de las huellas: descartado por el responsable.**
 - Paso en la guía del responsable para firmar con `openssl`, clave pública en el código, verificación con `ECDsa`, tests con una clave de prueba generada en el test.
 - Criterios: (1) firma válida → instala; firma ausente, de otra clave o de otro archivo → no instala; (2) ningún paquete nuevo.
 
-**PR opcional — Copia antes de migrar** (tamaño S, solo si el responsable dice que sí a la pregunta 5). Cambia `BaseDeCasos.Preparar()` (ADR 0012).
+**PR opcional — Copia antes de migrar: descartado por el responsable.** Cambia `BaseDeCasos.Preparar()` (ADR 0012).
 
 ## Consecuencias
 
@@ -330,7 +332,16 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 2. Solo versiones con etiqueta `v*` subida por el responsable; nunca cada cambio de `main`.
 3. Casilla "Actualizaciones automáticas" marcada por defecto, con explicación en el instalador y la guía, y se puede desactivar dentro del programa.
 
-## Pendiente del responsable
+## Respuestas del responsable (05/12/2026)
+
+1. Texto de privacidad: **aprobado**, con un agregado: la casilla tiene que aclarar que el programa funciona sin internet y que internet se usa **solo** para esto (texto de la decisión 6 ya ajustado). Incluye la instalación silenciosa con `true` por defecto.
+2. Versión `.zip`: **no consulta nunca**.
+3. Firma de las huellas: **no**; queda como está (huella en la misma versión).
+4. Protección de la cuenta y de las etiquetas: **ya hecha** por el responsable.
+5. Copia de la base antes de migrar: **no**.
+6. Preferencia faltante o dañada: **desactivadas**.
+
+## Preguntas que se le hicieron (historia)
 
 1. **Texto de privacidad** (decisión 6): aprobar o corregir el texto nuevo de la guía y el de la casilla del instalador. Es la promesa que cambia. Incluye que la instalación silenciosa sin archivo (un técnico instalando en varias PC) deje las actualizaciones activadas salvo `/ACTUALIZACIONES=no`.
 2. **Versión `.zip`:** confirmar que **no** consulta nunca (recomendado). La alternativa sería que avise "hay una versión nueva" sin instalar, lo que también la haría salir a internet.

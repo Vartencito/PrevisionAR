@@ -275,21 +275,8 @@ public static partial class ImportadorDeHistoriaLaboral
         return (empleador, tipo, ObservacionDelTipo(lineaCompleta));
     }
 
-    // Módulo 11 con los pesos de AFIP/ARCA (5, 4, 3, 2, 7, 6, 5, 4, 3, 2). Resto 0 → 0; resto 1 → 9 (casos especiales).
-    private static bool EsCuitValido(Match cuit)
-    {
-        var digitos = cuit.Groups[1].Value + cuit.Groups[2].Value + cuit.Groups[3].Value;
-        int[] pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
-        var suma = 0;
-        for (var i = 0; i < pesos.Length; i++)
-        {
-            suma += (digitos[i] - '0') * pesos[i];
-        }
-
-        var verificador = 11 - (suma % 11);
-        verificador = verificador switch { 11 => 0, 10 => 9, _ => verificador };
-        return verificador == digitos[10] - '0';
-    }
+    private static bool EsCuitValido(Match cuit) =>
+        ValidacionDeCuit.EsValido(cuit.Groups[1].Value + cuit.Groups[2].Value + cuit.Groups[3].Value);
 
     // Avisos sobre lo que la normativa todavía no deja claro: no cambian la propuesta, solo piden revisión.
     private static string? ObservacionDelTipo(string texto)

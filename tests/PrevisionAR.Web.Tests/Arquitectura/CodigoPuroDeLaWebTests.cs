@@ -5,6 +5,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// y para que la app no deje copias de casos en la PC. Lo mismo vale para el formulario del detalle del beneficio
 /// (Detalle/, R007) y para la importación de la historia laboral (Importacion/, issue #55).
 /// ADR 0012: la base SQLite vive solo en Guardado/, que tampoco usa Blazor ni JavaScript (se prueba sin pantalla).
+/// ADR 0016: Reportes/ arma el correo de "Reportar un problema" sin disco, red, procesos ni acceso a los casos.
 /// </summary>
 public class CodigoPuroDeLaWebTests
 {
@@ -26,6 +27,18 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Importacion", "Sqlite")]
     [InlineData("Guardado", "IJSRuntime")]
     [InlineData("Guardado", "Microsoft.AspNetCore")]
+    [InlineData("Reportes", "File.")]
+    [InlineData("Reportes", "Directory.")]
+    [InlineData("Reportes", "IJSRuntime")]
+    [InlineData("Reportes", "Microsoft.AspNetCore")]
+    [InlineData("Reportes", "Sqlite")]
+    [InlineData("Reportes", "HttpClient")]
+    [InlineData("Reportes", "Process")]
+    [InlineData("Reportes", "CasoEnEdicion")]
+    [InlineData("Reportes", "BaseDeCasos")]
+    [InlineData("Reportes", "PrevisionAR.Web.Guardado")]
+    [InlineData("Reportes", "PrevisionAR.Web.Casos")]
+    [InlineData("Reportes", "PrevisionAR.Motor")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
@@ -75,6 +88,29 @@ public class CodigoPuroDeLaWebTests
             .ToList();
 
         Assert.True(infracciones.Count == 0, $"Acceso a disco fuera de Guardado/: {string.Join(", ", infracciones)}");
+    }
+
+    /// <summary>
+    /// ADR 0016, decisión 3: la casilla de los reportes está en un solo lugar, para cambiarla sin buscarla y para que
+    /// ninguna otra dirección de correo quede metida en el programa.
+    /// </summary>
+    [Fact]
+    public void DireccionDeCorreo_FueraDeDestinoDeReportes_NoAparece()
+    {
+        var web = Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web");
+        var destino = Path.Combine(web, "Reportes", "DestinoDeReportes.cs");
+        var correo = new System.Text.RegularExpressions.Regex(@"[\w.+\-]+@[\w\-]+\.[a-z]{2,}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var infracciones = Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories)
+            .Where(a => a.EndsWith(".cs", StringComparison.Ordinal) || a.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && a != destino)
+            .Where(a => correo.IsMatch(File.ReadAllText(a)))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(File.Exists(destino), "Falta Reportes/DestinoDeReportes.cs");
+        Assert.True(infracciones.Count == 0, $"Dirección de correo fuera de DestinoDeReportes.cs: {string.Join(", ", infracciones)}");
     }
 
     private static string RaizDelRepositorio()
