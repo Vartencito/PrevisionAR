@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text;
+using PrevisionAR.Web.Actualizaciones;
+using PrevisionAR.Web.Casos;
 using PrevisionAR.Web.Components;
 using PrevisionAR.Web.Guardado;
 
@@ -40,9 +42,10 @@ builder.Services.AddRazorComponents()
 
 // Base de casos en la PC del abogado (ADR 0012). Se prepara una vez al arrancar; si no se puede usar (base de una
 // versión más nueva o ajena), la app sigue funcionando y lo avisa en "Mis casos" y al guardar.
+var carpetaLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var rutaDeLaBase = CarpetaDeDatos.RutaDeLaBase(
     builder.Configuration["CarpetaDeDatos"],
-    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    carpetaLocal,
     builder.Environment.IsDevelopment());
 if (CarpetaDeDatos.EstaDentroDe(rutaDeLaBase, AppContext.BaseDirectory))
 {
@@ -64,6 +67,12 @@ baseDeCasos.Preparar();
 baseDeCasos.EliminarVencidos();
 baseDeCasos.BorrarTemporales();
 builder.Services.AddSingleton(baseDeCasos);
+
+// Actualizaciones automáticas (ADR 0015): la preferencia vive junto a la base y solo la versión instalada consulta.
+builder.Services.AddSingleton(new PreferenciasDelPrograma(Path.GetDirectoryName(rutaDeLaBase)!, builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton(new EjecucionDelPrograma(
+    ModosDeEjecucion.Detectar(builder.Environment.IsDevelopment(), AppContext.BaseDirectory, carpetaLocal),
+    VersionDeLaApp.Actual));
 
 var app = builder.Build();
 
