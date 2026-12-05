@@ -146,6 +146,7 @@ public sealed class BaseDeCasosTests : IDisposable
         var resultado = baseDeCasos.Guardar(primero.Id, Caso("Esta ventana"), Version, primero.ModificadoEl);
 
         Assert.Equal(BaseDeCasos.MensajeOtraVentana, resultado.Error);
+        Assert.Equal(MotivoDeFalla.OtraVentana, resultado.Motivo);
         Assert.Equal(antes, Huella(Ruta));
         Assert.Equal("Otra ventana", Assert.Single(baseDeCasos.Listar()).Referencia);
     }
@@ -160,6 +161,7 @@ public sealed class BaseDeCasosTests : IDisposable
         var resultado = baseDeCasos.Guardar(primero.Id, Caso(), Version, primero.ModificadoEl);
 
         Assert.Equal(BaseDeCasos.MensajeYaNoEsta, resultado.Error);
+        Assert.Equal(MotivoDeFalla.YaNoEsta, resultado.Motivo);
     }
 
     [Fact]
@@ -530,6 +532,29 @@ public sealed class BaseDeCasosTests : IDisposable
         }
 
         Assert.All(EsquemaDeLaBase.Pasos.Keys, v => Assert.InRange(v, 1, EsquemaDeLaBase.VersionActual - 1));
+    }
+
+    [Fact]
+    public void AbrirConFecha_CasoGuardado_DevuelveLaFechaDelUltimoGuardado()
+    {
+        var baseDeCasos = BaseLista();
+        var primero = baseDeCasos.Guardar(null, Caso(), Version, null);
+        _reloj.Avanzar(TimeSpan.FromMinutes(3));
+        var segundo = baseDeCasos.Guardar(primero.Id, Caso("Editado"), Version, primero.ModificadoEl);
+
+        var abierto = baseDeCasos.AbrirConFecha(primero.Id!.Value);
+
+        Assert.Equal("Editado", abierto.Apertura.Caso!.Referencia);
+        Assert.Equal(segundo.ModificadoEl, abierto.ModificadoEl);
+    }
+
+    [Fact]
+    public void AbrirConFecha_IdInexistente_SinFecha()
+    {
+        var abierto = BaseLista().AbrirConFecha(999);
+
+        Assert.Equal(BaseDeCasos.MensajeYaNoEsta, abierto.Apertura.Error);
+        Assert.Null(abierto.ModificadoEl);
     }
 
     private void EscribirBase(string sql)

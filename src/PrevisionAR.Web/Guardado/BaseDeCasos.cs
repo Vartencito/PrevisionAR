@@ -58,20 +58,31 @@ public sealed class BaseDeCasos
     public IReadOnlyList<CasoGuardado> ListarPapelera() => ListarCasos(enPapelera: true);
 
     /// <summary>Abre un caso activo con la misma validación y migración que un archivo (<see cref="ArchivoDeCasos.Abrir"/>).</summary>
-    public AperturaDeCaso Abrir(long id)
+    public AperturaDeCaso Abrir(long id) => AbrirConFecha(id).Apertura;
+
+    /// <summary>
+    /// Abre un caso activo y devuelve su fecha de modificación leída en la misma consulta: así el contenido y la fecha
+    /// siempre corresponden al mismo guardado, y el próximo <see cref="Guardar"/> no pisa un cambio de otra ventana.
+    /// </summary>
+    public CasoAbierto AbrirConFecha(long id)
     {
         if (!_preparacion.EstaLista)
         {
-            return AperturaDeCaso.Fallida(_preparacion.Error!);
+            return new CasoAbierto(AperturaDeCaso.Fallida(_preparacion.Error!), null);
         }
 
         return Ejecutar(conexion =>
         {
-            using var comando = Comando(conexion, "SELECT contenido FROM casos WHERE id = $id AND borrado_el IS NULL", ("$id", id));
-            return comando.ExecuteScalar() is string contenido
-                ? ArchivoDeCasos.Abrir(contenido)
-                : AperturaDeCaso.Fallida(MensajeYaNoEsta);
-        }, error => AperturaDeCaso.Fallida(error));
+            using var comando = Comando(conexion, "SELECT contenido, modificado_el FROM casos WHERE id = $id AND borrado_el IS NULL", ("$id", id));
+            using var lector = comando.ExecuteReader();
+            if (!lector.Read())
+            {
+                return new CasoAbierto(AperturaDeCaso.Fallida(MensajeYaNoEsta), null);
+            }
+
+            var apertura = ArchivoDeCasos.Abrir(lector.GetString(0));
+            return new CasoAbierto(apertura, apertura.Caso is null ? null : Fecha(lector.GetString(1)));
+        }, error => new CasoAbierto(AperturaDeCaso.Fallida(error), null));
     }
 
     /// <summary>
@@ -90,7 +101,7 @@ public sealed class BaseDeCasos
 
         if (!_preparacion.EstaLista)
         {
-            return new GuardadoDeCaso(null, null, _preparacion.Error);
+            return new GuardadoDeCaso(null, null, _preparacion.Error, MotivoDeFalla.BaseNoLista);
         }
 
         var contenido = ArchivoDeCasos.Guardar(caso, versionDeLaApp);
@@ -127,8 +138,10 @@ public sealed class BaseDeCasos
             }
 
             using var existe = Comando(conexion, "SELECT COUNT(*) FROM casos WHERE id = $id AND borrado_el IS NULL", ("$id", id.Value));
-            return new GuardadoDeCaso(null, null, (long)existe.ExecuteScalar()! == 1 ? MensajeOtraVentana : MensajeYaNoEsta);
-        }, error => new GuardadoDeCaso(null, null, error));
+            return (long)existe.ExecuteScalar()! == 1
+                ? new GuardadoDeCaso(null, null, MensajeOtraVentana, MotivoDeFalla.OtraVentana)
+                : new GuardadoDeCaso(null, null, MensajeYaNoEsta, MotivoDeFalla.YaNoEsta);
+        }, error => new GuardadoDeCaso(null, null, error, MotivoDeFalla.ErrorDeLaBase));
     }
 
     /// <summary>Pasa el caso a la papelera. Devuelve un mensaje si no se pudo, o nulo.</summary>

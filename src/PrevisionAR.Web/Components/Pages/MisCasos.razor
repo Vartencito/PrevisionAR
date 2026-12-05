@@ -1,0 +1,118 @@
+@page "/casos"
+@using System.Text
+@using PrevisionAR.Web.Casos
+@using PrevisionAR.Web.Guardado
+@inject BaseDeCasos Base
+@inject IJSRuntime JS
+
+<PageTitle>Previsión AR — Mis casos</PageTitle>
+
+@* Casos guardados en esta PC (ADR 0012). Solo datos cargados: al abrir un caso, "Calcular" vuelve a calcular. *@
+<h1>Mis casos</h1>
+
+@if (!Base.Preparacion.EstaLista)
+{
+    <p class="error" role="alert">@Base.Preparacion.Error</p>
+}
+else
+{
+    <p class="nota">
+        Los casos quedan en esta PC, en <code>@Base.RutaDelArchivo</code>. No se envían a ningún lado y no están cifrados:
+        proteja su cuenta de Windows con contraseña. Para guardar un caso nuevo, cárguelo en
+        <a href="">Cómputo y requisitos</a> y toque "Guardar".
+    </p>
+
+    <p>
+        <label>
+            Buscar por referencia:
+            <input type="search" @bind="_filtro" @bind:event="oninput" placeholder="Por ejemplo, un número de carpeta" />
+        </label>
+    </p>
+
+    @if (_mensaje is not null)
+    {
+        <p class="nota" role="status">@_mensaje</p>
+    }
+
+    @if (Filtrados.Count == 0)
+    {
+        <p>@(_casos.Count == 0 ? "Todavía no hay casos guardados." : "Ningún caso coincide con la búsqueda.")</p>
+    }
+    else
+    {
+        <table class="tabla">
+            <thead>
+                <tr><th>Referencia</th><th>Creado</th><th>Modificado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var caso in Filtrados)
+                {
+                    <tr>
+                        <td>@TextosDeCasos.Nombre(caso)</td>
+                        <td>@TextosDeCasos.DiaYHora(caso.CreadoEl)</td>
+                        <td>@TextosDeCasos.DiaYHora(caso.ModificadoEl)</td>
+                        <td>
+                            @if (_confirmandoBorrar == caso.Id)
+                            {
+                                <span role="alert">¿Borrar "@TextosDeCasos.Nombre(caso)"? Va a la papelera por @BaseDeCasos.DiasEnLaPapelera días.</span>
+                                <button type="button" @onclick="() => Borrar(caso)">Sí, borrar</button>
+                                <button type="button" @onclick="() => _confirmandoBorrar = null">Cancelar</button>
+                            }
+                            else
+                            {
+                                <a class="boton" href="@($"?caso={caso.Id}")" aria-label="@($"Abrir {TextosDeCasos.Nombre(caso)}")">Abrir</a>
+                                <button type="button" @onclick="() => Exportar(caso)" aria-label="@($"Exportar {TextosDeCasos.Nombre(caso)}")">Exportar</button>
+                                <button type="button" @onclick="() => _confirmandoBorrar = caso.Id" aria-label="@($"Borrar {TextosDeCasos.Nombre(caso)}")">Borrar</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <p><a href="papelera">Papelera</a> (los casos borrados se eliminan al abrir el programa, cumplidos @BaseDeCasos.DiasEnLaPapelera días).</p>
+}
+
+@code {
+    private IReadOnlyList<CasoGuardado> _casos = [];
+    private string _filtro = string.Empty;
+    private string? _mensaje;
+    private long? _confirmandoBorrar;
+
+    // El filtro es en memoria: una lista de casos de un estudio entra cómoda (ADR 0012, decisión 8).
+    private List<CasoGuardado> Filtrados => _casos.Where(c => TextosDeCasos.Coincide(c, _filtro)).ToList();
+
+    protected override void OnInitialized() => _casos = Base.Listar();
+
+    private void Borrar(CasoGuardado caso)
+    {
+        _confirmandoBorrar = null;
+        _mensaje = Base.Borrar(caso.Id) ?? $"\"{TextosDeCasos.Nombre(caso)}\" se pasó a la papelera.";
+        _casos = Base.Listar();
+    }
+
+    // Descarga el .previsionar.json (ADR 0007): para otra PC o la carpeta del cliente.
+    private async Task Exportar(CasoGuardado caso)
+    {
+        var apertura = Base.Abrir(caso.Id);
+        if (apertura.Caso is null)
+        {
+            _mensaje = apertura.Error;
+            return;
+        }
+
+        var contenido = ArchivoDeCasos.Guardar(apertura.Caso, VersionDeLaApp.Actual);
+        using var flujo = new MemoryStream(Encoding.UTF8.GetBytes(contenido));
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", ArchivoDeCasos.NombreSugerido(DateOnly.FromDateTime(DateTime.Today)), referencia);
+            _mensaje = $"\"{TextosDeCasos.Nombre(caso)}\" exportado a un archivo.";
+        }
+        catch (JSException)
+        {
+            _mensaje = "No se pudo descargar el archivo. Recargue la página e intente de nuevo.";
+        }
+    }
+}
