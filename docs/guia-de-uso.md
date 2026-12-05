@@ -7,7 +7,7 @@ Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
 - **Hace:** calcula los años de servicios con aportes de una historia laboral, detecta superposiciones, verifica si la persona cumple la edad y los 30 años para la PBU (con compensación de edad) y arma un informe con el paso a paso y las normas que respaldan cada regla.
 - **Avisa, sin calcular,** cuando puede corresponder un régimen diferencial o especial (construcción, docentes, insalubres, aeronavegantes, rurales, etc.).
 - **Controla el detalle del beneficio** (pantalla aparte): con los años y promedios que figuran en el "detalle del beneficio" de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
-- **No hace todavía:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones). Tampoco lee la historia laboral de ANSES: los períodos se cargan a mano.
+- **No hace todavía:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones). La historia laboral se carga a mano o se importa pegando su texto (el programa propone los períodos y usted los revisa); todavía no lee el PDF directamente.
 - Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES.
 
 ## Privacidad
@@ -37,6 +37,7 @@ Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
    - Referencia del caso (opcional, por ejemplo un número de carpeta). Sale en el informe.
    - Fecha de nacimiento y sexo.
    - Si trabajó en alguna actividad con régimen diferencial o especial (casilla; por defecto, no).
+   - **Importar desde Mi ANSES (opcional):** en "Historia laboral", abra "Importar desde la historia laboral de Mi ANSES". Copie todo el texto de la historia laboral (de la página o del PDF: Ctrl+A y Ctrl+C), péguelo en el cuadro y toque **Leer**. También puede abrir un archivo .txt o .html. El programa muestra los períodos que encontró, con una columna "Revisar" y la lista de líneas que no pudo leer. Revíselos y toque **Agregar a la tabla** o **Reemplazar la tabla**. Nada se carga sin que usted lo acepte, y el texto no se guarda.
    - Un renglón por cada período de la historia laboral: empleador, desde, hasta (vacío si sigue trabajando), tipo y origen ("Con aportes" o "Sin aportes", en una lista). **Agregar período** suma un renglón.
    - Fecha de cálculo: normalmente, la fecha de la solicitud.
 3. Toque **Calcular**. Abajo aparece el informe: si cumple los requisitos, el paso a paso, el cómputo separado antes y después de julio de 1994, las superposiciones y los períodos que no se computaron.

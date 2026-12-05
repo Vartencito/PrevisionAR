@@ -30,7 +30,12 @@ if (esVersionDelAbogado)
 }
 
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+
+    // Pegar una historia laboral larga (issue #55) manda más que los 32 KB por mensaje que permite Blazor por defecto.
+    // 4 MB deja margen sobre el máximo del importador (1.000.000 de caracteres, que con acentos en UTF-8 y el JSON del
+    // mensaje superan 1 MB). Es seguro subirlo: la app solo atiende a esta PC.
+    .AddHubOptions(opciones => opciones.MaximumReceiveMessageSize = 4 * 1024 * 1024);
 
 var app = builder.Build();
 

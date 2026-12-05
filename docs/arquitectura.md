@@ -24,7 +24,7 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 |-----------|----------------|-------------------|
 | Regla de dependencias: el dominio no depende de nada | El Motor no referencia proyectos ni paquetes | `ReglasDeArquitecturaTests` |
 | El dominio no conoce detalles externos (disco, red, reloj, azar, formato de archivos) | Todo entra como parámetro, incluida la fecha de cálculo. El archivo de caso vive en la Web (ADR 0007) | `CodigoDelMotorTests` |
-| La conversión del archivo de caso y el formulario del detalle son puros | `PrevisionAR.Web/Casos` y `PrevisionAR.Web/Detalle` no usan disco, JavaScript ni Blazor | `CodigoPuroDeLaWebTests` |
+| La conversión del archivo de caso, el formulario del detalle y la importación de la historia laboral son puros | `PrevisionAR.Web/Casos`, `PrevisionAR.Web/Detalle` y `PrevisionAR.Web/Importacion` no usan disco, JavaScript ni Blazor | `CodigoPuroDeLaWebTests` |
 | La interfaz no tiene lógica de negocio | La Web arma los datos, llama al orquestador del Motor (`EvaluacionDeDerecho`) y muestra el resultado. El control del detalle (R007) es un cálculo aparte y su pantalla llama directo a `ControlDelDetalle.Controlar` | `WebUsaElOrquestadorTests` y revisión (agente `revisor-de-codigo`) |
 | Resultados trazables e inmutables | Records con la propiedad `Regla` (o `ReglasAplicadas` en el orquestador) | `Motor_TiposResultado_IndicanLaReglaQueLosProdujo` |
 
@@ -50,7 +50,7 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 | Constantes con vigencia | Primera regla con dos valores según la fecha (por ejemplo, PAP 0,85% o 1,5%) | Tabla `Vigencias<T>` dentro del Motor: filas (desde, hasta, valor, norma) y `ValorAl(fecha)`, con un test por cada borde. R007 **no** lo dispara: usa un solo valor (1,5 %) y deja fuera de alcance las solicitudes anteriores al 01/07/2007 (0,85 %) |
 | Series oficiales que se publican seguido | R005 (índices de actualización, haber mínimo y máximo) | La Web o una capa de datos las carga y se las pasa al Motor como objeto (`SerieDeIndices`). El resultado dice qué serie y qué versión usó. El Motor nunca lee archivos |
 | Explicación estructurada | Informe que necesite citar la norma en una columna | `IReadOnlyList<string>` pasa a `PasoDeExplicacion(Texto, Norma, Valores)` |
-| Validación que junte todos los errores | Formulario con muchas filas o importación de documentos | `ValidarHistoria` devuelve todas las observaciones; las excepciones quedan como red de seguridad. Sin tipo `Result<T>` genérico |
+| Validación que junte todos los errores | Formulario con muchas filas o importación de documentos. La importación por texto (ADR 0011) junta sus propios problemas línea por línea y no lo necesitó | `ValidarHistoria` devuelve todas las observaciones; las excepciones quedan como red de seguridad. Sin tipo `Result<T>` genérico |
 | Value object de `PeriodoDeServicio` | Segundo lugar de entrada de datos (SQLite o importación) | La validación pasa al constructor o a una fábrica `Crear` |
 | Formato de números con cultura fija | **Hecho (R007, 2026-12-05).** Primer importe (`decimal`) que aparezca en un texto | `FormatoDeTexto.Pesos` en el Motor, con formato fijo y tests |
 | Capa de aplicación | Casos de uso con varios pasos (cargar, calcular, guardar, generar informe) o una segunda interfaz | Proyecto `PrevisionAR.Aplicacion` con los casos de uso y las interfaces (puertos) hacia afuera |
