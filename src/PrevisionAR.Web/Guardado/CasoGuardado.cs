@@ -1,3 +1,5 @@
+using PrevisionAR.Web.Casos;
+
 namespace PrevisionAR.Web.Guardado;
 
 /// <summary>Una fila de "Mis casos" o de la papelera (ADR 0012). Las fechas, en UTC.</summary>
@@ -15,8 +17,29 @@ public sealed record PreparacionDeLaBase(string? Error)
     public bool EstaLista => Error is null;
 }
 
-/// <summary>Resultado de guardar: el id y la nueva fecha de modificación, o un mensaje (nunca las dos cosas).</summary>
-public sealed record GuardadoDeCaso(long? Id, DateTimeOffset? ModificadoEl, string? Error)
+/// <summary>Por qué no se pudo guardar: la pantalla ofrece una salida distinta en cada caso.</summary>
+public enum MotivoDeFalla
+{
+    Ninguno,
+
+    /// <summary>La base no está lista (más nueva o ajena): se puede exportar a archivo.</summary>
+    BaseNoLista,
+
+    /// <summary>Otra ventana guardó el caso después de abrirlo: se puede guardar como caso nuevo.</summary>
+    OtraVentana,
+
+    /// <summary>El caso se borró (está en la papelera o se eliminó): se puede guardar como caso nuevo.</summary>
+    YaNoEsta,
+
+    /// <summary>SQLite no pudo escribir (disco lleno, archivo tomado).</summary>
+    ErrorDeLaBase,
+}
+
+/// <summary>Resultado de guardar: el id y la nueva fecha de modificación, o el motivo y un mensaje (nunca las dos cosas).</summary>
+public sealed record GuardadoDeCaso(long? Id, DateTimeOffset? ModificadoEl, string? Error, MotivoDeFalla Motivo = MotivoDeFalla.Ninguno)
 {
     public bool FueExitoso => Error is null;
 }
+
+/// <summary>Un caso abierto desde la base, con la fecha de modificación leída en la misma consulta (control de otra ventana).</summary>
+public sealed record CasoAbierto(AperturaDeCaso Apertura, DateTimeOffset? ModificadoEl);

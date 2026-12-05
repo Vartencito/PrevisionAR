@@ -1,0 +1,103 @@
+@page "/papelera"
+@using PrevisionAR.Web.Guardado
+@inject BaseDeCasos Base
+
+<PageTitle>Previsión AR — Papelera</PageTitle>
+
+@* Papelera de 30 días (ADR 0012, decisión del responsable): se puede recuperar; lo eliminado se sobrescribe. *@
+<h1>Papelera</h1>
+
+@if (!Base.Preparacion.EstaLista)
+{
+    <p class="error" role="alert">@Base.Preparacion.Error</p>
+}
+else
+{
+    <p class="nota">
+        Los casos borrados quedan acá @BaseDeCasos.DiasEnLaPapelera días: se eliminan la primera vez que se abre el programa
+        después de cumplirlos. Mientras tanto se pueden recuperar. <a href="casos">Volver a Mis casos</a>.
+    </p>
+
+    @if (_mensaje is not null)
+    {
+        <p class="nota" role="status">@_mensaje</p>
+    }
+
+    @if (_casos.Count == 0)
+    {
+        <p>La papelera está vacía.</p>
+    }
+    else
+    {
+        <table class="tabla">
+            <thead>
+                <tr><th>Referencia</th><th>Borrado</th><th>Se elimina desde el</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var caso in _casos)
+                {
+                    <tr>
+                        <td>@TextosDeCasos.Nombre(caso)</td>
+                        <td>@TextosDeCasos.DiaYHora(caso.BorradoEl!.Value)</td>
+                        <td>@TextosDeCasos.DiaDeEliminacion(caso)</td>
+                        <td>
+                            @if (_confirmandoEliminar == caso.Id)
+                            {
+                                <span role="alert">¿Eliminar "@TextosDeCasos.Nombre(caso)" para siempre? No se puede deshacer.</span>
+                                <button type="button" @onclick="() => Eliminar(caso)">Sí, eliminar</button>
+                                <button type="button" @onclick="() => _confirmandoEliminar = null">Cancelar</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="principal" @onclick="() => Recuperar(caso)" aria-label="@($"Recuperar {TextosDeCasos.Nombre(caso)}")">Recuperar</button>
+                                <button type="button" @onclick="() => _confirmandoEliminar = caso.Id" aria-label="@($"Eliminar ahora {TextosDeCasos.Nombre(caso)}")">Eliminar ahora</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (_confirmandoVaciar)
+        {
+            <p role="alert">
+                ¿Eliminar para siempre los @_casos.Count casos de la papelera? No se puede deshacer.
+                <button type="button" @onclick="Vaciar">Sí, vaciar</button>
+                <button type="button" @onclick="() => _confirmandoVaciar = false">Cancelar</button>
+            </p>
+        }
+        else
+        {
+            <p><button type="button" @onclick="() => _confirmandoVaciar = true">Vaciar papelera</button></p>
+        }
+    }
+}
+
+@code {
+    private IReadOnlyList<CasoGuardado> _casos = [];
+    private string? _mensaje;
+    private long? _confirmandoEliminar;
+    private bool _confirmandoVaciar;
+
+    protected override void OnInitialized() => _casos = Base.ListarPapelera();
+
+    private void Recuperar(CasoGuardado caso)
+    {
+        _mensaje = Base.Recuperar(caso.Id) ?? $"\"{TextosDeCasos.Nombre(caso)}\" volvió a Mis casos.";
+        _casos = Base.ListarPapelera();
+    }
+
+    private void Eliminar(CasoGuardado caso)
+    {
+        _confirmandoEliminar = null;
+        _mensaje = Base.EliminarDeLaPapelera(caso.Id) ?? $"\"{TextosDeCasos.Nombre(caso)}\" se eliminó.";
+        _casos = Base.ListarPapelera();
+    }
+
+    private void Vaciar()
+    {
+        _confirmandoVaciar = false;
+        _mensaje = Base.EliminarDeLaPapelera(null) ?? "La papelera se vació.";
+        _casos = Base.ListarPapelera();
+    }
+}

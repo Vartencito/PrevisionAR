@@ -1,6 +1,4 @@
 @page "/"
-@rendermode InteractiveServer
-@using System.Reflection
 @using System.Text
 @using System.Text.RegularExpressions
 @using PrevisionAR.Motor.Computo
@@ -8,8 +6,11 @@
 @using PrevisionAR.Motor.Modelo
 @using PrevisionAR.Motor.Requisitos
 @using PrevisionAR.Web.Casos
+@using PrevisionAR.Web.Guardado
 @using PrevisionAR.Web.Importacion
 @inject IJSRuntime JS
+@inject BaseDeCasos Base
+@inject NavigationManager Navegacion
 
 <PageTitle>Previsión AR — Cómputo y requisitos de la PBU</PageTitle>
 
@@ -21,20 +22,53 @@
         Usar datos ficticios.
     </p>
 
+    @* Avisa antes de salir de la página (menú, F5, cerrar la pestaña) si hay cambios sin guardar. *@
+    <NavigationLock ConfirmExternalNavigation="@TieneCambiosSinGuardar" OnBeforeInternalNavigation="ConfirmarSalida" />
+
     <section>
         <h2>Caso</h2>
-        <button type="button" @onclick="GuardarCaso">Guardar caso</button>
+        @if (!Base.Preparacion.EstaLista)
+        {
+            <p class="error" role="alert">@Base.Preparacion.Error</p>
+        }
+        <p class="estado-del-caso" role="status">@EstadoDelCaso</p>
+        <button type="button" class="principal" @onclick="GuardarEnLaBase">Guardar</button>
+        @if (_idGuardado is not null)
+        {
+            <button type="button" @onclick="GuardarComoNuevo">Guardar como caso nuevo</button>
+        }
+        @if (_confirmandoNuevo)
+        {
+            <span role="alert">
+                Hay cambios sin guardar. ¿Empezar un caso nuevo igual?
+                <button type="button" @onclick="() => NuevoCaso(confirmado: true)">Sí, descartar los cambios</button>
+                <button type="button" @onclick="() => _confirmandoNuevo = false">Cancelar</button>
+            </span>
+        }
+        else
+        {
+            <button type="button" @onclick="() => NuevoCaso(confirmado: false)">Nuevo caso</button>
+        }
+        <button type="button" @onclick="ExportarCaso">Exportar a archivo</button>
         <label class="abrir">
-            Abrir caso guardado:
+            Abrir archivo:
             @* La clave nueva tras cada intento permite volver a elegir el mismo archivo (si no, el navegador no avisa el cambio). *@
             <InputFile @key="_intentosDeApertura" OnChange="AbrirCaso" accept=".json" />
         </label>
         <p class="nota">
-            El caso se guarda como un archivo en esta PC (normalmente en "Descargas"). No se envía a ningún lado.
+            "Guardar" lo deja en <a href="casos">Mis casos</a>, en esta PC. "Exportar a archivo" descarga un archivo
+            <code>.previsionar.json</code> para llevarlo a otra PC o a la carpeta del cliente. Nada se envía a ningún lado.
         </p>
         @if (_mensajeArchivo is not null)
         {
-            <p class="nota">@_mensajeArchivo</p>
+            @if (_mensajeArchivoEsError)
+            {
+                <p class="error" role="alert">@_mensajeArchivo</p>
+            }
+            else
+            {
+                <p class="nota" role="status">@_mensajeArchivo</p>
+            }
         }
     </section>
 
@@ -230,11 +264,148 @@
     private CalculoHecho? _calculo;
     private string? _error;
     private string? _mensajeArchivo;
+    private bool _mensajeArchivoEsError;
+    private bool _confirmandoNuevo;
     private int _intentosDeApertura;
     private string _textoAImportar = string.Empty;
     private ResultadoDeImportacion? _importacion;
     private string? _mensajeImportacion;
     private int _intentosDeImportacion;
+
+    // Caso de "Mis casos" que está en pantalla (ADR 0012): nulo si es un caso nuevo o abierto desde un archivo.
+    private long? _idGuardado;
+    private DateTimeOffset? _modificadoAlAbrir;
+    private long? _ultimoAbiertoDesdeLaLista;
+
+    // Contenido del último guardado o apertura (el mismo JSON del archivo): con él se sabe si hay cambios sin guardar.
+    private string _contenidoGuardado = Contenido(CasoNuevo());
+
+    /// <summary>"Abrir" en "Mis casos" lleva a <c>/?caso=ID</c>.</summary>
+    [SupplyParameterFromQuery(Name = "caso")]
+    public long? CasoAAbrir { get; set; }
+
+    private static string Contenido(CasoEnEdicion caso) => ArchivoDeCasos.Guardar(caso, "comparacion");
+
+    private bool TieneCambiosSinGuardar => Contenido(_caso) != _contenidoGuardado;
+
+    private string EstadoDelCaso => (_modificadoAlAbrir, TieneCambiosSinGuardar) switch
+    {
+        (null, _) => "Caso nuevo: todavía no está guardado en \"Mis casos\".",
+        ({ } m, true) => $"Tiene cambios sin guardar (se guardó por última vez el {TextosDeCasos.DiaYHora(m)}).",
+        ({ } m, false) => $"Guardado en \"Mis casos\" (última vez: {TextosDeCasos.DiaYHora(m)}).",
+    };
+
+    private void MostrarError(string? mensaje) => (_mensajeArchivo, _mensajeArchivoEsError) = (mensaje, true);
+
+    private void MostrarAviso(string mensaje) => (_mensajeArchivo, _mensajeArchivoEsError) = (mensaje, false);
+
+    protected override void OnParametersSet()
+    {
+        if (CasoAAbrir is not { } id || id == _ultimoAbiertoDesdeLaLista)
+        {
+            return;
+        }
+
+        _ultimoAbiertoDesdeLaLista = id;
+        var abierto = Base.AbrirConFecha(id);
+        if (abierto.Apertura.Caso is not { } caso || abierto.ModificadoEl is not { } modificado)
+        {
+            MostrarError(abierto.Apertura.Error ?? BaseDeCasos.MensajeYaNoEsta);
+            return;
+        }
+
+        Reemplazar(caso);
+        (_idGuardado, _modificadoAlAbrir) = (id, modificado);
+        MostrarAviso("Caso abierto. Toque \"Calcular\" para ver el resultado.");
+    }
+
+    // Guarda en la base lo que hay en pantalla, aunque esté incompleto (ADR 0007 y 0012).
+    private void GuardarEnLaBase()
+    {
+        var guardado = Base.Guardar(_idGuardado, _caso, VersionDeLaApp.Actual, _modificadoAlAbrir);
+        switch (guardado.Motivo)
+        {
+            case MotivoDeFalla.Ninguno:
+                ConfirmarGuardado(guardado, "Caso guardado en \"Mis casos\".");
+                break;
+            case MotivoDeFalla.YaNoEsta:
+                // El caso se borró en otra ventana: lo que está en pantalla pasa a ser un caso nuevo, sin perder nada.
+                (_idGuardado, _modificadoAlAbrir) = (null, null);
+                IrALaUrlDelCaso(null);
+                MostrarError("El caso se borró en otra ventana. Lo que ve sigue en pantalla: toque \"Guardar\" para guardarlo como caso nuevo.");
+                break;
+            case MotivoDeFalla.OtraVentana:
+                MostrarError("Este caso se modificó en otra ventana. Para no pisar esos cambios, toque \"Guardar como caso nuevo\" (o vuelva a abrirlo desde Mis casos, perdiendo lo que cambió acá).");
+                break;
+            case MotivoDeFalla.BaseNoLista:
+            case MotivoDeFalla.ErrorDeLaBase:
+                MostrarError(ConPistaDeExportar(guardado.Error));
+                break;
+        }
+    }
+
+    private static string ConPistaDeExportar(string? error) =>
+        error + " Puede usar \"Exportar a archivo\" para no perder el caso.";
+
+    private void GuardarComoNuevo()
+    {
+        var guardado = Base.Guardar(null, _caso, VersionDeLaApp.Actual, null);
+        if (guardado.FueExitoso)
+        {
+            ConfirmarGuardado(guardado, "Se guardó como un caso nuevo en \"Mis casos\".");
+        }
+        else
+        {
+            MostrarError(ConPistaDeExportar(guardado.Error));
+        }
+    }
+
+    private void ConfirmarGuardado(GuardadoDeCaso guardado, string mensaje)
+    {
+        (_idGuardado, _modificadoAlAbrir) = (guardado.Id, guardado.ModificadoEl);
+        _contenidoGuardado = Contenido(_caso);
+        IrALaUrlDelCaso(guardado.Id);
+        MostrarAviso(mensaje);
+    }
+
+    // Las navegaciones que solo cambian "?caso=" (IrALaUrlDelCaso) no salen de la página: pasan sin preguntar.
+    private async Task ConfirmarSalida(LocationChangingContext contexto)
+    {
+        var mismaPagina = Navegacion.ToAbsoluteUri(contexto.TargetLocation).AbsolutePath
+            == Navegacion.ToAbsoluteUri(Navegacion.Uri).AbsolutePath;
+        if (mismaPagina || !TieneCambiosSinGuardar)
+        {
+            return;
+        }
+
+        var salir = await JS.InvokeAsync<bool>("confirm", "El caso tiene cambios sin guardar. ¿Salir igual y perderlos?");
+        if (!salir)
+        {
+            contexto.PreventNavigation();
+        }
+    }
+
+    // La dirección sigue al caso en pantalla: F5 reabre ese caso, o ninguno si no está guardado.
+    private void IrALaUrlDelCaso(long? id)
+    {
+        _ultimoAbiertoDesdeLaLista = id;
+        if (CasoAAbrir != id)
+        {
+            Navegacion.NavigateTo(Navegacion.GetUriWithQueryParameter("caso", id), replace: true);
+        }
+    }
+
+    private void NuevoCaso(bool confirmado)
+    {
+        if (!confirmado && TieneCambiosSinGuardar)
+        {
+            _confirmandoNuevo = true;
+            return;
+        }
+
+        Reemplazar(CasoNuevo());
+        IrALaUrlDelCaso(null);
+    }
 
     private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
 
@@ -256,6 +427,7 @@
         };
         caso.Filas.AddRange(ejemplo.Periodos.Select(FilaPeriodo.DesdePeriodo));
         Reemplazar(caso);
+        IrALaUrlDelCaso(null);
         _ejemploCargado = ejemplo;
     }
 
@@ -280,19 +452,19 @@
     }
 
     // Descarga el caso como archivo (ADR 0007). Guarda lo que hay en pantalla, aunque esté incompleto.
-    private async Task GuardarCaso()
+    private async Task ExportarCaso()
     {
-        var contenido = ArchivoDeCasos.Guardar(_caso, VersionDeLaApp());
+        var contenido = ArchivoDeCasos.Guardar(_caso, VersionDeLaApp.Actual);
         using var flujo = new MemoryStream(Encoding.UTF8.GetBytes(contenido));
         using var referencia = new DotNetStreamReference(flujo);
         try
         {
             await JS.InvokeVoidAsync("descargarArchivo", ArchivoDeCasos.NombreSugerido(Hoy), referencia);
-            _mensajeArchivo = "Caso guardado. Para retomarlo, use \"Abrir caso guardado\".";
+            MostrarAviso("Caso exportado. Para retomarlo en otra PC, use \"Abrir archivo\".");
         }
         catch (JSException)
         {
-            _mensajeArchivo = "No se pudo descargar el archivo. Recargue la página e intente de nuevo; los datos cargados siguen en pantalla.";
+            MostrarError("No se pudo descargar el archivo. Recargue la página e intente de nuevo; los datos cargados siguen en pantalla.");
         }
     }
 
@@ -302,7 +474,7 @@
         _intentosDeApertura++;
         if (e.File.Size > ArchivoDeCasos.TamanioMaximoEnBytes)
         {
-            _mensajeArchivo = "El archivo es demasiado grande para ser un caso de Previsión AR (máximo 1 MB).";
+            MostrarError("El archivo es demasiado grande para ser un caso de Previsión AR (máximo 1 MB).");
             return;
         }
 
@@ -315,19 +487,20 @@
         }
         catch (IOException)
         {
-            _mensajeArchivo = "No se pudo leer el archivo. Intente elegirlo de nuevo.";
+            MostrarError("No se pudo leer el archivo. Intente elegirlo de nuevo.");
             return;
         }
 
         var apertura = ArchivoDeCasos.Abrir(contenido);
         if (apertura.Caso is null)
         {
-            _mensajeArchivo = apertura.Error;
+            MostrarError(apertura.Error);
             return;
         }
 
         Reemplazar(apertura.Caso);
-        _mensajeArchivo = $"Caso abierto: {e.File.Name}. Toque \"Calcular\" para ver el resultado.";
+        IrALaUrlDelCaso(null);
+        MostrarAviso($"Caso abierto: {e.File.Name}. Toque \"Calcular\" para ver el resultado y \"Guardar\" para sumarlo a \"Mis casos\".");
     }
 
     // Lee el texto pegado y muestra la propuesta. No toca la tabla hasta que el abogado acepte (regla 5).
@@ -434,6 +607,10 @@
     private void Reemplazar(CasoEnEdicion caso)
     {
         _caso = caso;
+        _idGuardado = null;
+        _modificadoAlAbrir = null;
+        _contenidoGuardado = Contenido(caso);
+        _confirmandoNuevo = false;
         _ejemploCargado = null;
         _calculo = null;
         _error = null;
@@ -442,10 +619,6 @@
 
     // Abre el diálogo de impresión del navegador; desde ahí también se puede "Guardar como PDF".
     private async Task Imprimir() => await JS.InvokeVoidAsync("print");
-
-    private static string VersionDeLaApp() =>
-        typeof(CasoEnEdicion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
-        ?? "desconocida";
 
     /// <summary>
     /// Lo que se usó en el último cálculo. Se guarda aparte de los campos editables para que el informe

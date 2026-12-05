@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using PrevisionAR.Web.Components;
+using PrevisionAR.Web.Guardado;
 
 // Para que los mensajes en español de la ventana del programa muestren bien los acentos.
 Console.OutputEncoding = Encoding.UTF8;
@@ -36,6 +37,32 @@ builder.Services.AddRazorComponents()
     // 4 MB deja margen sobre el máximo del importador (1.000.000 de caracteres, que con acentos en UTF-8 y el JSON del
     // mensaje superan 1 MB). Es seguro subirlo: la app solo atiende a esta PC.
     .AddHubOptions(opciones => opciones.MaximumReceiveMessageSize = 4 * 1024 * 1024);
+
+// Base de casos en la PC del abogado (ADR 0012). Se prepara una vez al arrancar; si no se puede usar (base de una
+// versión más nueva o ajena), la app sigue funcionando y lo avisa en "Mis casos" y al guardar.
+var rutaDeLaBase = CarpetaDeDatos.RutaDeLaBase(
+    builder.Configuration["CarpetaDeDatos"],
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    builder.Environment.IsDevelopment());
+if (CarpetaDeDatos.EstaDentroDe(rutaDeLaBase, AppContext.BaseDirectory))
+{
+    // Ahí los casos se perderían o duplicarían al actualizar el programa (ADR 0012, decisión 4).
+    Console.WriteLine($"No se pudo iniciar Previsión AR: la carpeta de datos ({rutaDeLaBase}) está dentro de la carpeta del programa.");
+    Console.WriteLine("Elija otra carpeta con --CarpetaDeDatos o quite esa opción para usar la carpeta habitual.");
+    if (esVersionDelAbogado)
+    {
+        Console.WriteLine("Presione una tecla para cerrar.");
+        Console.ReadKey();
+    }
+
+    Environment.ExitCode = 1;
+    return;
+}
+
+var baseDeCasos = new BaseDeCasos(rutaDeLaBase, TimeProvider.System);
+baseDeCasos.Preparar();
+baseDeCasos.EliminarVencidos();
+builder.Services.AddSingleton(baseDeCasos);
 
 var app = builder.Build();
 
