@@ -286,7 +286,7 @@ Ordenadas de más urgente a menos urgente. Entre paréntesis, lo que dijo la vez
 
 ---
 
-**Decisión del responsable, no del abogado:** [R006-16] ¿El programa debe revisar también la PUAM, que no depende de los servicios, o solo la PEA?
+**Decisión del responsable (ya tomada el 05/12/2026):** [R006-16] el programa revisa las dos, la PEA y la PUAM.
 
 **Notas de la reunión:** ___________________________________________________________
 

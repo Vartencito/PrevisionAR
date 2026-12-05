@@ -2,7 +2,7 @@
 
 - **Estado:** Borrador con criterios y casos (A VALIDAR, no implementar)
 - **Validada por:** (pendiente: responsable y previsionalista; se revisa en la reunión del issue #23, bloque E)
-- **Alcance:** fuera del MVP actual (el MVP solo verifica la PBU, R002). Sirve para informar al abogado qué alternativa evaluar cuando R002 da "no tiene derecho".
+- **Alcance:** fuera del MVP actual (el MVP solo verifica la PBU, R002). Sirve para informar al abogado qué alternativa evaluar cuando R002 da "no tiene derecho". **Decisión del responsable (2026-12-05, pregunta R006-16):** se revisan las dos prestaciones, la PEA y la PUAM.
 - **Depende de:** R001 (cómputo de servicios con aportes) y R002 (requisitos de la PBU).
 - **Fecha de consulta de todas las fuentes:** 26/11/2026. Criterios y casos armados el 27/11/2026 con las mismas fuentes (no se agregaron normas nuevas).
 
