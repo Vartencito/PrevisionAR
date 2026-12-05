@@ -10,6 +10,7 @@ namespace PrevisionAR.Motor.Haber;
 /// <param name="Tope">Tope de la PC en haberes mínimos (0,208 × mínimo × años), sin truncar; nulo si no se controló.</param>
 /// <param name="Calculada">Prestación calculada por el programa, truncada a centavos (con el tope, si se aplicó).</param>
 /// <param name="Liquidada">Lo que liquidó ANSES, si se informó.</param>
+/// <param name="TopeAplicado">Si se aplicó el tope de la PC en haberes mínimos (comparando los importes sin truncar).</param>
 public sealed record PrestacionRecalculada(
     string Nombre,
     int Meses,
@@ -19,13 +20,11 @@ public sealed record PrestacionRecalculada(
     decimal SinTope,
     decimal? Tope,
     decimal Calculada,
-    decimal? Liquidada)
+    decimal? Liquidada,
+    bool TopeAplicado)
 {
     /// <summary>Si se aplicó el tope de años (35 en la PC).</summary>
     public bool TopeDeAniosAplicado => AniosComputables < AniosDelTramo;
-
-    /// <summary>Si se aplicó el tope de la PC en haberes mínimos.</summary>
-    public bool TopeAplicado => Tope is { } tope && SinTope > tope;
 
     /// <summary>Calculada menos liquidada. Positiva: a favor del beneficiario. Nula si no se informó lo liquidado.</summary>
     public decimal? Diferencia => Liquidada is { } liquidada ? Calculada - liquidada : null;

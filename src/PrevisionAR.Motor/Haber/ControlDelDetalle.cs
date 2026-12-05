@@ -81,7 +81,7 @@ public static class ControlDelDetalle
         if (meses == 0)
         {
             return new PrestacionRecalculada(
-                nombre, Meses: 0, AniosDelTramo: 0, AniosComputables: 0, Promedio: 0m, SinTope: 0m, Tope: null, Calculada: 0m, liquidada);
+                nombre, Meses: 0, AniosDelTramo: 0, AniosComputables: 0, Promedio: 0m, SinTope: 0m, Tope: null, Calculada: 0m, Liquidada: liquidada, TopeAplicado: false);
         }
 
         var aniosDelTramo = (meses / MesesPorAnio) + (meses % MesesPorAnio > MesesDeFraccionQueNoSuman ? 1 : 0);
@@ -91,9 +91,18 @@ public static class ControlDelDetalle
         decimal? tope = haberMinimo is { } minimo ? HaberesMinimosPorAnioTopePc * minimo * anios : null;
 
         // El tope se aplica antes de truncar (caso 10 de la ficha).
-        var calculada = tope is { } tp && sinTope > tp ? tp : sinTope;
+        var topeAplicado = tope is { } tp && sinTope > tp;
         return new PrestacionRecalculada(
-            nombre, meses, aniosDelTramo, anios, promedio, SinTope: Truncar(sinTope), Tope: tope, Calculada: Truncar(calculada), liquidada);
+            nombre,
+            Meses: meses,
+            AniosDelTramo: aniosDelTramo,
+            AniosComputables: anios,
+            Promedio: promedio,
+            SinTope: Truncar(sinTope),
+            Tope: tope,
+            Calculada: Truncar(topeAplicado ? tope!.Value : sinTope),
+            Liquidada: liquidada,
+            TopeAplicado: topeAplicado);
     }
 
     /// <summary>
@@ -127,7 +136,7 @@ public static class ControlDelDetalle
     {
         if (importe < 0 || (!puedeSerCero && importe == 0))
         {
-            throw new DetalleDelBeneficioInvalidoException($"{nombre} tiene que ser mayor que cero{(puedeSerCero ? " o cero" : string.Empty)}.");
+            throw new DetalleDelBeneficioInvalidoException(puedeSerCero ? $"{nombre} no puede ser negativa." : $"{nombre} tiene que ser mayor que cero.");
         }
     }
 

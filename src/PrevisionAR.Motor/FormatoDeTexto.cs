@@ -8,13 +8,13 @@ namespace PrevisionAR.Motor;
 /// </summary>
 public static class FormatoDeTexto
 {
-    private static readonly NumberFormatInfo Argentino = new()
+    private static readonly NumberFormatInfo Argentino = NumberFormatInfo.ReadOnly(new NumberFormatInfo
     {
         NumberDecimalSeparator = ",",
         NumberGroupSeparator = ".",
         NumberGroupSizes = [3],
         NegativeSign = "-",
-    };
+    });
 
     /// <summary>Importe en pesos con miles y dos decimales: "$ 1.234,56", "$ -2,55".</summary>
     public static string Pesos(decimal importe) => "$ " + importe.ToString("#,0.00", Argentino);
