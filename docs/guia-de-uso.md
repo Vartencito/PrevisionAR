@@ -6,7 +6,8 @@ Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
 
 - **Hace:** calcula los años de servicios con aportes de una historia laboral, detecta superposiciones, verifica si la persona cumple la edad y los 30 años para la PBU (con compensación de edad) y arma un informe con el paso a paso y las normas que respaldan cada regla.
 - **Avisa, sin calcular,** cuando puede corresponder un régimen diferencial o especial (construcción, docentes, insalubres, aeronavegantes, rurales, etc.).
-- **No hace todavía:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo del haber. Tampoco lee la historia laboral de ANSES: los períodos se cargan a mano.
+- **Controla el detalle del beneficio** (pantalla aparte): con los años y promedios que figuran en el "detalle del beneficio" de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
+- **No hace todavía:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones). Tampoco lee la historia laboral de ANSES: los períodos se cargan a mano.
 - Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES.
 
 ## Privacidad
@@ -41,6 +42,19 @@ Versión de prueba (v0.1). Para abogados previsionalistas. Lleva unos 5 minutos.
 3. Toque **Calcular**. Abajo aparece el informe: si cumple los requisitos, el paso a paso, el cómputo separado antes y después de julio de 1994, las superposiciones y los períodos que no se computaron.
 4. **Guardar el caso para seguir otro día:** toque **Guardar caso**. Se descarga un archivo `caso-AAAA-MM-DD.previsionar.json` (normalmente en "Descargas"); le conviene renombrarlo y moverlo a la carpeta del cliente. Para retomarlo, use **Abrir caso guardado** y elija el archivo. El archivo guarda solo los datos cargados: al abrirlo, toque **Calcular** de nuevo.
 5. **Imprimir o guardar como PDF:** toque **Imprimir informe o guardar como PDF**. En la ventana de impresión elija su impresora o "Guardar como PDF". En el papel sale solo el informe, sin los campos de carga.
+
+## Controlar el detalle del beneficio
+
+1. Arriba de la pantalla, toque **Control del detalle del beneficio**.
+2. Copie del detalle de ANSES:
+   - la fecha de solicitud;
+   - el tiempo tomado antes y después de julio de 1994, en años y meses, por relación de dependencia, autónomos y simultáneos (los vacíos valen cero);
+   - los promedios ("Haber Rel. Dep." y "Haber Autónomos");
+   - la PC y la PAP liquidadas;
+   - si lo tiene, el haber mínimo vigente a la solicitud (sin él no se controla el tope de la PC).
+3. Toque **Controlar**. Aparece una tabla con lo que calcula el programa, lo liquidado y la diferencia ("a favor" o "en contra" del beneficiario), el paso a paso con las normas y los criterios todavía no confirmados.
+4. Solicitudes anteriores al 01/07/2007 quedan fuera de alcance (la PAP era 0,85 %): el programa lo avisa y no calcula.
+5. Esta pantalla no se guarda en el archivo del caso: para conservarla, imprímala o guárdela como PDF.
 
 ## Cómo leer el resultado
 

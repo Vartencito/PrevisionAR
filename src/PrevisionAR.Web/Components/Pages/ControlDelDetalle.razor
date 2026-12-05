@@ -1,0 +1,211 @@
+@page "/control-del-detalle"
+@rendermode InteractiveServer
+@using PrevisionAR.Motor
+@using PrevisionAR.Motor.Haber
+@using PrevisionAR.Web.Detalle
+@using Control = PrevisionAR.Motor.Haber.ControlDelDetalle
+@inject IJSRuntime JS
+
+<PageTitle>Previsión AR — Control del detalle del beneficio</PageTitle>
+
+@* Pantalla de la ficha R007. Solo traslada los datos al motor y muestra lo que devuelve: no calcula nada. *@
+<div class="solo-pantalla">
+    <h1>Control del detalle del beneficio (PC y PAP)</h1>
+    <p class="aviso">
+        Versión de prueba (ficha R007, pendiente de validar por un previsionalista). Recalcula la PC y la PAP con los
+        datos del "detalle del beneficio" de ANSES y los compara con lo liquidado. No calcula la PBU ni el promedio
+        de remuneraciones: el promedio se copia del detalle. Usar datos ficticios.
+    </p>
+
+    <section>
+        <h2>Solicitud</h2>
+        <label>
+            Fecha de solicitud:
+            <input type="date" @bind="_detalle.FechaDeSolicitud" />
+        </label>
+    </section>
+
+    <section>
+        <h2>Tiempo tomado (años y meses, como figura en el detalle)</h2>
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Tramo</th>
+                    <th>Rel. dependencia</th>
+                    <th>Autónomos</th>
+                    <th>Simultáneos</th>
+                </tr>
+            </thead>
+            <tbody>
+                <FilaTramo Nombre="Hasta el 30/06/1994 (PC)" Tramo="_detalle.HastaJunio1994" />
+                <FilaTramo Nombre="Desde el 01/07/1994 (PAP)" Tramo="_detalle.DesdeJulio1994" />
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Importes del detalle</h2>
+        <p>
+            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" /></label>
+            <label>Haber Autónomos (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioAutonomos" /></label>
+        </p>
+        <p>
+            <label>PC liquidada: <input type="number" step="0.01" @bind="_detalle.PcLiquidada" /></label>
+            <label>PAP liquidada: <input type="number" step="0.01" @bind="_detalle.PapLiquidada" /></label>
+            <label>Haber mínimo a la solicitud (opcional): <input type="number" step="0.01" @bind="_detalle.HaberMinimo" /></label>
+        </p>
+        <p class="nota">Sin el haber mínimo no se controla el tope de la PC en haberes mínimos (Res. SSS 6/2009, art. 14).</p>
+    </section>
+
+    <section>
+        <button type="button" class="principal" @onclick="Controlar">Controlar</button>
+        @if (_control is not null)
+        {
+            <button type="button" @onclick="Imprimir">Imprimir informe o guardar como PDF</button>
+        }
+    </section>
+
+    @if (_error is not null)
+    {
+        <p class="error">@_error</p>
+    }
+</div>
+
+@if (_control is { } control)
+{
+    <article class="informe">
+        <header>
+            <h2>Control del detalle del beneficio</h2>
+            <p>Solicitud del @Formato.Fecha(control.Detalle.FechaDeSolicitud) · Ficha @control.Resultado.Regla</p>
+        </header>
+
+        <section>
+            <h3>Datos considerados (copiados del detalle del beneficio)</h3>
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Tramo</th>
+                        <th>Rel. dependencia</th>
+                        <th>Autónomos</th>
+                        <th>Simultáneos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Hasta el 30/06/1994 (PC)</td>
+                        <td>@Tiempo(control.Detalle.HastaJunio1994.Dependencia)</td>
+                        <td>@Tiempo(control.Detalle.HastaJunio1994.Autonomos)</td>
+                        <td>@Tiempo(control.Detalle.HastaJunio1994.Simultaneos)</td>
+                    </tr>
+                    <tr>
+                        <td>Desde el 01/07/1994 (PAP)</td>
+                        <td>@Tiempo(control.Detalle.DesdeJulio1994.Dependencia)</td>
+                        <td>@Tiempo(control.Detalle.DesdeJulio1994.Autonomos)</td>
+                        <td>@Tiempo(control.Detalle.DesdeJulio1994.Simultaneos)</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p>
+                Haber Rel. Dep.: @Importe(control.Detalle.PromedioDependencia) ·
+                Haber Autónomos: @Importe(control.Detalle.PromedioAutonomos) ·
+                PC liquidada: @Importe(control.Detalle.PcLiquidada) ·
+                PAP liquidada: @Importe(control.Detalle.PapLiquidada) ·
+                Haber mínimo: @Importe(control.Detalle.HaberMinimo)
+            </p>
+        </section>
+
+        @if (control.Resultado.FueraDeAlcance)
+        {
+            <p class="aviso">@control.Resultado.MotivoFueraDeAlcance</p>
+        }
+        else
+        {
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Prestación</th>
+                        <th>Años computables</th>
+                        <th>Promedio</th>
+                        <th>Calculada</th>
+                        <th>Liquidada</th>
+                        <th>Diferencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in new[] { control.Resultado.Pc!, control.Resultado.Pap! })
+                    {
+                        <tr>
+                            <td>@p.Nombre</td>
+                            <td>@p.AniosComputables</td>
+                            <td>@FormatoDeTexto.Pesos(decimal.Round(p.Promedio, 2))</td>
+                            <td>@FormatoDeTexto.Pesos(p.Calculada)</td>
+                            <td>@(p.Liquidada is { } l ? FormatoDeTexto.Pesos(l) : "No informada")</td>
+                            <td>@(p.DiferenciaEnTexto ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+        <section>
+            <h3>Cómo se calculó</h3>
+            <ol>
+                @foreach (var paso in control.Resultado.Explicacion)
+                {
+                    <li>@paso</li>
+                }
+            </ol>
+        </section>
+
+        <section>
+            <h3>Normas y criterios todavía no confirmados</h3>
+            <ul>
+                @foreach (var norma in CatalogoDeFichas.ControlDelDetalle.Normas)
+                {
+                    <li>@norma</li>
+                }
+            </ul>
+            <p>A confirmar con un previsionalista:</p>
+            <ul>
+                @foreach (var punto in CatalogoDeFichas.ControlDelDetalle.PuntosAValidar)
+                {
+                    <li>@punto</li>
+                }
+            </ul>
+        </section>
+        }
+
+        <footer>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional.</p>
+        </footer>
+    </article>
+}
+
+@code {
+    private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
+    private ControlHecho? _control;
+    private string? _error;
+
+    private void Controlar()
+    {
+        _error = null;
+        _control = null;
+        try
+        {
+            var detalle = _detalle.ADetalle();
+            _control = new ControlHecho(detalle, Control.Controlar(detalle));
+        }
+        catch (DetalleDelBeneficioInvalidoException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private static string Tiempo(AniosYMeses tiempo) => $"{tiempo.Anios}a {tiempo.Meses}m";
+
+    private static string Importe(decimal? importe) => importe is { } i ? FormatoDeTexto.Pesos(i) : "no informado";
+
+    private async Task Imprimir() => await JS.InvokeVoidAsync("print");
+
+    /// <summary>Datos con que se controló y su resultado: el informe no cambia si después se editan los campos.</summary>
+    private sealed record ControlHecho(DetalleDelBeneficio Detalle, ResultadoControlDelDetalle Resultado);
+}

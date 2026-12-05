@@ -32,6 +32,46 @@ public class ControlDelDetalleTests
         Assert.Equal(2_031.23m, resultado.Pc.Calculada);
     }
 
+    [Theory]
+    [InlineData("100.00", "90.00", "$ 10,00 a favor del beneficiario")]
+    [InlineData("90.00", "100.00", "$ 10,00 en contra del beneficiario")]
+    [InlineData("90.00", "90.00", "sin diferencia")]
+    public void DiferenciaEnTexto_SegunElSigno_DiceElSentidoSinSigno(string calculada, string liquidada, string esperado)
+    {
+        var prestacion = new PrestacionRecalculada(
+            "PAP", Meses: 12, AniosDelTramo: 1, AniosComputables: 1, Promedio: 1m, SinTope: 0m, Tope: null,
+            Calculada: decimal.Parse(calculada, System.Globalization.CultureInfo.InvariantCulture),
+            Liquidada: decimal.Parse(liquidada, System.Globalization.CultureInfo.InvariantCulture),
+            TopeAplicado: false);
+
+        Assert.Equal(esperado, prestacion.DiferenciaEnTexto);
+    }
+
+    [Fact]
+    public void DiferenciaEnTexto_SinLiquidada_EsNula()
+    {
+        var prestacion = new PrestacionRecalculada("PC", 12, 1, 1, 1m, 0m, null, 1m, Liquidada: null, TopeAplicado: false);
+
+        Assert.Null(prestacion.DiferenciaEnTexto);
+    }
+
+    [Fact]
+    public void Controlar_UnSoloAnio_LoExplicaEnSingular()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio with { Autonomos = new AniosYMeses(1, 1) },
+            DesdeJulio1994: TiempoDelDetalle.Vacio,
+            PromedioDependencia: null,
+            PromedioAutonomos: 135_415.69m);
+
+        var explicacion = string.Join(" ", ControlDelDetalle.Controlar(detalle with { HaberMinimo = 300_000m }).Explicacion);
+
+        Assert.Contains("13 meses = 1 año computable;", explicacion, StringComparison.Ordinal);
+        Assert.Contains("× 1 año =", explicacion, StringComparison.Ordinal);
+        Assert.DoesNotContain("1 años", explicacion, StringComparison.Ordinal);
+    }
+
     // Caso 2 — Criterios 2 y 5.
     [Fact]
     public void Controlar_PapSoloDependencia_CoincideConAnses()
@@ -298,7 +338,8 @@ public class ControlDelDetalleTests
         Assert.Contains(resultado.Explicacion, l => l.Contains("0,208 × $ 444.158,46 × 20 años = $ 1.847.699,19", StringComparison.Ordinal)
                                                     && l.Contains("supera el tope", StringComparison.Ordinal));
         Assert.Equal(-52_300.81m, resultado.Pc.Diferencia);
-        Assert.Contains(resultado.Explicacion, l => l.Contains("en contra del beneficiario", StringComparison.Ordinal));
+        Assert.Contains(resultado.Explicacion, l => l.Contains("Diferencia: $ 52.300,81 en contra del beneficiario.", StringComparison.Ordinal));
+        Assert.Equal("$ 52.300,81 en contra del beneficiario", resultado.Pc.DiferenciaEnTexto);
     }
 
     // Criterio 3: con el tope de 35 años, la explicación lo dice.

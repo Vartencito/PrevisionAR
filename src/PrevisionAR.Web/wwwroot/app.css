@@ -45,6 +45,22 @@ body {
     color: #1f2933;
 }
 
+.menu {
+    display: flex;
+    gap: 1.5rem;
+    padding-bottom: .5rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #d0d7de;
+}
+
+.menu a.active {
+    font-weight: 600;
+}
+
+input.corto {
+    width: 4rem;
+}
+
 section {
     margin-bottom: 2rem;
 }
