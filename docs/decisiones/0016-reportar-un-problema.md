@@ -152,7 +152,7 @@ Un comando nuevo en `.claude/commands/procesar-reportes.md` (lo escribe la IA en
 Si el responsable conecta un conector de correo a las sesiones o configura una tarea programada:
 
 - **Lectura:** la IA lee los reportes nuevos de la casilla dedicada (solo esa), con los mismos pasos de la fase A.
-- **Respuestas:** primero, la IA deja **borradores** en la casilla y el responsable los envía; recién con experiencia, y si el responsable lo aprueba, se envían solas las respuestas de "error de carga" que sigan una plantilla aprobada.
+- **Respuestas** (decisión del responsable, 05/12/2026): una respuesta se envía sola **solo** si su clasificación tiene evidencia verificable del funcionamiento del sistema (un test o el caso rehecho con datos inventados). Sin esa evidencia, queda como borrador para el responsable.
 - Requiere su aprobación: es manejo de datos (la IA accede a una casilla con correos de abogados) y configuración que decide él (pregunta 5).
 
 ### Límites que no se negocian

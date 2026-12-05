@@ -57,6 +57,7 @@ src/
   PrevisionAR.Motor/         Reglas y cálculos. Advertencias = errores.
   PrevisionAR.Web/           Blazor Web App (Server), local. Solo presenta.
     Guardado/                Base de casos SQLite en la PC del abogado (ADR 0012). Lo único que escribe en disco.
+    Reportes/                "Reportar un problema": arma un correo prellenado, sin red ni disco (ADR 0016).
 tests/
   PrevisionAR.Motor.Tests/   xUnit
   PrevisionAR.Web.Tests/     xUnit: código puro de la Web (archivo de caso, ADR 0007)
@@ -72,7 +73,7 @@ docs/
   conocimiento/              Notas de dominio (no normativa) y preguntas para el previsionalista
 .claude/
   agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software
-  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas
+  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes
 instalador/
   PrevisionAR.iss            Instalador de Windows (Inno Setup, por usuario, ADR 0013). Lo compila release.yml
 herramientas/
@@ -137,7 +138,7 @@ dotnet run --project src/PrevisionAR.Web
 
 ## Flujo de trabajo
 
-Los comandos `/nueva-ficha`, `/implementar-ficha` y `/procesar-respuestas` detallan estos pasos.
+Los comandos `/nueva-ficha`, `/implementar-ficha` y `/procesar-respuestas` detallan estos pasos. Los reportes de los abogados ("Reportar un problema") se procesan con `/procesar-reportes` (ADR 0016).
 
 1. El responsable pide una funcionalidad (surgida de los abogados).
 2. La IA la baja a requisito → ficha en `docs/normativa/` con fuente, vigencia, criterios y casos.
