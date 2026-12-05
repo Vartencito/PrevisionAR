@@ -1,6 +1,6 @@
 # 0008 — Servicios acreditados y orquestador de evaluación de derecho
 
-- **Estado:** Propuesta (requiere aprobación del responsable: cambia cómo se combinan las reglas del motor)
+- **Estado:** Aceptada el 2026-12-05 por la IA, con la revisión delegada por el responsable (ADR 0010). Ver "Revisión y aprobación" al final
 - **Fecha:** 2026-11-27
 - **Tareas:** issue #39 (versión v0.2) y su relación con el issue #40 (origen del servicio)
 
@@ -265,3 +265,17 @@ No hay interfaces (puertos) nuevas: todo es dominio puro, sin nada externo que r
 3. **Confirmar** que R006 se evalúa solo cuando no se cumple la PBU (lo dice la ficha) y no siempre, para comparar.
 4. **Definir el alcance de R004** en v0.2 (moratorias ya otorgadas, candidatas o ambas).
 5. Llevar las preguntas 16, 17 y 25, y las de R004 y R006 de la tabla de arriba, a la próxima reunión con el abogado.
+
+## Revisión y aprobación (2026-12-05, delegada por el responsable, ADR 0010)
+
+Respuesta a los puntos de "Pendiente del responsable":
+
+| Punto | Decisión | Evidencia |
+|-------|----------|-----------|
+| 1. Opción B | **Aprobada** | La opción C pone reglas en la Web, que no tiene tests de reglas, y va contra `docs/arquitectura.md` ("la Web solo presenta"). La opción A obliga a armar hijos y moratorias para probar R002. B mantiene cada regla chica y probada por separado (ADR 0004) |
+| 2. Años por hijo fuera de `OrigenDelServicio` | **Aprobado** | Ley 24.241, art. 22 bis: el cómputo sale de la cantidad de hijos, no de períodos con fecha. Se corrigió la fila de `docs/arquitectura.md` |
+| 3. R006 solo si no cumple la PBU | **Confirmado** | Lo dice la ficha R006 ("alternativas cuando no se cumple la PBU"). Si los abogados quieren comparar, se cambia en el orquestador |
+| 4. Alcance de R004 | **Sigue pendiente** | Depende de qué quieren los abogados: no se resuelve con evidencia técnica (ADR 0010) |
+| 5. Preguntas 16, 17 y 25 | Siguen en la hoja de la reunión v0.2 | Son preguntas al previsionalista |
+
+**Ajuste al plan de implementación.** El orquestador `EvaluacionDeDerecho` entra **antes** de R003 y R004, con la ficha R008 (aviso de régimen diferencial). R008 es la primera regla que se evalúa después de R002 y según su resultado. Sin orquestador, ese "después" quedaría en la Web, que es la opción C descartada. Para no adelantar lo que no hace falta (YAGNI), entra solo con R001, R002 y R008. `ServiciosAcreditados` y el cambio de firma de R002 siguen esperando a R003 o R004.

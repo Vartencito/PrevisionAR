@@ -1,4 +1,4 @@
-# Hoja para la reunión con el abogado — versión 0.2 (bloques D, E y F)
+# Hoja para la reunión con el abogado — versión 0.2 (bloques D, E, F y G)
 
 Issue #23. Preparada el 27/11/2026. Para imprimir.
 
@@ -125,6 +125,23 @@ Códigos R004-n de `preguntas-previsionalista.md`. Elegimos las que más cambian
 - **9.** ¿Las unidades de la Ley 27.705 siguen abiertas sin fecha de fin?
 - **6.** ¿Sigue la evaluación socioeconómica para la Ley 24.476?
 - **17.** ¿Conoce fallos que permitan usar moratorias vencidas?
+
+---
+
+## Bloque G — Aviso de régimen diferencial o especial (agregado el 05/12/2026)
+
+El programa **no calcula** esos regímenes: solo avisaría "puede corresponder un régimen diferencial o especial; verificá la actividad con la certificación de servicios". Ficha R008, códigos R008-n.
+
+| Caso | Persona | ¿Marcó actividad diferencial? | Régimen general | ¿El programa avisa? | ¿Le sirve? |
+|------|---------|-------------------------------|-----------------|---------------------|------------|
+| G1 | Hombre de 56 años, 25 años de aportes | No | No cumple (falta edad) | **Sí** (50 años o más) | ☐ Sí ☐ No |
+| G2 | Mujer de 49 años y 11 meses, 20 años de aportes | No | No cumple | **No** (menos de 50) | ☐ Sí ☐ No |
+| G3 | Hombre de 65 años, 30 años de aportes | Sí | Cumple | **Sí** (puede convenir otro régimen) | ☐ Sí ☐ No |
+
+- **3.** ¿Avisamos desde los 50 años aunque no marquen actividad? ¿Otra edad, o solo cuando la marcan? (casos G1 y G2)
+- **1.** ¿ANSES aplica hoy el Decreto 4257/68 (insalubres, choferes de colectivos, minas, aeronavegantes, Antártida), la Ley 24.016 (docentes), la Ley 22.929 (investigadores) y la Ley 16.611 (radiología)?
+- **2.** ¿Sabe de alguna ley o decreto de 2025 o 2026 que haya eliminado regímenes diferenciales?
+- **4.** ¿Se puede combinar una moratoria con un régimen diferencial? (CD-004)
 
 ---
 

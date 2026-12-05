@@ -58,9 +58,11 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [x] Definir alcance del MVP
 - [ ] R001 — Cómputo de servicios con aportes (implementada; falta validar la convención de días con previsionalista)
 - [ ] R002 — Requisitos de edad y servicios para la PBU (implementada; falta validar redondeos con previsionalista)
-- [ ] R003 — Cómputo de servicios por hijos (en investigación: norma y vigencia relevadas, faltan criterios y casos)
+- [ ] R003 — Cómputo de servicios por hijos (borrador con criterios y casos; falta validar con previsionalista)
 - [ ] R004 — Moratorias (en investigación)
 - [ ] R005 — Haber inicial: PBU, PC y PAP (en investigación)
-- [ ] R006 — PUAM y prestación por edad avanzada (en investigación)
+- [ ] R006 — PUAM y prestación por edad avanzada (borrador con criterios y casos; falta validar con previsionalista)
+- [ ] R007 — Control del detalle del beneficio: recalcular PC y PAP (borrador revisado y aprobado para implementar, ADR 0010; falta validar con previsionalista)
+- [ ] R008 — Aviso de posible régimen diferencial o especial (borrador revisado y aprobado para implementar, ADR 0010; falta validar con previsionalista)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.
