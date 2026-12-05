@@ -35,7 +35,7 @@ Actuar como **Tech Lead**:
 4. **El motor es determinístico.** Mismos datos de entrada → mismo resultado, siempre.
 5. **La IA nunca calcula ni decide reglas jurídicas.** Solo lee documentos y extrae datos, que un humano valida.
 6. **Privacidad.** Nunca subir datos reales de clientes al repo (tampoco en tests ni ejemplos). Usar datos ficticios.
-7. **Dependencias en un solo sentido:** `Web → Motor`, `Motor.Tests → Motor`, `Web.Tests → Web`. Nunca al revés.
+7. **Dependencias en un solo sentido:** `Web → Motor`, `Web → Asistente`, `Motor.Tests → Motor`, `Asistente.Tests → Asistente`, `Web.Tests → Web`. Nunca al revés. El Asistente no referencia a nadie (ADR 0014 y 0017).
 
 ## Requiere aprobación del responsable
 
@@ -60,9 +60,12 @@ src/
                              salvo Actualizaciones/Actualizador.cs (solo la carpeta "actualizacion").
     Actualizaciones/         Actualizaciones automáticas (ADR 0015). ClienteDeGitHub.cs es la ÚNICA clase con red.
     Reportes/                "Reportar un problema": arma un correo prellenado, sin red ni disco (ADR 0016).
+  PrevisionAR.Asistente/     IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
+                             Sin referencias. La red, solo en Proveedores/ProveedorCompatibleConOpenAI.cs.
 tests/
   PrevisionAR.Motor.Tests/   xUnit
   PrevisionAR.Web.Tests/     xUnit: código puro de la Web (archivo de caso, ADR 0007)
+  PrevisionAR.Asistente.Tests/  xUnit: proveedor con un servidor HTTP falso (sin red ni modelo)
 docs/
   plan-del-proyecto.md       Metodología (Kanban), versiones y rutinas
   estado-del-proyecto.md     Avance, pronóstico y qué hacer ahora (generado)

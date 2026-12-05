@@ -12,11 +12,21 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 │ Carga, muestra y       │        │ Sin dependencias           │
 │ guarda casos (Casos/)  │        └────────────────────────────┘
 └────────────────────────┘                    ▲
-            ▲                                 │
-┌────────────────────────┐    ┌────────────────────────┐
-│ PrevisionAR.Web.Tests  │    │ PrevisionAR.Motor.Tests│
-└────────────────────────┘    └────────────────────────┘
+     ▲             │                          │
+     │             ▼                          │
+     │   ┌────────────────────────────┐       │
+     │   │ PrevisionAR.Asistente      │       │
+     │   │ IA: proveedor y chat       │       │
+     │   │ Sin dependencias, solo     │       │
+     │   │ recibe texto               │       │
+     │   └────────────────────────────┘       │
+     │                 ▲                      │
+┌──────────────────┐ ┌──────────────────────────┐ ┌────────────────────────┐
+│ Web.Tests        │ │ Asistente.Tests          │ │ PrevisionAR.Motor.Tests│
+└──────────────────┘ └──────────────────────────┘ └────────────────────────┘
 ```
+
+**Asistente (ADR 0014 y 0017, creado en el PR 1 del chat):** `PrevisionAR.Web ─► PrevisionAR.Asistente` (IA: proveedor, chat y control de respuestas), con `PrevisionAR.Asistente.Tests ─► PrevisionAR.Asistente`. El Asistente **no referencia** al Motor ni a la Web: recibe texto armado por la Web (`Web/Chat`, que sí ve la base y el motor) y su única clase con red es `Proveedores/ProveedorCompatibleConOpenAI.cs`.
 
 ## Principios de Clean Architecture que ya se cumplen
 
@@ -55,10 +65,10 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 | Formato de números con cultura fija | **Hecho (R007, 2026-12-05).** Primer importe (`decimal`) que aparezca en un texto | `FormatoDeTexto.Pesos` en el Motor, con formato fijo y tests |
 | Capa de aplicación | Casos de uso con varios pasos (cargar, calcular, guardar, generar informe) o una segunda interfaz | Proyecto `PrevisionAR.Aplicacion` con los casos de uso y las interfaces (puertos) hacia afuera |
 | Capa de datos | Guardar casos en la PC (SQLite). **Disparado (#36, 2026-12-05): ADR 0012 aceptado** | Carpeta `PrevisionAR.Web/Guardado` con `Microsoft.Data.Sqlite` (sin EF Core) en lugar del proyecto `PrevisionAR.Datos`; cada caso se guarda como el JSON del archivo `.previsionar.json` (ADR 0007), así hay un solo formato. El proyecto aparte se reevalúa con una segunda interfaz. Tests de arquitectura: SQLite solo en `Guardado/`, prohibido en el motor y en las carpetas puras |
-| Importación con IA | Etapa 2. **Dirección aprobada (2026-12-05): propuesta en ADR 0014** | Propuesto: proyecto `PrevisionAR.Asistente` **sin referencia al Motor** (el compilador garantiza la regla 5), proveedor local por defecto y externo con confirmación por envío. Produce "períodos propuestos" con su cita, que el abogado valida en la misma tabla del ADR 0011 antes de calcular |
+| Importación con IA | Etapa 2. **Dirección aprobada (2026-12-05): propuesta en ADR 0014** | Propuesto: proyecto `PrevisionAR.Asistente` **sin referencia al Motor** (el compilador garantiza la regla 5), proveedor local por defecto y externo con confirmación por envío. Produce "períodos propuestos" con su cita, que el abogado valida en la misma tabla del ADR 0011 antes de calcular. **Chat (ADR 0017, aceptado por la IA):** la Web arma el contexto como texto (caso actual, índice y resúmenes de la base, selección determinística con presupuesto) en `Web/Chat`; el Asistente conversa y descarta toda respuesta con números o normas que no figuren en lo enviado. La respuesta nunca vuelve al caso ni al motor (test de arquitectura) |
 | Instalador para Windows | Primera versión para la beta (#37). **Hecho (ADR 0013)** | Inno Setup por usuario, sin administrador, armado en `release.yml`; el zip sigue. No cambia el código |
 | App local segura | Empaquetado para Windows | `Program.cs`: solo http en `localhost`, sin HTTPS de plantilla, sin escuchar en la red |
-| Acceso a internet (conexión saliente) | Primera funcionalidad que sale a internet. **Hecho: actualizaciones automáticas, ADR 0015 (#67)** | Una sola clase con `HttpClient` en toda la solución (`Web/Actualizaciones/ClienteDeGitHub.cs`), solo HTTPS a una lista fija de servidores de GitHub, `User-Agent` genérico y sin datos de casos. Tests de arquitectura: red solo en esa clase y esa clase sin acceso a `Casos/`, `Guardado/` ni al motor. Se puede apagar desde "Configuración". La app sigue escuchando solo en `127.0.0.1`. "Reportar un problema" (ADR 0016) **no** lo dispara: arma un `mailto:` y el navegador abre el correo del abogado. Un proveedor de IA externo (ADR 0014) tendría su propia clase en su proyecto, con la misma regla |
+| Acceso a internet (conexión saliente) | Primera funcionalidad que sale a internet. **Hecho: actualizaciones automáticas, ADR 0015 (#67)** | Una sola clase con `HttpClient` en la Web (`Web/Actualizaciones/ClienteDeGitHub.cs`), solo HTTPS a una lista fija de servidores de GitHub, `User-Agent` genérico y sin datos de casos. Tests de arquitectura: red solo en esa clase y esa clase sin acceso a `Casos/`, `Guardado/` ni al motor. Se puede apagar desde "Configuración". La app sigue escuchando solo en `127.0.0.1`. "Reportar un problema" (ADR 0016) **no** lo dispara: arma un `mailto:` y el navegador abre el correo del abogado. Un proveedor de IA externo (ADR 0014) tendría su propia clase en su proyecto, con la misma regla: en el Asistente, la red solo en `Proveedores/ProveedorCompatibleConOpenAI.cs` (sin redirecciones ni proxy), que la Web crea con `Crear(...)` sin escribir `HttpClient` (ADR 0017). Son las dos únicas clases con red de la solución |
 | Trazabilidad más estricta en tests | Dos fichas que compartan archivo de tests | Pasar a `// R003 Caso 2` o `[Trait("Ficha", "R003")]` |
 
 Para cualquier cambio de esta tabla se usa el agente `arquitecto-de-software`, que propone opciones y redacta el ADR.
