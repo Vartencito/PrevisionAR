@@ -56,7 +56,9 @@ Directory.Build.props        Configuración común (.NET 10, nullable)
 src/
   PrevisionAR.Motor/         Reglas y cálculos. Advertencias = errores.
   PrevisionAR.Web/           Blazor Web App (Server), local. Solo presenta.
-    Guardado/                Base de casos SQLite en la PC del abogado (ADR 0012). Lo único que escribe en disco.
+    Guardado/                Base de casos SQLite en la PC del abogado (ADR 0012). Lo único que escribe en disco,
+                             salvo Actualizaciones/Actualizador.cs (solo la carpeta "actualizacion").
+    Actualizaciones/         Actualizaciones automáticas (ADR 0015). ClienteDeGitHub.cs es la ÚNICA clase con red.
     Reportes/                "Reportar un problema": arma un correo prellenado, sin red ni disco (ADR 0016).
 tests/
   PrevisionAR.Motor.Tests/   xUnit

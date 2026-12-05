@@ -315,6 +315,13 @@ Cada PR con `dotnet build` sin advertencias, `dotnet test` y CI en verde, y revi
 
 **PR opcional — Copia antes de migrar: descartado por el responsable.** Cambia `BaseDeCasos.Preparar()` (ADR 0012).
 
+## Notas de implementación
+
+- Los PR 3 y 4 se hicieron juntos (PR del #67): así el aviso "Se instalará cuando cierre el programa" nunca aparece en una versión que todavía no instala.
+- La instalación silenciosa agrega `/CLOSEAPPLICATIONS`, para que Inno Setup cierre el programa si sigue abierto en vez de preguntar (el "detalle a confirmar" de la decisión 4). Lo prueba `release.yml` en Windows con el programa abierto.
+- Reintento (decisión 8): si al arrancar sigue pendiente un instalador que ya se intentó lanzar desde un arranque, se borra y se anota `omitir-X.Y.Z` en la carpeta `actualizacion`: esa versión no se vuelve a descargar. La próxima versión mayor sí llega.
+- Las piezas que cuentan como datos están en `Actualizaciones/` (puras), `ClienteDeGitHub.cs` (red) y `Actualizador.cs` (disco y proceso). El delegado real que inicia el instalador es `Actualizador.LanzarInstalador`; los tests le pasan uno falso.
+
 ## Consecuencias
 
 - Las correcciones llegan a los abogados en horas, sin que hagan nada, cuando el responsable publica una versión. El ciclo queda: reporte (ADR 0016) → issue → test → arreglo → CI → etiqueta del responsable → PC del abogado.

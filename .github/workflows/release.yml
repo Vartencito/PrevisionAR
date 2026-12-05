@@ -118,17 +118,34 @@ jobs:
           $menu = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter 'Previsi*n AR.lnk'
           if (-not $menu) { throw 'Falta el acceso directo del menú Inicio' }
 
-          $proceso = Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' -PassThru
-          $responde = $false
-          for ($i = 0; $i -lt 60 -and -not $responde; $i++) {
-            Start-Sleep -Seconds 1
-            try { $responde = (Invoke-WebRequest 'http://127.0.0.1:5064/' -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { }
+          # Instalación silenciosa sin preferencia guardada: queda activada (ADR 0015, decisión 1).
+          $preferencias = "$env:LOCALAPPDATA\PrevisionAR\preferencias.json"
+          if ((Get-Content $preferencias -Raw) -ne '{"actualizacionesAutomaticas": true}') { throw "Preferencia inicial inesperada en $preferencias" }
+
+          function Esperar-Respuesta {
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 1
+              try { if ((Invoke-WebRequest 'http://127.0.0.1:5064/' -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200) { return $true } } catch { }
+            }
+            return $false
           }
-          Stop-Process -Id $proceso.Id -Force
-          if (-not $responde) { throw 'El programa instalado no respondió en http://127.0.0.1:5064' }
+
+          $proceso = Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' -PassThru
+          if (-not (Esperar-Respuesta)) { throw 'El programa instalado no respondió en http://127.0.0.1:5064' }
 
           $base = "$env:LOCALAPPDATA\PrevisionAR\casos.db"
           if (-not (Test-Path $base)) { throw "El programa no creó la base de casos en $base" }
+
+          # Actualización como la hace el programa con "Instalar ahora" (ADR 0015, decisión 4): el abogado había
+          # desactivado las actualizaciones, el programa está abierto y se instala en silencio con /ABRIRALTERMINAR.
+          # Tiene que cerrar el programa, reemplazarlo, volver a abrirlo y no tocar ni la preferencia ni los casos.
+          Set-Content -Path $preferencias -Value '{"actualizacionesAutomaticas": false}' -NoNewline -Encoding ascii
+          Start-Process $instalador -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS','/ABRIRALTERMINAR' -Wait
+          if (-not $proceso.HasExited) { Stop-Process -Id $proceso.Id -Force; throw 'La actualización no cerró el programa abierto' }
+          if (-not (Esperar-Respuesta)) { throw 'La actualización no volvió a abrir el programa' }
+          if ((Get-Content $preferencias -Raw) -ne '{"actualizacionesAutomaticas": false}') { throw 'La actualización silenciosa cambió la preferencia del abogado' }
+          if (-not (Test-Path $base)) { throw 'La actualización borró los casos' }
+          Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue | Stop-Process -Force
 
           Start-Sleep -Seconds 2
           Start-Process "$programa\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
@@ -136,7 +153,7 @@ jobs:
           for ($i = 0; $i -lt 60 -and (Test-Path "$programa\PrevisionAR.Web.exe"); $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path "$programa\PrevisionAR.Web.exe") { throw 'La desinstalación no quitó el programa' }
           if (-not (Test-Path $base)) { throw 'La desinstalación silenciosa borró los casos' }
-          Write-Output 'Instalar, abrir, desinstalar y conservar los casos: correcto.'
+          Write-Output 'Instalar, abrir, actualizar en silencio, desinstalar y conservar los casos: correcto.'
 
       - uses: actions/upload-artifact@v4
         with:

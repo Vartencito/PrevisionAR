@@ -87,6 +87,7 @@ public class CodigoPuroDeLaWebTests
     /// <summary>
     /// CLAUDE.md: Guardado/ es lo único que escribe en disco. Fuera de esa carpeta no se usan File, Directory ni
     /// FileStream (los archivos que sube el abogado se leen como flujo, <c>e.File.OpenReadStream</c>, que no es disco).
+    /// Única excepción con nombre (ADR 0015): Actualizaciones/Actualizador.cs, que solo escribe en la carpeta "actualizacion".
     /// </summary>
     [Fact]
     public void AccesoADisco_FueraDeGuardado_NoAparece()
@@ -98,7 +99,8 @@ public class CodigoPuroDeLaWebTests
             .Where(a => a.EndsWith(".cs", StringComparison.Ordinal) || a.EndsWith(".razor", StringComparison.Ordinal))
             .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !a.StartsWith(guardado, StringComparison.Ordinal))
+                && !a.StartsWith(guardado, StringComparison.Ordinal)
+                && a != Path.Combine(web, "Actualizaciones", "Actualizador.cs"))
             .Where(a => accesoADisco.IsMatch(File.ReadAllText(a)))
             .Select(Path.GetFileName)
             .ToList();
@@ -127,6 +129,66 @@ public class CodigoPuroDeLaWebTests
 
         Assert.True(File.Exists(destino), "Falta Reportes/DestinoDeReportes.cs");
         Assert.True(infracciones.Count == 0, $"Dirección de correo fuera de DestinoDeReportes.cs: {string.Join(", ", infracciones)}");
+    }
+
+    /// <summary>ADR 0015: la red está encerrada en una sola clase, con una lista fija de servidores.</summary>
+    [Theory]
+    [InlineData("HttpClient")]
+    [InlineData("HttpRequestMessage")]
+    [InlineData("HttpMessageHandler")]
+    [InlineData("System.Net.Http")]
+    [InlineData("WebClient")]
+    [InlineData("Socket")]
+    [InlineData("TcpClient")]
+    [InlineData("github.com")]
+    [InlineData("githubusercontent.com")]
+    public void Red_FueraDeClienteDeGitHub_NoAparece(string prohibido)
+    {
+        var infracciones = ArchivosDeLaWeb()
+            .Where(a => Path.GetFileName(a) != "ClienteDeGitHub.cs")
+            .Where(a => File.ReadAllText(a).Contains(prohibido, StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(infracciones.Count == 0, $"{prohibido} fuera de ClienteDeGitHub.cs: {string.Join(", ", infracciones)}");
+    }
+
+    /// <summary>ADR 0015, decisión 6: la clase que habla con la red no puede ver casos.</summary>
+    [Theory]
+    [InlineData("PrevisionAR.Web.Casos")]
+    [InlineData("PrevisionAR.Web.Guardado")]
+    [InlineData("PrevisionAR.Motor")]
+    [InlineData("CasoEnEdicion")]
+    [InlineData("BaseDeCasos")]
+    [InlineData("Preferencias")]
+    public void ClienteDeGitHub_AccesoACasos_NoAparece(string prohibido)
+    {
+        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Actualizaciones", "ClienteDeGitHub.cs"));
+
+        Assert.DoesNotContain(prohibido, texto, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR 0015: solo dos lugares inician procesos: Program.cs (el navegador) y el Actualizador (el instalador).</summary>
+    [Fact]
+    public void Procesos_FueraDeProgramYActualizador_NoAparecen()
+    {
+        string[] permitidos = ["Program.cs", "Actualizador.cs"];
+        var infracciones = ArchivosDeLaWeb()
+            .Where(a => !permitidos.Contains(Path.GetFileName(a)))
+            .Where(a => File.ReadAllText(a).Contains("Process", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(infracciones.Count == 0, $"Procesos fuera de Program.cs y Actualizador.cs: {string.Join(", ", infracciones)}");
+    }
+
+    private static IEnumerable<string> ArchivosDeLaWeb()
+    {
+        var web = Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web");
+        var separador = Path.DirectorySeparatorChar;
+        return Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories)
+            .Where(a => a.EndsWith(".cs", StringComparison.Ordinal) || a.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(a => !a.Contains($"{separador}obj{separador}", StringComparison.Ordinal) && !a.Contains($"{separador}bin{separador}", StringComparison.Ordinal));
     }
 
     private static string RaizDelRepositorio()

@@ -69,12 +69,31 @@ baseDeCasos.BorrarTemporales();
 builder.Services.AddSingleton(baseDeCasos);
 
 // Actualizaciones automáticas (ADR 0015): la preferencia vive junto a la base y solo la versión instalada consulta.
-builder.Services.AddSingleton(new PreferenciasDelPrograma(Path.GetDirectoryName(rutaDeLaBase)!, builder.Environment.IsDevelopment()));
-builder.Services.AddSingleton(new EjecucionDelPrograma(
+var carpetaDeDatos = Path.GetDirectoryName(rutaDeLaBase)!;
+var preferencias = new PreferenciasDelPrograma(carpetaDeDatos, builder.Environment.IsDevelopment());
+var ejecucion = new EjecucionDelPrograma(
     ModosDeEjecucion.Detectar(builder.Environment.IsDevelopment(), AppContext.BaseDirectory, carpetaLocal),
-    VersionDeLaApp.Actual));
+    VersionDeLaApp.Actual);
+builder.Services.AddSingleton(preferencias);
+builder.Services.AddSingleton(ejecucion);
+builder.Services.AddSingleton(servicios => new Actualizador(
+    () => ClienteDeGitHub.ParaElPrograma(ejecucion.Version),
+    preferencias,
+    ejecucion,
+    carpetaDeDatos,
+    Actualizador.LanzarInstalador,
+    servicios.GetRequiredService<IHostApplicationLifetime>()));
+builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
 
 var app = builder.Build();
+
+// Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador
+// vuelve a abrir el programa (ADR 0015, decisión 4). Es la única vez que el inicio espera por una actualización.
+if (app.Services.GetRequiredService<Actualizador>().InstalarPendienteAlArrancar() is { } versionNueva)
+{
+    Console.WriteLine($"Instalando la versión {versionNueva.Etiqueta}. El programa se abrirá solo en unos segundos.");
+    return;
+}
 
 if (esVersionDelAbogado)
 {

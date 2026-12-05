@@ -1,0 +1,422 @@
+using System.Diagnostics;
+using PrevisionAR.Web.Guardado;
+
+namespace PrevisionAR.Web.Actualizaciones;
+
+/// <summary>
+/// Actualizaciones automáticas (ADR 0015). Unos segundos después de abrir el programa, si corresponde, consulta GitHub,
+/// descarga el instalador de la versión nueva, comprueba su huella y lo deja pendiente; al cerrar el programa lo lanza
+/// en silencio (o enseguida, con "Instalar ahora"). Nunca bloquea el uso del programa ni muestra errores técnicos.
+/// Es el único archivo fuera de Guardado/ que escribe en disco (solo en la carpeta "actualizacion") y, con Program.cs,
+/// el único que inicia un proceso (los dos lo controlan tests de arquitectura).
+/// </summary>
+public sealed class Actualizador : BackgroundService
+{
+    public const string NombreDeLaCarpeta = "actualizacion";
+
+    public const string NombreDelRegistro = "instalacion.log";
+
+    /// <summary>Si existe junto al instalador, el arranque ya intentó instalarlo una vez y falló: no se reintenta más.</summary>
+    private const string MarcaDeIntento = ".intento";
+
+    /// <summary>Versión que falló dos veces al instalarse: se deja de intentar con ella hasta que haya una más nueva.</summary>
+    private const string PrefijoOmitir = "omitir-";
+
+    private const string Parcial = ".parcial";
+
+    private readonly Func<ClienteDeGitHub> _crearCliente;
+    private readonly PreferenciasDelPrograma _preferencias;
+    private readonly EjecucionDelPrograma _ejecucion;
+    private readonly string _carpeta;
+    private readonly Action<string, IReadOnlyList<string>> _lanzar;
+    private readonly IHostApplicationLifetime? _vida;
+    private readonly TimeProvider _reloj;
+    private readonly TimeSpan _espera;
+    private readonly Lock _cerrojo = new();
+    private CancellationTokenSource? _descarga;
+    private bool _yaLanzado;
+
+    /// <param name="crearCliente">Se llama solo si corresponde consultar: con las actualizaciones desactivadas o en el .zip no se crea ningún cliente de red.</param>
+    /// <param name="carpetaDeDatos">%LOCALAPPDATA%\PrevisionAR; las descargas van a su subcarpeta "actualizacion".</param>
+    /// <param name="lanzar">Inicia el instalador con sus argumentos. En el programa, <see cref="LanzarInstalador"/>; en los tests, uno falso.</param>
+    /// <param name="vida">Para cerrar el programa con "Instalar ahora"; nulo en los tests.</param>
+    public Actualizador(
+        Func<ClienteDeGitHub> crearCliente,
+        PreferenciasDelPrograma preferencias,
+        EjecucionDelPrograma ejecucion,
+        string carpetaDeDatos,
+        Action<string, IReadOnlyList<string>> lanzar,
+        IHostApplicationLifetime? vida = null,
+        TimeProvider? reloj = null,
+        TimeSpan? espera = null)
+    {
+        _crearCliente = crearCliente;
+        _preferencias = preferencias;
+        _ejecucion = ejecucion;
+        _carpeta = Path.Combine(carpetaDeDatos, NombreDeLaCarpeta);
+        _lanzar = lanzar;
+        _vida = vida;
+        _reloj = reloj ?? TimeProvider.System;
+        _espera = espera ?? TimeSpan.FromSeconds(30);
+    }
+
+    public EstadoDeLaActualizacion Estado { get; private set; } = new EstadoDeLaActualizacion.SinComprobar();
+
+    /// <summary>Avisa a las pantallas que cambió <see cref="Estado"/>.</summary>
+    public event Action? Cambio;
+
+    /// <summary>Argumentos de la instalación silenciosa, por usuario y sin preguntas (Inno Setup).</summary>
+    public IReadOnlyList<string> ArgumentosDeInstalacion(bool abrirAlTerminar)
+    {
+        List<string> argumentos = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/CLOSEAPPLICATIONS", $"/LOG={Path.Combine(_carpeta, NombreDelRegistro)}"];
+        if (abrirAlTerminar)
+        {
+            argumentos.Add("/ABRIRALTERMINAR");
+        }
+
+        return argumentos;
+    }
+
+    /// <summary>Lanza el instalador desacoplado: sigue corriendo cuando el programa se cierra.</summary>
+    public static void LanzarInstalador(string instalador, IReadOnlyList<string> argumentos)
+    {
+        var inicio = new ProcessStartInfo(instalador) { UseShellExecute = false };
+        foreach (var argumento in argumentos)
+        {
+            inicio.ArgumentList.Add(argumento);
+        }
+
+        Process.Start(inicio)?.Dispose();
+    }
+
+    /// <summary>
+    /// Red de seguridad al arrancar (decisión 4, punto 5): si quedó un instalador verificado de una versión más nueva
+    /// (el cierre no llegó a lanzarlo), lo lanza ahora con /ABRIRALTERMINAR y devuelve su versión; Program.cs termina.
+    /// Si ese instalador ya se intentó una vez desde un arranque, no insiste: deja de intentar con esa versión.
+    /// También limpia lo que haya quedado de versiones ya instaladas.
+    /// </summary>
+    public VersionPublicada? InstalarPendienteAlArrancar()
+    {
+        // Solo el programa instalado toca esta carpeta: un "dotnet run" o un .zip en la misma PC no la limpian.
+        if (_ejecucion.Modo != ModoDeEjecucion.Instalado)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!Directory.Exists(_carpeta))
+            {
+                return null;
+            }
+
+            var pendiente = BuscarPendiente();
+            if (pendiente is null || !_preferencias.ActualizacionesAutomaticas() || !VersionPublicada.TryLeer(_ejecucion.Version, out var actual) || pendiente.Value.Version <= actual)
+            {
+                LimpiarSalvo(null);
+                return null;
+            }
+
+            var (version, ruta) = pendiente.Value;
+            if (File.Exists(ruta + MarcaDeIntento))
+            {
+                LimpiarSalvo(null);
+                File.WriteAllText(Path.Combine(_carpeta, PrefijoOmitir + version), "");
+                return null;
+            }
+
+            File.WriteAllText(ruta + MarcaDeIntento, "");
+            _lanzar(ruta, ArgumentosDeInstalacion(abrirAlTerminar: true));
+            return version;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>"Instalar ahora": lanza el instalador pendiente, que vuelve a abrir el programa, y cierra este.</summary>
+    public bool InstalarAhora()
+    {
+        if (Estado is not EstadoDeLaActualizacion.Pendiente || !Lanzar(abrirAlTerminar: true))
+        {
+            return false;
+        }
+
+        _vida?.StopApplication();
+        return true;
+    }
+
+    /// <summary>Al desactivar la casilla: corta la descarga y borra lo pendiente; no se instala nada al cerrar.</summary>
+    public void Desactivar()
+    {
+        lock (_cerrojo)
+        {
+            _descarga?.Cancel();
+        }
+
+        try
+        {
+            LimpiarSalvo(null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Lo que no se pudo borrar ahora se borra en el próximo arranque.
+        }
+
+        CambiarEstado(new EstadoDeLaActualizacion.NoConsulta("Las actualizaciones automáticas están desactivadas."));
+    }
+
+    /// <summary>Lo que se hace al cerrar el programa: si hay una versión pendiente, se lanza su instalador (sin volver a abrir).</summary>
+    public void AlCerrar()
+    {
+        lock (_cerrojo)
+        {
+            _descarga?.Cancel();
+        }
+
+        if (Estado is EstadoDeLaActualizacion.Pendiente && _preferencias.ActualizacionesAutomaticas())
+        {
+            Lanzar(abrirAlTerminar: false);
+        }
+    }
+
+    /// <summary>Consulta, descarga y verifica una vez. Público para los tests; el programa lo llama desde <see cref="ExecuteAsync"/>.</summary>
+    public async Task Comprobar(CancellationToken cancelar)
+    {
+        var decision = DecisionDeActualizacion.AntesDeConsultar(_ejecucion.Modo, _ejecucion.Version, _preferencias.ActualizacionesAutomaticas());
+        if (decision is not DecisionDeActualizacion.Consultar consultar)
+        {
+            CambiarEstado(new EstadoDeLaActualizacion.NoConsulta(((DecisionDeActualizacion.NoConsultar)decision).Motivo));
+            return;
+        }
+
+        CambiarEstado(new EstadoDeLaActualizacion.Comprobando());
+        using var cliente = _crearCliente();
+        var versiones = await cliente.Versiones(cancelar);
+        if (versiones.Error is not null)
+        {
+            CambiarEstado(new EstadoDeLaActualizacion.Fallo(versiones.Error, Ahora()));
+            return;
+        }
+
+        var omitidas = VersionesOmitidas();
+        var eleccion = DecisionDeActualizacion.ConVersiones(consultar.Actual, versiones.Valor!.Where(v => !omitidas.Contains(v.Etiqueta)).ToList());
+        if (eleccion is not DecisionDeActualizacion.Descargar descargar)
+        {
+            CambiarEstado(new EstadoDeLaActualizacion.SinNovedades(Ahora()));
+            return;
+        }
+
+        await DescargarYVerificar(cliente, descargar, cancelar);
+    }
+
+    public override Task StartAsync(CancellationToken cancellationToken)
+    {
+        _vida?.ApplicationStopping.Register(AlCerrar);
+        return base.StartAsync(cancellationToken);
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(_espera, _reloj, stoppingToken);
+            await Comprobar(stoppingToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // Se cerró el programa mientras esperaba o descargaba: no pasa nada, se intenta en el próximo arranque.
+        }
+    }
+
+    private async Task DescargarYVerificar(ClienteDeGitHub cliente, DecisionDeActualizacion.Descargar descargar, CancellationToken cancelar)
+    {
+        var final = Path.Combine(_carpeta, descargar.Instalador.Nombre);
+        var pagina = ClienteDeGitHub.PaginaDeLaVersion(descargar.Version);
+        try
+        {
+            Directory.CreateDirectory(_carpeta);
+            LimpiarSalvo(descargar.Instalador.Nombre);
+            if (File.Exists(final))
+            {
+                // Solo existe con su nombre final si ya se verificó su huella en un arranque anterior.
+                CambiarEstado(new EstadoDeLaActualizacion.Pendiente(descargar.Version, pagina));
+                return;
+            }
+
+            CambiarEstado(new EstadoDeLaActualizacion.Descargando(descargar.Version));
+            var huellas = await cliente.Texto(descargar.Huellas.Descarga, cancelar);
+            var esperada = huellas.Valor is null ? null : HuellasPublicadas.HuellaDe(huellas.Valor, descargar.Instalador.Nombre);
+            if (esperada is null)
+            {
+                CambiarEstado(new EstadoDeLaActualizacion.Fallo(huellas.Error ?? "La versión publicada no trae la huella del instalador: no se descargó.", Ahora()));
+                return;
+            }
+
+            using var descarga = CancellationTokenSource.CreateLinkedTokenSource(cancelar);
+            lock (_cerrojo)
+            {
+                _descarga = descarga;
+            }
+
+            var parcial = final + Parcial;
+            Respuesta<string> obtenida;
+            try
+            {
+                await using (var archivo = new FileStream(parcial, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    var maximo = descargar.Instalador.Tamanio > 0 ? Math.Min(descargar.Instalador.Tamanio, ClienteDeGitHub.TamanioMaximoDelInstalador) : ClienteDeGitHub.TamanioMaximoDelInstalador;
+                    obtenida = await cliente.Descargar(descargar.Instalador.Descarga, archivo, maximo, descarga.Token);
+                }
+            }
+            finally
+            {
+                lock (_cerrojo)
+                {
+                    _descarga = null;
+                }
+            }
+
+            if (obtenida.Valor != esperada)
+            {
+                File.Delete(parcial);
+                CambiarEstado(obtenida.Error is not null
+                    ? new EstadoDeLaActualizacion.Fallo(obtenida.Error, Ahora())
+                    : new EstadoDeLaActualizacion.Fallo("No se instaló la actualización porque el archivo descargado no coincide con el publicado. Se volverá a intentar la próxima vez.", Ahora(), Aviso: true));
+                return;
+            }
+
+            // Si mientras tanto se desactivó la casilla, no queda nada pendiente.
+            if (!_preferencias.ActualizacionesAutomaticas())
+            {
+                File.Delete(parcial);
+                CambiarEstado(new EstadoDeLaActualizacion.NoConsulta("Las actualizaciones automáticas están desactivadas."));
+                return;
+            }
+
+            File.Move(parcial, final, overwrite: true);
+            CambiarEstado(new EstadoDeLaActualizacion.Pendiente(descargar.Version, pagina));
+        }
+        catch (OperationCanceledException)
+        {
+            BorrarSinFallar(final + Parcial);
+            if (cancelar.IsCancellationRequested)
+            {
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            BorrarSinFallar(final + Parcial);
+            CambiarEstado(new EstadoDeLaActualizacion.Fallo("No se pudo guardar la actualización en la carpeta de datos (disco lleno o sin permiso).", Ahora()));
+        }
+    }
+
+    private bool Lanzar(bool abrirAlTerminar)
+    {
+        lock (_cerrojo)
+        {
+            if (_yaLanzado)
+            {
+                return false;
+            }
+
+            _yaLanzado = true;
+        }
+
+        var pendiente = BuscarPendiente();
+        if (pendiente is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            _lanzar(pendiente.Value.Ruta, ArgumentosDeInstalacion(abrirAlTerminar));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            CambiarEstado(new EstadoDeLaActualizacion.Fallo("No se pudo iniciar el instalador de la versión nueva.", Ahora()));
+            return false;
+        }
+    }
+
+    // El instalador verificado de mayor versión que haya en la carpeta.
+    private (VersionPublicada Version, string Ruta)? BuscarPendiente()
+    {
+        if (!Directory.Exists(_carpeta))
+        {
+            return null;
+        }
+
+        (VersionPublicada Version, string Ruta)? mayor = null;
+        foreach (var ruta in Directory.EnumerateFiles(_carpeta, "PrevisionAR-v*-instalador-windows.exe"))
+        {
+            var nombre = Path.GetFileName(ruta);
+            var etiqueta = nombre["PrevisionAR-".Length..^"-instalador-windows.exe".Length];
+            var esDeUnaVersion = VersionPublicada.TryLeer(etiqueta, out var version) && nombre == DecisionDeActualizacion.NombreDelInstalador(version);
+            if (esDeUnaVersion && (mayor is null || version > mayor.Value.Version))
+            {
+                mayor = (version, ruta);
+            }
+        }
+
+        return mayor;
+    }
+
+    private HashSet<string> VersionesOmitidas()
+    {
+        if (!Directory.Exists(_carpeta))
+        {
+            return [];
+        }
+
+        return Directory.EnumerateFiles(_carpeta, PrefijoOmitir + "*")
+            .Select(r => "v" + Path.GetFileName(r)[PrefijoOmitir.Length..])
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    // Borra todo lo de la carpeta salvo el registro de la última instalación (para soporte), las versiones omitidas
+    // y, si se indica, el instalador que se va a usar.
+    private void LimpiarSalvo(string? instaladorQueQueda)
+    {
+        if (!Directory.Exists(_carpeta))
+        {
+            return;
+        }
+
+        foreach (var archivo in Directory.EnumerateFiles(_carpeta))
+        {
+            var nombre = Path.GetFileName(archivo);
+            var queda = nombre == NombreDelRegistro
+                || nombre.StartsWith(PrefijoOmitir, StringComparison.Ordinal)
+                || (instaladorQueQueda is not null && (nombre == instaladorQueQueda || nombre == instaladorQueQueda + MarcaDeIntento));
+            if (!queda)
+            {
+                BorrarSinFallar(archivo);
+            }
+        }
+    }
+
+    private static void BorrarSinFallar(string ruta)
+    {
+        try
+        {
+            File.Delete(ruta);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Se vuelve a intentar en el próximo arranque.
+        }
+    }
+
+    private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
+
+    private void CambiarEstado(EstadoDeLaActualizacion estado)
+    {
+        Estado = estado;
+        Cambio?.Invoke();
+    }
+}
