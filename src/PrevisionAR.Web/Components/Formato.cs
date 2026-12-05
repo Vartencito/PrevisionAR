@@ -24,4 +24,11 @@ internal static class Formato
         TipoDeServicio.Autonomo => "Autónomo",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de servicio no contemplado."),
     };
+
+    public static string Origen(OrigenDelServicio origen) => origen switch
+    {
+        OrigenDelServicio.ConAportes => "Con aportes",
+        OrigenDelServicio.SinAportes => "Sin aportes",
+        _ => throw new ArgumentOutOfRangeException(nameof(origen), origen, "Origen del servicio no contemplado."),
+    };
 }

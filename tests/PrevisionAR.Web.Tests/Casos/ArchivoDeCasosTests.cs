@@ -37,7 +37,7 @@ public class ArchivoDeCasosTests
             FechaDeCalculo = new(2026, 1, 1),
         };
         caso.Filas.Add(new FilaPeriodo { Empleador = "Empresa A (ficticia)", Desde = new(1990, 1, 1), Hasta = new(2009, 12, 31) });
-        caso.Filas.Add(new FilaPeriodo { Empleador = "Autónomo (ficticio)", Desde = new(2010, 1, 1), Hasta = null, Tipo = TipoDeServicio.Autonomo, ConAportes = false });
+        caso.Filas.Add(new FilaPeriodo { Empleador = "Autónomo (ficticio)", Desde = new(2010, 1, 1), Hasta = null, Tipo = TipoDeServicio.Autonomo, Origen = OrigenDelServicio.SinAportes });
         return caso;
     }
 
@@ -66,6 +66,22 @@ public class ArchivoDeCasosTests
         Assert.Null(apertura.Error);
         AssertMismoCaso(caso, apertura.Caso!);
     }
+
+    // Cada origen del motor se puede guardar y volver a abrir (si R004 suma un origen, obliga a tocar el archivo).
+    [Theory]
+    [MemberData(nameof(OrigenesDelServicio))]
+    public void GuardarYAbrir_CadaOrigenDelServicio_LoConserva(OrigenDelServicio origen)
+    {
+        var caso = new CasoEnEdicion { FechaDeCalculo = new DateOnly(2026, 1, 1) };
+        caso.Filas.Add(new FilaPeriodo { Empleador = "Empresa (ficticia)", Origen = origen });
+
+        var apertura = ArchivoDeCasos.Abrir(ArchivoDeCasos.Guardar(caso, "0.1.0"));
+
+        Assert.Null(apertura.Error);
+        Assert.Equal(origen, Assert.Single(apertura.Caso!.Filas).Origen);
+    }
+
+    public static TheoryData<OrigenDelServicio> OrigenesDelServicio() => [.. Enum.GetValues<OrigenDelServicio>()];
 
     // Criterio 3: se guarda tal cual, aunque tenga errores que el motor rechazaría al calcular.
     [Fact]
@@ -128,8 +144,8 @@ public class ArchivoDeCasosTests
         Assert.Equal(new DateOnly(2026, 1, 1), caso.FechaDeCalculo);
         Assert.Equal(
             [
-                new PeriodoDeServicio("Empresa A (ficticia)", new(1990, 1, 1), new(2009, 12, 31), TipoDeServicio.RelacionDeDependencia, ConAportes: true),
-                new PeriodoDeServicio("Actividad autónoma (ficticia)", new(2005, 1, 1), null, TipoDeServicio.Autonomo, ConAportes: false),
+                new PeriodoDeServicio("Empresa A (ficticia)", new(1990, 1, 1), new(2009, 12, 31), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes),
+                new PeriodoDeServicio("Actividad autónoma (ficticia)", new(2005, 1, 1), null, TipoDeServicio.Autonomo, OrigenDelServicio.SinAportes),
             ],
             caso.Filas.Select(f => f.APeriodo()));
     }

@@ -16,7 +16,7 @@ public class RequisitosPbuTests
         RequisitosPbu.Verificar(
             new Persona(DateOnly.Parse(nacimiento, CultureInfo.InvariantCulture), sexo),
             new HistoriaLaboral(new PeriodoDeServicio(
-                "Empresa (ficticia)", DateOnly.Parse(desde, CultureInfo.InvariantCulture), DateOnly.Parse(hasta, CultureInfo.InvariantCulture), TipoDeServicio.RelacionDeDependencia, ConAportes: true)),
+                "Empresa (ficticia)", DateOnly.Parse(desde, CultureInfo.InvariantCulture), DateOnly.Parse(hasta, CultureInfo.InvariantCulture), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes)),
             FechaDeCalculo);
 
     // Caso 1 — Criterio 1.
@@ -124,8 +124,8 @@ public class RequisitosPbuTests
     public void Verificar_359MesesY20Dias_NoAlcanzanLos360()
     {
         var historia = new HistoriaLaboral(
-            new PeriodoDeServicio("A", new DateOnly(1990, 1, 1), new DateOnly(2019, 11, 30), TipoDeServicio.RelacionDeDependencia, true),
-            new PeriodoDeServicio("B", new DateOnly(2019, 12, 1), new DateOnly(2019, 12, 20), TipoDeServicio.RelacionDeDependencia, true));
+            new PeriodoDeServicio("A", new DateOnly(1990, 1, 1), new DateOnly(2019, 11, 30), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes),
+            new PeriodoDeServicio("B", new DateOnly(2019, 12, 1), new DateOnly(2019, 12, 20), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes));
 
         // Cumple 65 justo el día de cálculo: sin edad excedente para compensar.
         var resultado = RequisitosPbu.Verificar(new Persona(new DateOnly(1961, 1, 1), Sexo.Hombre), historia, FechaDeCalculo);

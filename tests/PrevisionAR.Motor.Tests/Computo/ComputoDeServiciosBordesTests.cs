@@ -13,7 +13,7 @@ public class ComputoDeServiciosBordesTests
     private static readonly DateOnly FechaDeCalculo = new(2026, 1, 1);
 
     private static PeriodoDeServicio Periodo(string empleador, string desde, string? hasta) =>
-        new(empleador, DateOnly.Parse(desde, CultureInfo.InvariantCulture), hasta is null ? null : DateOnly.Parse(hasta, CultureInfo.InvariantCulture), TipoDeServicio.RelacionDeDependencia, ConAportes: true);
+        new(empleador, DateOnly.Parse(desde, CultureInfo.InvariantCulture), hasta is null ? null : DateOnly.Parse(hasta, CultureInfo.InvariantCulture), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes);
 
     private static ResultadoDelComputo Calcular(DateOnly fecha, params PeriodoDeServicio[] periodos) =>
         ComputoDeServicios.Calcular(new HistoriaLaboral(periodos), fecha);
@@ -102,7 +102,15 @@ public class ComputoDeServiciosBordesTests
     [Fact]
     public void Calcular_TipoDeServicioInvalido_LanzaError()
     {
-        var invalido = new PeriodoDeServicio("A", new DateOnly(2000, 1, 1), new DateOnly(2000, 12, 31), (TipoDeServicio)99, true);
+        var invalido = new PeriodoDeServicio("A", new DateOnly(2000, 1, 1), new DateOnly(2000, 12, 31), (TipoDeServicio)99, OrigenDelServicio.ConAportes);
+
+        Assert.Throws<HistoriaLaboralInvalidaException>(() => Calcular(FechaDeCalculo, invalido));
+    }
+
+    [Fact]
+    public void Calcular_OrigenDelServicioInvalido_LanzaError()
+    {
+        var invalido = new PeriodoDeServicio("A", new DateOnly(2000, 1, 1), new DateOnly(2000, 12, 31), TipoDeServicio.RelacionDeDependencia, (OrigenDelServicio)99);
 
         Assert.Throws<HistoriaLaboralInvalidaException>(() => Calcular(FechaDeCalculo, invalido));
     }

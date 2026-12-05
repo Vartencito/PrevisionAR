@@ -31,7 +31,7 @@ internal sealed class GeneradorDeHistorias(int semilla)
 
         var tipo = _azar.Next(3) == 0 ? TipoDeServicio.Autonomo : TipoDeServicio.RelacionDeDependencia;
         var conAportes = _azar.Next(5) != 0;
-        return new PeriodoDeServicio(empleador, desde, hasta, tipo, conAportes);
+        return new PeriodoDeServicio(empleador, desde, hasta, tipo, conAportes ? OrigenDelServicio.ConAportes : OrigenDelServicio.SinAportes);
     }
 
     public Sexo Sexo() => _azar.Next(2) == 0 ? Modelo.Sexo.Hombre : Modelo.Sexo.Mujer;

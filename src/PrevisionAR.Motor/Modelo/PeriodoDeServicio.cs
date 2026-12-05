@@ -7,10 +7,10 @@ namespace PrevisionAR.Motor.Modelo;
 /// <param name="Desde">Fecha de inicio (inclusive).</param>
 /// <param name="Hasta">Fecha de cese (inclusive). <c>null</c> si sigue trabajando.</param>
 /// <param name="Tipo">Relación de dependencia o autónomo.</param>
-/// <param name="ConAportes">Si el período tiene aportes (Decreto 679/95, art. 2).</param>
+/// <param name="Origen">Con aportes, sin aportes u otro origen que defina una ficha (ADR 0008).</param>
 public sealed record PeriodoDeServicio(
     string Empleador,
     DateOnly Desde,
     DateOnly? Hasta,
     TipoDeServicio Tipo,
-    bool ConAportes);
+    OrigenDelServicio Origen);
