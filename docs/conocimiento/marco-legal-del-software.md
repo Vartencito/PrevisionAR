@@ -10,7 +10,7 @@ No se encontró ninguna norma de ANSES, del Poder Judicial ni de colegios profes
 
 - Software inédito: registro opcional ante la Dirección Nacional del Derecho de Autor ([trámite](https://www.argentina.gob.ar/registrar-la-autoria-de-un-software-inedito-0)).
 - Obra publicada nacional: el registro figura como obligatorio, pero su falta suspende los derechos del autor hasta que se registre (art. 63); no impide que otros usen el programa.
-- Recomendación: registrar la primera versión publicada (bajo costo, prueba de autoría y fecha).
+- ~~Recomendación: registrar la primera versión publicada.~~ **Decidido por el responsable el 2026-12-05: no se registra.** El programa queda publicado para que cualquier persona lo use con cualquier fin (Unlicense), sin ningún trámite legal.
 
 ## Competidores (BlueCorp, Jáuregui, etc.)
 
