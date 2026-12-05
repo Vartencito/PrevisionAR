@@ -6,6 +6,10 @@ namespace PrevisionAR.Web.Casos;
 // Si se cambia un campo existente, sube la versión y se agrega la conversión desde la anterior.
 
 /// <summary>Raíz del archivo <c>.previsionar.json</c>.</summary>
+/// <remarks>
+/// <c>TrabajoEnRegimenDiferencial</c> (R008) es un campo opcional agregado sin cambiar de versión: los archivos que no
+/// lo traen se leen como "No" (ADR 0007, campos opcionales nuevos).
+/// </remarks>
 public sealed record ArchivoDeCaso(
     string? Formato,
     int VersionDelFormato,
@@ -13,7 +17,8 @@ public sealed record ArchivoDeCaso(
     string? Referencia,
     PersonaEnArchivo? Persona,
     DateOnly? FechaDeCalculo,
-    IReadOnlyList<PeriodoEnArchivo>? Periodos);
+    IReadOnlyList<PeriodoEnArchivo>? Periodos,
+    bool? TrabajoEnRegimenDiferencial = null);
 
 /// <summary>Datos personales que usan las reglas. <c>Sexo</c>: "hombre" o "mujer".</summary>
 public sealed record PersonaEnArchivo(DateOnly? FechaDeNacimiento, string? Sexo);

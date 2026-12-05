@@ -279,3 +279,5 @@ Respuesta a los puntos de "Pendiente del responsable":
 | 5. Preguntas 16, 17 y 25 | Siguen en la hoja de la reunión v0.2 | Son preguntas al previsionalista |
 
 **Ajuste al plan de implementación.** El orquestador `EvaluacionDeDerecho` entra **antes** de R003 y R004, con la ficha R008 (aviso de régimen diferencial). R008 es la primera regla que se evalúa después de R002 y según su resultado. Sin orquestador, ese "después" quedaría en la Web, que es la opción C descartada. Para no adelantar lo que no hace falta (YAGNI), entra solo con R001, R002 y R008. `ServiciosAcreditados` y el cambio de firma de R002 siguen esperando a R003 o R004.
+
+**Hecho el 2026-12-05 (issue #42):** `Evaluacion/EvaluacionDeDerecho` con R001, R002 y R008; la Web llama solo al orquestador (test `WebUsaElOrquestadorTests`) y el informe lista las fichas desde `ReglasAplicadas`.

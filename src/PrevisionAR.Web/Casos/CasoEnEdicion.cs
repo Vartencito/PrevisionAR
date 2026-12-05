@@ -1,10 +1,11 @@
+using PrevisionAR.Motor.Evaluacion;
 using PrevisionAR.Motor.Modelo;
 
 namespace PrevisionAR.Web.Casos;
 
 /// <summary>
 /// Lo que el abogado tiene cargado en la pantalla, completo o no. Es lo que se guarda en el archivo del caso
-/// (ADR 0007). No calcula nada: para calcular se pasa al motor con <see cref="APersona"/> y <see cref="AHistoriaLaboral"/>.
+/// (ADR 0007). No calcula nada: para calcular se pasa al motor con <see cref="ADatosDelCaso"/>.
 /// </summary>
 public sealed class CasoEnEdicion
 {
@@ -17,11 +18,16 @@ public sealed class CasoEnEdicion
 
     public DateOnly FechaDeCalculo { get; set; }
 
+    /// <summary>"¿Trabajó en alguna actividad con régimen diferencial o especial?" (R008). Por defecto, No.</summary>
+    public bool TrabajoEnRegimenDiferencial { get; set; }
+
     public List<FilaPeriodo> Filas { get; } = [];
 
     public Persona APersona() => new(FechaDeNacimiento, Sexo);
 
     public HistoriaLaboral AHistoriaLaboral() => new(Filas.Select(f => f.APeriodo()));
+
+    public DatosDelCaso ADatosDelCaso() => new(APersona(), AHistoriaLaboral(), FechaDeCalculo, TrabajoEnRegimenDiferencial);
 }
 
 /// <summary>Fila editable de la historia laboral. Solo traslada datos al motor; no calcula nada.</summary>

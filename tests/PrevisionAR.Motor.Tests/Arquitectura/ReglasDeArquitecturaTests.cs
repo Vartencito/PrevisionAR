@@ -36,9 +36,11 @@ public class ReglasDeArquitecturaTests
     public void Motor_TiposResultado_IndicanLaReglaQueLosProdujo()
     {
         // Convención de trazabilidad: todo resultado público del motor dice con qué ficha se calculó.
+        // El del orquestador (ADR 0008) no es una regla: dice qué reglas aplicó, en orden.
         var sinRegla = EnsambladoMotor.GetExportedTypes()
             .Where(t => t.Name.StartsWith("Resultado", StringComparison.Ordinal))
-            .Where(t => t.GetProperty("Regla", typeof(string)) is null)
+            .Where(t => t.GetProperty("Regla", typeof(string)) is null
+                        && t.GetProperty("ReglasAplicadas", typeof(IReadOnlyList<string>)) is null)
             .Select(t => t.FullName)
             .ToList();
 

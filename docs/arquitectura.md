@@ -25,8 +25,8 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 | Regla de dependencias: el dominio no depende de nada | El Motor no referencia proyectos ni paquetes | `ReglasDeArquitecturaTests` |
 | El dominio no conoce detalles externos (disco, red, reloj, azar, formato de archivos) | Todo entra como parámetro, incluida la fecha de cálculo. El archivo de caso vive en la Web (ADR 0007) | `CodigoDelMotorTests` |
 | La conversión del archivo de caso es pura | `PrevisionAR.Web/Casos` no usa disco, JavaScript ni Blazor | `ArchivoDeCasosPuroTests` |
-| La interfaz no tiene lógica de negocio | La Web arma los datos, llama al Motor y muestra el resultado | Revisión (agente `revisor-de-codigo`) |
-| Resultados trazables e inmutables | Records con la propiedad `Regla` | `Motor_TiposResultado_IndicanLaReglaQueLosProdujo` |
+| La interfaz no tiene lógica de negocio | La Web arma los datos, llama al orquestador del Motor (`EvaluacionDeDerecho`) y muestra el resultado | `WebUsaElOrquestadorTests` y revisión (agente `revisor-de-codigo`) |
+| Resultados trazables e inmutables | Records con la propiedad `Regla` (o `ReglasAplicadas` en el orquestador) | `Motor_TiposResultado_IndicanLaReglaQueLosProdujo` |
 
 **No se separó en proyectos Domain / Application / Infrastructure** porque todavía no hay nada para poner en las dos últimas. Se agregan cuando llegue su disparador (abajo).
 
@@ -45,7 +45,7 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 
 | Cambio | Disparador | Qué se hace |
 |--------|-----------|-------------|
-| Servicios acreditados y orquestador | R003 o R004 (sumar meses que solo valen para el mínimo de la PBU) | `RequisitosPbu` recibe `ServiciosAcreditados` (R001 + R003 + R004, cada parte con su regla). Un orquestador simple (`EvaluacionDeDerecho`) ejecuta R002 y, si no alcanza, R006. Código C# directo, no un motor de reglas genérico |
+| Servicios acreditados y orquestador | R003 o R004 (sumar meses que solo valen para el mínimo de la PBU) | `RequisitosPbu` recibe `ServiciosAcreditados` (R001 + R003 + R004, cada parte con su regla). Un orquestador simple (`EvaluacionDeDerecho`) ejecuta R002 y, si no alcanza, R006. Código C# directo, no un motor de reglas genérico. **Orquestador hecho** (2026-12-05) con R001 → R002 → R008; `ServiciosAcreditados` sigue esperando a R003 o R004 |
 | Origen del servicio | **Hecho (#40, 2026-12-05).** Se adelantó por ser un cambio interno sin efecto en los resultados (ADR 0008) | `bool ConAportes` pasó a un enum `OrigenDelServicio` (con aportes, sin aportes; R004 suma los valores de moratoria que defina su ficha). Los años por hijo **no** son un origen: no tienen fechas y van aparte en `ServiciosAcreditados` (ADR 0008). Cada fórmula filtra lo que su ficha permite |
 | Constantes con vigencia | Primera regla con dos valores según la fecha (por ejemplo, PAP 0,85% o 1,5%) | Tabla `Vigencias<T>` dentro del Motor: filas (desde, hasta, valor, norma) y `ValorAl(fecha)`, con un test por cada borde. R007 **no** lo dispara: usa un solo valor (1,5 %) y deja fuera de alcance las solicitudes anteriores al 01/07/2007 (0,85 %) |
 | Series oficiales que se publican seguido | R005 (índices de actualización, haber mínimo y máximo) | La Web o una capa de datos las carga y se las pasa al Motor como objeto (`SerieDeIndices`). El resultado dice qué serie y qué versión usó. El Motor nunca lee archivos |

@@ -1,6 +1,6 @@
 # R008 — Aviso de posible régimen diferencial o especial
 
-- **Estado:** Borrador revisado: aprobado para implementar el 2026-12-05 (revisión delegada, ADR 0010). La edad de 50 años sigue A VALIDAR (R008-3)
+- **Estado:** Borrador revisado (ADR 0010) — **implementada** el 2026-12-05 (`Avisos/AvisoDeRegimenDiferencial`, evaluada por el orquestador `EvaluacionDeDerecho`), con pantalla e informe. La edad de 50 años sigue A VALIDAR (R008-3)
 - **Validada por:** (pendiente: responsable y previsionalista)
 - **Tarea:** issue #42 (versión v0.2)
 - **Alcance:** solo un **aviso** para el abogado. El programa **no calcula** ningún régimen diferencial ni especial, ni decide si la persona está comprendida en alguno.

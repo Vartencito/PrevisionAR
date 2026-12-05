@@ -83,6 +83,29 @@ public class ArchivoDeCasosTests
 
     public static TheoryData<OrigenDelServicio> OrigenesDelServicio() => [.. Enum.GetValues<OrigenDelServicio>()];
 
+    // R008: la respuesta sobre régimen diferencial se guarda y se vuelve a abrir.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GuardarYAbrir_RegimenDiferencial_LoConserva(bool valor)
+    {
+        var caso = new CasoEnEdicion { FechaDeCalculo = new DateOnly(2026, 1, 1), TrabajoEnRegimenDiferencial = valor };
+
+        var apertura = ArchivoDeCasos.Abrir(ArchivoDeCasos.Guardar(caso, "0.1.0"));
+
+        Assert.Equal(valor, apertura.Caso!.TrabajoEnRegimenDiferencial);
+    }
+
+    // R008: un archivo guardado antes de que existiera la pregunta se abre como "No", sin cambiar de versión.
+    [Fact]
+    public void Abrir_ArchivoSinRegimenDiferencial_LoLeeComoNo()
+    {
+        var apertura = ArchivoDeCasos.Abrir(ArchivoDeReferenciaVersion1);
+
+        Assert.Null(apertura.Error);
+        Assert.False(apertura.Caso!.TrabajoEnRegimenDiferencial);
+    }
+
     // Criterio 3: se guarda tal cual, aunque tenga errores que el motor rechazaría al calcular.
     [Fact]
     public void GuardarYAbrir_CasoConFechasInvertidasYSinNombre_LoConservaTalCual()

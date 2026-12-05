@@ -62,7 +62,7 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R004 — Moratorias (en investigación)
 - [ ] R005 — Haber inicial: PBU, PC y PAP (en investigación)
 - [ ] R006 — PUAM y prestación por edad avanzada (borrador con criterios y casos; falta validar con previsionalista)
-- [ ] R007 — Control del detalle del beneficio: recalcular PC y PAP (borrador revisado y aprobado para implementar, ADR 0010; falta validar con previsionalista)
-- [ ] R008 — Aviso de posible régimen diferencial o especial (borrador revisado y aprobado para implementar, ADR 0010; falta validar con previsionalista)
+- [ ] R007 — Control del detalle del beneficio: recalcular PC y PAP (implementada en el motor, falta la pantalla; revisada según el ADR 0010; falta validar con previsionalista)
+- [ ] R008 — Aviso de posible régimen diferencial o especial (implementada; revisada según el ADR 0010; falta validar con previsionalista)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.
