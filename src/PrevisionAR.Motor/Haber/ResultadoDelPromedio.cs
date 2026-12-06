@@ -38,8 +38,12 @@ public sealed record ResultadoDelPromedio(
     /// </summary>
     public decimal? Suma => Promedio is null ? null : Detalle.Sum(m => m.Computada);
 
-    /// <summary>Suma del programa menos la sumatoria de ANSES. Nula si falta alguna.</summary>
-    public decimal? DiferenciaDeSuma => Suma is { } s && SumatoriaAnses is { } a ? s - a : null;
+    /// <summary>
+    /// Suma del programa, truncada a centavos, menos la sumatoria de ANSES. Nula si falta alguna.
+    /// A VALIDAR: ANSES imprime la sumatoria con 4 decimales pero los dos últimos en cero (CD-001: "445559612,6400"
+    /// cuando la suma exacta es 445559612,6447), así que se compara al centavo.
+    /// </summary>
+    public decimal? DiferenciaDeSuma => Suma is { } s && SumatoriaAnses is { } a ? Centavos.Truncar(s) - a : null;
 
     /// <summary>
     /// La comparación de la suma con ANSES en una frase. Si la suma coincide y el promedio no, el problema está en la división;
