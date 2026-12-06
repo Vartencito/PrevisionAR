@@ -88,6 +88,9 @@ builder.Services.AddSingleton(ejecucion);
 // escriba código de red (la red vive en el proyecto Asistente).
 // ADR 0019: lector de texto de imágenes de Windows (opción A); fuera de Windows no hay.
 builder.Services.AddSingleton<IOcrLocal>(_ => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? new OcrDeWindows() : new SinOcrLocal());
+
+// Lector de las páginas escaneadas (ADR 0019). Por ahora, solo la opción A: el de Windows, en la PC.
+builder.Services.AddSingleton<ILectorDeImagenes, LectorConOcrLocal>();
 builder.Services.AddSingleton(new ConfiguracionDelAsistente(carpetaDeDatos, builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI>>(ProveedorCompatibleConOpenAI.Crear);
 // Reportar un problema (ADR 0018): el envío al buzón de reportes y el correo para responder que dejó el abogado.

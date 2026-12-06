@@ -127,6 +127,9 @@ public static partial class RemuneracionesPegadas
         return (RemuneracionMensual.DelPrpa(anio, mes, original, actualizado), null);
     }
 
+    /// <summary>Si el renglón es (o empieza como) una línea del "Detalle de remuneraciones" del PRPA.</summary>
+    public static bool EsLineaDelPrpa(string linea) => ComienzoDelPrpa().IsMatch(linea.Trim());
+
     /// <summary>
     /// Un solo punto o una sola coma seguidos de exactamente tres cifras ("1.125", "125,000") puede ser separador de miles
     /// o decimal, según venga de una planilla argentina o en inglés. No se adivina: se pide escribirlo sin ambigüedad.
