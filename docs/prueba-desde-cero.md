@@ -5,7 +5,8 @@ Pasos para publicar la versión, instalar todo en una PC con Windows y probar el
 ## Estado al 06/12/2026
 
 - En `main` están el chat del asistente completo (ADR 0017, fase local: PR #78 a #82), la guía de uso actualizada (`docs/guia-de-uso.md`) y la decisión de no registrar el software (`docs/conocimiento/marco-legal-del-software.md`, issue #21 cerrado).
-- **Falta publicar la v0.2.0.** Desde la sesión en la nube no se pudo crear la etiqueta (permiso denegado): la crea el responsable.
+- **La v0.2.0 está publicada** (06/12/2026), con el instalador, el `.zip` y `SHA256SUMS.txt`. Como la versión se creó desde la web, "release" falló al querer crearla de nuevo y los archivos se subieron a mano desde los que armó esa misma ejecución (mismas huellas). Desde este cambio, si la versión ya existe, "release" solo le sube los archivos.
+- **Prueba ficticia (sección 4) hecha el 06/12/2026** en una PC con Windows 11, Ollama 0.40.21 y placa de video: los números coincidieron. Diferencias del asistente para revisar: a "¿Y si trabaja dos años más?" respondió "No figura en los datos del programa" en lugar de pedir que se cargue el período; a "¿Qué casos cumplen?" agregó una viñeta suelta "No figura en los datos del programa"; la primera respuesta tardó 2 min 10 s (carga del modelo), las siguientes, segundos.
 - **Pendiente para el responsable:**
   - la prueba manual con un modelo real (ADR 0017, decisión 7: respuestas que pasan el control, tiempos y que Ollama informe `prompt_tokens` completo);
   - verificar la licencia y el tamaño de `llama3.2:3b` en <https://ollama.com/library/llama3.2>;
