@@ -1,13 +1,18 @@
 @page "/reportar"
 @using PrevisionAR.Web.Casos
 @using PrevisionAR.Web.Reportes
+@using PrevisionAR.Web.Guardado
 @inject IJSRuntime JS
+@inject ClienteDelBuzonDeReportes Buzon
+@inject CorreoParaRespuestas CorreoGuardado
 
 <PageTitle>Previsión AR — Reportar un problema</PageTitle>
 
 @*
-    ADR 0016: el programa no envía nada. Arma un correo que el abogado ve completo y manda desde su propio correo.
-    Solo se agregan los datos de la lista cerrada (fecha y hora, versión y pantalla de origen): nada de la PC ni de los casos.
+    ADR 0016 y 0018: el abogado ve completo lo que se envía y toca "Enviar"; el programa lo manda al buzón de reportes.
+    Si no se puede (sin internet, buzón sin publicar o que no lo acepta), se ofrece mandarlo desde su propio correo.
+    Solo se agregan los datos de la lista cerrada (fecha y hora, versión y pantalla de origen) y, si lo deja, su correo
+    para responderle: nada de la PC ni de los casos.
 *@
 <h1>Reportar un problema</h1>
 
@@ -21,7 +26,7 @@
     @foreach (var tipo in Enum.GetValues<TipoDeReporte>())
     {
         <label>
-            <input type="radio" name="tipo" checked="@(_tipo == tipo)" @onchange="() => CambiarTipo(tipo)" />
+            <input type="radio" name="tipo" checked="@(_tipo == tipo)" disabled="@_enviando" @onchange="() => CambiarTipo(tipo)" />
             @tipo
         </label>
     }
@@ -30,9 +35,24 @@
 <p>
     <label for="texto-del-reporte">Su mensaje</label><br />
     <textarea id="texto-del-reporte" class="texto-reporte" rows="10" maxlength="@CorreoDeReporte.LargoMaximoDelTexto"
-              value="@_texto" @oninput="CambiarTexto"></textarea><br />
+              value="@_texto" disabled="@_enviando" @oninput="CambiarTexto"></textarea><br />
     <small>@_texto.Length de @CorreoDeReporte.LargoMaximoDelTexto caracteres</small>
 </p>
+
+@if (Buzon.EstaConfigurado)
+{
+    <p>
+        <label for="correo-para-responder">Su correo para responderle (opcional)</label><br />
+        <input id="correo-para-responder" type="email" maxlength="@ReporteParaEnviar.LargoMaximoDelCorreo"
+               value="@_responderA" disabled="@_enviando" @oninput="CambiarCorreo" /><br />
+        <small>Si lo deja vacío, el mensaje llega igual pero no podremos responderle. Se recuerda en esta computadora
+            para la próxima vez; si lo borra y envía, se olvida.</small>
+    </p>
+    @if (_errorDelCorreo is not null)
+    {
+        <p class="aviso" role="alert">@_errorDelCorreo</p>
+    }
+}
 
 @if (_detectados.Count > 0)
 {
@@ -50,55 +70,99 @@
 }
 else if (_correo is null)
 {
-    <p><button type="button" class="principal" disabled="@string.IsNullOrWhiteSpace(_texto)" @onclick="Preparar">Preparar el correo</button></p>
+    <p><button type="button" class="principal" disabled="@string.IsNullOrWhiteSpace(_texto)" @onclick="Preparar">@(Buzon.EstaConfigurado ? "Preparar el envío" : "Preparar el correo")</button></p>
 }
 
 @if (_correo is not null)
 {
     <section class="vista-previa">
         <h2>Esto es exactamente lo que se envía</h2>
-        <p><strong>Para:</strong> @DestinoDeReportes.Direccion</p>
+        @if (_porCorreo)
+        {
+            <p><strong>Para:</strong> @DestinoDeReportes.Direccion</p>
+        }
+        else
+        {
+            <p><strong>Responder a:</strong> @(_correoValidado ?? "(sin correo: no podremos responderle)")</p>
+        }
         <p><strong>Asunto:</strong> @_correo.Asunto</p>
         <textarea class="texto-reporte" rows="14" readonly aria-label="Cuerpo del correo">@_correo.Cuerpo</textarea>
 
-        @if (_correo.EntraEnElEnlace)
+        @if (_resultado == ResultadoDelEnvio.Enviado)
+        {
+            <p class="exito" role="status"><strong>Enviado. Gracias.</strong> El responsable del proyecto lo va a leer@(_correoValidado is null ? "." : " y le va a responder a su correo.")</p>
+        }
+        else if (!_porCorreo)
         {
             <p>
-                <a class="boton principal" href="@_correo.Enlaces.Mailto">Abrir mi correo</a>
-                <a class="boton" href="@_correo.Enlaces.Gmail" target="_blank" rel="noopener noreferrer">Abrir en Gmail</a>
-                <a class="boton" href="@_correo.Enlaces.Outlook" target="_blank" rel="noopener noreferrer">Abrir en Outlook.com</a>
-                <button type="button" @onclick="Copiar">Copiar texto</button>
+                <button type="button" class="principal" disabled="@_enviando" @onclick="Enviar">@(_enviando ? "Enviando…" : "Enviar")</button>
+                <button type="button" class="enlace" disabled="@_enviando" @onclick="() => _porCorreo = true">Prefiero enviarlo desde mi correo</button>
             </p>
         }
         else
         {
-            <p class="nota">El mensaje es largo para abrirlo directamente: se copia el texto y el correo se abre pidiéndole que lo pegue.</p>
-            <p>
-                <button type="button" class="principal" @onclick="() => CopiarYAbrir(_correo.Enlaces.Mailto, false)">Copiar texto y abrir mi correo</button>
-                <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Gmail, true)">Copiar texto y abrir Gmail</button>
-                <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Outlook, true)">Copiar texto y abrir Outlook.com</button>
-                <button type="button" @onclick="Copiar">Copiar texto</button>
+            @if (_resultado is { } fallo)
+            {
+                <p class="aviso" role="alert">
+                    @(fallo == ResultadoDelEnvio.SinConexion
+                        ? "No se pudo enviar: parece que no hay conexión a internet."
+                        : "No se pudo enviar: el buzón de reportes no lo recibió.")
+                    Su mensaje no se perdió: envíelo desde su correo con los botones de abajo.
+                </p>
+                <p><button type="button" disabled="@_enviando" @onclick="Enviar">@(_enviando ? "Enviando…" : "Intentar de nuevo")</button></p>
+            }
+
+            @if (_correo.EntraEnElEnlace)
+            {
+                <p>
+                    <a class="boton principal" href="@_correo.Enlaces.Mailto">Abrir mi correo</a>
+                    <a class="boton" href="@_correo.Enlaces.Gmail" target="_blank" rel="noopener noreferrer">Abrir en Gmail</a>
+                    <a class="boton" href="@_correo.Enlaces.Outlook" target="_blank" rel="noopener noreferrer">Abrir en Outlook.com</a>
+                    <button type="button" @onclick="Copiar">Copiar texto</button>
+                </p>
+            }
+            else
+            {
+                <p class="nota">El mensaje es largo para abrirlo directamente: se copia el texto y el correo se abre pidiéndole que lo pegue.</p>
+                <p>
+                    <button type="button" class="principal" @onclick="() => CopiarYAbrir(_correo.Enlaces.Mailto, false)">Copiar texto y abrir mi correo</button>
+                    <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Gmail, true)">Copiar texto y abrir Gmail</button>
+                    <button type="button" @onclick="() => CopiarYAbrir(_correo.Enlaces.Outlook, true)">Copiar texto y abrir Outlook.com</button>
+                    <button type="button" @onclick="Copiar">Copiar texto</button>
+                </p>
+            }
+
+            @if (_mensajeCopia is not null)
+            {
+                <p class="nota" role="status">@_mensajeCopia</p>
+            }
+
+            <p class="nota">
+                ¿No se abrió su correo? Copie el texto y envíelo desde su correo (Gmail, Outlook.com, el del estudio) a
+                <strong>@DestinoDeReportes.Direccion</strong>, con el asunto de arriba.
             </p>
         }
-
-        @if (_mensajeCopia is not null)
-        {
-            <p class="nota" role="status">@_mensajeCopia</p>
-        }
-
-        <p class="nota">
-            ¿No se abrió su correo? Copie el texto y envíelo desde su correo (Gmail, Outlook.com, el del estudio) a
-            <strong>@DestinoDeReportes.Direccion</strong>, con el asunto de arriba.
-        </p>
     </section>
 }
 
-<p class="nota">
-    Se abre su programa de correo con el mensaje listo. Usted lo revisa y lo envía. El responsable del proyecto verá su
-    dirección de correo. Previsión AR no envía nada por su cuenta. Su mensaje lo lee el responsable del proyecto, con
-    ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y
-    sin datos suyos.
-</p>
+@if (Buzon.EstaConfigurado)
+{
+    <p class="nota">
+        Al tocar Enviar, el mensaje de arriba viaja por internet a la casilla del responsable del proyecto, a través de
+        Google. No se envía nada más de su computadora ni de sus casos. Si deja su correo, se usa solo para responderle.
+        Su mensaje lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. No se publica:
+        si lleva a un cambio, se describe con otras palabras y sin datos suyos.
+    </p>
+}
+else
+{
+    <p class="nota">
+        Se abre su programa de correo con el mensaje listo. Usted lo revisa y lo envía. El responsable del proyecto verá su
+        dirección de correo. Previsión AR no envía nada por su cuenta. Su mensaje lo lee el responsable del proyecto, con
+        ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y
+        sin datos suyos.
+    </p>
+}
 
 @code {
     /// <summary>Pantalla desde la que se abrió (la pone el enlace del menú). Solo se usa la ruta, sin parámetros.</summary>
@@ -110,6 +174,26 @@ else if (_correo is null)
     private IReadOnlyList<DatoPersonalDetectado> _detectados = [];
     private CorreoArmado? _correo;
     private string? _mensajeCopia;
+    private string _responderA = "";
+    private string? _correoValidado;
+    private ResultadoDelEnvio? _resultado;
+    private bool _enviando;
+    private string? _errorDelCorreo;
+
+    /// <summary>Verdadero si se envía desde el correo del abogado: buzón sin publicar, envío fallido o porque lo eligió.</summary>
+    private bool _porCorreo;
+
+    protected override void OnInitialized()
+    {
+        _porCorreo = !Buzon.EstaConfigurado;
+        _responderA = CorreoGuardado.Leer() ?? "";
+    }
+
+    private void CambiarCorreo(ChangeEventArgs e)
+    {
+        _responderA = e.Value?.ToString() ?? "";
+        Descartar();
+    }
 
     private void CambiarTipo(TipoDeReporte tipo)
     {
@@ -130,10 +214,23 @@ else if (_correo is null)
         _correo = null;
         _detectados = [];
         _mensajeCopia = null;
+        _correoValidado = null;
+        _resultado = null;
+        _errorDelCorreo = null;
+        _porCorreo = !Buzon.EstaConfigurado;
     }
 
     private void Preparar()
     {
+        // El correo para responder se valida antes que nada, para no armar una vista previa que no se puede enviar.
+        if (Buzon.EstaConfigurado && ReporteParaEnviar.ValidarCorreo(_responderA, out _correoValidado) is { } error)
+        {
+            _mensajeCopia = null;
+            _errorDelCorreo = error;
+            return;
+        }
+
+        _errorDelCorreo = null;
         _detectados = DetectorDeDatosPersonales.Buscar(_texto);
         if (_detectados.Count == 0)
         {
@@ -157,6 +254,59 @@ else if (_correo is null)
     // La hora es la de la PC (la Web sí puede leer el reloj; el motor no).
     private void Armar() =>
         _correo = CorreoDeReporte.Armar(_tipo, _texto, new DatosDelReporte(VersionDeLaApp.Actual, DateTime.Now, Desde));
+
+    private async Task Enviar()
+    {
+        // Un segundo clic antes de que el botón se vea deshabilitado no manda dos correos.
+        if (_enviando || _correo is null)
+        {
+            return;
+        }
+
+        // Lo que se envía queda fijo: mientras tanto los campos están deshabilitados, pero si la vista previa cambiara,
+        // el resultado de este envío no se aplica a otra.
+        var correoEnviado = _correo;
+        var responderA = _correoValidado;
+        _enviando = true;
+        ResultadoDelEnvio resultado;
+        try
+        {
+            resultado = await Buzon.Enviar(ReporteParaEnviar.Desde(correoEnviado, responderA), CancellationToken.None);
+        }
+        finally
+        {
+            _enviando = false;
+        }
+
+        if (!ReferenceEquals(_correo, correoEnviado))
+        {
+            return;
+        }
+
+        _resultado = resultado;
+        if (resultado == ResultadoDelEnvio.Enviado)
+        {
+            RecordarCorreo(responderA);
+            _texto = "";
+        }
+        else
+        {
+            _porCorreo = true;
+        }
+    }
+
+    // Recordar el correo es una comodidad: si no se puede guardar, el reporte ya salió igual.
+    private void RecordarCorreo(string? correo)
+    {
+        try
+        {
+            CorreoGuardado.Guardar(correo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // La próxima vez el campo aparece vacío y el abogado lo vuelve a escribir.
+        }
+    }
 
     private async Task Copiar()
     {

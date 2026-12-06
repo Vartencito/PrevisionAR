@@ -115,7 +115,8 @@ begin
     'Actualizaciones automáticas', '¿Quiere que el programa se actualice solo?',
     'El programa funciona sin internet. Si marca esta casilla, usará internet solo para esto: al abrirse, consulta en ' +
     'GitHub si hay una versión nueva y la instala cuando usted lo cierra. No envía datos de sus casos ni de su ' +
-    'computadora. Puede cambiarlo después en Configuración.',
+    'computadora. Puede cambiarlo después en Configuración. Aparte de esto, solo usa internet si usted envía un ' +
+    'reporte desde "Reportar un problema".',
     False, False);
   PaginaDeActualizaciones.Add('Actualizaciones automáticas');
   PaginaDeActualizaciones.Values[0] := ActualizacionesYaElegidas;

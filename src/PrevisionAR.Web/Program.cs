@@ -5,6 +5,7 @@ using PrevisionAR.Web.Actualizaciones;
 using PrevisionAR.Web.Casos;
 using PrevisionAR.Web.Components;
 using PrevisionAR.Web.Guardado;
+using PrevisionAR.Web.Reportes;
 
 // Para que los mensajes en español de la ventana del programa muestren bien los acentos.
 Console.OutputEncoding = Encoding.UTF8;
@@ -85,6 +86,10 @@ builder.Services.AddSingleton(ejecucion);
 // escriba código de red (la red vive en el proyecto Asistente).
 builder.Services.AddSingleton(new ConfiguracionDelAsistente(carpetaDeDatos, builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI>>(ProveedorCompatibleConOpenAI.Crear);
+// Reportar un problema (ADR 0018): el envío al buzón de reportes y el correo para responder que dejó el abogado.
+// El envío no depende de la casilla de actualizaciones: sale solo cuando el abogado toca "Enviar".
+builder.Services.AddSingleton(_ => ClienteDelBuzonDeReportes.ParaElPrograma(ejecucion.Version));
+builder.Services.AddSingleton(new CorreoParaRespuestas(carpetaDeDatos, builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton(servicios => new Actualizador(
     () => ClienteDeGitHub.ParaElPrograma(ejecucion.Version),
     preferencias,

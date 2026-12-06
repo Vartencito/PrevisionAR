@@ -10,7 +10,8 @@ public sealed record Respuesta<T>(T? Valor, string? Error)
     where T : class;
 
 /// <summary>
-/// LA ÚNICA clase de toda la solución que habla con la red (ADR 0015; lo controla un test de arquitectura). Solo HTTPS,
+/// Una de las clases con red de la solución (ADR 0015; las otras: ADR 0017 en el Asistente y ADR 0018 en Reportes/;
+/// lo controla un test de arquitectura). Solo HTTPS,
 /// solo a una lista fija de servidores de GitHub, con un User-Agent genérico ("PrevisionAR/0.4.1") y sin cookies, cuenta,
 /// token ni identificador de instalación. No ve casos: no usa Casos/, Guardado/ ni el motor.
 /// Las redirecciones se siguen a mano para comprobar cada destino.
