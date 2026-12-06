@@ -27,6 +27,12 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 
 **PRPA de ejemplo** (aportado por el responsable el 2026-12-06, censurado; **no está en el repo**): el "Detalle de remuneraciones" trae una línea por mes con Año, Fecha desde, Fecha hasta, Cant. meses, moneda, **importe original** e **importe actualizado**. **No trae el coeficiente.** El detalle del beneficio trae la "Sumatoria de Remuneraciones" (relación de dependencia) y el período; ahí, sumatoria ÷ 120 truncada a centavos da exactamente el "Haber Rel. Dep.". Responde la pregunta R009-4 y respalda la convención R009-1.
 
+**Prueba de punta a punta con ese PRPA (2026-12-06; los datos no están en el repo y se borraron después de la prueba):**
+- Las 120 líneas, transcriptas desde las fotos y pegadas en el programa, se leyeron todas.
+- **Sin tope**, la suma da unos 31 millones más que la sumatoria de ANSES: el tope **sí** se aplica.
+- Con un tope de **$ 3.823.372,80 aplicado a cada remuneración ya actualizada** (74 de los 120 meses lo superan), la suma coincide con la sumatoria de ANSES (diferencia menor a un centavo) y el promedio **coincide al centavo** con el Haber Rel. Dep. Respalda la convención R009-2.
+- La base imponible máxima oficial para el devengado enero 2026 es **$ 3.823.372,95** (Res. ANSES 381/2025, en el mes del cese y la solicitud). Con esa cifra el promedio daría 9 centavos más que el de ANSES. **ANSES usó 15 centavos menos que la cifra publicada**: no se supone por qué (pregunta R009-6).
+
 ## Vigencia
 
 - Remuneraciones en relación de dependencia (art. 24 inc. a). Igual que R007, para beneficios solicitados desde el 01/07/2007.
