@@ -22,7 +22,10 @@ Lo publica el responsable **una sola vez** (unos 15 minutos). La IA no puede hac
    - Va a decir "Google no verificó esta app": es normal, porque la app es suya. Toque **Configuración avanzada** →
      **Ir a Buzón de reportes de Previsión AR (no seguro)** → **Permitir**. Pide permiso para "enviar correo
      electrónico en su nombre": es lo que hace el buzón (se lo manda a usted mismo).
-7. Copie la **URL de la aplicación web** (empieza con `https://script.google.com/macros/s/` y termina en `/exec`) y
+7. **Dé el permiso de enviar correo** (la publicación no siempre lo pide): arriba, en la lista de funciones, elija
+   **autorizar** y toque **Ejecutar**. Acepte los permisos como en el paso anterior. Abajo tiene que aparecer
+   "Permiso concedido para …". Sin esto, el buzón rechaza todos los reportes.
+8. Copie la **URL de la aplicación web** (empieza con `https://script.google.com/macros/s/` y termina en `/exec`) y
    pásesela a la IA. Esa dirección va en `src/PrevisionAR.Web/Reportes/ClienteDelBuzonDeReportes.cs` y queda pública
    en el código: no es un secreto.
 
@@ -53,4 +56,4 @@ esa versión haya llegado a los abogados, archive la implementación vieja en "G
 
 Una cuenta gratuita puede enviar unos 100 correos por día desde scripts: el tope de 50 queda lejos. Google puede,
 de vez en cuando, pedir que vuelva a autorizar el script; si los reportes dejan de llegar, entre a
-<https://script.google.com>, abra el proyecto y toque **Ejecutar** sobre `doGet` para que vuelva a pedir permiso.
+<https://script.google.com>, abra el proyecto, elija **autorizar** y toque **Ejecutar** para que vuelva a pedir permiso.

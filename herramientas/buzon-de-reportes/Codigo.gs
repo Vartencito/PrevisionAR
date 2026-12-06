@@ -63,6 +63,15 @@ function doPost(e) {
   }
 }
 
+/**
+ * Ejecutar UNA vez desde el editor (elegir "autorizar" arriba y tocar Ejecutar) para que Google pida el permiso de
+ * enviar correo. Sin ese permiso, cada reporte falla con "No cuentas con el permiso para llamar a MailApp.sendEmail".
+ * No envía nada: solo muestra cuántos correos quedan hoy.
+ */
+function autorizar() {
+  Logger.log('Permiso concedido para ' + Session.getEffectiveUser().getEmail() + '. Correos disponibles hoy: ' + MailApp.getRemainingDailyQuota());
+}
+
 /** Un pedido por GET (por ejemplo, abrir la dirección en el navegador) no envía nada. */
 function doGet() {
   return responder(false, 'solo-post');
