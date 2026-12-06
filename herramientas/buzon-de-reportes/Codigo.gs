@@ -5,7 +5,9 @@
  * (la casilla dedicada de reportes). No guarda el mensaje en ningún lado: solo lleva un contador de envíos por día.
  * No tiene claves ni contraseñas: la dirección de este buzón es pública y está en el código del programa.
  *
- * Qué espera (JSON, por POST): {"asunto": "...", "cuerpo": "...", "responderA": "..." (opcional)}
+ * Qué espera (JSON, por POST): {"asunto": "...", "cuerpo": "...", "responderA": "..." (opcional),
+ *   "registros": [{"nombre": "previsionar-AAAA-MM-DD.log", "contenido": "..."}] (opcional, ADR 0020)}
+ * Los registros llegan ya tapados por el programa y se mandan como archivos adjuntos del correo.
  * Qué responde (JSON): {"ok": true} o {"ok": false, "motivo": "..."}
  *
  * Cómo publicarlo: herramientas/buzon-de-reportes/LEEME.md
@@ -18,6 +20,11 @@ var MAXIMO_POR_DIA = 50;
 var LARGO_MAXIMO_DEL_ASUNTO = 200;
 var LARGO_MAXIMO_DEL_CUERPO = 8000;
 var LARGO_MAXIMO_DEL_CORREO = 254;
+
+/** Registros de actividad adjuntos (ADR 0020): iguales a RegistrosParaElReporte.cs. */
+var MAXIMO_DE_REGISTROS = 4;
+var LARGO_MAXIMO_DEL_REGISTRO = 160000;
+var NOMBRE_DE_REGISTRO = /^previsionar-\d{4}-\d{2}-\d{2}\.log$/;
 
 /**
  * Todo reporte del programa empieza así; lo demás se descarta. La o con tilde se arma con su código (243) para que
@@ -54,6 +61,12 @@ function doPost(e) {
     var opciones = { name: 'Previsi' + O_CON_TILDE + 'n AR' };
     if (reporte.responderA) {
       opciones.replyTo = reporte.responderA;
+    }
+
+    if (reporte.registros && reporte.registros.length > 0) {
+      opciones.attachments = reporte.registros.map(function (registro) {
+        return Utilities.newBlob(registro.contenido, 'text/plain', registro.nombre);
+      });
     }
 
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), reporte.asunto, reporte.cuerpo, opciones);
@@ -94,6 +107,21 @@ function validar(reporte) {
   if (correo !== undefined && correo !== null) {
     if (typeof correo !== 'string' || correo.length > LARGO_MAXIMO_DEL_CORREO || !/^[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+$/.test(correo)) {
       return 'responderA';
+    }
+  }
+
+  var registros = reporte.registros;
+  if (registros !== undefined && registros !== null) {
+    if (!Array.isArray(registros) || registros.length > MAXIMO_DE_REGISTROS) {
+      return 'registros';
+    }
+
+    for (var i = 0; i < registros.length; i++) {
+      var registro = registros[i];
+      if (!registro || typeof registro.nombre !== 'string' || !NOMBRE_DE_REGISTRO.test(registro.nombre)
+          || typeof registro.contenido !== 'string' || registro.contenido.length > LARGO_MAXIMO_DEL_REGISTRO) {
+        return 'registros';
+      }
     }
   }
 

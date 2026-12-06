@@ -34,6 +34,18 @@ public class ScriptDelBuzonTests
         Assert.StartsWith(principioEnElScript, asunto, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void LimitesDeLosRegistros_CoincidenConLosDelPrograma()
+    {
+        var codigo = File.ReadAllText(RutaDelScript());
+
+        Assert.Contains($"var MAXIMO_DE_REGISTROS = {RegistrosParaElReporte.MaximoDeArchivos};", codigo, StringComparison.Ordinal);
+        Assert.Contains(@"var NOMBRE_DE_REGISTRO = /^previsionar-\d{4}-\d{2}-\d{2}\.log$/;", codigo, StringComparison.Ordinal);
+        var largo = System.Text.RegularExpressions.Regex.Match(codigo, @"var LARGO_MAXIMO_DEL_REGISTRO = (\d+);");
+        Assert.True(largo.Success, "Falta LARGO_MAXIMO_DEL_REGISTRO en Codigo.gs");
+        Assert.True(int.Parse(largo.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) > RegistrosParaElReporte.LargoMaximoPorArchivo + RegistrosParaElReporte.AvisoDeRecorte.Length);
+    }
+
     // Las líneas que no son comentario, sin la parte de comentario al final ("// ...").
     private static IEnumerable<(int Numero, string Texto)> LineasDeCodigo()
     {

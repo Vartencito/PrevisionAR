@@ -6,6 +6,7 @@
 @using PrevisionAR.Web.Lectura
 @using Control = PrevisionAR.Motor.Haber.ControlDelDetalle
 @inject IJSRuntime JS
+@inject ILogger<ControlDelDetalle> Registro
 @inject PrevisionAR.Web.Guardado.ConfiguracionDeLectura ConfiguracionDeLectura
 @implements IDisposable
 
@@ -412,6 +413,7 @@
             var pdf = await Task.Run(() => LectorDePdf.Leer(bytes, LectorDePdf.TamanioMaximoEscaneadoEnBytes)).WaitAsync(TimeSpan.FromSeconds(30));
             if (pdf.Error is not null)
             {
+                Registro.PdfNoSeAbrio("PRPA", pdf.Error);
                 _lecturaDelPdf.Add(pdf.Error);
                 return;
             }
@@ -428,12 +430,14 @@
             var documento = await _lector!.Leer(pdf, TipoDeDocumento.Prpa, avance, _cancelacionDeLectura.Token);
             UsarLoLeido(documento);
         }
-        catch (IOException)
+        catch (IOException ex)
         {
+            Registro.PdfNoSeAbrio("PRPA", ex.Message);
             _lecturaDelPdf.Add("No se pudo leer el archivo. Intente elegirlo de nuevo.");
         }
         catch (TimeoutException)
         {
+            Registro.PdfNoSeAbrio("PRPA", "tardó más de 30 segundos en abrirse.");
             _lecturaDelPdf.Add("El PDF tarda demasiado en abrirse. Pegue los meses en el cuadro.");
         }
         catch (OperationCanceledException)
@@ -490,7 +494,18 @@
         _promedio = _noLeidas.Count > 0
             ? null
             : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia, SumatoriaAnses = _sumatoria });
+        Registro.PromedioCalculado(_cantidadLeida, _noLeidas.Count, _promedio?.Problemas.Count ?? 0, ResumenDelPromedio());
     }
+
+    // Para el registro (ADR 0020): solo si se calculó y si coincidió, nunca los importes.
+    private string ResumenDelPromedio() => _promedio switch
+    {
+        null => "no calculado (hay líneas sin leer)",
+        { Promedio: null } => "no calculado",
+        { Diferencia: null } => "calculado, sin promedio de ANSES para comparar",
+        { CoincideConAnses: true } => "calculado, coincide con ANSES",
+        _ => "calculado, no coincide con ANSES",
+    };
 
     // Si cambian los datos, el resultado anterior ya no corresponde: se borra para no mostrar una comparación vieja.
     private void OlvidarPromedio()
@@ -517,9 +532,11 @@
         {
             var detalle = _detalle.ADetalle();
             _control = new ControlHecho(detalle, Control.Controlar(detalle));
+            Registro.ControlHecho(_control.Resultado.FueraDeAlcance ? "fuera de alcance" : "calculado");
         }
         catch (DetalleDelBeneficioInvalidoException ex)
         {
+            Registro.ControlRechazado(ex.Message);
             _error = ex.Message;
         }
     }

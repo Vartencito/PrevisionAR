@@ -9,7 +9,11 @@ public sealed class HistoriaLaboralInvalidaException : Exception
         : base($"Período \"{periodo.Empleador}\": {motivo}")
     {
         Periodo = periodo;
+        Motivo = motivo;
     }
+
+    /// <summary>Qué está mal, sin el empleador (lo usa el registro de actividad, que no anota nombres).</summary>
+    public string Motivo { get; }
 
     /// <summary>El período con el problema.</summary>
     public PeriodoDeServicio Periodo { get; }

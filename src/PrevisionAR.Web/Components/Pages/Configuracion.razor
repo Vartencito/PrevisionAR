@@ -8,6 +8,7 @@
 @inject Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI> CrearProveedor
 @inject EjecucionDelPrograma Ejecucion
 @inject Actualizador Actualizador
+@inject ILogger<Configuracion> Registro
 @implements IDisposable
 
 <PageTitle>Previsión AR — Configuración</PageTitle>
@@ -159,6 +160,8 @@
 
 <ConfiguracionDeLaLectura />
 
+<SeccionDelRegistro />
+
 @code {
     private EstadoDeLasActualizaciones _estado;
     private string? _error;
@@ -245,6 +248,7 @@
         try
         {
             ConfiguracionDelAsistente.Guardar(configuracion);
+            Registro.ConfiguracionGuardada($"asistente con el modelo {configuracion.Modelo}");
             _lecturaIlegible = false;
             _asistenteGuardado = true;
             Mostrar(configuracion);
@@ -278,6 +282,7 @@
         {
             using var proveedor = CrearProveedor(configuracion with { TiempoMaximo = TiempoDeLaPrueba });
             var estado = await proveedor.Comprobar(_cancelacionDeLaPrueba.Token);
+            Registro.LectorProbado($"asistente, modelo {configuracion.Modelo}", TextosDelAsistente.Estado(estado));
             if (numero != _numeroDePrueba)
             {
                 return;

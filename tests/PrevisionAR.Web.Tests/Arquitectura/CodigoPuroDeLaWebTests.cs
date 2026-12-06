@@ -7,6 +7,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// ADR 0012: la base SQLite vive solo en Guardado/, que tampoco usa Blazor ni JavaScript (se prueba sin pantalla).
 /// ADR 0016: Reportes/ arma el correo de "Reportar un problema" sin disco, red, procesos ni acceso a los casos.
 /// ADR 0018: la única excepción de red en Reportes/ es ClienteDelBuzonDeReportes.cs, que envía al buzón.
+/// ADR 0020: Registro/ solo declara los mensajes del registro de actividad; el archivo lo escribe Guardado/.
 /// ADR 0017: Chat/ arma el contexto del asistente sin disco, red, Blazor ni la base (recibe los casos ya leídos).
 /// </summary>
 public class CodigoPuroDeLaWebTests
@@ -58,6 +59,12 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Lectura", "Process")]
     [InlineData("Lectura", "BaseDeCasos")]
     [InlineData("Lectura", "PrevisionAR.Motor")]
+    [InlineData("Registro", "File.")]
+    [InlineData("Registro", "Directory.")]
+    [InlineData("Registro", "HttpClient")]
+    [InlineData("Registro", "Process")]
+    [InlineData("Registro", "Microsoft.AspNetCore")]
+    [InlineData("Registro", "Sqlite")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
