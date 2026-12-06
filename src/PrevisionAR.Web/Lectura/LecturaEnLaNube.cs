@@ -33,15 +33,20 @@ public static class LecturaEnLaNube
 
     public const string NoMarcada = "Usted la desmarcó: se lee en esta PC.";
 
-    public static async Task<EnvioPreparado> Preparar(IEnumerable<ImagenDePagina> imagenes, TipoDeDocumento tipo, IOcrLocal ocr, CancellationToken cancelacion)
+    /// <param name="avance">Recibe (página, total) mientras recorta: el lector de Windows tarda unos segundos por foto.</param>
+    public static async Task<EnvioPreparado> Preparar(
+        IEnumerable<ImagenDePagina> imagenes, TipoDeDocumento tipo, IOcrLocal ocr, CancellationToken cancelacion, IProgress<(int Pagina, int Total)>? avance = null)
     {
         ArgumentNullException.ThrowIfNull(imagenes);
         ArgumentNullException.ThrowIfNull(ocr);
         var paraEnviar = new List<PaginaParaEnviar>();
         var noSeMandan = new List<PaginaQueNoSeManda>();
-        foreach (var imagen in imagenes)
+        var lista = imagenes.ToList();
+        for (var i = 0; i < lista.Count; i++)
         {
+            var imagen = lista[i];
             cancelacion.ThrowIfCancellationRequested();
+            avance?.Report((i + 1, lista.Count));
             if (ocr.Estado is not EstadoDelLector.Listo)
             {
                 noSeMandan.Add(new PaginaQueNoSeManda(imagen.NumeroDePagina, imagen, SinLectorLocal));
@@ -91,7 +96,8 @@ public static class LecturaEnLaNube
         Uri destino,
         IProveedorDeIA proveedor,
         ILectorDeImagenes lectorLocal,
-        CancellationToken cancelacion)
+        CancellationToken cancelacion,
+        IProgress<(int Pagina, int Total)>? avance = null)
     {
         ArgumentNullException.ThrowIfNull(preparado);
         ArgumentNullException.ThrowIfNull(proveedor);
@@ -104,9 +110,11 @@ public static class LecturaEnLaNube
         }
 
         var leidas = new List<PaginaLeida>();
+        var total = preparado.ParaEnviar.Count + preparado.NoSeMandan.Count;
         foreach (var pagina in preparado.ParaEnviar)
         {
             cancelacion.ThrowIfCancellationRequested();
+            avance?.Report((leidas.Count + 1, total));
             if (permiso is null || !permiso.Cubre(destino, pagina.Pedido))
             {
                 var original = new PaginaQueNoSeManda(pagina.NumeroDePagina, pagina.Original, NoMarcada);
@@ -122,6 +130,8 @@ public static class LecturaEnLaNube
 
         foreach (var pagina in preparado.NoSeMandan)
         {
+            cancelacion.ThrowIfCancellationRequested();
+            avance?.Report((leidas.Count + 1, total));
             leidas.Add(await LeerEnLaPc(pagina, lectorLocal, cancelacion).ConfigureAwait(false));
         }
 

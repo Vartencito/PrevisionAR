@@ -55,11 +55,76 @@ public sealed class ConfiguracionDeLecturaTests : IDisposable
     }
 
     [Fact]
+    public void GuardarYLeer_OpcionCompleta_MismosValoresConLaClaveCifrada()
+    {
+        var configuracion = new ConfiguracionDeLectura(_carpeta);
+        var preferencia = PreferenciaDeLectura.PorDefecto with
+        {
+            Lector = LectorElegido.C,
+            DireccionC = new Uri("https://nube.example.com/v1"),
+            ModeloC = "vision-ficticio",
+            ClaveCifradaC = "Q0lGUkFEQQ==",
+            AvisoAceptadoC = true,
+        };
+
+        configuracion.Guardar(preferencia);
+        var leida = configuracion.Leer();
+
+        Assert.False(leida.Ilegible);
+        Assert.Equal(LectorElegido.C, leida.Preferencia.Lector);
+        Assert.Equal(preferencia.DireccionC, leida.Preferencia.DireccionC);
+        Assert.Equal("Q0lGUkFEQQ==", leida.Preferencia.ClaveCifradaC);
+        Assert.True(leida.Preferencia.NubeConfigurada);
+    }
+
+    [Fact]
+    public void Leer_OpcionCSinAviso_VuelveALaOpcionA()
+    {
+        Directory.CreateDirectory(_carpeta);
+        var configuracion = new ConfiguracionDeLectura(_carpeta);
+        File.WriteAllText(configuracion.Ruta,
+            "{\"lector\":\"C\",\"direccionB\":\"http://127.0.0.1:11434/v1\",\"modeloB\":\"\",\"minutosPorPaginaB\":10," +
+            "\"direccionC\":\"https://nube.example.com/v1\",\"modeloC\":\"m\",\"claveC\":\"x\",\"avisoC\":false}");
+
+        var leida = configuracion.Leer();
+
+        Assert.True(leida.Ilegible);
+        Assert.Equal(LectorElegido.A, leida.Preferencia.Lector);
+    }
+
+    [Fact]
+    public void Leer_ArchivoDeVersionAnteriorSinDatosDeC_SeLeeIgual()
+    {
+        Directory.CreateDirectory(_carpeta);
+        var configuracion = new ConfiguracionDeLectura(_carpeta);
+        File.WriteAllText(configuracion.Ruta, "{\"lector\":\"A\",\"direccionB\":\"http://127.0.0.1:11434/v1\",\"modeloB\":\"\",\"minutosPorPaginaB\":10}");
+
+        var leida = configuracion.Leer();
+
+        Assert.False(leida.Ilegible);
+        Assert.False(leida.Preferencia.NubeConfigurada);
+    }
+
+    [Theory]
+    [InlineData("http://nube.example.com/v1", "m", true, true, "https://")]
+    [InlineData("https://127.0.0.1/v1", "m", true, true, "opción B")]
+    [InlineData("https://nube.example.com/v1", " ", true, true, "modelo")]
+    [InlineData("https://nube.example.com/v1", "m", true, false, "clave")]
+    [InlineData("https://nube.example.com/v1", "m", false, true, "aviso")]
+    public void ValidarNube_DatoInvalido_Mensaje(string direccion, string modelo, bool aviso, bool clave, string palabra)
+    {
+        var mensaje = ConfiguracionDeLectura.ValidarNube(direccion, modelo, aviso, clave, out var uri);
+
+        Assert.Null(uri);
+        Assert.Contains(palabra, mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Ruta_EnDesarrollo_OtroArchivo() =>
         Assert.EndsWith("lectura-desarrollo.json", new ConfiguracionDeLectura(_carpeta, esDesarrollo: true).Ruta);
 
     [Theory]
-    [InlineData("C", "http://127.0.0.1:11434/v1", "", 10, "Elija")]
+    [InlineData("Z", "http://127.0.0.1:11434/v1", "", 10, "Elija")]
     [InlineData("B", "ftp://127.0.0.1", "m", 10, "http://")]
     [InlineData("B", "https://nube.example.com/v1", "m", 10, "de esta PC")]
     [InlineData("B", "http://127.0.0.1:11434/v1", " ", 10, "modelo")]
