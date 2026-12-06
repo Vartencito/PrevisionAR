@@ -13,6 +13,8 @@
 @inject IJSRuntime JS
 @inject BaseDeCasos Base
 @inject NavigationManager Navegacion
+@inject PrevisionAR.Web.Lectura.ILectorDeImagenes LectorDeImagenes
+@implements IDisposable
 
 <PageTitle>Previsión AR — Cómputo y requisitos de la PBU</PageTitle>
 
@@ -165,13 +167,17 @@
                 períodos: revíselos antes de agregarlos. Todos entran como "Con aportes": cambie el origen de los que no los
                 tengan. El texto no se guarda ni se envía a ningún lado.
             </p>
-            <textarea rows="8" class="texto-importar" @bind="_textoAImportar" @bind:after="DescartarPropuestaVieja" placeholder="Pegue acá el texto de la historia laboral"></textarea>
+            <textarea rows="8" class="texto-importar" @bind="_textoAImportar" @bind:after="DescartarPropuestaVieja" placeholder="Pegue acá el texto de la historia laboral" disabled="@_leyendoPdf"></textarea>
             <p>
                 <label>
                     O abrir un archivo:
-                    <InputFile @key="_intentosDeImportacion" OnChange="AbrirTextoAImportar" accept=".pdf,.txt,.html,.htm" />
+                    <InputFile @key="_intentosDeImportacion" OnChange="AbrirTextoAImportar" accept=".pdf,.txt,.html,.htm" disabled="@_leyendoPdf" />
                 </label>
-                <button type="button" @onclick="LeerTextoAImportar">Leer</button>
+                <button type="button" @onclick="LeerTextoAImportar" disabled="@_leyendoPdf">Leer</button>
+                @if (_leyendoPdf)
+                {
+                    <button type="button" @onclick="CancelarLectura">Cancelar la lectura</button>
+                }
             </p>
             @if (_mensajeImportacion is not null)
             {
@@ -296,6 +302,17 @@
     private ResultadoDeImportacion? _importacion;
     private string? _mensajeImportacion;
     private int _intentosDeImportacion;
+    private bool _leyendoPdf;
+    private CancellationTokenSource _cancelacionDeLectura = new();
+
+    // Al salir de la pantalla se cortan las lecturas en curso (un modelo de visión puede tardar minutos por página).
+    public void Dispose()
+    {
+        _cancelacionDeLectura.Cancel();
+        _cancelacionDeLectura.Dispose();
+    }
+
+    private void CancelarLectura() => _cancelacionDeLectura.Cancel();
 
     // Caso de "Mis casos" que está en pantalla (ADR 0012): nulo si es un caso nuevo o abierto desde un archivo.
     private long? _idGuardado;
@@ -580,11 +597,12 @@
         // otro archivo (quizás de otro cliente) creyendo que son de este.
         (_importacion, _textoAImportar, _mensajeImportacion) = (null, string.Empty, null);
         var esPdf = e.File.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
-        var maximoEnBytes = esPdf ? LectorDePdf.TamanioMaximoEnBytes : ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
+        // Un PDF escaneado (fotos) pesa mucho más que uno con texto (ADR 0019).
+        var maximoEnBytes = esPdf ? LectorDePdf.TamanioMaximoEscaneadoEnBytes : ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
         if (e.File.Size > maximoEnBytes)
         {
             _mensajeImportacion = esPdf
-                ? LectorDePdf.MensajeDemasiadoGrande
+                ? $"El PDF es demasiado grande (máximo {LectorDePdf.TamanioMaximoEscaneadoEnBytes / (1024 * 1024)} MB)."
                 : "El archivo es demasiado grande para ser una historia laboral (máximo 1 MB).";
             return;
         }
@@ -615,7 +633,7 @@
         LecturaDePdf lectura;
         try
         {
-            lectura = await Task.Run(() => LectorDePdf.Leer(bytes)).WaitAsync(TimeSpan.FromSeconds(20));
+            lectura = await Task.Run(() => LectorDePdf.Leer(bytes, LectorDePdf.TamanioMaximoEscaneadoEnBytes)).WaitAsync(TimeSpan.FromSeconds(30));
         }
         catch (TimeoutException)
         {
@@ -629,12 +647,72 @@
             return;
         }
 
-        _textoAImportar = lectura.Texto;
-        LeerTextoAImportar();
-        if (lectura.AvisoDePaginasSinTexto is { } aviso)
+        if (lectura.PaginasSinTexto.Count == 0)
         {
-            _mensajeImportacion = _mensajeImportacion is null ? aviso : $"{_mensajeImportacion} {aviso}";
+            _textoAImportar = lectura.Texto;
+            LeerTextoAImportar();
+            return;
         }
+
+        await LeerPdfEscaneado(lectura);
+    }
+
+    // ADR 0019, PR 4: las páginas escaneadas se leen con el lector de imágenes (A por defecto, en la PC) y su texto va al
+    // mismo cuadro, a la vista y corregible. El importador propone los períodos como siempre; nada se calcula solo (ADR 0011).
+    private async Task LeerPdfEscaneado(LecturaDePdf lectura)
+    {
+        // Mientras se lee, el cuadro y los botones quedan bloqueados: el resultado no puede pisar otro archivo (quizás de
+        // otro cliente) abierto en el medio. El número de intento protege lo mismo si algo se cuela.
+        var intento = _intentosDeImportacion;
+        _leyendoPdf = true;
+        _cancelacionDeLectura.Dispose();
+        _cancelacionDeLectura = new CancellationTokenSource();
+        var avance = new Progress<(int Pagina, int Total)>(p =>
+        {
+            // Progress encola el aviso: si llega cuando la lectura ya terminó, no pisa el resumen final.
+            if (_leyendoPdf && intento == _intentosDeImportacion)
+            {
+                _mensajeImportacion = $"Leyendo la página escaneada {p.Pagina} de {p.Total} con el {LectorDeImagenes.Descripcion}...";
+                _ = InvokeAsync(StateHasChanged);
+            }
+        });
+        PrevisionAR.Web.Lectura.DocumentoLeido documento;
+        try
+        {
+            documento = await PrevisionAR.Web.Lectura.LectorDeDocumentos.Leer(lectura, LectorDeImagenes, avance, _cancelacionDeLectura.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            _mensajeImportacion = "Se canceló la lectura del PDF. No se cargó nada.";
+            return;
+        }
+        finally
+        {
+            _leyendoPdf = false;
+        }
+
+        if (intento != _intentosDeImportacion)
+        {
+            return;
+        }
+
+        _textoAImportar = documento.Texto;
+        _mensajeImportacion = null;
+        LeerTextoAImportar();
+        var avisos = new List<string>();
+        if (_mensajeImportacion is { } mensaje)
+        {
+            avisos.Add(mensaje);
+        }
+
+        if (documento.PaginasLeidasConElLector > 0)
+        {
+            avisos.Add($"Se leyeron {documento.PaginasLeidasConElLector} de {documento.PaginasEscaneadas} páginas escaneadas con el {LectorDeImagenes.Descripcion}. " +
+                       "El lector puede equivocarse: revise el texto y los períodos propuestos contra el PDF.");
+        }
+
+        avisos.AddRange(documento.Problemas);
+        _mensajeImportacion = string.Join(" ", avisos);
     }
 
     private void AceptarImportacion(bool reemplazar)

@@ -29,7 +29,19 @@ public enum RolDelMensaje
     Asistente,
 }
 
-public sealed record MensajeAlModelo(RolDelMensaje Rol, string Texto);
+public sealed record MensajeAlModelo(RolDelMensaje Rol, string Texto)
+{
+    /// <summary>
+    /// Imágenes que acompañan el texto (ADR 0019: la foto de una página para transcribirla). Vacío en el chat: un
+    /// mensaje sin imágenes se manda exactamente igual que antes.
+    /// </summary>
+    public IReadOnlyList<ImagenDelMensaje> Imagenes { get; init; } = [];
+}
+
+/// <summary>Una imagen para un modelo de visión.</summary>
+/// <param name="TipoMime">"image/png" o "image/jpeg".</param>
+/// <param name="Bytes">El archivo de la imagen.</param>
+public sealed record ImagenDelMensaje(string TipoMime, byte[] Bytes);
 
 /// <summary>Mismos datos → mismo pedido, byte a byte (la huella del permiso de la fase externa depende de eso).</summary>
 /// <param name="Instrucciones">Texto fijo que va como mensaje "system".</param>
