@@ -1,0 +1,166 @@
+@using PrevisionAR.Asistente.Proveedores
+@using PrevisionAR.Web.Guardado
+@using PrevisionAR.Web.Importacion
+@using PrevisionAR.Web.Lectura
+@inject ConfiguracionDeLectura ConfiguracionDeLectura
+@inject FabricaDeLectores Fabrica
+@inject ICifradoDeLaClave Cifrado
+@inject BaseDeCasos Base
+
+@*
+    ADR 0019: lee las páginas escaneadas con el lector elegido en "Configuración". Con la opción C, antes de que salga
+    nada, muestra cada imagen recortada tal como se mandaría y espera "Enviar" o "Cancelar" (Cancelar por defecto).
+*@
+@if (_confirmacion is { } confirmacion)
+{
+    <div class="aviso confirmacion-de-envio" role="dialog" aria-labelledby="titulo-confirmacion">
+        <h3 id="titulo-confirmacion">¿Enviar estas imágenes a internet?</h3>
+        <p>
+            Se van a enviar a <strong>@confirmacion.Destino</strong> (modelo @confirmacion.Modelo) para que las transcriba.
+            Ese proveedor puede guardarlas según sus condiciones. Usted es responsable de contar con la autorización de su cliente.
+        </p>
+        @if (confirmacion.Preparado.ParaEnviar.Count == 0)
+        {
+            <p>Ninguna página se puede enviar: todas se leen en esta PC con el lector de texto de Windows.</p>
+        }
+        else
+        {
+            <p>
+                Se mandan solo estas partes de las páginas (la tabla, sin el encabezado). Revise que no aparezca el nombre de
+                la persona ni otro dato personal: el programa no puede detectar un nombre escrito dentro de la tabla.
+                Desmarque las que no quiera mandar; esas se leen en esta PC.
+            </p>
+            @foreach (var pagina in confirmacion.Preparado.ParaEnviar)
+            {
+                <figure class="imagen-a-enviar">
+                    <label>
+                        <input type="checkbox" checked="@confirmacion.Marcadas.Contains(pagina.NumeroDePagina)"
+                               @onchange="e => Marcar(pagina.NumeroDePagina, e.Value is true)" />
+                        Enviar la página @pagina.NumeroDePagina (@Tamanio(pagina.Recortada.Bytes.Length))
+                    </label>
+                    <img src="@($"data:image/png;base64,{Convert.ToBase64String(pagina.Recortada.Bytes)}")"
+                         alt="Parte de la página @pagina.NumeroDePagina que se enviaría" />
+                </figure>
+            }
+        }
+        @if (confirmacion.Preparado.NoSeMandan.Count > 0)
+        {
+            <p>No se mandan (se leen en esta PC):</p>
+            <ul>
+                @foreach (var pagina in confirmacion.Preparado.NoSeMandan)
+                {
+                    <li>Página @pagina.NumeroDePagina: @pagina.Motivo</li>
+                }
+            </ul>
+        }
+        <p>
+            <button type="button" class="principal" @onclick="Cancelar" autofocus>Cancelar</button>
+            <button type="button" @onclick="Enviar" disabled="@(confirmacion.Marcadas.Count == 0)">Enviar @confirmacion.Marcadas.Count imágenes</button>
+        </p>
+    </div>
+}
+
+@code {
+    private Confirmacion? _confirmacion;
+
+    /// <summary>Para los mensajes de la pantalla ("con el ...").</summary>
+    public string Descripcion { get; private set; } = string.Empty;
+
+    protected override void OnInitialized() => Descripcion = DescripcionDe(ConfiguracionDeLectura.Leer().Preferencia);
+
+    /// <summary>
+    /// Lee el PDF con el lector elegido. Lanza OperationCanceledException si el abogado cancela (la lectura o el envío).
+    /// </summary>
+    public async Task<DocumentoLeido> Leer(LecturaDePdf pdf, TipoDeDocumento tipo, IProgress<(int Pagina, int Total)>? avance, CancellationToken cancelacion)
+    {
+        var preferencia = ConfiguracionDeLectura.Leer().Preferencia;
+        Descripcion = DescripcionDe(preferencia);
+        var local = Fabrica.Crear(preferencia);
+        if (preferencia.Lector != LectorElegido.C || pdf.PaginasSinTexto.Count == 0)
+        {
+            return await LectorDeDocumentos.Leer(pdf, local, avance, cancelacion);
+        }
+
+        // Nunca se cambia solo a otro lector: si falta algo de C, se dice y no se lee.
+        var clave = preferencia.NubeConfigurada ? await Cifrado.Descifrar(preferencia.ClaveCifradaC!) : null;
+        if (clave is null)
+        {
+            return new DocumentoLeido([], ["No se pudo usar el proveedor en internet: revise la opción C en Configuración (la clave guardada solo sirve en esta cuenta de Windows)."], pdf.PaginasSinTexto.Count, 0);
+        }
+
+        var proveedor = Fabrica.ProveedorEnLaNube(preferencia, clave);
+        try
+        {
+            var tipoDeDocumento = tipo == TipoDeDocumento.Prpa ? "PRPA" : "historia laboral";
+            return await LectorDeDocumentos.LeerConLaNube(
+                pdf, tipo, Fabrica.OcrLocal, proveedor, preferencia.DireccionC!, local,
+                preparado => Preguntar(preparado, preferencia),
+                huellas => Base.RegistrarEnvioExterno(preferencia.DireccionC!.AbsoluteUri, preferencia.ModeloC, tipoDeDocumento, huellas),
+                cancelacion);
+        }
+        finally
+        {
+            (proveedor as IDisposable)?.Dispose();
+            _confirmacion = null;
+        }
+    }
+
+    private static string DescripcionDe(PreferenciaDeLectura preferencia) => preferencia.Lector switch
+    {
+        LectorElegido.B when !string.IsNullOrWhiteSpace(preferencia.ModeloB) => $"modelo de visión {preferencia.ModeloB} (en esta PC)",
+        LectorElegido.C when preferencia.NubeConfigurada => $"modelo {preferencia.ModeloC} en internet (con su permiso)",
+        _ => "lector de texto de Windows (en esta PC)",
+    };
+
+    private async Task<IReadOnlyCollection<int>?> Preguntar(EnvioPreparado preparado, PreferenciaDeLectura preferencia)
+    {
+        var confirmacion = new Confirmacion(preparado, preferencia.DireccionC!.AbsoluteUri, preferencia.ModeloC);
+        _confirmacion = confirmacion;
+        await InvokeAsync(StateHasChanged);
+        return await confirmacion.Respuesta.Task;
+    }
+
+    private void Marcar(int pagina, bool marcada)
+    {
+        if (_confirmacion is null)
+        {
+            return;
+        }
+
+        if (marcada)
+        {
+            _confirmacion.Marcadas.Add(pagina);
+        }
+        else
+        {
+            _confirmacion.Marcadas.Remove(pagina);
+        }
+    }
+
+    private void Enviar() => Responder([.. _confirmacion?.Marcadas ?? []]);
+
+    private void Cancelar() => Responder(null);
+
+    private void Responder(IReadOnlyCollection<int>? marcadas)
+    {
+        var confirmacion = _confirmacion;
+        _confirmacion = null;
+        confirmacion?.Respuesta.TrySetResult(marcadas);
+    }
+
+    private static string Tamanio(int bytes) => bytes >= 1024 * 1024 ? $"{bytes / (1024.0 * 1024):0.0} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+
+    /// <summary>Lo que se muestra mientras se espera la respuesta. Arranca con todas marcadas.</summary>
+    private sealed class Confirmacion(EnvioPreparado preparado, string destino, string modelo)
+    {
+        public EnvioPreparado Preparado { get; } = preparado;
+
+        public string Destino { get; } = destino;
+
+        public string Modelo { get; } = modelo;
+
+        public HashSet<int> Marcadas { get; } = [.. preparado.ParaEnviar.Select(p => p.NumeroDePagina)];
+
+        public TaskCompletionSource<IReadOnlyCollection<int>?> Respuesta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+}

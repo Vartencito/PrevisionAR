@@ -92,6 +92,7 @@ builder.Services.AddSingleton<IOcrLocal>(_ => OperatingSystem.IsWindowsVersionAt
 // Lector de las páginas escaneadas (ADR 0019): el elegido en "Configuración" (A por defecto). Se arma en cada pantalla,
 // así un cambio de configuración vale para la próxima lectura sin reiniciar.
 builder.Services.AddSingleton(new ConfiguracionDeLectura(carpetaDeDatos, builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton<ICifradoDeLaClave>(_ => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? new CifradoDeWindows() : new SinCifradoDeLaClave());
 builder.Services.AddSingleton(servicios => new FabricaDeLectores(
     servicios.GetRequiredService<IOcrLocal>(),
     configuracion => ProveedorCompatibleConOpenAI.Crear(configuracion)));
