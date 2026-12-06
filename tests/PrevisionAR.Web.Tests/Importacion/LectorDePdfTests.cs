@@ -90,6 +90,35 @@ public sealed class LectorDePdfTests
         Assert.Equal(2, lectura.Paginas.Count);
     }
 
+    [Fact]
+    public void Leer_PaginaEscaneada_GuardaSuImagenMasGrandeParaLeerla()
+    {
+        var foto = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Lectura", "Muestras", "prpa-ficticio.png"));
+        var bytes = PdfConTabla((pdf, _) =>
+        {
+            var pagina = pdf.AddPage(PageSize.A4);
+            pagina.AddPng(foto, new PdfRectangle(20, 300, 575, 400));
+            pagina.AddPng(foto, new PdfRectangle(20, 20, 60, 30)); // una marca chica, como "Escaneado con..."
+        });
+
+        var lectura = LectorDePdf.Leer(bytes);
+
+        Assert.Null(lectura.Paginas[0].Imagen);
+        var imagen = lectura.Paginas[1].Imagen;
+        Assert.NotNull(imagen);
+        Assert.Equal(2, imagen.NumeroDePagina);
+        Assert.Equal(FormatoDeImagen.Png, imagen.Formato);
+        Assert.True(imagen.Bytes.Length > 1000);
+    }
+
+    [Fact]
+    public void Leer_PdfMayorQueElTopePedido_LoRechazaConElTope()
+    {
+        var lectura = LectorDePdf.Leer(PdfConTabla(), tamanioMaximo: 100);
+
+        Assert.Equal("El PDF es demasiado grande (máximo 0 MB).", lectura.Error);
+    }
+
     [Theory]
     [InlineData(new int[0], null)]
     [InlineData(new[] { 2 }, "La página 2 del PDF no tiene texto (parece escaneada) y no se leyó: revísela a mano.")]
