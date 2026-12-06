@@ -9,8 +9,11 @@ public sealed record RemuneracionesLeidas(IReadOnlyList<RemuneracionMensual> Mes
 
 /// <summary>
 /// Lee las remuneraciones que el abogado pega (del PRPA, de una planilla o escritas a mano) para R009.
-/// Una línea por mes: "MM/AAAA remuneración coeficiente", separados por espacios, tabulaciones o punto y coma
-/// (así quedan al copiar de Excel). Solo traduce texto a datos: no calcula nada.
+/// Una línea por mes, en uno de dos formatos:
+/// - la línea del "Detalle de remuneraciones" del PRPA, tal cual: "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000"
+///   (año, desde, hasta, cantidad de meses, moneda, importe original e importe actualizado);
+/// - "MM/AAAA remuneración coeficiente", separados por espacios, tabulaciones o punto y coma (así quedan al copiar de Excel).
+/// Solo traduce texto a datos: no calcula nada.
 /// </summary>
 public static partial class RemuneracionesPegadas
 {
@@ -45,6 +48,18 @@ public static partial class RemuneracionesPegadas
 
     private static (RemuneracionMensual? Mes, string? Problema) LeerLinea(string linea)
     {
+        var prpa = LineaDelPrpa().Match(linea);
+        if (prpa.Success)
+        {
+            return LeerLineaDelPrpa(prpa);
+        }
+
+        if (ComienzoDelPrpa().IsMatch(linea))
+        {
+            return (null, "Parece una línea del PRPA pero no se entiende. Tiene que ser año, fecha desde, fecha hasta, cantidad de meses, " +
+                          "moneda, importe original e importe actualizado (por ejemplo: 2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000).");
+        }
+
         // El "$" se quita antes de partir la línea: "$ 125.000,50" no son dos partes.
         var partes = Separadores().Split(linea.Replace("$", " ", StringComparison.Ordinal).Trim());
         var formato = $"Tiene que ser mes/año, remuneración y coeficiente (por ejemplo: {Ejemplo}).";
@@ -78,6 +93,38 @@ public static partial class RemuneracionesPegadas
             int.Parse(mes.Groups["mes"].Value, CultureInfo.InvariantCulture),
             remuneracion,
             coeficiente), null);
+    }
+
+    private static (RemuneracionMensual? Mes, string? Problema) LeerLineaDelPrpa(Match prpa)
+    {
+        var anio = int.Parse(prpa.Groups["anio"].Value, CultureInfo.InvariantCulture);
+        var anioDesde = int.Parse(prpa.Groups["anioDesde"].Value, CultureInfo.InvariantCulture);
+        var mes = int.Parse(prpa.Groups["mes"].Value, CultureInfo.InvariantCulture);
+        if (anio != anioDesde)
+        {
+            return (null, $"El año {anio} no coincide con la fecha desde ({anioDesde}). Revise la línea.");
+        }
+
+        var cantidad = int.Parse(prpa.Groups["cantidad"].Value, CultureInfo.InvariantCulture);
+        if (cantidad != 1)
+        {
+            return (null, $"La línea abarca {cantidad} meses: el promedio necesita una línea por mes.");
+        }
+
+        foreach (var importe in new[] { prpa.Groups["original"].Value, prpa.Groups["actualizado"].Value })
+        {
+            if (EsAmbiguo(importe))
+            {
+                return (null, $"\"{importe}\" puede leerse de dos maneras (miles o decimales). Revise la línea.");
+            }
+        }
+
+        if (Importe(prpa.Groups["original"].Value) is not { } original || Importe(prpa.Groups["actualizado"].Value) is not { } actualizado)
+        {
+            return (null, "No se entienden el importe original y el actualizado. Revise la línea.");
+        }
+
+        return (RemuneracionMensual.DelPrpa(anio, mes, original, actualizado), null);
     }
 
     /// <summary>
@@ -145,6 +192,12 @@ public static partial class RemuneracionesPegadas
 
     [GeneratedRegex(@"^(?<mes>\d{1,2})/(?<anio>\d{4})$")]
     private static partial Regex MesYAnio();
+
+    [GeneratedRegex(@"^(?<anio>\d{4})\s+\d{2}\.(?<mes>\d{2})\.(?<anioDesde>\d{4})\s+\d{2}\.\d{2}\.\d{4}\s+(?<cantidad>\d+)\s+(?:[A-Za-z$]+\s+)?(?<original>[\d.,]+)\s+(?<actualizado>[\d.,]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex LineaDelPrpa();
+
+    [GeneratedRegex(@"^\d{4}\s+\d{2}\.\d{2}\.\d{4}\s")]
+    private static partial Regex ComienzoDelPrpa();
 
     [GeneratedRegex(@"^\d{1,3}[.,]\d{3}$")]
     private static partial Regex UnSeparadorYTresCifras();

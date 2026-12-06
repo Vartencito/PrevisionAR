@@ -1,6 +1,9 @@
 namespace PrevisionAR.Motor.Haber;
 
-/// <summary>Un mes del PRPA: remuneración y coeficiente de actualización tal como los informa ANSES.</summary>
+/// <summary>
+/// Un mes del PRPA. El PRPA informa la remuneración original y la actualizada (no el coeficiente): para ese caso
+/// se usa <see cref="DelPrpa"/>. Si el abogado tiene el coeficiente, se construye directamente.
+/// </summary>
 /// <param name="Anio">Año del mes (por ejemplo 2020).</param>
 /// <param name="Mes">Mes, de 1 a 12.</param>
 /// <param name="Remuneracion">Remuneración del mes, sin aguinaldo (Ley 24.241, art. 25).</param>
@@ -9,6 +12,16 @@ public sealed record RemuneracionMensual(int Anio, int Mes, decimal Remuneracion
 {
     /// <summary>El mes como lo escribe ANSES: "03/2020".</summary>
     public string MesYAnio => $"{Mes:00}/{Anio}";
+
+    /// <summary>Importe actualizado tal como lo informa el PRPA. Si está, se usa tal cual en lugar de remuneración × coeficiente.</summary>
+    public decimal? ActualizadaInformada { get; init; }
+
+    /// <summary>
+    /// Un mes con los dos importes del PRPA. El coeficiente se deduce (actualizada ÷ original) solo para mostrarlo;
+    /// el cálculo usa la actualizada tal cual, para no arrastrar diferencias de redondeo (ficha R009, criterio 9).
+    /// </summary>
+    public static RemuneracionMensual DelPrpa(int anio, int mes, decimal original, decimal actualizada) =>
+        new(anio, mes, original, original > 0m ? actualizada / original : 0m) { ActualizadaInformada = actualizada };
 }
 
 /// <summary>
@@ -23,4 +36,7 @@ public sealed record DatosDelPromedio(IReadOnlyList<RemuneracionMensual> Meses)
 
     /// <summary>Promedio que informa ANSES. Opcional: sin él, solo se calcula.</summary>
     public decimal? PromedioAnses { get; init; }
+
+    /// <summary>"Sumatoria de Remuneraciones" (relación de dependencia) del detalle del beneficio. Opcional.</summary>
+    public decimal? SumatoriaAnses { get; init; }
 }
