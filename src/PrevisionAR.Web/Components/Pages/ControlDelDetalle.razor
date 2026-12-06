@@ -45,7 +45,7 @@
     <section>
         <h2>Importes del detalle</h2>
         <p>
-            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" /></label>
+            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" @bind:after="OlvidarPromedio" /></label>
             <label>Haber Autónomos (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioAutonomos" /></label>
         </p>
         <p>
@@ -57,8 +57,46 @@
     </section>
 
     <section>
+        <h2>Probar el promedio de dependencia con las 120 remuneraciones (opcional, ficha R009)</h2>
+        <p class="nota">
+            Pegue los 120 meses del PRPA, uno por línea: mes/año, remuneración y coeficiente de actualización
+            (por ejemplo: <code>03/2020 125.000,50 1,234567</code>). Puede copiarlos de una planilla. No incluya el aguinaldo.
+            El programa compara el resultado con el "Haber Rel. Dep." de arriba.
+        </p>
+        <textarea rows="8" class="texto-importar" aria-label="Remuneraciones del PRPA" @bind="_remuneracionesPegadas" @bind:after="OlvidarPromedio"></textarea>
+        <p>
+            <label>Tope: base imponible máxima vigente al cese (opcional): <input type="number" step="0.01" @bind="_tope" @bind:after="OlvidarPromedio" /></label>
+        </p>
+        <button type="button" @onclick="CalcularPromedio">Calcular el promedio</button>
+        @if (_noLeidas.Count > 0)
+        {
+            <div class="error">
+                <p>Hay líneas que no se pudieron leer. Corríjalas y vuelva a calcular:</p>
+                <ul>
+                    @foreach (var linea in _noLeidas)
+                    {
+                        <li>@linea</li>
+                    }
+                </ul>
+            </div>
+        }
+        else if (_promedio is { Problemas.Count: > 0 } conProblemas)
+        {
+            <div class="error">
+                <p>No se puede calcular el promedio (se leyeron @_cantidadLeida meses):</p>
+                <ul>
+                    @foreach (var problema in conProblemas.Problemas)
+                    {
+                        <li>@problema</li>
+                    }
+                </ul>
+            </div>
+        }
+    </section>
+
+    <section>
         <button type="button" class="principal" @onclick="Controlar">Controlar</button>
-        @if (_control is not null)
+        @if (_control is not null || _promedio?.Promedio is not null)
         {
             <button type="button" @onclick="Imprimir">Imprimir informe o guardar como PDF</button>
         }
@@ -179,10 +217,128 @@
     </article>
 }
 
+@if (_promedio is { Promedio: { } promedio } calculo)
+{
+    <article class="informe">
+        <header>
+            <h2>Promedio de las 120 remuneraciones actualizadas</h2>
+            <p>Ficha @calculo.Regla</p>
+        </header>
+
+        <p class="@(calculo.Diferencia is null || _promedioCopiado ? "" : calculo.CoincideConAnses ? "resultado-ok" : "resultado-diferencia")">
+            Promedio calculado: <strong>@FormatoDeTexto.Pesos(promedio)</strong>
+            @if (!_promedioCopiado)
+            {
+                @(" · " + (calculo.ComparacionConAnses ?? "Cargue el \"Haber Rel. Dep.\" para compararlo."))
+            }
+        </p>
+        @if (_promedioCopiado)
+        {
+            <p class="nota solo-pantalla">Se copió el promedio al "Haber Rel. Dep.". Toque "Controlar" para calcular la PC y la PAP.</p>
+        }
+        else if (calculo.PromedioAnses is null)
+        {
+            @* Solo sin el dato de ANSES: si estuviera, copiarlo encima borraría lo que se quiere comparar. *@
+            <p class="solo-pantalla">
+                <button type="button" @onclick="UsarPromedio">Usar este promedio como "Haber Rel. Dep." para la PC y la PAP</button>
+            </p>
+        }
+
+        <section>
+            <h3>Cómo se calculó</h3>
+            <ol>
+                @foreach (var paso in calculo.Explicacion)
+                {
+                    <li>@paso</li>
+                }
+            </ol>
+        </section>
+
+        <section>
+            <h3>Mes por mes</h3>
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Mes</th>
+                        <th>Remuneración</th>
+                        <th>Coeficiente</th>
+                        <th>Actualizada</th>
+                        <th>Entra en el promedio</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var mes in calculo.Detalle)
+                    {
+                        <tr>
+                            <td>@mes.Mes.MesYAnio</td>
+                            <td>@FormatoDeTexto.Pesos(mes.Mes.Remuneracion)</td>
+                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</td>
+                            <td>@ConTodasLasCifras(mes.Actualizada)</td>
+                            <td>@ConTodasLasCifras(mes.Computada)@(mes.TopeAplicado ? " (tope)" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h3>Normas y criterios todavía no confirmados</h3>
+            <ul>
+                @foreach (var norma in CatalogoDeFichas.PromedioDeRemuneraciones.Normas)
+                {
+                    <li>@norma</li>
+                }
+            </ul>
+            <p>A confirmar con un previsionalista:</p>
+            <ul>
+                @foreach (var punto in CatalogoDeFichas.PromedioDeRemuneraciones.PuntosAValidar)
+                {
+                    <li>@punto</li>
+                }
+            </ul>
+        </section>
+    </article>
+}
+
 @code {
     private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
     private ControlHecho? _control;
     private string? _error;
+    private string? _remuneracionesPegadas;
+    private decimal? _tope;
+    private IReadOnlyList<string> _noLeidas = [];
+    private int _cantidadLeida;
+    private ResultadoDelPromedio? _promedio;
+    private bool _promedioCopiado;
+
+    // R009: el promedio de ANSES es el "Haber Rel. Dep." que ya se cargó arriba; la Web solo traslada los datos.
+    private void CalcularPromedio()
+    {
+        _promedioCopiado = false;
+        var leidas = RemuneracionesPegadas.Leer(_remuneracionesPegadas);
+        _noLeidas = leidas.NoLeidas;
+        _cantidadLeida = leidas.Meses.Count;
+        _promedio = _noLeidas.Count > 0
+            ? null
+            : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia });
+    }
+
+    // Si cambian los datos, el resultado anterior ya no corresponde: se borra para no mostrar una comparación vieja.
+    private void OlvidarPromedio()
+    {
+        _promedio = null;
+        _promedioCopiado = false;
+    }
+
+    // Remuneración × coeficiente tiene más de dos decimales: se muestran todos para que el abogado vea lo mismo que suma el motor.
+    private static string ConTodasLasCifras(decimal importe) =>
+        "$ " + importe.ToString("#,0.00##########", System.Globalization.CultureInfo.GetCultureInfo("es-AR"));
+
+    private void UsarPromedio()
+    {
+        _detalle.PromedioDependencia = _promedio?.Promedio;
+        _promedioCopiado = true;
+    }
 
     private void Controlar()
     {

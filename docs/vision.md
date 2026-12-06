@@ -64,6 +64,6 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R006 — PUAM y prestación por edad avanzada (borrador con criterios y casos; falta validar con previsionalista)
 - [ ] R007 — Control del detalle del beneficio: recalcular PC y PAP (implementada, con pantalla propia; revisada según el ADR 0010; falta validar con previsionalista)
 - [ ] R008 — Aviso de posible régimen diferencial o especial (implementada; revisada según el ADR 0010; falta validar con previsionalista)
-- [ ] R009 — Promedio de las 120 remuneraciones actualizadas, para probar el cálculo de ANSES (borrador con criterios y casos; falta validar con previsionalista)
+- [ ] R009 — Promedio de las 120 remuneraciones actualizadas, para probar el cálculo de ANSES (implementada, en la pantalla "Control del detalle del beneficio"; revisada según el ADR 0010; falta validar con previsionalista)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.
