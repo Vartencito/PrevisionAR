@@ -244,7 +244,7 @@ El asistente es un chat: usted le escribe una pregunta sobre el caso que tiene e
 - **Repite y explica** los resultados que calculó el programa: servicios, superposiciones, edad, requisitos de la PBU, avisos.
 - **No calcula ni decide.** Si le pide un cálculo nuevo ("¿y si trabaja dos años más?"), le va a pedir que cargue el período y toque **Calcular**.
 - **No es un criterio jurídico** ni reemplaza el informe. Verifique siempre en el informe.
-- **Nada del chat cambia sus casos**, se guarda o se imprime. Si sale de la página, cambia el caso en pantalla, vuelve a calcular o cierra el programa, la conversación se borra. En la pantalla de carga, los enlaces a otros casos se abren en otra pestaña, para no perder lo que está editando.
+- **Nada del chat cambia sus casos**, se guarda o se imprime. Si sale de la página, cambia el caso en pantalla, vuelve a calcular con otros datos o cierra el programa, la conversación se borra. En la pantalla de carga, los enlaces a otros casos se abren en otra pestaña, para no perder lo que está editando.
 
 **Instalarlo (una sola vez):** el asistente usa **Ollama**, un programa gratuito que hace funcionar un modelo de IA en su propia PC.
 
