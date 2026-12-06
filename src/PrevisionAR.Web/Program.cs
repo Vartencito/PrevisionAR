@@ -5,6 +5,8 @@ using PrevisionAR.Web.Actualizaciones;
 using PrevisionAR.Web.Casos;
 using PrevisionAR.Web.Components;
 using PrevisionAR.Web.Guardado;
+using PrevisionAR.Web.Lectura;
+using PrevisionAR.Web.Lectura.Windows;
 using PrevisionAR.Web.Reportes;
 
 // Para que los mensajes en español de la ventana del programa muestren bien los acentos.
@@ -84,6 +86,8 @@ builder.Services.AddSingleton(ejecucion);
 
 // Asistente de IA (ADR 0017): su configuración, en un archivo aparte, y la forma de crear el proveedor sin que la Web
 // escriba código de red (la red vive en el proyecto Asistente).
+// ADR 0019: lector de texto de imágenes de Windows (opción A); fuera de Windows no hay.
+builder.Services.AddSingleton<IOcrLocal>(_ => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? new OcrDeWindows() : new SinOcrLocal());
 builder.Services.AddSingleton(new ConfiguracionDelAsistente(carpetaDeDatos, builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI>>(ProveedorCompatibleConOpenAI.Crear);
 // Reportar un problema (ADR 0018): el envío al buzón de reportes y el correo para responder que dejó el abogado.

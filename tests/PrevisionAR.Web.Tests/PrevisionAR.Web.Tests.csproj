@@ -3,6 +3,11 @@
   <!-- Tests del código puro de la Web (ADR 0007). Mismos paquetes y versiones que PrevisionAR.Motor.Tests. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- ADR 0019: compila para Windows por el lector de texto de imágenes (Windows.Media.Ocr, solo en Lectura/Windows/).
+         Corre en Windows 10 1809 o posterior; EnableWindowsTargeting permite compilar y probar en el CI de Linux. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,6 +19,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Imágenes ficticias para el lector de texto (ADR 0019). -->
+    <None Include="Lectura\Muestras\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
