@@ -524,6 +524,7 @@ public class ProveedorCompatibleConOpenAITests
         await proveedor.Comprobar(CancellationToken.None);
 
         Assert.Equal("Bearer", manejador.UltimoPedido!.Headers.Authorization!.Scheme);
+        Assert.Equal("clave-ficticia", manejador.UltimoPedido.Headers.Authorization.Parameter);
     }
 
     /// <summary>

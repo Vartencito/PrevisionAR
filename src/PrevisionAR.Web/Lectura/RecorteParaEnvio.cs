@@ -28,7 +28,9 @@ public sealed record RecorteCalculado(ZonaDeRecorte? Zona, string? MotivoParaNoM
 /// 3. La zona es el rectángulo de ese bloque con un margen chico. Si alguna palabra de afuera del bloque cae dentro
 ///    (hoja muy girada, encabezado pegado a la tabla), la página no se manda.
 /// 4. Si dentro hay un CUIL de persona o un DNI, la página no se manda.
-/// Límite conocido: un nombre escrito dentro de la tabla no se detecta (por eso el abogado ve cada imagen antes).
+/// Límites conocidos: un nombre escrito dentro de la tabla, o una nota al margen a la altura de un renglón, no se
+/// detecta (por eso el abogado ve cada imagen antes de mandarla). Con la hoja girada, la zona se corta derecha y a todo
+/// el ancho: si toca el encabezado, la página no se manda (falla segura).
 /// </summary>
 public static partial class RecorteParaEnvio
 {
@@ -37,9 +39,6 @@ public static partial class RecorteParaEnvio
     /// (solicitud, nacimiento, cese), pero no una docena.
     /// </summary>
     public const int RenglonesMinimos = 6;
-
-    // Dos palabras van en el mismo renglón si sus centros enderezados están a menos de esta fracción de la altura de letra.
-    private const double FraccionDeAlturaParaElMismoRenglon = 0.6;
 
     // Dos renglones de tabla separados por más de esta cantidad de alturas de letra no son del mismo bloque: una fecha
     // del encabezado o del pie, aunque tenga el formato de la tabla, queda lejos.
@@ -57,15 +56,18 @@ public static partial class RecorteParaEnvio
     public static RecorteCalculado Calcular(PalabrasDeLaImagen leidas, TipoDeDocumento tipo)
     {
         ArgumentNullException.ThrowIfNull(leidas);
-        var renglones = Renglones(leidas);
-        var bloque = BloqueMasLargo(renglones, tipo, Mediana(leidas.Palabras.Select(p => p.Alto)));
+        // Los renglones se arman igual que para leer la página (RenglonesDePalabras): enderezados y de izquierda a derecha.
+        var renglones = RenglonesDePalabras.Agrupar(leidas.Palabras, leidas.AnguloDelTexto)
+            .Select(r => r.Select(p => p.Palabra).ToList())
+            .ToList();
+        var bloque = BloqueMasLargo(renglones, tipo, RenglonesDePalabras.AlturaDeLetra(leidas.Palabras));
         if (bloque.Count < RenglonesMinimos)
         {
             return new RecorteCalculado(null, SinTabla);
         }
 
         var deLaTabla = bloque.SelectMany(r => r).ToList();
-        var altura = Mediana(deLaTabla.Select(p => p.Alto));
+        var altura = RenglonesDePalabras.AlturaDeLetra(deLaTabla);
         var margen = altura * AlturasDeMargen;
         var arriba = Math.Max(0, deLaTabla.Min(p => p.Arriba) - margen);
         var abajo = Math.Min(leidas.Alto, deLaTabla.Max(p => p.Arriba + p.Alto) + margen);
@@ -93,41 +95,6 @@ public static partial class RecorteParaEnvio
     }
 
     private static string Texto(List<PalabraUbicada> renglon) => string.Join(' ', renglon.Select(p => p.Texto.Trim()));
-
-    // Renglones de arriba hacia abajo, cada uno con sus palabras de izquierda a derecha, en la hoja enderezada.
-    private static List<List<PalabraUbicada>> Renglones(PalabrasDeLaImagen leidas)
-    {
-        var (seno, coseno) = Math.SinCos(leidas.AnguloDelTexto * Math.PI / 180);
-        var validas = leidas.Palabras.Where(p => !string.IsNullOrWhiteSpace(p.Texto)).ToList();
-        if (validas.Count == 0)
-        {
-            return [];
-        }
-
-        var tolerancia = Math.Max(Mediana(validas.Select(p => p.Alto)) * FraccionDeAlturaParaElMismoRenglon, 1);
-        var enderezadas = validas.Select(p =>
-        {
-            var x = p.Izquierda + (p.Ancho / 2);
-            var y = p.Arriba + (p.Alto / 2);
-            return (Palabra: p, X: (x * coseno) + (y * seno), Y: (y * coseno) - (x * seno));
-        }).OrderBy(p => p.Y);
-
-        var renglones = new List<List<(PalabraUbicada Palabra, double X, double Y)>>();
-        foreach (var palabra in enderezadas)
-        {
-            var ultimo = renglones.LastOrDefault();
-            if (ultimo is not null && Math.Abs(ultimo.Average(p => p.Y) - palabra.Y) <= tolerancia)
-            {
-                ultimo.Add(palabra);
-            }
-            else
-            {
-                renglones.Add([palabra]);
-            }
-        }
-
-        return [.. renglones.Select(r => r.OrderBy(p => p.X).Select(p => p.Palabra).ToList())];
-    }
 
     // El bloque más largo de renglones de tabla seguidos. Un renglón que no es de tabla, o un hueco grande, corta el bloque.
     private static List<List<PalabraUbicada>> BloqueMasLargo(List<List<PalabraUbicada>> renglones, TipoDeDocumento tipo, double altura)
@@ -170,7 +137,7 @@ public static partial class RecorteParaEnvio
     // El CUIT de una empresa (30, 33 o 34) es un dato del documento que se acepta mandar (ADR 0014); el de una persona
     // (20, 23, 24 o 27) y el DNI no. Los "teléfonos" no se miran: en una tabla de importes, dos números seguidos
     // ("000000 1250000") parecen uno y frenarían todas las páginas. En la historia laboral, un empleador persona física
-    // (CUIT 20, 23 o 27) también frena la página: falla segura, se lee en la PC.
+    // (CUIT 20, 23, 24 o 27) también frena la página: falla segura, se lee en la PC.
     private static bool EsDeUnaPersona(DatoPersonalDetectado dato)
     {
         if (dato.Tipo is TipoDeDatoPersonal.Telefono)
@@ -187,12 +154,6 @@ public static partial class RecorteParaEnvio
         return !(digitos.StartsWith("30", StringComparison.Ordinal)
             || digitos.StartsWith("33", StringComparison.Ordinal)
             || digitos.StartsWith("34", StringComparison.Ordinal));
-    }
-
-    private static double Mediana(IEnumerable<double> valores)
-    {
-        var ordenados = valores.Where(v => v > 0).Order().ToArray();
-        return ordenados.Length == 0 ? 10 : ordenados[ordenados.Length / 2];
     }
 
     [GeneratedRegex(@"\b\d{2}\.\d{2}\.\d{4}\b")]

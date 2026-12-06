@@ -125,4 +125,47 @@ public class RecorteParaEnvioTests
     {
         Assert.Equal(RecorteParaEnvio.SinTabla, Calcular(Renglones(200, 8), TipoDeDocumento.HistoriaLaboral).MotivoParaNoMandar);
     }
+
+    [Fact]
+    public void Calcular_HuecoGrandeEntreDosGrupos_TomaSoloElMasLargo()
+    {
+        // 4 renglones arriba, un hueco de 200 px y 8 abajo: no son la misma tabla.
+        var recorte = Calcular(Renglones(100, 4).Concat(Renglones(460, 8)));
+
+        Assert.Equal(454, recorte.Zona!.Arriba);
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    public void Calcular_CantidadDeRenglones_DesdeSeisEsTabla(int renglones, bool esTabla)
+    {
+        Assert.Equal(esTabla, Calcular(Renglones(200, renglones)).Zona is not null);
+    }
+
+    [Fact]
+    public void Calcular_SinPalabras_NoSeManda()
+    {
+        Assert.Equal(RecorteParaEnvio.SinTabla, Calcular([]).MotivoParaNoMandar);
+    }
+
+    [Fact]
+    public void Calcular_RenglonSinFechaEnElMedio_CortaElBloque()
+    {
+        // Un subtotal en el medio corta la tabla en dos de 4: ninguna llega a 6 y la página se lee en la PC (falla segura).
+        var palabras = Renglones(200, 4).Append(P("Subtotal", 10, 360)).Concat(Renglones(400, 4));
+
+        Assert.Equal(RecorteParaEnvio.SinTabla, Calcular(palabras).MotivoParaNoMandar);
+    }
+
+    [Fact]
+    public void Calcular_HojaGiradaConEncabezado_ElEncabezadoQuedaAfuera()
+    {
+        var inclinacion = Math.Tan(1 * Math.PI / 180);
+        var encabezado = Encabezado().Select(p => p with { Arriba = p.Arriba + (p.Izquierda * inclinacion) });
+
+        var recorte = Calcular(encabezado.Concat(Renglones(200, 8, inclinacion)), angulo: 1);
+
+        Assert.True(recorte.Zona!.Arriba > 50 + 20);
+    }
 }

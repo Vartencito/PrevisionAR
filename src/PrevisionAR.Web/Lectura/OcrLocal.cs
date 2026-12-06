@@ -17,7 +17,7 @@ public abstract record EstadoDelLector
 }
 
 /// <summary>Las palabras que el lector encontró en una imagen, con el giro de la hoja y el tamaño de la imagen.</summary>
-/// <param name="AnguloDelTexto">Grados que está girado el texto (positivo: sube hacia la derecha), si el lector lo informa.</param>
+/// <param name="AnguloDelTexto">Grados que está girado el texto (positivo: el texto baja hacia la derecha, giro horario), si el lector lo informa.</param>
 public sealed record PalabrasDeLaImagen(IReadOnlyList<PalabraUbicada> Palabras, double AnguloDelTexto, int Ancho, int Alto);
 
 /// <summary>
