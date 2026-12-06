@@ -28,4 +28,16 @@ public sealed record ResultadoDelPromedio(
 
     /// <summary>Si el promedio del programa es igual al de ANSES, al centavo.</summary>
     public bool CoincideConAnses => Diferencia == 0m;
+
+    /// <summary>
+    /// La comparación con ANSES en una frase, con el signo explícito ("+$ 0,01": el programa da más que ANSES).
+    /// Nula si falta alguno de los dos promedios. La usan la explicación y la pantalla.
+    /// </summary>
+    public string? ComparacionConAnses => Diferencia switch
+    {
+        null => null,
+        0m => "Coincide al centavo con ANSES.",
+        { } d => $"Promedio de ANSES: {FormatoDeTexto.Pesos(PromedioAnses!.Value)}. " +
+                 $"Diferencia: {(d > 0m ? "+" : "−")}{FormatoDeTexto.Pesos(Math.Abs(d))} (programa menos ANSES).",
+    };
 }

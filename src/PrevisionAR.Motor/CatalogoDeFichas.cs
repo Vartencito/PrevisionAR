@@ -97,7 +97,8 @@ public static class CatalogoDeFichas
         ],
         [
             "Se trunca solo el promedio, no cada mes (pregunta R009-1)",
-            "El tope se aplica a cada remuneración ya actualizada (pregunta R009-2)",
+            "El tope se aplica a cada remuneración ya actualizada; falta confirmar si es el vigente al cese o a la solicitud (pregunta R009-2)",
+            "El aguinaldo no se carga: se supone que el PRPA lo trae aparte o ya sin él (pregunta R009-3)",
             "Con menos de 120 meses no se calcula (preguntas R005-P4 y P-45)",
         ]);
 

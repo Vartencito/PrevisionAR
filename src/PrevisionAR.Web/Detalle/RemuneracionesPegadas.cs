@@ -14,7 +14,7 @@ public sealed record RemuneracionesLeidas(IReadOnlyList<RemuneracionMensual> Mes
 /// </summary>
 public static partial class RemuneracionesPegadas
 {
-    private static readonly CultureInfo Argentina = CultureInfo.GetCultureInfo("es-AR");
+    private const string Ejemplo = "03/2020 125.000,50 1,234567";
 
     public static RemuneracionesLeidas Leer(string? texto)
     {
@@ -29,55 +29,116 @@ public static partial class RemuneracionesPegadas
                 continue;
             }
 
-            if (LeerLinea(linea) is { } mes)
+            var (mes, problema) = LeerLinea(linea);
+            if (mes is not null)
             {
                 meses.Add(mes);
             }
             else
             {
-                noLeidas.Add($"Línea {i + 1}: \"{linea}\". Tiene que ser mes/año, remuneración y coeficiente (por ejemplo: 03/2020 125.000,50 1,234567).");
+                noLeidas.Add($"Línea {i + 1}: \"{linea}\". {problema}");
             }
         }
 
         return new RemuneracionesLeidas(meses, noLeidas);
     }
 
-    private static RemuneracionMensual? LeerLinea(string linea)
+    private static (RemuneracionMensual? Mes, string? Problema) LeerLinea(string linea)
     {
-        var partes = Separadores().Split(linea);
+        // El "$" se quita antes de partir la línea: "$ 125.000,50" no son dos partes.
+        var partes = Separadores().Split(linea.Replace("$", " ", StringComparison.Ordinal).Trim());
+        var formato = $"Tiene que ser mes/año, remuneración y coeficiente (por ejemplo: {Ejemplo}).";
         if (partes.Length != 3)
         {
-            return null;
+            return (null, formato);
         }
 
         var mes = MesYAnio().Match(partes[0]);
-        if (!mes.Success || Importe(partes[1]) is not { } remuneracion || Importe(partes[2]) is not { } coeficiente)
+        if (!mes.Success)
+        {
+            return (null, formato);
+        }
+
+        foreach (var parte in partes[1..])
+        {
+            if (EsAmbiguo(parte))
+            {
+                return (null, $"\"{parte}\" puede leerse de dos maneras (miles o decimales). " +
+                              "Escríbalo con coma decimal y punto de miles, por ejemplo 1.125,00 o 1,125.");
+            }
+        }
+
+        if (Importe(partes[1]) is not { } remuneracion || Importe(partes[2]) is not { } coeficiente)
+        {
+            return (null, formato);
+        }
+
+        return (new RemuneracionMensual(
+            int.Parse(mes.Groups["anio"].Value, CultureInfo.InvariantCulture),
+            int.Parse(mes.Groups["mes"].Value, CultureInfo.InvariantCulture),
+            remuneracion,
+            coeficiente), null);
+    }
+
+    /// <summary>
+    /// Un solo punto o una sola coma seguidos de exactamente tres cifras ("1.125", "125,000") puede ser separador de miles
+    /// o decimal, según venga de una planilla argentina o en inglés. No se adivina: se pide escribirlo sin ambigüedad.
+    /// </summary>
+    internal static bool EsAmbiguo(string texto) => UnSeparadorYTresCifras().IsMatch(Limpiar(texto));
+
+    /// <summary>
+    /// Lee un importe en formato argentino ("125.000,50") o en inglés ("125,000.50", "1.234567").
+    /// Con punto y coma, el que aparece último es el decimal. Con varios del mismo, son de miles.
+    /// Con uno solo, es decimal; si deja tres cifras después, es ambiguo y no se lee (ver <see cref="EsAmbiguo"/>).
+    /// </summary>
+    internal static decimal? Importe(string texto)
+    {
+        texto = Limpiar(texto);
+        if (EsAmbiguo(texto))
         {
             return null;
         }
 
-        return new RemuneracionMensual(
-            int.Parse(mes.Groups["anio"].Value, CultureInfo.InvariantCulture),
-            int.Parse(mes.Groups["mes"].Value, CultureInfo.InvariantCulture),
-            remuneracion,
-            coeficiente);
-    }
-
-    /// <summary>
-    /// Formato argentino: coma decimal y punto de miles ("125.000,50"). Sin coma, un punto entre grupos de tres cifras
-    /// se toma como miles ("125.000" = 125000) y cualquier otro punto como decimal ("1.234567"). Así se leen bien las
-    /// remuneraciones de ANSES y los coeficientes copiados de una planilla en inglés.
-    /// </summary>
-    internal static decimal? Importe(string texto)
-    {
-        texto = texto.Replace("$", string.Empty, StringComparison.Ordinal).Trim();
-        if (texto.Contains(',', StringComparison.Ordinal) || MilesSinDecimales().IsMatch(texto))
+        var puntos = texto.Count(c => c == '.');
+        var comas = texto.Count(c => c == ',');
+        char? miles;
+        char? decimales;
+        if (puntos > 0 && comas > 0)
         {
-            return decimal.TryParse(texto, NumberStyles.Number, Argentina, out var argentino) ? argentino : null;
+            decimales = texto.LastIndexOf('.') > texto.LastIndexOf(',') ? '.' : ',';
+            miles = decimales == '.' ? ',' : '.';
+        }
+        else if (puntos + comas == 0)
+        {
+            (miles, decimales) = (null, null);
+        }
+        else
+        {
+            var separador = puntos > 0 ? '.' : ',';
+            (miles, decimales) = puntos + comas > 1 ? ((char?)separador, (char?)null) : ((char?)null, (char?)separador);
         }
 
-        return decimal.TryParse(texto, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var conPunto) ? conPunto : null;
+        var cifras = miles is { } m ? $@"\d{{1,3}}(\{m}\d{{3}})*" : @"\d+";
+        var parteDecimal = decimales is { } d ? $@"(\{d}\d+)?" : string.Empty;
+        if (!Regex.IsMatch(texto, $"^{cifras}{parteDecimal}$"))
+        {
+            return null;
+        }
+
+        if (miles is { } sinMiles)
+        {
+            texto = texto.Replace(sinMiles.ToString(), string.Empty, StringComparison.Ordinal);
+        }
+
+        if (decimales is { } conPunto)
+        {
+            texto = texto.Replace(conPunto, '.');
+        }
+
+        return decimal.TryParse(texto, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor) ? valor : null;
     }
+
+    private static string Limpiar(string texto) => texto.Replace("$", string.Empty, StringComparison.Ordinal).Trim();
 
     [GeneratedRegex(@"[\s;]+")]
     private static partial Regex Separadores();
@@ -85,6 +146,6 @@ public static partial class RemuneracionesPegadas
     [GeneratedRegex(@"^(?<mes>\d{1,2})/(?<anio>\d{4})$")]
     private static partial Regex MesYAnio();
 
-    [GeneratedRegex(@"^\d{1,3}(\.\d{3})+$")]
-    private static partial Regex MilesSinDecimales();
+    [GeneratedRegex(@"^\d{1,3}[.,]\d{3}$")]
+    private static partial Regex UnSeparadorYTresCifras();
 }

@@ -51,7 +51,10 @@ public class RemuneracionesPegadasTests
     [InlineData("125.000,50", "125000.50")]
     [InlineData("$ 125.000,50", "125000.50")]
     [InlineData("1.234.567", "1234567")]
-    [InlineData("125.000", "125000")]
+    [InlineData("125.000,00", "125000")]
+    [InlineData("125,000.50", "125000.50")]
+    [InlineData("1,234,567", "1234567")]
+    [InlineData("1,1250", "1.1250")]
     [InlineData("1,234567", "1.234567")]
     [InlineData("1.234567", "1.234567")]
     [InlineData("1.5", "1.5")]
@@ -64,10 +67,38 @@ public class RemuneracionesPegadasTests
     [Theory]
     [InlineData("abc")]
     [InlineData("1,2,3")]
+    [InlineData("1.25.000")]
+    [InlineData("1.125")]
+    [InlineData("2.500")]
+    [InlineData("125,000")]
     [InlineData("")]
     public void Importe_TextoQueNoEsUnNumero_EsNulo(string texto)
     {
         Assert.Null(RemuneracionesPegadas.Importe(texto));
+    }
+
+    [Theory]
+    [InlineData("1.125")]
+    [InlineData("2.500")]
+    [InlineData("125,000")]
+    public void Leer_NumeroAmbiguo_NoLoLeeYExplicaComoEscribirlo(string importe)
+    {
+        var leidas = RemuneracionesPegadas.Leer($"03/2020 1.000,00 {importe}\n04/2020 {importe} 1,5");
+
+        Assert.Empty(leidas.Meses);
+        Assert.Equal(2, leidas.NoLeidas.Count);
+        Assert.All(leidas.NoLeidas, aviso => Assert.Contains($"\"{importe}\" puede leerse de dos maneras", aviso, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Leer_LineaConSignoPesosSeparado_LaLeeEntera()
+    {
+        var leidas = RemuneracionesPegadas.Leer("03/2020 $ 125.000,50 1,5\n04/2020 $130.000,00 1,2");
+
+        Assert.Empty(leidas.NoLeidas);
+        Assert.Equal(
+            [new RemuneracionMensual(2020, 3, 125_000.50m, 1.5m), new RemuneracionMensual(2020, 4, 130_000m, 1.2m)],
+            leidas.Meses);
     }
 
     [Fact]

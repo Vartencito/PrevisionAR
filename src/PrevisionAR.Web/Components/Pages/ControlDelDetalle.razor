@@ -45,7 +45,7 @@
     <section>
         <h2>Importes del detalle</h2>
         <p>
-            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" /></label>
+            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" @bind:after="OlvidarPromedio" /></label>
             <label>Haber Autónomos (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioAutonomos" /></label>
         </p>
         <p>
@@ -63,9 +63,9 @@
             (por ejemplo: <code>03/2020 125.000,50 1,234567</code>). Puede copiarlos de una planilla. No incluya el aguinaldo.
             El programa compara el resultado con el "Haber Rel. Dep." de arriba.
         </p>
-        <textarea rows="8" class="texto-importar" aria-label="Remuneraciones del PRPA" @bind="_remuneracionesPegadas"></textarea>
+        <textarea rows="8" class="texto-importar" aria-label="Remuneraciones del PRPA" @bind="_remuneracionesPegadas" @bind:after="OlvidarPromedio"></textarea>
         <p>
-            <label>Tope: base imponible máxima vigente al cese (opcional): <input type="number" step="0.01" @bind="_tope" /></label>
+            <label>Tope: base imponible máxima vigente al cese (opcional): <input type="number" step="0.01" @bind="_tope" @bind:after="OlvidarPromedio" /></label>
         </p>
         <button type="button" @onclick="CalcularPromedio">Calcular el promedio</button>
         @if (_noLeidas.Count > 0)
@@ -225,15 +225,12 @@
             <p>Ficha @calculo.Regla</p>
         </header>
 
-        <p class="@(calculo.CoincideConAnses ? "resultado-ok" : "resultado-diferencia")">
-            Promedio calculado: <strong>@FormatoDeTexto.Pesos(promedio)</strong> ·
-            Haber Rel. Dep. de ANSES: @Importe(calculo.PromedioAnses) ·
-            @(calculo.Diferencia switch
+        <p class="@(calculo.Diferencia is null || _promedioCopiado ? "" : calculo.CoincideConAnses ? "resultado-ok" : "resultado-diferencia")">
+            Promedio calculado: <strong>@FormatoDeTexto.Pesos(promedio)</strong>
+            @if (!_promedioCopiado)
             {
-                null => "Cargue el \"Haber Rel. Dep.\" para compararlo.",
-                0m => "Coincide al centavo con ANSES.",
-                { } d => $"Diferencia: {FormatoDeTexto.Pesos(d)} (programa menos ANSES).",
-            })
+                @(" · " + (calculo.ComparacionConAnses ?? "Cargue el \"Haber Rel. Dep.\" para compararlo."))
+            }
         </p>
         @if (_promedioCopiado)
         {
@@ -276,8 +273,8 @@
                             <td>@mes.Mes.MesYAnio</td>
                             <td>@FormatoDeTexto.Pesos(mes.Mes.Remuneracion)</td>
                             <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</td>
-                            <td>@FormatoDeTexto.Pesos(decimal.Round(mes.Actualizada, 2))</td>
-                            <td>@FormatoDeTexto.Pesos(decimal.Round(mes.Computada, 2))@(mes.TopeAplicado ? " (tope)" : "")</td>
+                            <td>@ConTodasLasCifras(mes.Actualizada)</td>
+                            <td>@ConTodasLasCifras(mes.Computada)@(mes.TopeAplicado ? " (tope)" : "")</td>
                         </tr>
                     }
                 </tbody>
@@ -325,6 +322,17 @@
             ? null
             : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia });
     }
+
+    // Si cambian los datos, el resultado anterior ya no corresponde: se borra para no mostrar una comparación vieja.
+    private void OlvidarPromedio()
+    {
+        _promedio = null;
+        _promedioCopiado = false;
+    }
+
+    // Remuneración × coeficiente tiene más de dos decimales: se muestran todos para que el abogado vea lo mismo que suma el motor.
+    private static string ConTodasLasCifras(decimal importe) =>
+        "$ " + importe.ToString("#,0.00##########", System.Globalization.CultureInfo.GetCultureInfo("es-AR"));
 
     private void UsarPromedio()
     {

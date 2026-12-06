@@ -156,6 +156,30 @@ public class PromedioDeRemuneracionesTests
 
         Assert.Equal(0.01m, resultado.Diferencia);
         Assert.False(resultado.CoincideConAnses);
+        Assert.Equal("Promedio de ANSES: $ 1.499,99. Diferencia: +$ 0,01 (programa menos ANSES).", resultado.ComparacionConAnses);
+        Assert.Contains(resultado.ComparacionConAnses, resultado.Explicacion);
+    }
+
+    [Fact]
+    public void Calcular_ProgramaDaMenosQueAnses_DiferenciaConSignoMenos()
+    {
+        var resultado = PromedioDeRemuneraciones.Calcular(Caso1() with { PromedioAnses = 1_500.25m });
+
+        Assert.Equal("Promedio de ANSES: $ 1.500,25. Diferencia: −$ 0,25 (programa menos ANSES).", resultado.ComparacionConAnses);
+    }
+
+    [Theory]
+    [InlineData(1899)]
+    [InlineData(2101)]
+    public void Calcular_AnioFueraDeRango_LoInforma(int anio)
+    {
+        var meses = Caso1().Meses.ToList();
+        meses[0] = meses[0] with { Anio = anio };
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Null(resultado.Promedio);
+        Assert.Contains($"{meses[0].MesYAnio}: el año tiene que estar entre 1900 y 2100.", resultado.Problemas);
     }
 
     // Caso 9 — Criterio 7.
@@ -176,6 +200,7 @@ public class PromedioDeRemuneracionesTests
 
         Assert.Null(resultado.Diferencia);
         Assert.False(resultado.CoincideConAnses);
+        Assert.Null(resultado.ComparacionConAnses);
     }
 
     // Criterio 8.

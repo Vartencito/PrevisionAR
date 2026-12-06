@@ -247,7 +247,7 @@ Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual 
    - el promedio calculado y si **coincide al centavo con ANSES** (en verde) o la diferencia (en amarillo);
    - **Cómo se calculó**, con las normas;
    - **Mes por mes**: la remuneración, el coeficiente, la actualizada y si se le aplicó el tope. Sirve para encontrar el dato mal cargado.
-5. Si una línea no se entiende, o no son exactamente 120 meses distintos, el programa lo dice y no calcula.
+5. Si una línea no se entiende, o no son exactamente 120 meses distintos, el programa lo dice y no calcula. Un número como `1.125` o `125,000` puede ser miles o decimales: el programa no adivina y pide escribirlo como `1.125,00` o `1,125`. Si cambia un dato, vuelva a tocar **Calcular el promedio**.
 6. Si no tiene el promedio de ANSES, puede tocar **Usar este promedio como "Haber Rel. Dep."** y después **Controlar** para ver la PC y la PAP.
 7. **Imprimir informe o guardar como PDF** incluye el detalle mes por mes.
 

@@ -12,6 +12,9 @@ public static class PromedioDeRemuneraciones
     /// <summary>Decreto 679/95, reglamentación del art. 24: los 10 años son 120 meses con remuneraciones.</summary>
     public const int MesesDelPromedio = 120;
 
+    private const int AnioMinimo = 1900;
+    private const int AnioMaximo = 2100;
+
     /// <summary>Calcula el promedio, o dice qué impide calcularlo.</summary>
     public static ResultadoDelPromedio Calcular(DatosDelPromedio datos)
     {
@@ -64,6 +67,12 @@ public static class PromedioDeRemuneraciones
         foreach (var mes in datos.Meses.Where(m => m.Mes is < 1 or > 12))
         {
             problemas.Add($"El mes {mes.MesYAnio} no existe.");
+        }
+
+        // Ningún aporte al SIPA es anterior a 1900 ni posterior a 2100: un año así es un error de tipeo.
+        foreach (var mes in datos.Meses.Where(m => m.Anio is < AnioMinimo or > AnioMaximo))
+        {
+            problemas.Add($"{mes.MesYAnio}: el año tiene que estar entre {AnioMinimo} y {AnioMaximo}.");
         }
 
         foreach (var repetido in datos.Meses.GroupBy(m => (m.Anio, m.Mes)).Where(g => g.Count() > 1).Select(g => g.First()))
@@ -122,11 +131,9 @@ public static class PromedioDeRemuneraciones
 
         lineas.Add($"Promedio = suma de las remuneraciones actualizadas ÷ {MesesDelPromedio} = {Pesos(r.Promedio!.Value)}, truncado a centavos (criterio observado en ANSES, a validar).");
 
-        if (r.Diferencia is { } diferencia)
+        if (r.ComparacionConAnses is { } comparacion)
         {
-            lineas.Add(diferencia == 0m
-                ? "Coincide al centavo con ANSES."
-                : $"Promedio de ANSES: {Pesos(r.PromedioAnses!.Value)}. Diferencia: {Pesos(diferencia)} (programa menos ANSES).");
+            lineas.Add(comparacion);
         }
 
         return lineas;
