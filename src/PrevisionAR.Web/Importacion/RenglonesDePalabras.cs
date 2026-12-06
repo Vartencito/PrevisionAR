@@ -23,6 +23,23 @@ public static partial class RenglonesDePalabras
     public static IReadOnlyList<string> Armar(IReadOnlyList<PalabraUbicada> palabras, double anguloDelTexto)
     {
         ArgumentNullException.ThrowIfNull(palabras);
+        var altura = AlturaDeLetra(palabras);
+        return Agrupar(palabras, anguloDelTexto).Select(r => Unir(r, altura)).ToList();
+    }
+
+    /// <summary>Altura de letra típica (la mediana); <see cref="AlturaSinDatos"/> si no hay palabras con altura.</summary>
+    public static double AlturaDeLetra(IEnumerable<PalabraUbicada> palabras) =>
+        Mediana(palabras.Where(p => !string.IsNullOrWhiteSpace(p.Texto)).Select(p => p.Alto).Where(a => a > 0).DefaultIfEmpty(AlturaSinDatos));
+
+    /// <summary>Altura que se supone si el lector no informó ninguna (en píxeles; solo fija tolerancias).</summary>
+    public const double AlturaSinDatos = 10;
+
+    /// <summary>
+    /// Endereza y agrupa: renglones de arriba hacia abajo, cada uno con sus palabras de izquierda a derecha y su posición
+    /// enderezada. Lo usan este armado y el recorte para la opción C (RecorteParaEnvio), para que midan igual.
+    /// </summary>
+    internal static List<List<(PalabraUbicada Palabra, double X, double Y)>> Agrupar(IReadOnlyList<PalabraUbicada> palabras, double anguloDelTexto)
+    {
         var validas = palabras.Where(p => !string.IsNullOrWhiteSpace(p.Texto)).ToList();
         if (validas.Count == 0)
         {
@@ -41,8 +58,7 @@ public static partial class RenglonesDePalabras
             .OrderBy(p => p.Y)
             .ToList();
 
-        var altura = Mediana(validas.Select(p => p.Alto).Where(a => a > 0).DefaultIfEmpty(10));
-        var tolerancia = Math.Max(altura * FraccionDeAlturaParaElMismoRenglon, 1);
+        var tolerancia = Math.Max(AlturaDeLetra(validas) * FraccionDeAlturaParaElMismoRenglon, 1);
         var renglones = new List<List<(PalabraUbicada Palabra, double X, double Y)>>();
         foreach (var palabra in enderezadas)
         {
@@ -57,7 +73,7 @@ public static partial class RenglonesDePalabras
             }
         }
 
-        return renglones.Select(r => Unir(r.OrderBy(p => p.X).ToList(), altura)).ToList();
+        return [.. renglones.Select(r => r.OrderBy(p => p.X).ToList())];
     }
 
     // Como en LectorDePdf: un hueco grande entre dos palabras es otra columna de la tabla y se marca con cuatro espacios,

@@ -17,7 +17,7 @@ public abstract record EstadoDelLector
 }
 
 /// <summary>Las palabras que el lector encontró en una imagen, con el giro de la hoja y el tamaño de la imagen.</summary>
-/// <param name="AnguloDelTexto">Grados que está girado el texto (positivo: sube hacia la derecha), si el lector lo informa.</param>
+/// <param name="AnguloDelTexto">Grados que está girado el texto (positivo: el texto baja hacia la derecha, giro horario), si el lector lo informa.</param>
 public sealed record PalabrasDeLaImagen(IReadOnlyList<PalabraUbicada> Palabras, double AnguloDelTexto, int Ancho, int Alto);
 
 /// <summary>
@@ -32,6 +32,14 @@ public interface IOcrLocal
     /// <summary>Lee las palabras de una imagen. Sin red: todo pasa en la PC.</summary>
     /// <exception cref="InvalidOperationException">Si <see cref="Estado"/> no es <see cref="EstadoDelLector.Listo"/>.</exception>
     Task<PalabrasDeLaImagen> LeerPalabras(ImagenDePagina imagen, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Recorta la imagen (PNG) para la opción C: lo único que sale de la PC es esa parte (ADR 0019, decisión 5).
+    /// </summary>
+    /// <param name="zona">En las coordenadas de <see cref="LeerPalabras"/> (que pueden ser de la imagen achicada).</param>
+    /// <param name="anchoDelMarco">Ancho de la imagen en esas coordenadas (<see cref="PalabrasDeLaImagen.Ancho"/>).</param>
+    /// <param name="altoDelMarco">Alto de la imagen en esas coordenadas (<see cref="PalabrasDeLaImagen.Alto"/>).</param>
+    Task<ImagenDePagina> Recortar(ImagenDePagina imagen, ZonaDeRecorte zona, int anchoDelMarco, int altoDelMarco, CancellationToken cancelacion);
 }
 
 /// <summary>Fuera de Windows (por ejemplo, en el CI de Linux) no hay lector local.</summary>
@@ -42,4 +50,7 @@ public sealed class SinOcrLocal : IOcrLocal
 
     public Task<PalabrasDeLaImagen> LeerPalabras(ImagenDePagina imagen, CancellationToken cancelacion) =>
         throw new InvalidOperationException("No hay lector de texto local en este sistema.");
+
+    public Task<ImagenDePagina> Recortar(ImagenDePagina imagen, ZonaDeRecorte zona, int anchoDelMarco, int altoDelMarco, CancellationToken cancelacion) =>
+        throw new InvalidOperationException("No hay lector de imágenes local en este sistema.");
 }

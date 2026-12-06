@@ -10,7 +10,7 @@ namespace PrevisionAR.Web.Lectura.Windows;
 
 /// <summary>
 /// Opción A del ADR 0019: el lector de texto que trae Windows (Windows.Media.Ocr). Corre en la PC, sin red ni
-/// paquetes NuGet. Es el ÚNICO archivo que usa APIs de Windows (test de arquitectura). Necesita el idioma español
+/// paquetes NuGet. Las APIs de Windows viven solo en esta carpeta (test de arquitectura). Necesita el idioma español
 /// del lector de Windows; si falta, lo dice con los pasos para instalarlo.
 /// </summary>
 [SupportedOSPlatform("windows10.0.17763.0")]
@@ -54,6 +54,44 @@ public sealed class OcrDeWindows : IOcrLocal
             .Select(p => new PalabraUbicada(p.Text, p.BoundingRect.X, p.BoundingRect.Y, p.BoundingRect.Width, p.BoundingRect.Height))
             .ToList();
         return new PalabrasDeLaImagen(palabras, resultado.TextAngle ?? 0d, mapa.PixelWidth, mapa.PixelHeight);
+    }
+
+    public async Task<ImagenDePagina> Recortar(ImagenDePagina imagen, ZonaDeRecorte zona, int anchoDelMarco, int altoDelMarco, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(imagen);
+        ArgumentNullException.ThrowIfNull(zona);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(anchoDelMarco);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(altoDelMarco);
+
+        using var entrada = new InMemoryRandomAccessStream();
+        await entrada.WriteAsync(imagen.Bytes.AsBuffer()).AsTask(cancelacion).ConfigureAwait(false);
+        entrada.Seek(0);
+        var decodificador = await BitmapDecoder.CreateAsync(entrada).AsTask(cancelacion).ConfigureAwait(false);
+        using var mapa = await decodificador.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8,
+            BitmapAlphaMode.Premultiplied,
+            new BitmapTransform(),
+            ExifOrientationMode.RespectExifOrientation,
+            ColorManagementMode.DoNotColorManage).AsTask(cancelacion).ConfigureAwait(false);
+
+        // La zona viene en las coordenadas de la imagen que leyó el OCR (quizás achicada): se lleva a la original.
+        var escalaX = (double)mapa.PixelWidth / anchoDelMarco;
+        var escalaY = (double)mapa.PixelHeight / altoDelMarco;
+        var x = (uint)Math.Clamp(Math.Floor(zona.Izquierda * escalaX), 0, mapa.PixelWidth - 1);
+        var y = (uint)Math.Clamp(Math.Floor(zona.Arriba * escalaY), 0, mapa.PixelHeight - 1);
+        var ancho = (uint)Math.Clamp(Math.Ceiling(zona.Ancho * escalaX), 1, mapa.PixelWidth - x);
+        var alto = (uint)Math.Clamp(Math.Ceiling(zona.Alto * escalaY), 1, mapa.PixelHeight - y);
+
+        using var salida = new InMemoryRandomAccessStream();
+        var codificador = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, salida).AsTask(cancelacion).ConfigureAwait(false);
+        codificador.SetSoftwareBitmap(mapa);
+        codificador.BitmapTransform.Bounds = new BitmapBounds { X = x, Y = y, Width = ancho, Height = alto };
+        await codificador.FlushAsync().AsTask(cancelacion).ConfigureAwait(false);
+
+        var bytes = new byte[salida.Size];
+        salida.Seek(0);
+        await salida.ReadAsync(bytes.AsBuffer(), (uint)bytes.Length, InputStreamOptions.None).AsTask(cancelacion).ConfigureAwait(false);
+        return new ImagenDePagina(imagen.NumeroDePagina, bytes, FormatoDeImagen.Png);
     }
 
     /// <summary>El lector de Windows tiene un tamaño máximo de imagen: una foto más grande se achica sin deformarla.</summary>

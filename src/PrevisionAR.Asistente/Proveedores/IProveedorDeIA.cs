@@ -17,7 +17,7 @@ public interface IProveedorDeIA
     /// <summary>
     /// Pide una respuesta. Los errores esperables (no responde, falta el modelo, tiempo agotado, respuesta rota)
     /// vuelven como <see cref="RespuestaDelModelo.Problema"/>, nunca como excepción.
-    /// Una dirección externa todavía no envía nada (fase externa del ADR 0017), con o sin permiso.
+    /// Una dirección externa solo envía con el aviso aceptado y un permiso que cubra ese pedido (ADR 0019, decisión 4).
     /// </summary>
     Task<RespuestaDelModelo> Pedir(PedidoAlModelo pedido, PermisoDeEnvio? permiso, CancellationToken cancelacion);
 }
