@@ -6,6 +6,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// (Detalle/, R007) y para la importación de la historia laboral (Importacion/, issue #55).
 /// ADR 0012: la base SQLite vive solo en Guardado/, que tampoco usa Blazor ni JavaScript (se prueba sin pantalla).
 /// ADR 0016: Reportes/ arma el correo de "Reportar un problema" sin disco, red, procesos ni acceso a los casos.
+/// ADR 0018: la única excepción de red en Reportes/ es ClienteDelBuzonDeReportes.cs, que envía al buzón.
 /// ADR 0017: Chat/ arma el contexto del asistente sin disco, red, Blazor ni la base (recibe los casos ya leídos).
 /// </summary>
 public class CodigoPuroDeLaWebTests
@@ -53,10 +54,17 @@ public class CodigoPuroDeLaWebTests
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
         Assert.NotEmpty(archivos);
 
-        var infracciones = archivos.Where(a => File.ReadAllText(a).Contains(prohibido, StringComparison.Ordinal)).ToList();
+        var infracciones = archivos
+            .Where(a => !(prohibido == "HttpClient" && Path.GetFileName(a) == ClienteDelBuzon))
+            .Where(a => File.ReadAllText(a).Contains(prohibido, StringComparison.Ordinal))
+            .ToList();
 
         Assert.True(infracciones.Count == 0, $"{prohibido} en: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
     }
+
+    private const string ClienteDeGitHub = "ClienteDeGitHub.cs";
+
+    private const string ClienteDelBuzon = "ClienteDelBuzonDeReportes.cs";
 
     /// <summary>
     /// ADR 0017: Chat/ usa Components/Formato.cs para escribir fechas y meses como el informe. Vive junto a Blazor, así
@@ -153,7 +161,10 @@ public class CodigoPuroDeLaWebTests
         Assert.True(infracciones.Count == 0, $"Dirección de correo fuera de DestinoDeReportes.cs: {string.Join(", ", infracciones)}");
     }
 
-    /// <summary>ADR 0015: la red está encerrada en una sola clase, con una lista fija de servidores.</summary>
+    /// <summary>
+    /// ADR 0015 y 0018: la red está encerrada en dos clases, cada una con su lista fija de servidores:
+    /// ClienteDeGitHub.cs (actualizaciones) y ClienteDelBuzonDeReportes.cs (reportes).
+    /// </summary>
     [Theory]
     [InlineData("HttpClient")]
     [InlineData("HttpRequestMessage")]
@@ -162,30 +173,55 @@ public class CodigoPuroDeLaWebTests
     [InlineData("WebClient")]
     [InlineData("Socket")]
     [InlineData("TcpClient")]
-    [InlineData("github.com")]
-    [InlineData("githubusercontent.com")]
-    public void Red_FueraDeClienteDeGitHub_NoAparece(string prohibido)
+    [InlineData("SmtpClient")]
+    public void Red_FueraDeLasDosClasesConRed_NoAparece(string prohibido)
     {
+        string[] permitidos = [ClienteDeGitHub, ClienteDelBuzon];
         var infracciones = ArchivosDeLaWeb()
-            .Where(a => Path.GetFileName(a) != "ClienteDeGitHub.cs")
+            .Where(a => !permitidos.Contains(Path.GetFileName(a)))
             .Where(a => File.ReadAllText(a).Contains(prohibido, StringComparison.Ordinal))
             .Select(Path.GetFileName)
             .ToList();
 
-        Assert.True(infracciones.Count == 0, $"{prohibido} fuera de ClienteDeGitHub.cs: {string.Join(", ", infracciones)}");
+        Assert.True(infracciones.Count == 0, $"{prohibido} fuera de {string.Join(" y ", permitidos)}: {string.Join(", ", infracciones)}");
     }
 
-    /// <summary>ADR 0015, decisión 6: la clase que habla con la red no puede ver casos.</summary>
+    /// <summary>Cada clase con red habla solo con sus servidores: los de GitHub y los de Google Apps Script no se cruzan.</summary>
     [Theory]
-    [InlineData("PrevisionAR.Web.Casos")]
-    [InlineData("PrevisionAR.Web.Guardado")]
-    [InlineData("PrevisionAR.Motor")]
-    [InlineData("CasoEnEdicion")]
-    [InlineData("BaseDeCasos")]
-    [InlineData("Preferencias")]
-    public void ClienteDeGitHub_AccesoACasos_NoAparece(string prohibido)
+    [InlineData("github.com", ClienteDeGitHub)]
+    [InlineData("githubusercontent.com", ClienteDeGitHub)]
+    [InlineData("script.google.com", ClienteDelBuzon)]
+    [InlineData("googleusercontent.com", ClienteDelBuzon)]
+    public void Servidor_FueraDeSuClase_NoAparece(string servidor, string clase)
     {
-        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Actualizaciones", "ClienteDeGitHub.cs"));
+        var infracciones = ArchivosDeLaWeb()
+            .Where(a => Path.GetFileName(a) != clase)
+            .Where(a => File.ReadAllText(a).Contains(servidor, StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(infracciones.Count == 0, $"{servidor} fuera de {clase}: {string.Join(", ", infracciones)}");
+    }
+
+    /// <summary>ADR 0015, decisión 6, y ADR 0018: las clases que hablan con la red no pueden ver casos ni la configuración.</summary>
+    [Theory]
+    [InlineData("Actualizaciones", ClienteDeGitHub, "PrevisionAR.Web.Casos")]
+    [InlineData("Actualizaciones", ClienteDeGitHub, "PrevisionAR.Web.Guardado")]
+    [InlineData("Actualizaciones", ClienteDeGitHub, "PrevisionAR.Motor")]
+    [InlineData("Actualizaciones", ClienteDeGitHub, "CasoEnEdicion")]
+    [InlineData("Actualizaciones", ClienteDeGitHub, "BaseDeCasos")]
+    [InlineData("Actualizaciones", ClienteDeGitHub, "Preferencias")]
+    [InlineData("Reportes", ClienteDelBuzon, "PrevisionAR.Web.Casos")]
+    [InlineData("Reportes", ClienteDelBuzon, "PrevisionAR.Web.Guardado")]
+    [InlineData("Reportes", ClienteDelBuzon, "PrevisionAR.Web.Chat")]
+    [InlineData("Reportes", ClienteDelBuzon, "PrevisionAR.Motor")]
+    [InlineData("Reportes", ClienteDelBuzon, "CasoEnEdicion")]
+    [InlineData("Reportes", ClienteDelBuzon, "BaseDeCasos")]
+    [InlineData("Reportes", ClienteDelBuzon, "Preferencias")]
+    [InlineData("Reportes", ClienteDelBuzon, "Environment.")]
+    public void ClaseConRed_AccesoACasos_NoAparece(string carpeta, string clase, string prohibido)
+    {
+        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta, clase));
 
         Assert.DoesNotContain(prohibido, texto, StringComparison.Ordinal);
     }

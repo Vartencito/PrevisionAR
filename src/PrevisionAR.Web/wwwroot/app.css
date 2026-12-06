@@ -254,3 +254,22 @@ a.boton {
 .chat .acciones-del-chat {
     margin-top: 0.5rem;
 }
+
+/* Reportar un problema: envío directo al buzón (ADR 0018) */
+.exito {
+    background: #e6f4ea;
+    border-left: 4px solid #1e6b34;
+    padding: .5rem 1rem;
+}
+
+button.enlace {
+    background: none;
+    border: none;
+    color: #1d4ed8;
+    text-decoration: underline;
+    padding: 0;
+}
+
+#correo-para-responder {
+    width: min(100%, 28rem);
+}

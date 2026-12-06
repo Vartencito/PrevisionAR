@@ -47,8 +47,8 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 - El programa corre **solo en su computadora**. Sus casos nunca se envían a ningún servidor.
 - Solo se puede abrir **desde la misma PC**: otra computadora de la red no tiene acceso.
-- **Internet:** el programa funciona sin internet y lo usa **solo para esto**: las **actualizaciones automáticas**, que vienen activadas (se cambian al instalar o en "Configuración"). Con ellas activadas, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. Si desactiva las actualizaciones, el programa no usa internet para nada. La versión `.zip` (sin instalar) nunca consulta.
-- **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker.
+- **Internet:** el programa funciona sin internet y lo usa **solo para dos cosas**. La primera son las **actualizaciones automáticas**, que vienen activadas (se cambian al instalar o en "Configuración"). Con ellas activadas, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. La versión `.zip` (sin instalar) nunca consulta. La segunda: el programa usa internet **cuando usted toca Enviar en "Reportar un problema"** (sección 14), aunque tenga las actualizaciones desactivadas o use la versión `.zip`: envía exactamente el mensaje que usted ve en pantalla, nada más.
+- **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker. En la misma carpeta, `reportes.json` guarda el correo que usted deje en "Reportar un problema" para que le respondan (sección 14), si lo deja.
 - **Papelera:** un caso borrado se elimina definitivamente la primera vez que abre el programa después de 30 días, o antes si vacía la papelera. Al eliminarse, el programa sobrescribe esos datos dentro del archivo. El disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad descargadas antes siguen teniendo el caso.
 - **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
 - **Asistente de IA:** habla con Ollama, otro programa de su PC, en la dirección `127.0.0.1`: los datos no salen de la computadora. La conversación no se guarda.
@@ -305,13 +305,18 @@ Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala n
 
 En el menú, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.
 
+Si en su versión no aparecen el campo **Su correo para responderle** ni el botón **Enviar**, el envío directo todavía no está habilitado: toque **Preparar el correo** y use los botones para mandarlo desde su correo (los del párrafo "Si no se pudo enviar", abajo).
+
 1. En **¿Qué quiere enviar?** elija Problema, Queja o Sugerencia.
 2. En **Su mensaje**, escriba qué hizo, qué esperaba y qué pasó, hasta 3.000 caracteres. **No escriba datos reales de clientes.**
-3. Toque **Preparar el correo**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** los reemplaza por "[dato quitado]"; **Enviar igual** los deja.
-4. Revise **Esto es exactamente lo que se envía**: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte. Nada de su computadora ni de sus casos.
-5. Toque **Abrir mi correo**, **Abrir en Gmail** o **Abrir en Outlook.com**, revise el mensaje y envíelo. Si no se abre nada, use **Copiar texto** y péguelo en un correo a la dirección que aparece en pantalla. Si el mensaje es largo, los botones son **Copiar texto y abrir mi correo**, **Copiar texto y abrir Gmail** y **Copiar texto y abrir Outlook.com**: copian el texto y abren el correo para que lo pegue.
+3. Si quiere que le respondan, deje **Su correo para responderle** (opcional). El programa lo recuerda en esta computadora para la próxima vez; si lo borra y envía, lo olvida.
+4. Toque **Preparar el envío**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** los reemplaza por "[dato quitado]"; **Enviar igual** los deja.
+5. Revise **Esto es exactamente lo que se envía**: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte, y su correo si lo dejó. Nada de su computadora ni de sus casos.
+6. Toque **Enviar**. En unos segundos aparece **"Enviado. Gracias."** No hace falta abrir su correo.
 
-El programa no envía nada por su cuenta: el correo sale desde su casilla, así que el responsable del proyecto verá su dirección de correo. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. Si lleva a un cambio, se describe con otras palabras y sin datos suyos.
+**Si no se pudo enviar** (por ejemplo, sin internet), el programa lo avisa y su mensaje no se pierde: aparecen los botones **Abrir mi correo**, **Abrir en Gmail**, **Abrir en Outlook.com** y **Copiar texto** para mandarlo desde su casilla a la dirección que aparece en pantalla. Si el mensaje es largo, los botones copian el texto y abren el correo para que lo pegue. Los mismos botones aparecen si toca **Prefiero enviarlo desde mi correo**.
+
+**Privacidad:** al tocar Enviar, el mensaje viaja por internet a la casilla del responsable del proyecto, a través de Google (un buzón publicado en esa misma casilla). Google ve la dirección de internet de su conexión, como cuando visita cualquier página. No se envía nada más de su computadora ni de sus casos, y su correo, si lo deja, se usa solo para responderle. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y sin datos suyos.
 
 ## 15. Si algo no anda
 

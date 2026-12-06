@@ -1,6 +1,6 @@
 # 0016 — Reportar un problema
 
-- **Estado:** Aceptada. El responsable decidió la pantalla, el canal por correo prellenado y que nunca se recolecta información del sistema, y el 05/12/2026 respondió todo lo pendiente (ver "Respuestas del responsable"). El resto lo aprueba la IA por delegación (ADR 0010)
+- **Estado:** Aceptada; **canal modificado por el ADR 0018** (06/12/2026): el reporte se envía directo con un botón "Enviar" y el correo prellenado de este ADR queda como alternativa si el envío falla. El resto (pantalla, detector, lista cerrada de datos, casilla dedicada, circuito de `/procesar-reportes` y límites) sigue vigente. El responsable decidió la pantalla, el canal por correo prellenado y que nunca se recolecta información del sistema, y el 05/12/2026 respondió todo lo pendiente (ver "Respuestas del responsable"). El resto lo aprueba la IA por delegación (ADR 0010)
 - **Fecha:** 2026-12-05
 - **Issue:** #68 (versión v0.4, "Distribución y beta")
 - **Relacionados:** ADR 0015 (actualizaciones automáticas: cómo llega la corrección), ADR 0010 (revisiones y merges delegados), ADR 0011 (importador, que ya valida CUIT)

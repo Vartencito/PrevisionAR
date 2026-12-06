@@ -58,8 +58,9 @@ src/
   PrevisionAR.Web/           Blazor Web App (Server), local. Solo presenta.
     Guardado/                Base de casos SQLite en la PC del abogado (ADR 0012). Lo único que escribe en disco,
                              salvo Actualizaciones/Actualizador.cs (solo la carpeta "actualizacion").
-    Actualizaciones/         Actualizaciones automáticas (ADR 0015). ClienteDeGitHub.cs es la ÚNICA clase con red.
-    Reportes/                "Reportar un problema": arma un correo prellenado, sin red ni disco (ADR 0016).
+    Actualizaciones/         Actualizaciones automáticas (ADR 0015). ClienteDeGitHub.cs es una de las DOS clases con red de la Web.
+    Reportes/                "Reportar un problema" (ADR 0016 y 0018). Puro y sin disco, salvo ClienteDelBuzonDeReportes.cs,
+                             la otra clase con red: envía el reporte al buzón (herramientas/buzon-de-reportes).
     Chat/                    Arma, sin IA, el texto que ve el asistente (caso actual, índice y resúmenes). Puro (ADR 0017).
   PrevisionAR.Asistente/     IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
                              Sin referencias. La red, solo en Proveedores/ProveedorCompatibleConOpenAI.cs.
