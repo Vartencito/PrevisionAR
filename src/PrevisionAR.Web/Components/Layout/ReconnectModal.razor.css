@@ -20,28 +20,32 @@
 }
 
 
+/* Colores de la paleta global (app.css), con respaldo por si la hoja global no cargó. */
 #components-reconnect-modal {
-    background-color: white;
-    width: 20rem;
+    background-color: var(--superficie, #FFFFFF);
+    color: var(--texto, #1A2433);
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
     margin: 20vh auto;
     padding: 2rem;
-    border: 0;
-    border-radius: 0.5rem;
-    box-shadow: 0 3px 6px 2px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--borde, #D5DCE3);
+    border-top: 4px solid var(--marca, #1F4E79);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.25);
+    font-family: var(--fuente, system-ui, "Segoe UI", sans-serif);
+    line-height: 1.5;
     opacity: 0;
     transition: display 0.5s allow-discrete, overlay 0.5s allow-discrete;
     animation: components-reconnect-modal-fadeOutOpacity 0.5s both;
-    &[open]
-
-{
-    animation: components-reconnect-modal-slideUp 1.5s cubic-bezier(.05, .89, .25, 1.02) 0.3s, components-reconnect-modal-fadeInOpacity 0.5s ease-in-out 0.3s;
-    animation-fill-mode: both;
 }
 
-}
+    #components-reconnect-modal[open] {
+        animation: components-reconnect-modal-slideUp 1.5s cubic-bezier(.05, .89, .25, 1.02) 0.3s, components-reconnect-modal-fadeInOpacity 0.5s ease-in-out 0.3s;
+        animation-fill-mode: both;
+    }
 
 #components-reconnect-modal::backdrop {
-    background-color: rgba(0, 0, 0, 0.4);
+    background-color: rgba(10, 20, 32, 0.55);
     animation: components-reconnect-modal-fadeInOpacity 0.5s ease-in-out;
     opacity: 1;
 }
@@ -89,19 +93,26 @@
 }
 
 #components-reconnect-modal button {
-    border: 0;
-    background-color: #6b9ed2;
-    color: white;
-    padding: 4px 24px;
-    border-radius: 4px;
+    margin: 0;
+    min-height: 2.5rem;
+    border: 1px solid var(--boton-principal, #1F4E79);
+    background-color: var(--boton-principal, #1F4E79);
+    color: var(--boton-principal-texto, #FFFFFF);
+    padding: 0.5rem 1.5rem;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
 }
 
     #components-reconnect-modal button:hover {
-        background-color: #3b6ea2;
+        background-color: var(--boton-principal-hover, #173B5C);
+        border-color: var(--boton-principal-hover, #173B5C);
     }
 
-    #components-reconnect-modal button:active {
-        background-color: #6b9ed2;
+    #components-reconnect-modal button:focus-visible {
+        outline: 3px solid var(--foco, #1F4E79);
+        outline-offset: 2px;
     }
 
 .components-rejoining-animation {
@@ -112,7 +123,7 @@
 
     .components-rejoining-animation div {
         position: absolute;
-        border: 3px solid #0087ff;
+        border: 3px solid var(--marca, #1F4E79);
         opacity: 1;
         border-radius: 50%;
         animation: components-rejoining-animation 1.5s cubic-bezier(0, 0.2, 0.8, 1) infinite;
