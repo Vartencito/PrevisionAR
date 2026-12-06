@@ -41,13 +41,23 @@ public static class LectorDePdf
 
     public const string MensajeProtegido = "El PDF está protegido con contraseña: ábralo, guárdelo sin contraseña e intente de nuevo.";
 
+    /// <summary>
+    /// Un PDF escaneado (fotos de cada página, como el PRPA) pesa mucho más que uno con texto: 40 MB alcanza para unas
+    /// 20 páginas de foto de celular (ADR 0019).
+    /// </summary>
+    public const long TamanioMaximoEscaneadoEnBytes = 40L * 1024 * 1024;
+
     /// <summary>Lee el PDF. Nunca lanza por el contenido del archivo: los problemas vuelven en <see cref="LecturaDePdf.Error"/>.</summary>
-    public static LecturaDePdf Leer(byte[] bytes)
+    /// <param name="bytes">El archivo.</param>
+    /// <param name="tamanioMaximo">Tope de tamaño; por defecto, el de una historia laboral con texto.</param>
+    public static LecturaDePdf Leer(byte[] bytes, long tamanioMaximo = TamanioMaximoEnBytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length == 0 || bytes.Length > TamanioMaximoEnBytes)
+        if (bytes.Length == 0 || bytes.Length > tamanioMaximo)
         {
-            return LecturaDePdf.Fallida(bytes.Length == 0 ? MensajeNoEsPdf : MensajeDemasiadoGrande);
+            return LecturaDePdf.Fallida(bytes.Length == 0 ? MensajeNoEsPdf
+                : tamanioMaximo == TamanioMaximoEnBytes ? MensajeDemasiadoGrande
+                : $"El PDF es demasiado grande (máximo {tamanioMaximo / (1024 * 1024)} MB).");
         }
 
         try
@@ -69,7 +79,8 @@ public static class LectorDePdf
                     return LecturaDePdf.Fallida(MensajeTextoDemasiadoLargo);
                 }
 
-                paginas.Add(new PaginaDePdf(pagina.Number, lineas));
+                // Una página sin texto suele ser una foto o un escaneo: se guarda su imagen para leerla (ADR 0019).
+                paginas.Add(new PaginaDePdf(pagina.Number, lineas) { Imagen = lineas.Count == 0 ? ImagenPrincipal(pagina) : null });
             }
 
             return new LecturaDePdf(paginas, null);
@@ -118,6 +129,30 @@ public static class LectorDePdf
         return renglones.Select(r => Unir(r.OrderBy(p => p.BoundingBox.Left).ToList(), altura)).ToList();
     }
 
+    /// <summary>
+    /// La imagen más grande de la página: la foto de la hoja. Las chicas suelen ser logos o marcas de agua (por ejemplo,
+    /// "Escaneado con CamScanner"). Se devuelve PNG si PdfPig puede convertirla, o el JPEG tal cual venía.
+    /// Una imagen en otro formato (raro en escaneos) se ignora y la página queda para cargar a mano.
+    /// </summary>
+    private static ImagenDePagina? ImagenPrincipal(Page pagina)
+    {
+        var imagen = pagina.GetImages().MaxBy(i => (long)i.WidthInSamples * i.HeightInSamples);
+        if (imagen is null)
+        {
+            return null;
+        }
+
+        if (imagen.TryGetPng(out var png))
+        {
+            return new ImagenDePagina(pagina.Number, png, FormatoDeImagen.Png);
+        }
+
+        var crudos = imagen.RawBytes.ToArray();
+        return crudos.Length > 2 && crudos[0] == 0xFF && crudos[1] == 0xD8
+            ? new ImagenDePagina(pagina.Number, crudos, FormatoDeImagen.Jpeg)
+            : null;
+    }
+
     // La línea de base de la primera letra (no el borde inferior, que baja con la "g" o la "p").
     private static double Base(Word palabra) =>
         palabra.Letters.Count > 0 ? palabra.Letters[0].StartBaseLine.Y : palabra.BoundingBox.Bottom;
@@ -146,6 +181,9 @@ public static class LectorDePdf
 public sealed record PaginaDePdf(int Numero, IReadOnlyList<string> Lineas)
 {
     public bool TieneTexto => Lineas.Count > 0;
+
+    /// <summary>La foto de la página, si no tiene texto y trae una imagen (ADR 0019). Nula en las páginas con texto.</summary>
+    public ImagenDePagina? Imagen { get; init; }
 }
 
 /// <summary>Resultado de leer un PDF: sus páginas, o por qué no se pudo.</summary>

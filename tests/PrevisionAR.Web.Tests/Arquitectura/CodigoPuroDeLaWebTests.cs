@@ -49,6 +49,15 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Chat", "HttpClient")]
     [InlineData("Chat", "Process")]
     [InlineData("Chat", "BaseDeCasos")]
+    [InlineData("Lectura", "File.")]
+    [InlineData("Lectura", "Directory.")]
+    [InlineData("Lectura", "IJSRuntime")]
+    [InlineData("Lectura", "Microsoft.AspNetCore")]
+    [InlineData("Lectura", "Sqlite")]
+    [InlineData("Lectura", "HttpClient")]
+    [InlineData("Lectura", "Process")]
+    [InlineData("Lectura", "BaseDeCasos")]
+    [InlineData("Lectura", "PrevisionAR.Motor")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
