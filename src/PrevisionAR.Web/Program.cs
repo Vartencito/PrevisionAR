@@ -89,8 +89,14 @@ builder.Services.AddSingleton(ejecucion);
 // ADR 0019: lector de texto de imágenes de Windows (opción A); fuera de Windows no hay.
 builder.Services.AddSingleton<IOcrLocal>(_ => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? new OcrDeWindows() : new SinOcrLocal());
 
-// Lector de las páginas escaneadas (ADR 0019). Por ahora, solo la opción A: el de Windows, en la PC.
-builder.Services.AddSingleton<ILectorDeImagenes, LectorConOcrLocal>();
+// Lector de las páginas escaneadas (ADR 0019): el elegido en "Configuración" (A por defecto). Se arma en cada pantalla,
+// así un cambio de configuración vale para la próxima lectura sin reiniciar.
+builder.Services.AddSingleton(new ConfiguracionDeLectura(carpetaDeDatos, builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton(servicios => new FabricaDeLectores(
+    servicios.GetRequiredService<IOcrLocal>(),
+    configuracion => ProveedorCompatibleConOpenAI.Crear(configuracion)));
+builder.Services.AddTransient(servicios => servicios.GetRequiredService<FabricaDeLectores>()
+    .Crear(servicios.GetRequiredService<ConfiguracionDeLectura>().Leer().Preferencia));
 builder.Services.AddSingleton(new ConfiguracionDelAsistente(carpetaDeDatos, builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI>>(ProveedorCompatibleConOpenAI.Crear);
 // Reportar un problema (ADR 0018): el envío al buzón de reportes y el correo para responder que dejó el abogado.

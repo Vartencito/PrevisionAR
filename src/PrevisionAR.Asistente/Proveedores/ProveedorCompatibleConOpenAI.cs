@@ -177,7 +177,14 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
             EscribirMensaje(json, "system", pedido.Instrucciones);
             foreach (var mensaje in pedido.Mensajes)
             {
-                EscribirMensaje(json, RolEnLaApi(mensaje.Rol), mensaje.Texto);
+                if (mensaje.Imagenes.Count == 0)
+                {
+                    EscribirMensaje(json, RolEnLaApi(mensaje.Rol), mensaje.Texto);
+                }
+                else
+                {
+                    EscribirMensajeConImagenes(json, RolEnLaApi(mensaje.Rol), mensaje);
+                }
             }
 
             json.WriteEndArray();
@@ -203,6 +210,33 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         json.WriteStartObject();
         json.WriteString("role", rol);
         json.WriteString("content", texto);
+        json.WriteEndObject();
+    }
+
+    /// <summary>
+    /// Formato de partes de la API ("content" como lista): primero el texto y después cada imagen como "data:" en
+    /// base64, que entienden Ollama, LM Studio y llama.cpp. La imagen va dentro del pedido: no hay otra subida.
+    /// </summary>
+    private static void EscribirMensajeConImagenes(Utf8JsonWriter json, string rol, MensajeAlModelo mensaje)
+    {
+        json.WriteStartObject();
+        json.WriteString("role", rol);
+        json.WriteStartArray("content");
+        json.WriteStartObject();
+        json.WriteString("type", "text");
+        json.WriteString("text", mensaje.Texto);
+        json.WriteEndObject();
+        foreach (var imagen in mensaje.Imagenes)
+        {
+            json.WriteStartObject();
+            json.WriteString("type", "image_url");
+            json.WriteStartObject("image_url");
+            json.WriteString("url", $"data:{imagen.TipoMime};base64,{Convert.ToBase64String(imagen.Bytes)}");
+            json.WriteEndObject();
+            json.WriteEndObject();
+        }
+
+        json.WriteEndArray();
         json.WriteEndObject();
     }
 

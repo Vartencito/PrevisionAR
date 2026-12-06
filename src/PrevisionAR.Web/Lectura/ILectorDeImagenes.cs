@@ -9,7 +9,7 @@ namespace PrevisionAR.Web.Lectura;
 /// </summary>
 public interface ILectorDeImagenes
 {
-    /// <summary>Por ejemplo "Lector de texto de Windows (en esta PC)". Para mostrar y para el informe.</summary>
+    /// <summary>Por ejemplo "lector de texto de Windows (en esta PC)": va en medio de una frase ("con el ...").</summary>
     string Descripcion { get; }
 
     /// <summary>Verdadero si las imágenes salen de la PC (opción C).</summary>

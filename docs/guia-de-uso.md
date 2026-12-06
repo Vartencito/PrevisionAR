@@ -40,7 +40,7 @@ Previsión AR es un programa **gratuito y libre** que corre en su computadora co
 - **Guarda sus casos** en la PC, con papelera, búsqueda y copia de seguridad.
 - **Asistente de IA (opcional):** un chat que explica el informe y responde preguntas sobre sus casos guardados, con un modelo de IA que corre en su PC. No calcula ni decide.
 
-**Lo que todavía no hace:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones) ni lectura de PDF escaneados (fotos).
+**Lo que todavía no hace:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones).
 
 Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES. Las reglas están en revisión con previsionalistas. Cada criterio no confirmado figura en el informe.
 
@@ -180,7 +180,7 @@ En **Historia laboral**, abra **Importar desde la historia laboral de Mi ANSES**
 
 Con otros formatos, el programa busca en cada renglón fechas, CUIT y nombres, y avisa todo lo dudoso. Todo lo importado entra como "Con aportes", porque es lo que registra ANSES: cámbielo si corresponde.
 
-**No lee PDF escaneados** (fotos o imágenes): si una página no tiene texto, el programa le avisa cuál.
+**PDF escaneados** (fotos o imágenes): el programa lee esas páginas con el lector elegido en **Configuración** (por defecto, el **lector de texto de Windows**), en su PC y sin internet, y pone el texto en el cuadro. El lector puede equivocarse con una letra o un número: **revise el texto y los períodos propuestos contra el PDF** antes de agregarlos. Si una página no se pudo leer, el programa le avisa cuál. Mientras lee, puede tocar **Cancelar la lectura**. El lector necesita el idioma español de Windows (Configuración de Windows → Hora e idioma → Idioma); si falta, el programa lo dice.
 
 ## 8. Cómo leer el informe
 
@@ -241,7 +241,9 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual que el de ANSES. Se puede probar las veces que haga falta: todo corre en su PC.
 
 1. En la misma pantalla, cargue el **"Haber Rel. Dep."** del detalle: es el promedio de ANSES contra el que se compara.
-2. En **Probar el promedio de dependencia con las 120 remuneraciones**, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
+2. En **Probar el promedio de dependencia con las 120 remuneraciones**, toque **Abrir el PDF del PRPA** y elija el PDF (con texto o escaneado: las fotos se leen con el lector elegido en **Configuración**, en su PC y sin internet). El programa completa los meses, el Haber Rel. Dep. y la sumatoria si los encuentra, calcula el promedio y le avisa los renglones que no pudo leer y los meses que faltan. **Revise siempre lo leído contra el PDF** y corrija en el cuadro lo marcado; después toque **Calcular el promedio**. El PDF no se guarda.
+
+   Si prefiere, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
 3. Si lo tiene, cargue el **tope**: la base imponible máxima vigente al cese. Si quiere, cargue también la **sumatoria de remuneraciones** de relación de dependencia que figura en el detalle del beneficio: si el promedio no coincide, el programa le dice si la diferencia ya está en la suma (algún mes mal cargado).
 4. Toque **Calcular el promedio**. Aparece:
    - el promedio calculado y si **coincide al centavo con ANSES** (en verde) o la diferencia (en amarillo);
@@ -307,6 +309,7 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 - la **versión del programa**, que conviene mencionar al reportar un problema;
 - la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas;
 - la sección **Asistente de IA**: a qué programa de IA de esta PC se conecta (Ollama), con qué modelo, y el botón **Probar conexión**. Con una dirección local (la que viene) los datos no salen de la PC; una dirección externa figura como "todavía no habilitada" y no se le envía nada.
+- la sección **Lectura de PDF escaneados**: con qué se leen las fotos del PRPA o de la historia laboral. Viene elegido el **lector de texto de Windows** (rápido y sin instalar nada). La otra opción es un **modelo de visión en esta PC** (con Ollama): puede leer mejor fotos difíciles, pero es más lento y necesita una PC potente; escriba el nombre del modelo que instaló y toque **Probar el lector**. Con las dos opciones las fotos no salen de su computadora.
 
 **Cómo funcionan las actualizaciones automáticas:**
 

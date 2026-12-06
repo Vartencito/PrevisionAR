@@ -7,6 +7,7 @@
 @using Control = PrevisionAR.Motor.Haber.ControlDelDetalle
 @inject IJSRuntime JS
 @inject ILectorDeImagenes LectorDeImagenes
+@implements IDisposable
 
 <PageTitle>Previsión AR — Control del detalle del beneficio</PageTitle>
 
@@ -66,6 +67,10 @@
                 Abrir el PDF del PRPA (con texto o escaneado):
                 <InputFile @key="_intentosDeApertura" OnChange="AbrirPrpa" accept=".pdf" disabled="@_leyendoPdf" />
             </label>
+            @if (_leyendoPdf)
+            {
+                <button type="button" @onclick="CancelarLectura">Cancelar la lectura</button>
+            }
         </p>
         <p class="nota">
             El programa lee el PDF en esta PC (@LectorDeImagenes.Descripcion para las páginas escaneadas), completa los meses,
@@ -352,6 +357,16 @@
     private bool _leyendoPdf;
     private string? _avanceDeLectura;
     private List<string> _lecturaDelPdf = [];
+    private CancellationTokenSource _cancelacionDeLectura = new();
+
+    // Al salir de la pantalla se cortan las lecturas en curso (un modelo de visión puede tardar minutos por página).
+    public void Dispose()
+    {
+        _cancelacionDeLectura.Cancel();
+        _cancelacionDeLectura.Dispose();
+    }
+
+    private void CancelarLectura() => _cancelacionDeLectura.Cancel();
 
     // ADR 0019: el PDF se convierte en texto (el lector solo transcribe) y ese texto entra por los mismos campos que el
     // abogado completaría a mano. Después se calcula R009 con esos datos, como si hubiera tocado "Calcular el promedio".
@@ -367,6 +382,9 @@
         }
 
         _leyendoPdf = true;
+        _cancelacionDeLectura.Dispose();
+        _cancelacionDeLectura = new CancellationTokenSource();
+        var intento = _intentosDeApertura;
         _avanceDeLectura = "Abriendo el PDF...";
         try
         {
@@ -388,10 +406,14 @@
 
             var avance = new Progress<(int Pagina, int Total)>(p =>
             {
-                _avanceDeLectura = $"Leyendo la página escaneada {p.Pagina} de {p.Total}...";
-                _ = InvokeAsync(StateHasChanged);
+                // Progress encola el aviso: si llega cuando la lectura ya terminó, no vuelve a mostrar "Leyendo...".
+                if (_leyendoPdf && intento == _intentosDeApertura)
+                {
+                    _avanceDeLectura = $"Leyendo la página escaneada {p.Pagina} de {p.Total}...";
+                    _ = InvokeAsync(StateHasChanged);
+                }
             });
-            var documento = await LectorDeDocumentos.Leer(pdf, LectorDeImagenes, avance, CancellationToken.None);
+            var documento = await LectorDeDocumentos.Leer(pdf, LectorDeImagenes, avance, _cancelacionDeLectura.Token);
             UsarLoLeido(documento);
         }
         catch (IOException)
@@ -401,6 +423,10 @@
         catch (TimeoutException)
         {
             _lecturaDelPdf.Add("El PDF tarda demasiado en abrirse. Pegue los meses en el cuadro.");
+        }
+        catch (OperationCanceledException)
+        {
+            _lecturaDelPdf.Add("Se canceló la lectura del PDF. No se cargó nada.");
         }
         finally
         {
@@ -420,7 +446,7 @@
         }
 
         _remuneracionesPegadas = datos.Remuneraciones;
-        var origen = documento.PaginasLeidasConElLector > 0 ? $"leído con el {LectorDeImagenes.Descripcion}" : "copiado del texto del PDF";
+        var origen = documento.PaginasEscaneadas > 0 ? $"leído con el {LectorDeImagenes.Descripcion}" : "copiado del texto del PDF";
         _lecturaDelPdf.Add($"Se leyeron {datos.MesesLeidos} meses ({origen}).");
         if (datos.MesesQueFaltan.Count > 0)
         {

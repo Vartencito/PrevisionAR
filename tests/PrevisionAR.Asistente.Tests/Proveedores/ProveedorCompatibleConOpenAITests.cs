@@ -84,6 +84,21 @@ public class ProveedorCompatibleConOpenAITests
     }
 
     [Fact]
+    public void CuerpoDelPedido_MensajeConImagen_MandaTextoEImagenComoPartes()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador);
+        var mensaje = new MensajeAlModelo(RolDelMensaje.Abogado, "Transcriba") { Imagenes = [new ImagenDelMensaje("image/png", [1, 2, 3])] };
+        var pedido = new PedidoAlModelo("I", [mensaje], "transcripcion-1", 100);
+
+        var cuerpo = System.Text.Encoding.UTF8.GetString(proveedor.CuerpoDelPedido(pedido));
+
+        Assert.Equal(
+            """{"model":"llama3.2:3b","messages":[{"role":"system","content":"I"},{"role":"user","content":[{"type":"text","text":"Transcriba"},{"type":"image_url","image_url":{"url":"data:image/png;base64,AQID"}}]}],"temperature":0,"seed":17,"max_tokens":100,"stream":false}""",
+            cuerpo);
+    }
+
+    [Fact]
     public async Task Pedir_SinClave_NoMandaAutorizacion()
     {
         using var manejador = ManejadorHttpFalso.ComoOllama();

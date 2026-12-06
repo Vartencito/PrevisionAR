@@ -9,7 +9,7 @@ namespace PrevisionAR.Web.Lectura;
 /// </summary>
 public sealed class LectorConOcrLocal(IOcrLocal ocr) : ILectorDeImagenes
 {
-    public string Descripcion => "Lector de texto de Windows (en esta PC)";
+    public string Descripcion => "lector de texto de Windows (en esta PC)";
 
     public bool EsExterno => false;
 

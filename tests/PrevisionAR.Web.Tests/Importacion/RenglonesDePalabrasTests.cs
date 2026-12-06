@@ -10,6 +10,7 @@ public class RenglonesDePalabrasTests
     [Fact]
     public void Armar_PalabrasDesordenadasEnDosRenglones_LasOrdenaPorAlturaYPorIzquierda()
     {
+        // Palabras muy separadas: cada una es una columna (cuatro espacios entre columnas).
         var palabras = new[]
         {
             P("1250000,5000", 600, 101), P("2016", 10, 100), P("PESOS", 300, 98),
@@ -18,7 +19,7 @@ public class RenglonesDePalabrasTests
 
         var renglones = RenglonesDePalabras.Armar(palabras, anguloDelTexto: 0);
 
-        Assert.Equal(["2016 PESOS 1250000,5000", "2016 1262500,7500"], renglones);
+        Assert.Equal(["2016    PESOS    1250000,5000", "2016    1262500,7500"], renglones);
     }
 
     [Fact]
@@ -35,7 +36,17 @@ public class RenglonesDePalabrasTests
 
         var renglones = RenglonesDePalabras.Armar(palabras, anguloDelTexto: 3);
 
-        Assert.Equal(["2016 01.01.2016 1250000,5000", "2016 01.02.2016 1262500,7500"], renglones);
+        Assert.Equal(["2016    01.01.2016    1250000,5000", "2016    01.02.2016    1262500,7500"], renglones);
+    }
+
+    [Fact]
+    public void Armar_HuecoGrandeEntrePalabras_LoMarcaComoOtraColumna()
+    {
+        var palabras = new[] { P("EMPRESA", 10, 100), P("FICTICIA", 90, 100), P("SA", 175, 100), P("01/03/2010", 400, 100) };
+
+        var renglones = RenglonesDePalabras.Armar(palabras, anguloDelTexto: 0);
+
+        Assert.Equal(["EMPRESA FICTICIA SA    01/03/2010"], renglones);
     }
 
     [Fact]

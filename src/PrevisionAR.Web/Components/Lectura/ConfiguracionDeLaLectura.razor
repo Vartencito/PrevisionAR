@@ -1,0 +1,225 @@
+@using PrevisionAR.Web.Guardado
+@using PrevisionAR.Web.Lectura
+@inject ConfiguracionDeLectura ConfiguracionDeLectura
+@inject FabricaDeLectores Fabrica
+@implements IDisposable
+
+@* ADR 0019: cómo se leen los PDF escaneados (el PRPA y la historia laboral). A por defecto; C llega más adelante. *@
+<section>
+    <h2>Lectura de PDF escaneados</h2>
+    <p>
+        Cuando un PDF es una foto (por ejemplo, el PRPA escaneado), el programa lee su texto con el lector que elija acá.
+        Con las dos opciones las fotos se leen en esta PC y no salen de su computadora. El lector solo copia el texto:
+        siempre revise lo leído contra el PDF.
+    </p>
+
+    @if (_ilegible)
+    {
+        <p class="aviso">No se pudo leer la configuración guardada de la lectura: se muestra la opción por defecto. Guarde para reemplazarla.</p>
+    }
+
+    <fieldset>
+        <legend>Lector</legend>
+        <label>
+            <input type="radio" name="lector" checked="@(_lector == LectorElegido.A)" @onchange="() => Elegir(LectorElegido.A)" />
+            Lector de texto de Windows (recomendado): rápido, sin instalar nada más.
+        </label>
+        <br />
+        <label>
+            <input type="radio" name="lector" checked="@(_lector == LectorElegido.B)" @onchange="() => Elegir(LectorElegido.B)" />
+            Modelo de visión en esta PC (por ejemplo, con Ollama): puede leer mejor fotos difíciles, pero es más lento y
+            necesita una PC potente.
+        </label>
+    </fieldset>
+
+    @if (_lector == LectorElegido.B)
+    {
+        <p>
+            <label>Dirección<br />
+                <input type="text" size="40" @bind="_direccion" @bind:after="LimpiarResultados" />
+            </label>
+        </p>
+        <p>
+            <label>Modelo de visión<br />
+                <input type="text" @bind="_modelo" @bind:after="LimpiarResultados" placeholder="nombre del modelo instalado" />
+            </label>
+        </p>
+        <p>
+            <label>Tiempo máximo por página (minutos)<br />
+                <input type="number" min="1" max="@ConfiguracionDeLectura.MinutosMaximosPorPagina" @bind="_minutos" @bind:after="LimpiarResultados" />
+            </label>
+        </p>
+    }
+
+    <p>
+        <button type="button" @onclick="Guardar">Guardar</button>
+        <button type="button" @onclick="Probar" disabled="@_probando">Probar el lector</button>
+    </p>
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+    else if (_guardado)
+    {
+        <p class="nota" role="status">Guardado.</p>
+    }
+
+    @if (_probando)
+    {
+        <p class="nota" role="status">Probando el lector…</p>
+    }
+    else if (_prueba is EstadoDelLector.Listo)
+    {
+        <p class="exito" role="status">
+            @if (_lector == LectorElegido.B)
+            {
+                <span>El modelo responde. Verifique que sea un modelo de <strong>visión</strong> (que lea imágenes): uno solo de texto inventaría la transcripción.</span>
+            }
+            else
+            {
+                <span>El lector está listo.</span>
+            }
+            @if (!_guardado && EstaSinGuardar)
+            {
+                <span> Toque <strong>Guardar</strong> para usarlo.</span>
+            }
+        </p>
+    }
+    else if (_prueba is EstadoDelLector.NoDisponible noDisponible)
+    {
+        <div class="aviso" role="status">
+            <p>@noDisponible.Motivo</p>
+            @if (noDisponible.Pasos.Count > 0)
+            {
+                <ol>
+                    @foreach (var paso in noDisponible.Pasos)
+                    {
+                        <li>@paso</li>
+                    }
+                </ol>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    // "Probar el lector" solo pregunta si está disponible (no manda imágenes): espera poco.
+    private static readonly TimeSpan TiempoDeLaPrueba = TimeSpan.FromSeconds(15);
+
+    private readonly CancellationTokenSource _cancelacion = new();
+    private LectorElegido _lector;
+    private string _direccion = string.Empty;
+    private string _modelo = string.Empty;
+    private int _minutos;
+    private bool _ilegible;
+    private string? _error;
+    private bool _guardado;
+    private bool _probando;
+    private EstadoDelLector? _prueba;
+    private int _numeroDePrueba;
+
+    private PreferenciaDeLectura _guardada = PreferenciaDeLectura.PorDefecto;
+
+    // Lo probado puede no ser lo que está en uso: se avisa que hay que guardar.
+    private bool EstaSinGuardar =>
+        ConfiguracionDeLectura.Validar(_lector.ToString(), _direccion, _modelo, _minutos, out var enPantalla) is not null
+        || enPantalla != _guardada;
+
+    protected override void OnInitialized()
+    {
+        var lectura = ConfiguracionDeLectura.Leer();
+        _ilegible = lectura.Ilegible;
+        _guardada = lectura.Preferencia;
+        Mostrar(lectura.Preferencia);
+    }
+
+    public void Dispose()
+    {
+        _cancelacion.Cancel();
+        _cancelacion.Dispose();
+    }
+
+    private void Mostrar(PreferenciaDeLectura preferencia)
+    {
+        _lector = preferencia.Lector;
+        _direccion = preferencia.DireccionB.OriginalString;
+        _modelo = preferencia.ModeloB;
+        _minutos = preferencia.MinutosPorPaginaB;
+    }
+
+    private void Elegir(LectorElegido lector)
+    {
+        _lector = lector;
+        LimpiarResultados();
+    }
+
+    private void LimpiarResultados()
+    {
+        _numeroDePrueba++;
+        (_error, _guardado, _prueba, _probando) = (null, false, null, false);
+    }
+
+    private PreferenciaDeLectura? Validada()
+    {
+        _error = ConfiguracionDeLectura.Validar(_lector.ToString(), _direccion, _modelo, _minutos, out var preferencia);
+        return preferencia;
+    }
+
+    private void Guardar()
+    {
+        LimpiarResultados();
+        if (Validada() is not { } preferencia)
+        {
+            return;
+        }
+
+        try
+        {
+            ConfiguracionDeLectura.Guardar(preferencia);
+            _guardada = preferencia;
+            _ilegible = false;
+            _guardado = true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _error = "No se pudo guardar la configuración en la carpeta de datos del programa. Revise que haya espacio y permisos.";
+        }
+    }
+
+    private async Task Probar()
+    {
+        LimpiarResultados();
+        if (Validada() is not { } preferencia)
+        {
+            return;
+        }
+
+        var numero = _numeroDePrueba;
+        _probando = true;
+        try
+        {
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(_cancelacion.Token);
+            limite.CancelAfter(TiempoDeLaPrueba);
+            var estado = await Fabrica.Crear(preferencia).Comprobar(limite.Token);
+            if (numero == _numeroDePrueba)
+            {
+                _prueba = estado;
+            }
+        }
+        catch (OperationCanceledException) when (!_cancelacion.IsCancellationRequested)
+        {
+            if (numero == _numeroDePrueba)
+            {
+                _prueba = new EstadoDelLector.NoDisponible("El lector no respondió a tiempo.", ["Revise que Ollama esté abierto y vuelva a probar."]);
+            }
+        }
+        finally
+        {
+            if (numero == _numeroDePrueba)
+            {
+                _probando = false;
+            }
+        }
+    }
+}
