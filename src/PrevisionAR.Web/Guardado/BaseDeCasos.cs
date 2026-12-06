@@ -650,6 +650,53 @@ public sealed class BaseDeCasos
     }
 
     // Una conexión por operación; los errores de SQLite (disco lleno, archivo tomado) vuelven como mensaje.
+    /// <summary>
+    /// Anota un envío de la opción C (ADR 0019, decisión 4): cuándo, a dónde, con qué modelo, qué documento y las huellas
+    /// de las imágenes. No recibe imágenes ni nombres de archivo. Devuelve el error para mostrar, o null.
+    /// </summary>
+    public string? RegistrarEnvioExterno(string destino, string modelo, string tipoDeDocumento, IReadOnlyList<string> huellas)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destino);
+        ArgumentException.ThrowIfNullOrWhiteSpace(modelo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tipoDeDocumento);
+        ArgumentNullException.ThrowIfNull(huellas);
+        if (!_preparacion.EstaLista)
+        {
+            return _preparacion.Error;
+        }
+
+        var ahora = Ahora();
+        return Ejecutar<string?>(conexion =>
+        {
+            using var insertar = Comando(conexion,
+                """
+                INSERT INTO envios_externos (enviado_el, destino, modelo, tipo_de_documento, cantidad, huellas)
+                VALUES ($ahora, $destino, $modelo, $tipo, $cantidad, $huellas)
+                """,
+                ("$ahora", Texto(ahora)), ("$destino", destino), ("$modelo", modelo), ("$tipo", tipoDeDocumento),
+                ("$cantidad", huellas.Count), ("$huellas", string.Join(',', huellas)));
+            insertar.ExecuteNonQuery();
+            return null;
+        }, error => error);
+    }
+
+    /// <summary>Los envíos anotados, del más nuevo al más viejo (para mostrar y para los tests).</summary>
+    public IReadOnlyList<EnvioExternoRegistrado> EnviosExternos() => Ejecutar<IReadOnlyList<EnvioExternoRegistrado>>(conexion =>
+    {
+        using var leer = Comando(conexion,
+            "SELECT enviado_el, destino, modelo, tipo_de_documento, cantidad, huellas FROM envios_externos ORDER BY id DESC");
+        using var filas = leer.ExecuteReader();
+        var envios = new List<EnvioExternoRegistrado>();
+        while (filas.Read())
+        {
+            envios.Add(new EnvioExternoRegistrado(
+                Fecha(filas.GetString(0)), filas.GetString(1), filas.GetString(2), filas.GetString(3), filas.GetInt32(4),
+                filas.GetString(5).Split(',', StringSplitOptions.RemoveEmptyEntries)));
+        }
+
+        return envios;
+    }, _ => []);
+
     private T Ejecutar<T>(Func<SqliteConnection, T> operacion, Func<string, T> siFalla)
     {
         try
@@ -706,3 +753,7 @@ public sealed class BaseDeCasos
     private static DateTimeOffset Fecha(string texto) =>
         new(DateTime.SpecifyKind(DateTime.ParseExact(texto, FormatoDeFecha, CultureInfo.InvariantCulture), DateTimeKind.Utc));
 }
+
+/// <summary>Una fila de <c>envios_externos</c>: lo que salió de la PC con la opción C (ADR 0019).</summary>
+public sealed record EnvioExternoRegistrado(
+    DateTimeOffset EnviadoEl, string Destino, string Modelo, string TipoDeDocumento, int Cantidad, IReadOnlyList<string> Huellas);

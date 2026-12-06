@@ -61,7 +61,9 @@ public class LecturaEnLaNubeTests
 
         public bool EsExterno => true;
 
-        public Task<EstadoDelProveedor> Comprobar(CancellationToken cancelacion) => throw new NotSupportedException();
+        public EstadoDelProveedor Estado { get; init; } = new EstadoDelProveedor.Listo([]);
+
+        public Task<EstadoDelProveedor> Comprobar(CancellationToken cancelacion) => Task.FromResult(Estado);
 
         public Task<RespuestaDelModelo> Pedir(PedidoAlModelo pedido, PermisoDeEnvio? permiso, CancellationToken cancelacion)
         {
@@ -155,17 +157,6 @@ public class LecturaEnLaNubeTests
     }
 
     [Fact]
-    public async Task Preparar_SinLectorDeWindows_NoOfreceNinguna()
-    {
-        var ocr = new OcrFalso { Estado = new EstadoDelLector.NoDisponible("sin lector", []) };
-
-        var preparado = await LecturaEnLaNube.Preparar([Imagen(2)], TipoDeDocumento.Prpa, ocr, CancellationToken.None);
-
-        Assert.Empty(preparado.ParaEnviar);
-        Assert.Equal(LecturaEnLaNube.SinLectorLocal, Assert.Single(preparado.NoSeMandan).Motivo);
-    }
-
-    [Fact]
     public async Task Preparar_FallaElLectorDeWindows_LaPaginaSeLeeEnLaPc()
     {
         var preparado = await LecturaEnLaNube.Preparar([Imagen(2)], TipoDeDocumento.Prpa, new OcrFalso { FallaAlLeer = true }, CancellationToken.None);
@@ -183,5 +174,209 @@ public class LecturaEnLaNubeTests
 
         Assert.Empty(preparado.ParaEnviar);
         Assert.Equal(LecturaEnLaNube.DemasiadoGrande, Assert.Single(preparado.NoSeMandan).Motivo);
+    }
+
+    private static LecturaDePdf Pdf() => new(
+        [
+            new PaginaDePdf(1, ["texto de la página 1"]),
+            new PaginaDePdf(2, []) { Imagen = Imagen(2) },
+            new PaginaDePdf(3, []) { Imagen = Imagen(3) },
+            new PaginaDePdf(4, []) { Imagen = Imagen(4) },
+        ],
+        null);
+
+    [Fact]
+    public async Task LeerConLaNube_ElAbogadoCancela_NoMandaNadaNiRegistra()
+    {
+        var proveedor = new ProveedorFalso();
+        var registros = new List<IReadOnlyList<string>>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => LectorDeDocumentos.LeerConLaNube(
+            Pdf(), TipoDeDocumento.Prpa, new OcrFalso(), proveedor, Destino, new LectorLocalFalso(),
+            _ => Task.FromResult<IReadOnlyCollection<int>?>(null), Anotar(registros), CancellationToken.None));
+
+        Assert.Empty(proveedor.Pedidos);
+        Assert.Empty(registros);
+    }
+
+    [Fact]
+    public async Task LeerConLaNube_MarcaUnaDeDos_MandaEsaRegistraAntesYArmaElTextoEnOrden()
+    {
+        var proveedor = new ProveedorFalso();
+        var registros = new List<(IReadOnlyList<string> Huellas, int PedidosAlRegistrar)>();
+        EnvioPreparado? mostrado = null;
+
+        var documento = await LectorDeDocumentos.LeerConLaNube(
+            Pdf(), TipoDeDocumento.Prpa, new OcrFalso(), proveedor, Destino, new LectorLocalFalso(),
+            preparado =>
+            {
+                mostrado = preparado;
+                return Task.FromResult<IReadOnlyCollection<int>?>([4]);
+            },
+            huellas =>
+            {
+                registros.Add((huellas, proveedor.Pedidos.Count));
+                return null;
+            },
+            CancellationToken.None);
+
+        Assert.Equal([2, 4], mostrado!.ParaEnviar.Select(p => p.NumeroDePagina));
+        var (pedido, permiso) = Assert.Single(proveedor.Pedidos);
+        Assert.Equal(9, pedido.Mensajes[0].Imagenes[0].Bytes[0]); // el recorte de la página 4
+        Assert.Equal(1, permiso!.CantidadDePedidos);
+        var registro = Assert.Single(registros);
+        Assert.Equal(0, registro.PedidosAlRegistrar); // se anotó antes de mandar
+        Assert.Equal([HuellaDelPedido.De(pedido)], registro.Huellas);
+        Assert.Equal(["texto de la página 1", "local 2", "local 3", "2016 01.01.2016 transcripto"], documento.Lineas);
+        Assert.Equal(3, documento.PaginasEscaneadas);
+    }
+
+    [Fact]
+    public async Task LeerConLaNube_DesmarcaTodas_NoMandaNadaYLeeTodoEnLaPc()
+    {
+        var proveedor = new ProveedorFalso();
+        var registros = new List<IReadOnlyList<string>>();
+
+        var documento = await LectorDeDocumentos.LeerConLaNube(
+            Pdf(), TipoDeDocumento.Prpa, new OcrFalso(), proveedor, Destino, new LectorLocalFalso(),
+            _ => Task.FromResult<IReadOnlyCollection<int>?>([]), Anotar(registros), CancellationToken.None);
+
+        Assert.Empty(proveedor.Pedidos);
+        Assert.Empty(registros);
+        Assert.Equal(["texto de la página 1", "local 2", "local 3", "local 4"], documento.Lineas);
+    }
+
+    [Fact]
+    public async Task ComprobarLaNube_SinLectorDeWindows_NoDisponibleSinConectarse()
+    {
+        var proveedor = new ProveedorFalso();
+        var fabrica = new FabricaDeLectores(new OcrFalso { Estado = new EstadoDelLector.NoDisponible("Falta el español.", []) }, _ => proveedor);
+
+        var estado = await fabrica.ComprobarLaNube(Configurada, "clave-ficticia", CancellationToken.None);
+
+        Assert.IsType<EstadoDelLector.NoDisponible>(estado);
+    }
+
+    [Fact]
+    public async Task ComprobarLaNube_ProveedorListo_Listo()
+    {
+        var fabrica = new FabricaDeLectores(new OcrFalso(), _ => new ProveedorFalso());
+
+        Assert.IsType<EstadoDelLector.Listo>(await fabrica.ComprobarLaNube(Configurada, "clave-ficticia", CancellationToken.None));
+    }
+
+    [Fact]
+    public void EstadoDeLaNube_FaltaElModelo_DiceElNombre()
+    {
+        var estado = FabricaDeLectores.EstadoDeLaNube(new EstadoDelProveedor.FaltaElModelo("vision-x", []));
+
+        Assert.Contains("vision-x", Assert.IsType<EstadoDelLector.NoDisponible>(estado).Motivo, StringComparison.Ordinal);
+    }
+
+    private static readonly PreferenciaDeLectura Configurada = PreferenciaDeLectura.PorDefecto with
+    {
+        Lector = LectorElegido.C, DireccionC = Destino, ModeloC = "vision-x", ClaveCifradaC = "cifrada", AvisoAceptadoC = true,
+    };
+
+    private static Func<IReadOnlyList<string>, string?> Anotar(List<IReadOnlyList<string>> registros) => huellas =>
+    {
+        registros.Add(huellas);
+        return null;
+    };
+
+    [Fact]
+    public async Task LeerConLaNube_NoSePudoAnotar_NoMandaNadaYAvisa()
+    {
+        var proveedor = new ProveedorFalso();
+
+        var documento = await LectorDeDocumentos.LeerConLaNube(
+            Pdf(), TipoDeDocumento.Prpa, new OcrFalso(), proveedor, Destino, new LectorLocalFalso(),
+            preparado => Task.FromResult<IReadOnlyCollection<int>?>([2, 4]), _ => "disco lleno", CancellationToken.None);
+
+        Assert.Empty(proveedor.Pedidos);
+        Assert.Equal(["texto de la página 1", "local 2", "local 3", "local 4"], documento.Lineas);
+        Assert.Contains(documento.Problemas, p => p.Contains("disco lleno", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task LeerConLaNube_NadaParaOfrecer_NoPreguntaYLeeEnLaPc()
+    {
+        var preguntas = 0;
+        var pdf = new LecturaDePdf([new PaginaDePdf(3, []) { Imagen = Imagen(3) }], null);
+
+        var documento = await LectorDeDocumentos.LeerConLaNube(
+            pdf, TipoDeDocumento.Prpa, new OcrFalso(), new ProveedorFalso(), Destino, new LectorLocalFalso(),
+            _ =>
+            {
+                preguntas++;
+                return Task.FromResult<IReadOnlyCollection<int>?>(null);
+            },
+            _ => null, CancellationToken.None);
+
+        Assert.Equal(0, preguntas);
+        Assert.Equal(["local 3"], documento.Lineas);
+    }
+
+    [Fact]
+    public async Task LeerConLaNube_CancelaLaLecturaConElCuadroAbierto_NoMandaNada()
+    {
+        var proveedor = new ProveedorFalso();
+        using var cancelacion = new CancellationTokenSource();
+        var respuesta = new RespuestaDelAbogado();
+
+        var lectura = LectorDeDocumentos.LeerConLaNube(
+            Pdf(), TipoDeDocumento.Prpa, new OcrFalso(), proveedor, Destino, new LectorLocalFalso(),
+            _ =>
+            {
+                cancelacion.Cancel(); // el abogado toca "Cancelar la lectura" mientras mira el cuadro
+                return respuesta.Esperar(cancelacion.Token);
+            },
+            _ => null, cancelacion.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => lectura);
+        Assert.Empty(proveedor.Pedidos);
+    }
+
+    [Fact]
+    public async Task RespuestaDelAbogado_Enviar_DevuelveLasMarcadasYIgnoraLoQueSigue()
+    {
+        var respuesta = new RespuestaDelAbogado();
+        var espera = respuesta.Esperar(CancellationToken.None);
+
+        respuesta.Enviar([4]);
+        respuesta.Cancelar();
+
+        Assert.Equal([4], await espera);
+    }
+
+    [Fact]
+    public async Task RespuestaDelAbogado_SeCancelaLaLectura_CuentaComoCancelar()
+    {
+        using var cancelacion = new CancellationTokenSource();
+        var respuesta = new RespuestaDelAbogado();
+        var espera = respuesta.Esperar(cancelacion.Token);
+
+        await cancelacion.CancelAsync();
+
+        Assert.Null(await espera);
+    }
+
+    [Fact]
+    public async Task ComprobarLaNube_SinAviso_NoDisponibleSinConectarse()
+    {
+        var proveedor = new ProveedorFalso();
+        var fabrica = new FabricaDeLectores(new OcrFalso(), _ => throw new InvalidOperationException("no debía crear el proveedor"));
+
+        var estado = await fabrica.ComprobarLaNube(Configurada with { AvisoAceptadoC = false }, "clave-ficticia", CancellationToken.None);
+
+        Assert.IsType<EstadoDelLector.NoDisponible>(estado);
+    }
+
+    [Fact]
+    public async Task ComprobarLaNube_SinClaveGuardadaTodavia_PruebaIgual()
+    {
+        var fabrica = new FabricaDeLectores(new OcrFalso(), _ => new ProveedorFalso());
+
+        Assert.IsType<EstadoDelLector.Listo>(await fabrica.ComprobarLaNube(Configurada with { ClaveCifradaC = null }, "clave-ficticia", CancellationToken.None));
     }
 }

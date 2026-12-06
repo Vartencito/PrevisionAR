@@ -420,6 +420,14 @@ textarea {
     border: 1px solid var(--borde-fuerte);
     border-radius: var(--radio-chico);
     vertical-align: middle;
+    /* Los campos con size="40" no desbordan la pantalla en ventanas angostas. */
+    max-width: 100%;
+}
+
+/* La etiqueta que envuelve un campo toma el ancho disponible, así el campo puede achicarse. */
+label:has(> input:not([type=checkbox]):not([type=radio]):not([type=file])) {
+    display: inline-block;
+    max-width: 100%;
 }
 
 input:not([type=checkbox]):not([type=radio]):not([type=file]):hover,

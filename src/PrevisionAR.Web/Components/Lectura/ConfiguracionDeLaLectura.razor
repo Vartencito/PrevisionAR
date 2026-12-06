@@ -2,15 +2,17 @@
 @using PrevisionAR.Web.Lectura
 @inject ConfiguracionDeLectura ConfiguracionDeLectura
 @inject FabricaDeLectores Fabrica
+@inject ICifradoDeLaClave Cifrado
 @implements IDisposable
 
-@* ADR 0019: cómo se leen los PDF escaneados (el PRPA y la historia laboral). A por defecto; C llega más adelante. *@
+@* ADR 0019: cómo se leen los PDF escaneados (el PRPA y la historia laboral). A por defecto; C con aviso y permiso en cada envío. *@
 <section>
     <h2>Lectura de PDF escaneados</h2>
     <p>
         Cuando un PDF es una foto (por ejemplo, el PRPA escaneado), el programa lee su texto con el lector que elija acá.
-        Con las dos opciones las fotos se leen en esta PC y no salen de su computadora. El lector solo copia el texto:
-        siempre revise lo leído contra el PDF.
+        Con las dos primeras opciones las fotos se leen en esta PC y no salen de su computadora. La tercera las manda a
+        un proveedor en internet, solo con su permiso en cada lectura. El lector solo copia el texto: siempre revise lo
+        leído contra el PDF.
     </p>
 
     @if (_ilegible)
@@ -30,6 +32,12 @@
             Modelo de visión en esta PC (por ejemplo, con Ollama): puede leer mejor fotos difíciles, pero es más lento y
             necesita una PC potente.
         </label>
+        <br />
+        <label>
+            <input type="radio" name="lector" checked="@(_lector == LectorElegido.C)" @onchange="() => Elegir(LectorElegido.C)" />
+            Modelo de visión en internet (un proveedor que usted contrate): las fotos <strong>salen de su PC</strong>.
+            Antes de cada envío el programa le muestra qué imágenes se mandan y espera su permiso.
+        </label>
     </fieldset>
 
     @if (_lector == LectorElegido.B)
@@ -47,6 +55,43 @@
         <p>
             <label>Tiempo máximo por página (minutos)<br />
                 <input type="number" min="1" max="@ConfiguracionDeLectura.MinutosMaximosPorPagina" @bind="_minutos" @bind:after="LimpiarResultados" />
+            </label>
+        </p>
+    }
+
+    @if (_lector == LectorElegido.C)
+    {
+        @if (!Cifrado.Disponible)
+        {
+            <p class="aviso">En esta PC no se puede guardar la clave cifrada con su cuenta de Windows, así que la opción C no está disponible.</p>
+        }
+        <p>
+            <label>Dirección del proveedor (https)<br />
+                <input type="text" size="40" @bind="_direccionC" @bind:after="CambioLaDireccionC" placeholder="https://..." />
+            </label>
+        </p>
+        <p>
+            <label>Modelo de visión<br />
+                <input type="text" @bind="_modeloC" @bind:after="LimpiarResultados" placeholder="nombre del modelo del proveedor" />
+            </label>
+        </p>
+        <p>
+            <label>Clave del proveedor<br />
+                <input type="password" autocomplete="off" @bind="_claveNueva" @bind:after="LimpiarResultados"
+                       placeholder="@(ClaveGuardadaSirve ? "guardada (escriba otra para cambiarla)" : "la clave que le dio el proveedor")" />
+            </label>
+            @if (_claveIlegible && ClaveGuardadaSirve)
+            {
+                <br /><span class="aviso">La clave guardada no se puede usar en esta cuenta de Windows: vuelva a escribirla y guarde.</span>
+            }
+            <br /><span class="ayuda">Se guarda cifrada con su cuenta de Windows: otra cuenta u otra PC no la pueden usar. No se muestra nunca.</span>
+        </p>
+        <p>
+            <label>
+                <input type="checkbox" @bind="_avisoC" @bind:after="LimpiarResultados" />
+                Las imágenes de los documentos que lea se van a enviar a <strong>@(string.IsNullOrWhiteSpace(_direccionC) ? "esa dirección" : _direccionC.Trim())</strong>.
+                Ese tercero puede guardarlas según sus condiciones. Usted es responsable de contar con autorización de su
+                cliente. Antes de cada envío el programa le muestra exactamente qué imágenes se mandan.
             </label>
         </p>
     }
@@ -72,7 +117,11 @@
     else if (_prueba is EstadoDelLector.Listo)
     {
         <p class="exito" role="status">
-            @if (_lector == LectorElegido.B)
+            @if (_lector == LectorElegido.C)
+            {
+                <span>El proveedor responde y acepta la clave (no se mandó ninguna imagen). Verifique que el modelo lea imágenes.</span>
+            }
+            else if (_lector == LectorElegido.B)
             {
                 <span>El modelo responde. Verifique que sea un modelo de <strong>visión</strong> (que lea imágenes): uno solo de texto inventaría la transcripción.</span>
             }
@@ -119,19 +168,51 @@
     private EstadoDelLector? _prueba;
     private int _numeroDePrueba;
 
+    private string _direccionC = string.Empty;
+    private string _modeloC = string.Empty;
+    private string _claveNueva = string.Empty;
+    private string? _claveGuardada;
+    private bool _claveIlegible;
+    private bool _avisoC;
+
+    // La clave guardada y el aviso valen para la dirección donde se cargaron: con otra dirección se piden de nuevo.
+    private bool MismaDireccionQueLaGuardada =>
+        _guardada.DireccionC is { } guardada && _direccionC.Trim() == guardada.OriginalString;
+
+    private bool ClaveGuardadaSirve => _claveGuardada is not null && MismaDireccionQueLaGuardada;
+
     private PreferenciaDeLectura _guardada = PreferenciaDeLectura.PorDefecto;
 
     // Lo probado puede no ser lo que está en uso: se avisa que hay que guardar.
     private bool EstaSinGuardar =>
         ConfiguracionDeLectura.Validar(_lector.ToString(), _direccion, _modelo, _minutos, out var enPantalla) is not null
-        || enPantalla != _guardada;
+        || enPantalla!.Lector != _guardada.Lector || enPantalla.DireccionB != _guardada.DireccionB
+        || enPantalla.ModeloB != _guardada.ModeloB || enPantalla.MinutosPorPaginaB != _guardada.MinutosPorPaginaB
+        || (_lector == LectorElegido.C && (_claveNueva.Length > 0 || _avisoC != _guardada.AvisoAceptadoC
+            || _modeloC.Trim() != _guardada.ModeloC || _direccionC.Trim() != (_guardada.DireccionC?.OriginalString ?? string.Empty)));
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         var lectura = ConfiguracionDeLectura.Leer();
         _ilegible = lectura.Ilegible;
         _guardada = lectura.Preferencia;
         Mostrar(lectura.Preferencia);
+
+        // Se avisa ahora, no en la primera lectura, si la clave guardada es de otra cuenta de Windows o se dañó.
+        if (_claveGuardada is { } cifrada)
+        {
+            _claveIlegible = await Cifrado.Descifrar(cifrada) is null;
+        }
+    }
+
+    private void CambioLaDireccionC()
+    {
+        if (!MismaDireccionQueLaGuardada)
+        {
+            _avisoC = false;
+        }
+
+        LimpiarResultados();
     }
 
     public void Dispose()
@@ -146,6 +227,11 @@
         _direccion = preferencia.DireccionB.OriginalString;
         _modelo = preferencia.ModeloB;
         _minutos = preferencia.MinutosPorPaginaB;
+        _direccionC = preferencia.DireccionC?.OriginalString ?? string.Empty;
+        _modeloC = preferencia.ModeloC;
+        _claveGuardada = preferencia.ClaveCifradaC;
+        _avisoC = preferencia.AvisoAceptadoC;
+        _claveNueva = string.Empty;
     }
 
     private void Elegir(LectorElegido lector)
@@ -160,13 +246,32 @@
         (_error, _guardado, _prueba, _probando) = (null, false, null, false);
     }
 
+    // Con A o B se conservan los datos de C ya guardados (para volver a elegirla sin escribir todo de nuevo).
     private PreferenciaDeLectura? Validada()
     {
         _error = ConfiguracionDeLectura.Validar(_lector.ToString(), _direccion, _modelo, _minutos, out var preferencia);
-        return preferencia;
+        if (preferencia is null || _lector != LectorElegido.C)
+        {
+            return preferencia is null ? null : preferencia with
+            {
+                DireccionC = _guardada.DireccionC, ModeloC = _guardada.ModeloC, ClaveCifradaC = _guardada.ClaveCifradaC, AvisoAceptadoC = _guardada.AvisoAceptadoC,
+            };
+        }
+
+        if (!Cifrado.Disponible)
+        {
+            _error = "En esta PC no se puede guardar la clave cifrada: la opción C no está disponible.";
+            return null;
+        }
+
+        var tieneClave = !string.IsNullOrWhiteSpace(_claveNueva) || ClaveGuardadaSirve;
+        _error = ConfiguracionDeLectura.ValidarNube(_direccionC, _modeloC, _avisoC, tieneClave, out var direccion);
+        return _error is null
+            ? preferencia with { DireccionC = direccion, ModeloC = _modeloC.Trim(), ClaveCifradaC = ClaveGuardadaSirve ? _claveGuardada : null, AvisoAceptadoC = _avisoC }
+            : null;
     }
 
-    private void Guardar()
+    private async Task Guardar()
     {
         LimpiarResultados();
         if (Validada() is not { } preferencia)
@@ -174,10 +279,25 @@
             return;
         }
 
+        if (preferencia.Lector == LectorElegido.C && !string.IsNullOrWhiteSpace(_claveNueva))
+        {
+            try
+            {
+                preferencia = preferencia with { ClaveCifradaC = await Cifrado.Cifrar(_claveNueva.Trim()) };
+                _claveIlegible = false;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _error = "No se pudo cifrar la clave con su cuenta de Windows. No se guardó nada.";
+                return;
+            }
+        }
+
         try
         {
             ConfiguracionDeLectura.Guardar(preferencia);
             _guardada = preferencia;
+            Mostrar(preferencia);
             _ilegible = false;
             _guardado = true;
         }
@@ -201,7 +321,9 @@
         {
             using var limite = CancellationTokenSource.CreateLinkedTokenSource(_cancelacion.Token);
             limite.CancelAfter(TiempoDeLaPrueba);
-            var estado = await Fabrica.Crear(preferencia).Comprobar(limite.Token);
+            var estado = preferencia.Lector == LectorElegido.C
+                ? await ProbarLaNube(preferencia, limite.Token)
+                : await Fabrica.Crear(preferencia).Comprobar(limite.Token);
             if (numero == _numeroDePrueba)
             {
                 _prueba = estado;
@@ -211,7 +333,9 @@
         {
             if (numero == _numeroDePrueba)
             {
-                _prueba = new EstadoDelLector.NoDisponible("El lector no respondió a tiempo.", ["Revise que Ollama esté abierto y vuelva a probar."]);
+                _prueba = _lector == LectorElegido.C
+                    ? new EstadoDelLector.NoDisponible("El proveedor no respondió a tiempo.", ["Revise la dirección y su conexión, y vuelva a probar."])
+                    : new EstadoDelLector.NoDisponible("El lector no respondió a tiempo.", ["Revise que Ollama esté abierto y vuelva a probar."]);
             }
         }
         finally
@@ -221,5 +345,21 @@
                 _probando = false;
             }
         }
+    }
+
+    // Usa la clave recién escrita o, si no hay, la guardada. "Probar" solo pide la lista de modelos: no manda imágenes.
+    private async Task<EstadoDelLector> ProbarLaNube(PreferenciaDeLectura preferencia, CancellationToken cancelacion)
+    {
+        var clave = !string.IsNullOrWhiteSpace(_claveNueva)
+            ? _claveNueva.Trim()
+            : ClaveGuardadaSirve ? await Cifrado.Descifrar(_claveGuardada!) : null;
+        if (clave is null)
+        {
+            return new EstadoDelLector.NoDisponible(
+                ClaveGuardadaSirve ? "No se pudo usar la clave guardada (solo sirve en la cuenta de Windows donde se guardó)." : "Escriba la clave del proveedor.",
+                ["Escriba la clave y vuelva a probar."]);
+        }
+
+        return await Fabrica.ComprobarLaNube(preferencia, clave, cancelacion);
     }
 }

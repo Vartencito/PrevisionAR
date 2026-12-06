@@ -567,6 +567,42 @@ public sealed class BaseDeCasosTests : IDisposable
         comando.ExecuteNonQuery();
     }
 
+    [Fact]
+    public void Preparar_BaseVersion1ConUnCaso_PasaALa2SinPerderElCaso()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Ruta)!);
+        using (var conexion = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Ruta, Pooling = false }.ToString()))
+        {
+            conexion.Open();
+            using var crear = conexion.CreateCommand();
+            crear.CommandText = EsquemaDeLaBase.CrearVersion1 +
+                "INSERT INTO casos (referencia, contenido, creado_el, modificado_el) VALUES ('Caso ficticio', '{}', '2026-01-01T00:00:00.0000000Z', '2026-01-01T00:00:00.0000000Z');";
+            crear.ExecuteNonQuery();
+        }
+
+        var baseDeCasos = BaseLista();
+
+        Assert.Equal(2, VersionDelArchivo(Ruta));
+        Assert.Single(baseDeCasos.Listar());
+        Assert.Empty(baseDeCasos.EnviosExternos());
+    }
+
+    [Fact]
+    public void RegistrarEnvioExterno_UnEnvio_QuedaConFechaYHuellasSinImagenes()
+    {
+        var baseDeCasos = BaseLista();
+
+        var error = baseDeCasos.RegistrarEnvioExterno("https://nube.example.com/v1", "modelo-ficticio", "PRPA", ["AAA", "BBB"]);
+
+        Assert.Null(error);
+        var envio = Assert.Single(baseDeCasos.EnviosExternos());
+        Assert.Equal(_reloj.GetUtcNow(), envio.EnviadoEl);
+        Assert.Equal("https://nube.example.com/v1", envio.Destino);
+        Assert.Equal("PRPA", envio.TipoDeDocumento);
+        Assert.Equal(2, envio.Cantidad);
+        Assert.Equal(["AAA", "BBB"], envio.Huellas);
+    }
+
     private static long VersionDelArchivo(string ruta)
     {
         using var conexion = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = ruta, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());

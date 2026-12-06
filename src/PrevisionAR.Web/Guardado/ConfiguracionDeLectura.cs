@@ -46,12 +46,71 @@ public sealed class ConfiguracionDeLectura(string carpetaDeDatos, bool esDesarro
             }
 
             var error = Validar(lector.GetString()!, direccion.GetString()!, modelo.GetString()!, porPagina, out var preferencia);
-            return error is null ? new LecturaDeLaPreferencia(preferencia!, Ilegible: false) : new LecturaDeLaPreferencia(porDefecto, Ilegible: true);
+            if (error is not null)
+            {
+                return new LecturaDeLaPreferencia(porDefecto, Ilegible: true);
+            }
+
+            preferencia = ConLaNube(raiz, preferencia!);
+            return preferencia.Lector == LectorElegido.C && !preferencia.NubeConfigurada
+                ? new LecturaDeLaPreferencia(porDefecto, Ilegible: true)
+                : new LecturaDeLaPreferencia(preferencia, Ilegible: false);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             return new LecturaDeLaPreferencia(porDefecto, Ilegible: true);
         }
+    }
+
+    // Los datos de C son opcionales (archivos de versiones anteriores no los tienen). Uno inválido deja C sin configurar.
+    private static PreferenciaDeLectura ConLaNube(JsonElement raiz, PreferenciaDeLectura preferencia)
+    {
+        string? Texto(string nombre) =>
+            raiz.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.String && valor.GetString() is { Length: > 0 } texto ? texto : null;
+        var aviso = raiz.TryGetProperty("avisoC", out var avisoC) && avisoC.ValueKind == JsonValueKind.True;
+        var direccion = Texto("direccionC");
+        if (direccion is null || ValidarNube(direccion, Texto("modeloC") ?? string.Empty, aviso, Texto("claveC") is not null, out var uri) is not null)
+        {
+            return preferencia;
+        }
+
+        return preferencia with { DireccionC = uri, ModeloC = Texto("modeloC")!.Trim(), ClaveCifradaC = Texto("claveC"), AvisoAceptadoC = aviso };
+    }
+
+    /// <summary>
+    /// Valida los datos de la opción C. La dirección tiene que ser https y de afuera (una de esta PC es la opción B),
+    /// y no se acepta sin el aviso marcado ni sin clave.
+    /// </summary>
+    public static string? ValidarNube(string direccion, string modelo, bool avisoAceptado, bool tieneClave, out Uri? uri)
+    {
+        uri = null;
+        if (!Uri.TryCreate(direccion?.Trim(), UriKind.Absolute, out var leida) || leida.Scheme != Uri.UriSchemeHttps)
+        {
+            return "La dirección del proveedor en internet tiene que empezar con https:// (sin cifrar, la clave y las imágenes viajarían a la vista).";
+        }
+
+        if (DireccionesLocales.EsLocal(leida))
+        {
+            return "Esa dirección es de esta PC: para un modelo en esta PC use la opción B.";
+        }
+
+        if (string.IsNullOrWhiteSpace(modelo))
+        {
+            return "Escriba el nombre del modelo de visión del proveedor.";
+        }
+
+        if (!tieneClave)
+        {
+            return "Escriba la clave que le dio el proveedor.";
+        }
+
+        if (!avisoAceptado)
+        {
+            return "Para usar un proveedor en internet tiene que marcar el aviso.";
+        }
+
+        uri = leida;
+        return null;
     }
 
     /// <summary>Guarda la preferencia ya validada (archivo ".nuevo" y reemplazo al final). Puede lanzar IOException.</summary>
@@ -73,6 +132,10 @@ public sealed class ConfiguracionDeLectura(string carpetaDeDatos, bool esDesarro
             ["direccionB"] = preferencia.DireccionB.OriginalString,
             ["modeloB"] = preferencia.ModeloB,
             ["minutosPorPaginaB"] = preferencia.MinutosPorPaginaB,
+            ["direccionC"] = preferencia.DireccionC?.OriginalString ?? string.Empty,
+            ["modeloC"] = preferencia.ModeloC,
+            ["claveC"] = preferencia.ClaveCifradaC ?? string.Empty,
+            ["avisoC"] = preferencia.AvisoAceptadoC,
         }, ConIndentacion);
     }
 
@@ -88,8 +151,8 @@ public sealed class ConfiguracionDeLectura(string carpetaDeDatos, bool esDesarro
         var direccionValida = Uri.TryCreate(direccionB?.Trim(), UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
-        // Con A los campos de B no se ven: una dirección rara guardada no puede dar un error sobre algo oculto.
-        if (elegido == LectorElegido.A && (!direccionValida || !DireccionesLocales.EsLocal(uri!)))
+        // Con A o C los campos de B no se ven: una dirección rara guardada no puede dar un error sobre algo oculto.
+        if (elegido != LectorElegido.B && (!direccionValida || !DireccionesLocales.EsLocal(uri!)))
         {
             uri = PreferenciaDeLectura.PorDefecto.DireccionB;
         }
