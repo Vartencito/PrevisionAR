@@ -81,12 +81,13 @@ docs/
   normativa/                 Fichas de reglas (R001, R002, ...)
   conocimiento/              Notas de dominio (no normativa) y preguntas para el previsionalista
 .claude/
-  agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software
+  agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software, disenador-ux-ui
   commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes
 instalador/
   PrevisionAR.iss            Instalador de Windows (Inno Setup, por usuario, ADR 0013). Lo compila release.yml
 herramientas/
   estado_del_proyecto.py     Genera docs/estado-del-proyecto.md desde GitHub
+  generar_icono.py           Genera icono.ico, favicon.ico e icono-256.png desde wwwroot/icono.svg
 .github/
   workflows/ci.yml           Compila y corre tests en cada push y PR
   workflows/release.yml      Arma zip + instalador al subir una etiqueta v* (ADR 0009 y 0013); en PRs del instalador solo arma y prueba
@@ -116,6 +117,7 @@ dotnet run --project src/PrevisionAR.Web
 - **Arquitectura verificada por tests:** las reglas de este archivo que se puedan comprobar con código tienen su test en `tests/PrevisionAR.Motor.Tests/Arquitectura/`.
 - **Cuatro capas de tests** (ADR 0004): casos de la ficha, invariantes (`Invariantes/`, con semilla fija), trazabilidad ficha ↔ tests y arquitectura. Una ficha con "implementada" en su Estado activa el control de trazabilidad.
 - **Revisión:** antes de cerrar una funcionalidad, pedir revisión al agente `revisor-de-codigo`.
+- **Diseño:** antes de cambiar el aspecto de una pantalla o sumar una nueva, pedir diseño al agente `disenador-ux-ui` (estilos en `wwwroot/app.css` con variables, sin fuentes ni paquetes externos; el ícono sale de `wwwroot/icono.svg`).
 - **Permisos:** la IA no edita `.claude/settings.json` ni ninguna configuración de permisos; eso lo decide el responsable.
 
 ## Evolución técnica
