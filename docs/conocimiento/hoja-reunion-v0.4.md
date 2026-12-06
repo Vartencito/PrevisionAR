@@ -99,7 +99,7 @@ Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 
 ### Prueba 1: ejemplo ficticio (10 minutos) — comprueba que todo anda
 
 1. Entrar a **Cómputo y requisitos de la PBU**.
-2. En **Ejemplos**, elegir **"Guía — Caso de ejemplo paso a paso"** y tocar **Cargar ejemplo**.
+2. En **Ejemplos**, elegir **"Guía — Caso de ejemplo paso a paso"** y tocar **Cargar ejemplo**. *(Ese ejemplo llega en la versión siguiente a la v0.4.0. Si no aparece en la lista, cargar a mano: hombre nacido el 10/03/1960 y estos cuatro períodos. Comercio Ficticio SA, del 01/03/1985 al 30/06/1999, dependencia con aportes. Actividad autónoma, del 01/01/1999 al 31/12/2005, autónomo con aportes. Servicios Ficticios SRL, del 01/02/2006 al 31/12/2016, dependencia con aportes. Trabajo sin aportes, del 01/01/2017 al 31/12/2017, dependencia sin aportes.)*
 3. En **Fecha de cálculo (solicitud)** escribir (o verificar que figure) `15/04/2026`. Tocar **Calcular**.
 4. Revisar que el informe diga:
    - Requisitos de la PBU: **Cumple** (edad 66 años y 1 mes; 381 meses de servicios).
