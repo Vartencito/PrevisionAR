@@ -1,6 +1,8 @@
 # Previsión AR — Guía de uso
 
-Guía completa para abogados previsionalistas y para quien prueba el programa. Explica cada pantalla, cada botón y cómo leer los resultados.
+Guía completa para abogados previsionalistas y para quien prueba el programa. Explica cada pantalla, cada botón y cómo leer los resultados. Corresponde a la **versión 0.4.0** (diciembre de 2026).
+
+**Si es la primera vez:** instale el programa (sección 3) y haga el **caso de ejemplo paso a paso** (sección 6). En unos 20 minutos recorre las funciones principales con datos ficticios y números para comparar.
 
 **Índice**
 
@@ -9,17 +11,19 @@ Guía completa para abogados previsionalistas y para quien prueba el programa. E
 3. [Instalar, actualizar y desinstalar](#3-instalar-actualizar-y-desinstalar)
 4. [Abrir y cerrar el programa](#4-abrir-y-cerrar-el-programa)
 5. [Primeros 5 minutos: probar con un ejemplo](#5-primeros-5-minutos-probar-con-un-ejemplo)
-6. [Cargar y calcular un caso](#6-cargar-y-calcular-un-caso)
-7. [Importar la historia laboral de ANSES](#7-importar-la-historia-laboral-de-anses)
-8. [Cómo leer el informe](#8-cómo-leer-el-informe)
-9. [Guardar, abrir y organizar casos](#9-guardar-abrir-y-organizar-casos)
-10. [Copia de seguridad y restaurar](#10-copia-de-seguridad-y-restaurar)
-11. [Controlar el detalle del beneficio](#11-controlar-el-detalle-del-beneficio)
-12. [Asistente de IA: preguntas sobre sus casos](#12-asistente-de-ia-preguntas-sobre-sus-casos)
-13. [Configuración y actualizaciones](#13-configuración-y-actualizaciones)
-14. [Reportar un problema](#14-reportar-un-problema)
-15. [Si algo no anda](#15-si-algo-no-anda)
-16. [Glosario](#16-glosario)
+6. [Caso de ejemplo paso a paso](#6-caso-de-ejemplo-paso-a-paso)
+7. [Cargar y calcular un caso](#7-cargar-y-calcular-un-caso)
+8. [Importar la historia laboral de ANSES](#8-importar-la-historia-laboral-de-anses)
+9. [Cómo leer el informe](#9-cómo-leer-el-informe)
+10. [Guardar, abrir y organizar casos](#10-guardar-abrir-y-organizar-casos)
+11. [Copia de seguridad y restaurar](#11-copia-de-seguridad-y-restaurar)
+12. [Controlar el detalle del beneficio](#12-controlar-el-detalle-del-beneficio)
+13. [Leer PDF escaneados (fotos)](#13-leer-pdf-escaneados-fotos)
+14. [Asistente de IA: preguntas sobre sus casos](#14-asistente-de-ia-preguntas-sobre-sus-casos)
+15. [Configuración y actualizaciones](#15-configuración-y-actualizaciones)
+16. [Reportar un problema](#16-reportar-un-problema)
+17. [Si algo no anda](#17-si-algo-no-anda)
+18. [Glosario](#18-glosario)
 
 ---
 
@@ -35,12 +39,13 @@ Previsión AR es un programa **gratuito y libre** que corre en su computadora co
 - **Informe auditable:** el paso a paso, con la norma que respalda cada regla y la lista de criterios que todavía no confirmó un previsionalista. Se imprime o se guarda como PDF.
 - **Aviso de régimen diferencial o especial:** avisa cuando puede corresponder uno (construcción, docentes, insalubres, aeronavegantes, rurales, etc.), sin calcularlo.
 - **Control del detalle del beneficio:** con los datos del detalle de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
-- **Promedio de las 120 remuneraciones:** con las remuneraciones y los coeficientes del PRPA, calcula el promedio y dice si coincide al centavo con el de ANSES (versión de prueba).
+- **Promedio de las 120 remuneraciones:** abre el PDF del PRPA (o se pegan sus líneas), calcula el promedio y dice si coincide al centavo con el "Haber Rel. Dep." de ANSES. Se puede probar las veces que haga falta, sin costo.
 - **Importa la historia laboral** pegando su texto o abriendo el PDF de ANSES, y propone los períodos para que usted los revise.
+- **Lee PDF escaneados** (fotos) del PRPA y de la historia laboral, con el lector de texto de Windows (por defecto), con un modelo de IA en su PC o, si usted lo configura, con un proveedor en internet que le pide permiso antes de cada envío (sección 13).
 - **Guarda sus casos** en la PC, con papelera, búsqueda y copia de seguridad.
 - **Asistente de IA (opcional):** un chat que explica el informe y responde preguntas sobre sus casos guardados, con un modelo de IA que corre en su PC. No calcula ni decide.
 
-**Lo que todavía no hace:** moratorias, cómputo por hijos, cálculo de regímenes especiales, cálculo completo del haber (PBU y actualización de remuneraciones).
+**Lo que todavía no hace:** moratorias, cómputo por hijos, PUAM y PEA, cálculo de regímenes especiales, cálculo completo del haber inicial (PBU y actualización de remuneraciones con los índices oficiales), exportar a Excel, reajustes y retroactivos.
 
 Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES. Las reglas están en revisión con previsionalistas. Cada criterio no confirmado figura en el informe.
 
@@ -48,9 +53,9 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 - El programa corre **solo en su computadora**. Sus casos nunca se envían a ningún servidor.
 - Solo se puede abrir **desde la misma PC**: otra computadora de la red no tiene acceso.
-- **Internet:** el programa funciona sin internet y lo usa **solo para dos cosas** (más una tercera que usted puede activar, ver abajo). La primera son las **actualizaciones automáticas**, que vienen activadas (se cambian al instalar o en "Configuración"). Con ellas activadas, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. La versión `.zip` (sin instalar) nunca consulta. La segunda: el programa usa internet **cuando usted toca Enviar en "Reportar un problema"** (sección 14), aunque tenga las actualizaciones desactivadas o use la versión `.zip`: envía exactamente el mensaje que usted ve en pantalla, nada más.
-- **Lectura en internet (opción C, desactivada si usted no la configura):** si en "Configuración" elige un **modelo de visión en internet**, las páginas **escaneadas** que lea se pueden mandar a ese proveedor. Antes de mandar nada, el programa recorta cada foto (solo la tabla, sin el encabezado con el nombre y el CUIL), no ofrece las páginas donde ve un CUIL de persona o un DNI, le muestra exactamente qué imágenes saldrían y espera que toque **Enviar**; las que desmarque se leen en su PC. El texto de los PDF y sus casos nunca se mandan. El proveedor puede guardar las imágenes según sus condiciones: usted es responsable de contar con la autorización de su cliente. Cada envío queda anotado en `casos.db` (fecha, dirección, modelo, documento y una huella de cada imagen, **sin las imágenes**). La clave del proveedor se guarda cifrada con su cuenta de Windows.
-- **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker. En la misma carpeta, `reportes.json` guarda el correo que usted deje en "Reportar un problema" para que le respondan (sección 14), si lo deja.
+- **Internet:** el programa funciona sin internet y lo usa **solo para dos cosas** (más una tercera que usted puede activar, ver abajo). La primera son las **actualizaciones automáticas**, que vienen activadas (se cambian al instalar o en "Configuración"). Con ellas activadas, al abrirse consulta la página de versiones del proyecto en GitHub y, si hay una versión nueva, la descarga y la instala cuando usted cierra el programa. Esa consulta solo dice "Previsión AR, versión X". GitHub ve la dirección de internet de su conexión, como cuando visita cualquier página, pero **no recibe nada de sus casos ni de su computadora**. La versión `.zip` (sin instalar) nunca consulta. La segunda: el programa usa internet **cuando usted toca Enviar en "Reportar un problema"** (sección 16), aunque tenga las actualizaciones desactivadas o use la versión `.zip`: envía exactamente el mensaje que usted ve en pantalla, nada más.
+- **Lectura en internet (opción C, desactivada si usted no la configura, detalle en la sección 13):** si en "Configuración" elige un **modelo de visión en internet**, las páginas **escaneadas** que lea se pueden mandar a ese proveedor. Antes de mandar nada, el programa recorta cada foto (solo la tabla, sin el encabezado con el nombre y el CUIL), no ofrece las páginas donde ve un CUIL de persona o un DNI, le muestra exactamente qué imágenes saldrían y espera que toque **Enviar**; las que desmarque se leen en su PC. El texto de los PDF y sus casos nunca se mandan. El proveedor puede guardar las imágenes según sus condiciones: usted es responsable de contar con la autorización de su cliente. Cada envío queda anotado en `casos.db` (fecha, dirección, modelo, documento y una huella de cada imagen, **sin las imágenes**). La clave del proveedor se guarda cifrada con su cuenta de Windows.
+- **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker. En la misma carpeta, `reportes.json` guarda el correo que usted deje en "Reportar un problema" para que le respondan (sección 16), si lo deja.
 - **Papelera:** un caso borrado se elimina definitivamente la primera vez que abre el programa después de 30 días, o antes si vacía la papelera. Al eliminarse, el programa sobrescribe esos datos dentro del archivo. El disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad descargadas antes siguen teniendo el caso.
 - **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
 - **Asistente de IA:** habla con Ollama, otro programa de su PC, en la dirección `127.0.0.1`: los datos no salen de la computadora. La conversación no se guarda.
@@ -73,7 +78,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 ### Actualizar
 
-- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 13).
+- **Con las actualizaciones automáticas activadas** no tiene que hacer nada (ver la sección 15).
 - **A mano:** descargue el instalador de la versión nueva y ábralo. Reemplaza el programa y **conserva sus casos**.
 - No instale una versión anterior encima de una más nueva: no podría abrir sus casos.
 
@@ -99,7 +104,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 | Control del detalle del beneficio | Recalcular la PC y la PAP de un beneficio ya otorgado |
 | Mis casos | Los casos guardados, la papelera y la copia de seguridad |
 | Asistente | Preguntas al asistente de IA sobre todos sus casos guardados |
-| Configuración | Versión del programa, actualizaciones automáticas y asistente de IA |
+| Configuración | Versión del programa, actualizaciones automáticas, asistente de IA y lector de PDF escaneados |
 | Reportar un problema | Avisar un error, una queja o una sugerencia |
 
 ## 5. Primeros 5 minutos: probar con un ejemplo
@@ -119,8 +124,77 @@ Ejemplos disponibles:
 | R002 caso 9 | 359 meses y 20 días: los días sueltos no completan el mes 360 (a validar) |
 | R001 caso 11 | Dependencia y autónomo al mismo tiempo: el tramo simultáneo se cuenta una vez |
 | Mixto | Antes y después de 1994, autónomo, superposición y un período sin aportes |
+| Guía — Caso de ejemplo paso a paso | El caso de la sección 6, ya cargado |
 
-## 6. Cargar y calcular un caso
+## 6. Caso de ejemplo paso a paso
+
+Un caso **ficticio** para hacer en su computadora y comprobar que todo funciona. Recorre la carga a mano, el cálculo, el informe, el guardado y el control del detalle del beneficio. Al lado de cada paso dice qué tiene que ver. Si algo no coincide, avísenos desde **Reportar un problema** (sección 16).
+
+> Si quiere saltear la carga a mano, en **Ejemplos** elija "Guía — Caso de ejemplo paso a paso" y toque **Cargar ejemplo**: queda todo cargado y puede seguir desde el paso 4.
+
+**La persona:** hombre nacido el **10/03/1960**. Pidió la jubilación el **15/04/2026**. Su historia laboral:
+
+| Empleador o actividad | Desde | Hasta | Tipo | Con aportes |
+|---|---|---|---|---|
+| Comercio Ficticio SA | 01/03/1985 | 30/06/1999 | Relación de dependencia | Con aportes |
+| Actividad autónoma (ficticia) | 01/01/1999 | 31/12/2005 | Autónomo | Con aportes |
+| Servicios Ficticios SRL | 01/02/2006 | 31/12/2016 | Relación de dependencia | Con aportes |
+| Trabajo sin aportes (ficticio) | 01/01/2017 | 31/12/2017 | Relación de dependencia | Sin aportes |
+
+Fíjese que entre enero y junio de 1999 trabajó en relación de dependencia **y** como autónomo a la vez, y que en enero de 2006 no trabajó.
+
+### Parte 1: cómputo y requisitos (10 minutos)
+
+1. **Abra el programa** (sección 4) y entre a **Cómputo y requisitos de la PBU**. Si quedó algo cargado, toque **Nuevo caso**.
+2. **Persona:** en **Referencia del caso** escriba `Ejemplo guía`. Cargue la fecha de nacimiento `10/03/1960` y elija **Hombre**. Deje sin marcar la casilla del régimen diferencial.
+3. **Historia laboral:** complete el primer renglón (ya está vacío en pantalla) con el primer período de la tabla de arriba. Para cada uno de los otros tres, toque **Agregar período** y complételo, con su tipo y si tiene aportes.
+4. **Cálculo:** en **Fecha de cálculo (solicitud)** ponga `15/04/2026` y toque **Calcular**.
+5. **Compare el informe** con esto:
+
+   | Parte del informe | Qué tiene que decir |
+   |---|---|
+   | Requisitos de la PBU | **Cumple.** Edad: 66 años y 1 mes (pide 65). Servicios: 381 meses (pide 360). Sin compensación de edad |
+   | Cómputo de servicios | **31a 9m 0d** (31 años y 9 meses) |
+   | Hasta junio de 1994 (sirve para la PC) | 9a 4m 0d, todo en relación de dependencia |
+   | Desde julio de 1994 (sirve para la PAP) | 22a 5m 0d: 15a 5m solo en dependencia, 6a 6m solo autónomo y 0a 6m simultáneos |
+   | Superposiciones | Una: del 01/01/1999 al 30/06/1999, 181 días, **contada una sola vez** |
+   | Períodos no computados | "Trabajo sin aportes (ficticio)", porque no tiene aportes |
+   | Aviso de régimen diferencial | No aparece (cumple el régimen general y no marcó la casilla) |
+   | Criterios no confirmados | La lista de puntos que todavía tiene que confirmar un previsionalista |
+
+   **Por qué da eso:** de marzo de 1985 a diciembre de 2005 trabajó sin cortes (20 años y 10 meses), y los seis meses de 1999 en que tuvo dos actividades se cuentan una sola vez. De febrero de 2006 a diciembre de 2016 suma 10 años y 11 meses. Total: 31 años y 9 meses. El año 2017 no cuenta porque no tiene aportes.
+6. **Pruebe un cambio:** borre la fecha de nacimiento y escriba `10/03/1962`, y toque **Calcular**. Ahora tiene 64 años y **no cumple** la edad; como pasó los 50 y no llega al régimen general, aparece el **aviso de posible régimen diferencial**. Vuelva a poner `10/03/1960` y toque **Calcular**.
+7. **Informe en PDF:** toque **Imprimir informe o guardar como PDF** y elija "Guardar como PDF". Abra el PDF: tiene solo el informe, sin los campos de carga.
+8. **Guardar:** toque **Guardar**. En **Mis casos** aparece "Ejemplo guía". Ábralo desde ahí, toque **Calcular** y compruebe que da lo mismo.
+9. **(Opcional) Asistente de IA:** si instaló Ollama (sección 14), toque **Preguntar al asistente sobre este caso** y luego **Explicar este informe**. La respuesta tiene que repetir los números del informe (31 años y 9 meses, la superposición de 1999).
+
+### Parte 2: control del detalle del beneficio (5 minutos)
+
+Suponga que ANSES otorgó el beneficio y el "detalle del beneficio" dice lo que sigue. Los importes son inventados para el ejemplo.
+
+1. En el menú, entre a **Control del detalle del beneficio**.
+2. Cargue (los importes van **sin puntos de miles**; si su navegador lo pide, use coma para los centavos):
+   - **Fecha de solicitud:** `15/04/2026`.
+   - **Tiempo tomado**, renglón **Hasta el 30/06/1994 (PC)**: Rel. dependencia **9 años y 4 meses**; Autónomos y Simultáneos vacíos.
+   - Renglón **Desde el 01/07/1994 (PAP)**: Rel. dependencia **15 años y 5 meses**, Autónomos **6 años y 6 meses**, Simultáneos **0 años y 6 meses**. Son los mismos tiempos que dio el cómputo de la parte 1.
+   - **Haber Rel. Dep. (promedio):** `1000000`. **Haber Autónomos (promedio):** `300000`.
+   - **PC liquidada:** `135000`. **PAP liquidada:** `265000`. Deje vacío el **Haber mínimo a la solicitud**.
+3. Toque **Controlar** y compare:
+
+   | | Calculada por el programa | Liquidada | Diferencia |
+   |---|---|---|---|
+   | PC | $ 135.000,00 (1,5 % × 9 años × $ 1.000.000) | $ 135.000,00 | Sin diferencia |
+   | PAP | $ 265.226,76 (1,5 % × 22 años × el promedio ponderado de dependencia y autónomos) | $ 265.000,00 | **$ 226,76 a favor del beneficiario** |
+
+   Los 9 años y 4 meses cuentan como 9 años porque una fracción de 4 meses no llega a "más de 6 meses". Los 22 años y 5 meses cuentan como 22 por lo mismo. En **Cómo se calculó** está cada paso con su norma, y avisa que el tope de la PC no se controló porque falta el haber mínimo.
+4. **Promedio de las 120 remuneraciones:** para probarlo hace falta un PRPA real (o sus 120 líneas). Siga los pasos de la sección 12 con un PRPA suyo: el programa nunca lo guarda ni lo sube.
+
+### Parte 3: leer un PDF (opcional)
+
+- **Historia laboral:** en **Importar desde la historia laboral de Mi ANSES**, abra el PDF de un cliente (o uno suyo). Revise la tabla de períodos propuestos y toque **Descartar** si solo estaba probando (sección 8).
+- **PDF escaneado:** si tiene un PRPA escaneado (una foto), ábralo en **Control del detalle del beneficio** → **Abrir el PDF del PRPA**. Verá "Leyendo la página escaneada…" y después los meses leídos. Compare algunos meses con el PDF (sección 13).
+
+## 7. Cargar y calcular un caso
 
 Todo se hace en **Cómputo y requisitos de la PBU**, de arriba hacia abajo.
 
@@ -151,7 +225,7 @@ Un renglón por cada período:
 | Con aportes | Con aportes o Sin aportes. Los períodos sin aportes se muestran en el informe pero no se computan |
 
 - **Agregar período** suma un renglón; **Quitar** borra ese renglón.
-- Para no cargar todo a mano, use **Importar desde la historia laboral de Mi ANSES** (sección 7).
+- Para no cargar todo a mano, use **Importar desde la historia laboral de Mi ANSES** (sección 8).
 
 ### Cálculo
 
@@ -160,7 +234,7 @@ Un renglón por cada período:
 - **Imprimir informe o guardar como PDF:** abre la ventana de impresión. Elija su impresora o "Guardar como PDF". En el papel sale solo el informe, sin los campos de carga.
 - Si cambia un dato después de calcular, vuelva a tocar **Calcular**: el informe muestra siempre los datos con que se calculó.
 
-## 7. Importar la historia laboral de ANSES
+## 8. Importar la historia laboral de ANSES
 
 En **Historia laboral**, abra **Importar desde la historia laboral de Mi ANSES**.
 
@@ -183,7 +257,7 @@ Con otros formatos, el programa busca en cada renglón fechas, CUIT y nombres, y
 
 **PDF escaneados** (fotos o imágenes): el programa lee esas páginas con el lector elegido en **Configuración** (por defecto, el **lector de texto de Windows**), en su PC y sin internet (salvo que haya elegido la opción C, que le pide permiso antes de cada envío), y pone el texto en el cuadro. El lector puede equivocarse con una letra o un número: **revise el texto y los períodos propuestos contra el PDF** antes de agregarlos. Si una página no se pudo leer, el programa le avisa cuál. Mientras lee, puede tocar **Cancelar la lectura**. El lector necesita el idioma español de Windows (Configuración de Windows → Hora e idioma → Idioma); si falta, el programa lo dice.
 
-## 8. Cómo leer el informe
+## 9. Cómo leer el informe
 
 El informe tiene estas partes, en este orden:
 
@@ -198,7 +272,7 @@ El informe tiene estas partes, en este orden:
 9. **Normas aplicadas:** cada regla con su norma (ley, decreto y artículo).
 10. **Criterios todavía no confirmados por un previsionalista:** por ejemplo, cómo se cuentan los días sueltos. Si alguno no coincide con lo que hace ANSES, el resultado puede cambiar. **Su opinión sobre esos puntos es lo más útil para el proyecto.**
 
-## 9. Guardar, abrir y organizar casos
+## 10. Guardar, abrir y organizar casos
 
 **Mis casos** (menú de arriba) lista los casos guardados en esta PC, con referencia, fecha de creación y de última modificación.
 
@@ -214,14 +288,14 @@ El informe tiene estas partes, en este orden:
 - **Vaciar papelera:** elimina todos (confirma con **Sí, vaciar**).
 - Lo que queda en la papelera se elimina solo al abrir el programa, cumplidos 30 días.
 
-## 10. Copia de seguridad y restaurar
+## 11. Copia de seguridad y restaurar
 
 Al pie de **Mis casos**, sección **Copia de seguridad**:
 
 - **Descargar copia de seguridad:** baja `PrevisionAR-respaldo-AAAA-MM-DD.db` con **todos** sus casos, también los de la papelera. Guárdelo **fuera de esta PC** (pendrive, disco externo) y hágalo seguido: si la PC se rompe, es la única forma de recuperarlos. La copia no está cifrada.
 - **Restaurar una copia:** elija un archivo `.db`. El programa lo revisa y le dice cuántos casos tiene antes de reemplazar nada. Confirme con **Sí, restaurar la copia**. La base que tenía no se borra: queda en la misma carpeta como `casos-antes-de-restaurar-AAAA-MM-DD-HHmm.db`, por si quiere volver atrás.
 
-## 11. Controlar el detalle del beneficio
+## 12. Controlar el detalle del beneficio
 
 Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del "detalle del beneficio" de ANSES.
 
@@ -237,12 +311,12 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 4. Las solicitudes anteriores al 01/07/2007 quedan fuera de alcance, porque la PAP era del 0,85 %. El programa lo avisa y no calcula.
 5. Esta pantalla no se guarda con el caso: para conservarla, toque **Imprimir informe o guardar como PDF**.
 
-### Probar el promedio con las 120 remuneraciones (versión de prueba)
+### Probar el promedio con las 120 remuneraciones
 
 Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual que el de ANSES. Se puede probar las veces que haga falta: todo corre en su PC.
 
 1. En la misma pantalla, cargue el **"Haber Rel. Dep."** del detalle: es el promedio de ANSES contra el que se compara.
-2. En **Probar el promedio de dependencia con las 120 remuneraciones**, toque **Abrir el PDF del PRPA** y elija el PDF (con texto o escaneado: las fotos se leen con el lector elegido en **Configuración**, en su PC y sin internet, salvo con la opción C, que le pide permiso antes de cada envío). El programa completa los meses, el Haber Rel. Dep. y la sumatoria si los encuentra, calcula el promedio y le avisa los renglones que no pudo leer y los meses que faltan. **Revise siempre lo leído contra el PDF** y corrija en el cuadro lo marcado; después toque **Calcular el promedio**. El PDF no se guarda.
+2. En **Probar el promedio de dependencia con las 120 remuneraciones**, toque **Abrir el PDF del PRPA** y elija el PDF (con texto o escaneado: las fotos se leen con el lector elegido en **Configuración**, sección 13). El programa completa los meses, el Haber Rel. Dep. y la sumatoria si los encuentra, calcula el promedio y le avisa los renglones que no pudo leer y los meses que faltan. **Revise siempre lo leído contra el PDF** y corrija en el cuadro lo marcado; después toque **Calcular el promedio**. El PDF no se guarda.
 
    Si prefiere, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
 3. Si lo tiene, cargue el **tope**: la base imponible máxima vigente al cese. Si quiere, cargue también la **sumatoria de remuneraciones** de relación de dependencia que figura en el detalle del beneficio: si el promedio no coincide, el programa le dice si la diferencia ya está en la suma (algún mes mal cargado).
@@ -254,7 +328,48 @@ Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual 
 6. Si no tiene el promedio de ANSES, puede tocar **Usar este promedio como "Haber Rel. Dep."** y después **Controlar** para ver la PC y la PAP.
 7. **Imprimir informe o guardar como PDF** incluye el detalle mes por mes.
 
-## 12. Asistente de IA: preguntas sobre sus casos
+## 13. Leer PDF escaneados (fotos)
+
+Muchos PRPA e historias laborales llegan escaneados: el PDF es una foto y no tiene texto para copiar. El programa los lee con un **lector** y pone el texto en el mismo cuadro donde se pega, a la vista y corregible. **El lector solo copia el texto**: después el programa lo interpreta igual que si lo hubiera pegado usted, y nada se carga sin que lo acepte.
+
+**Dónde se usa:**
+
+- **Cómputo y requisitos de la PBU** → **Importar desde la historia laboral de Mi ANSES** → abrir el PDF.
+- **Control del detalle del beneficio** → **Abrir el PDF del PRPA**.
+
+Mientras lee aparece "Leyendo la página escaneada N de M…" y el botón **Cancelar la lectura**. Al terminar le dice cuántas páginas leyó, con qué lector y cuáles no pudo leer.
+
+**Los tres lectores** (se elige en **Configuración** → **Lectura de PDF escaneados**):
+
+| Lector | Dónde lee | Ventajas | Límites |
+|---|---|---|---|
+| **A. Lector de texto de Windows** (viene elegido) | En su PC, sin internet | Rápido, no hay que instalar nada | Necesita el idioma español de Windows. En una prueba con un PRPA real leyó bien 113 de 120 meses: los que faltan se completan a mano |
+| **B. Modelo de visión en esta PC** | En su PC, sin internet (con Ollama) | Puede leer mejor fotos difíciles | Lento (minutos por página sin placa de video), necesita una PC potente y descargar un modelo de visión. Todavía no se midió con un PRPA real |
+| **C. Modelo de visión en internet** | En los servidores de un proveedor que usted contrate | Suele leer mejor y más rápido | Las fotos **salen de su PC**, solo con su permiso en cada lectura. Necesita una cuenta y una clave del proveedor |
+
+**Cómo configurar B:** instale Ollama (sección 14) y un modelo de **visión** (uno que lea imágenes). En Configuración elija la opción B, escriba el nombre del modelo y toque **Probar el lector**. Un modelo solo de texto no sirve: inventaría la transcripción.
+
+**Cómo configurar C:**
+
+1. Elija **Modelo de visión en internet**.
+2. Escriba la **dirección** del proveedor (tiene que empezar con `https://`), el **modelo** y la **clave** que le dio. La clave se guarda **cifrada con su cuenta de Windows**: otra cuenta u otra PC no la pueden usar, y no se vuelve a mostrar.
+3. Marque el **aviso**: las imágenes van a esa dirección, el proveedor puede guardarlas según sus condiciones y usted es responsable de contar con la autorización de su cliente. Si cambia la dirección, tiene que volver a marcarlo y a escribir la clave.
+4. Toque **Probar el lector**: solo consulta la lista de modelos del proveedor, **no manda ninguna imagen**. Después toque **Guardar**.
+
+**Qué pasa al leer con C:**
+
+1. Antes de mandar nada, el programa lee cada foto en su PC con el lector A y **recorta** solo la tabla (sin el encabezado con el nombre, el CUIL y el número de beneficio).
+2. Si dentro de la tabla ve un CUIL de persona o un DNI, esa página **no se ofrece** (aunque sea el CUIT de un empleador que es persona física): se lee en su PC.
+3. Aparece el cuadro **"¿Enviar estas imágenes a internet?"** con cada imagen recortada tal como saldría, una casilla por página y la lista de las que no se mandan, con el motivo. **Mire cada imagen**: el programa no puede detectar un nombre escrito dentro de la tabla.
+4. Elija:
+   - **Enviar N imágenes:** manda solo las marcadas; el resto se lee en su PC.
+   - **Leer todo en esta PC** (si desmarca todas): no sale nada.
+   - **Cancelar** (el botón por defecto): no sale nada y no se carga nada.
+5. Cada envío queda anotado en sus casos (fecha, dirección, modelo, documento y una huella de cada imagen, **sin las imágenes**). Si no se puede anotar, no se manda nada.
+
+Si la clave guardada no se puede usar (por ejemplo, en otra cuenta de Windows), el programa lo avisa en Configuración y al leer: no cambia de lector por su cuenta.
+
+## 14. Asistente de IA: preguntas sobre sus casos
 
 El asistente es un chat: usted le escribe una pregunta sobre el caso que tiene en pantalla o sobre sus casos guardados, y le contesta en lenguaje claro. Es **opcional**: el resto del programa funciona igual sin él.
 
@@ -303,14 +418,14 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 - "El pedido no entró en la memoria del modelo": desmarque casos, haga una pregunta más corta o suba la **ventana de contexto** en Configuración (si su PC tiene memoria de sobra).
 - Se demora mucho: es normal sin placa de video. Puede tocar **Cancelar** y seguir usando el programa.
 
-## 13. Configuración y actualizaciones
+## 15. Configuración y actualizaciones
 
 **Configuración** muestra:
 
 - la **versión del programa**, que conviene mencionar al reportar un problema;
 - la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas;
 - la sección **Asistente de IA**: a qué programa de IA de esta PC se conecta (Ollama), con qué modelo, y el botón **Probar conexión**. Con una dirección local (la que viene) los datos no salen de la PC; una dirección externa figura como "todavía no habilitada" y no se le envía nada.
-- la sección **Lectura de PDF escaneados**: con qué se leen las fotos del PRPA o de la historia laboral. Viene elegido el **lector de texto de Windows** (rápido y sin instalar nada). La otra opción es un **modelo de visión en esta PC** (con Ollama): puede leer mejor fotos difíciles, pero es más lento y necesita una PC potente; escriba el nombre del modelo que instaló y toque **Probar el lector**. Con esas dos opciones las fotos no salen de su computadora. La tercera, **modelo de visión en internet**, usa un proveedor que usted contrate: escriba su dirección (https), el modelo y la clave, marque el aviso y toque **Probar el lector** (solo consulta la lista de modelos, no manda imágenes). Con ella, cada lectura le muestra antes las imágenes recortadas que saldrían (vea "Privacidad").
+- la sección **Lectura de PDF escaneados**: con qué lector se leen las fotos del PRPA o de la historia laboral (A, el lector de texto de Windows, viene elegido). Cómo elegir y configurar cada opción: sección 13.
 
 **Cómo funcionan las actualizaciones automáticas:**
 
@@ -321,7 +436,7 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 
 Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
 
-## 14. Reportar un problema
+## 16. Reportar un problema
 
 En el menú, a la derecha, **Reportar un problema** sirve para avisar un error, una queja o una sugerencia en cualquier momento.
 
@@ -338,7 +453,7 @@ Si en su versión no aparecen el campo **Su correo para responderle** ni el bot�
 
 **Privacidad:** al tocar Enviar, el mensaje viaja por internet a la casilla del responsable del proyecto, a través de Google (un buzón publicado en esa misma casilla). Google ve la dirección de internet de su conexión, como cuando visita cualquier página. No se envía nada más de su computadora ni de sus casos, y su correo, si lo deja, se usa solo para responderle. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y sin datos suyos.
 
-## 15. Si algo no anda
+## 17. Si algo no anda
 
 | Qué pasa | Qué hacer |
 |---|---|
@@ -347,10 +462,12 @@ Si en su versión no aparecen el campo **Su correo para responderle** ni el bot�
 | El navegador no se abre solo | Escriba `http://127.0.0.1:5064` en el navegador |
 | La pantalla se ve sin formato (versión .zip) | Extraiga el .zip completo antes de abrir el programa |
 | "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró la ventana negra o se cortó el programa: vuelva a abrir Previsión AR y recargue la página |
-| "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 10) |
-| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 14) con datos ficticios o tapados |
+| "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 11) |
+| "Falta el idioma español" o el lector de Windows no está listo | Configuración de Windows → Hora e idioma → Idioma → agregar Español; después reinicie el programa |
+| El promedio del PRPA queda unos centavos arriba del de ANSES | Puede ser el tope de la base imponible: es una diferencia conocida que estamos consultando con abogados (pregunta R009-6). Revise el mes por mes |
+| El resultado no coincide con el de ANSES | Revise los criterios no confirmados del informe y avísenos (sección 16) con datos ficticios o tapados |
 
-## 16. Glosario
+## 18. Glosario
 
 - **PBU (Prestación Básica Universal):** parte fija del haber. Exige edad (65 hombres, 60 mujeres) y 30 años de servicios con aportes (Ley 24.241, art. 19).
 - **PC (Prestación Compensatoria):** reconoce los servicios **anteriores** a julio de 1994.
@@ -359,4 +476,7 @@ Si en su versión no aparecen el campo **Su correo para responderle** ni el bot�
 - **Superposición:** dos trabajos al mismo tiempo. Ese tiempo se cuenta una sola vez.
 - **Período sin aportes:** se muestra en el informe pero no se computa.
 - **Régimen diferencial o especial:** regímenes con requisitos distintos (construcción, docentes, insalubres, etc.). El programa solo los avisa.
+- **PRPA:** el informe de ANSES con el detalle de las remuneraciones usadas para el haber. De ahí salen las 120 remuneraciones.
+- **Haber Rel. Dep.:** en el detalle del beneficio, el promedio de las remuneraciones en relación de dependencia.
+- **Lector (A, B, C):** lo que transcribe el texto de un PDF escaneado. No calcula ni decide: solo copia.
 - **Criterio no confirmado (A VALIDAR):** una forma de calcular que la norma no define con precisión y que todavía no confirmó un previsionalista.
