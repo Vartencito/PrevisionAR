@@ -273,3 +273,16 @@ button.enlace {
 #correo-para-responder {
     width: min(100%, 28rem);
 }
+
+/* R009: resultado del promedio frente al de ANSES. */
+.resultado-ok {
+    background: #e8f5e9;
+    border-left: 4px solid #2e7d32;
+    padding: .5rem 1rem;
+}
+
+.resultado-diferencia {
+    background: #fff8e1;
+    border-left: 4px solid #f9a825;
+    padding: .5rem 1rem;
+}

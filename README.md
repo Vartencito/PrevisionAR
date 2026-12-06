@@ -52,7 +52,7 @@ dotnet run --project src/PrevisionAR.Web
 
 Avance y próximos pasos: [`docs/estado-del-proyecto.md`](docs/estado-del-proyecto.md) · Plan: [`docs/plan-del-proyecto.md`](docs/plan-del-proyecto.md).
 
-MVP en curso. Ya funcionan el cómputo de servicios con aportes (R001), los requisitos de la PBU (R002), el aviso de posible régimen diferencial o especial (R008), el control del detalle del beneficio de ANSES (R007), el informe imprimible, guardar los casos en la PC ("Mis casos", con papelera y copia de seguridad), exportarlos o abrirlos como archivo e importar la historia laboral pegando su texto o abriendo su PDF, pendientes de validación por un previsionalista. Ver `docs/vision.md`.
+MVP en curso. Ya funcionan el cómputo de servicios con aportes (R001), los requisitos de la PBU (R002), el aviso de posible régimen diferencial o especial (R008), el control del detalle del beneficio de ANSES (R007), el promedio de las 120 remuneraciones para probar el cálculo de ANSES al centavo (R009), el informe imprimible, guardar los casos en la PC ("Mis casos", con papelera y copia de seguridad), exportarlos o abrirlos como archivo e importar la historia laboral pegando su texto o abriendo su PDF, pendientes de validación por un previsionalista. Ver `docs/vision.md`.
 
 ## Aviso
 

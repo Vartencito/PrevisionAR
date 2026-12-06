@@ -85,8 +85,26 @@ public static class CatalogoDeFichas
             "Se avisa si no cumple el régimen general por cualquier motivo: falta edad, faltan servicios o ambas (ficha R008, Convenciones)",
         ]);
 
+    public static readonly FichaNormativa PromedioDeRemuneraciones = new(
+        Reglas.PromedioDeRemuneraciones,
+        "Promedio de las 120 remuneraciones actualizadas (prueba contra ANSES)",
+        [
+            "Ley 24.241, art. 24 inc. a) (según Ley 26.417, art. 12): promedio de las remuneraciones actualizadas de los 10 años anteriores al cese",
+            "Ley 24.241, art. 25: el promedio no incluye el aguinaldo (SAC)",
+            "Decreto 679/95, reglamentación del art. 24: los 10 años son 120 meses con remuneraciones",
+            "Ley 26.417, art. 2 (según Ley 27.609, art. 4): actualización de las remuneraciones con el índice trimestral",
+            "Res. SSS 6/2009, art. 14: la remuneración actualizada no supera la base imponible máxima vigente al cese",
+        ],
+        [
+            "Se trunca solo el promedio, no cada mes (pregunta R009-1)",
+            "El tope se aplica a cada remuneración ya actualizada; falta confirmar si es el vigente al cese o a la solicitud (pregunta R009-2)",
+            "El aguinaldo no se carga: se supone que el PRPA lo trae aparte o ya sin él (pregunta R009-3)",
+            "Con menos de 120 meses no se calcula (preguntas R005-P4 y P-45)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
-    public static IReadOnlyList<FichaNormativa> Todas { get; } = [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial];
+    public static IReadOnlyList<FichaNormativa> Todas { get; } =
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

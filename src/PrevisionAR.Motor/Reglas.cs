@@ -16,4 +16,7 @@ public static class Reglas
 
     /// <summary>R008 — Aviso de posible régimen diferencial o especial.</summary>
     public const string AvisoRegimenDiferencial = "R008";
+
+    /// <summary>R009 — Promedio de las 120 remuneraciones actualizadas (prueba contra ANSES).</summary>
+    public const string PromedioDeRemuneraciones = "R009";
 }
