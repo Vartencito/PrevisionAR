@@ -25,6 +25,9 @@ Lo publica el responsable **una sola vez** (unos 15 minutos). La IA no puede hac
 7. **Dé el permiso de enviar correo** (la publicación no siempre lo pide): arriba, en la lista de funciones, elija
    **autorizar** y toque **Ejecutar**. Acepte los permisos como en el paso anterior. Abajo tiene que aparecer
    "Permiso concedido para …". Sin esto, el buzón rechaza todos los reportes.
+   Si al tocar Ejecutar aparece "No se puede abrir el archivo en estos momentos" (y la dirección tiene `authuser=`),
+   es porque el navegador tiene varias cuentas de Google abiertas: hágalo en una ventana privada, entrando solo con
+   la cuenta de la casilla.
 8. Copie la **URL de la aplicación web** (empieza con `https://script.google.com/macros/s/` y termina en `/exec`) y
    pásesela a la IA. Esa dirección va en `src/PrevisionAR.Web/Reportes/ClienteDelBuzonDeReportes.cs` y queda pública
    en el código: no es un secreto.
