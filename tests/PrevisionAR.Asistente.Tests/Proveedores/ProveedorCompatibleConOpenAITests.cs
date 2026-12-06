@@ -1,3 +1,4 @@
+using PrevisionAR.Asistente.Envios;
 using System.Net;
 using System.Text.Json;
 using PrevisionAR.Asistente.Proveedores;
@@ -424,5 +425,93 @@ public class ProveedorCompatibleConOpenAITests
         using var proveedor = ProveedorCompatibleConOpenAI.Crear(ConfiguracionDelProveedor.PorDefecto);
 
         Assert.False(proveedor.EsExterno);
+    }
+
+    private static readonly ConfiguracionDelProveedor ExternaAceptada =
+        new(new Uri("https://nube.example.com/v1"), "llama3.2:3b", "clave-ficticia", 4096, TimeSpan.FromMinutes(1)) { ExternoAceptado = true };
+
+    private static readonly PedidoAlModelo ConImagen = new(
+        "I", [new MensajeAlModelo(RolDelMensaje.Abogado, "Transcriba") { Imagenes = [new ImagenDelMensaje("image/png", [1, 2, 3])] }], "transcripcion-1", 100);
+
+    [Fact]
+    public async Task Pedir_ExternoAceptadoSinPermiso_NingunPedidoHttp()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+
+        var respuesta = await proveedor.Pedir(ConImagen, null, CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.ExternoNoHabilitado, respuesta.Problema!.Tipo);
+        Assert.Equal(0, manejador.Pedidos);
+    }
+
+    [Fact]
+    public async Task Pedir_PermisoDeOtroPedido_LanzaSinConectarse()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+        var permiso = PermisoDeEnvio.Conceder(ExternaAceptada.Direccion, [DosMensajes]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => proveedor.Pedir(ConImagen, permiso, CancellationToken.None));
+
+        Assert.Equal(0, manejador.Pedidos);
+    }
+
+    [Fact]
+    public async Task Pedir_PermisoDeOtroDestino_LanzaSinConectarse()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+        var permiso = PermisoDeEnvio.Conceder(new Uri("https://otra.example.com/v1"), [ConImagen]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => proveedor.Pedir(ConImagen, permiso, CancellationToken.None));
+
+        Assert.Equal(0, manejador.Pedidos);
+    }
+
+    [Fact]
+    public async Task Pedir_PermisoQueCubreElPedido_LoMandaConLaClave()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+        var permiso = PermisoDeEnvio.Conceder(ExternaAceptada.Direccion, [ConImagen]);
+
+        var respuesta = await proveedor.Pedir(ConImagen, permiso, CancellationToken.None);
+
+        Assert.Null(respuesta.Problema);
+        Assert.Equal(1, manejador.Pedidos);
+        Assert.Equal("Bearer", manejador.UltimoPedido!.Headers.Authorization!.Scheme);
+    }
+
+    [Fact]
+    public async Task Pedir_ExternoSinAvisoAceptadoConPermiso_NingunPedidoHttp()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada with { ExternoAceptado = false });
+
+        var respuesta = await proveedor.Pedir(ConImagen, PermisoDeEnvio.Conceder(ExternaAceptada.Direccion, [ConImagen]), CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.ExternoNoHabilitado, respuesta.Problema!.Tipo);
+        Assert.Equal(0, manejador.Pedidos);
+    }
+
+    [Fact]
+    public void Crear_ExternoAceptadoConHttp_Rechaza()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+
+        Assert.Throws<ArgumentException>(() => Proveedor(manejador, ExternaAceptada with { Direccion = new Uri("http://nube.example.com/v1") }));
+    }
+
+    [Fact]
+    public async Task Comprobar_ExternoAceptado_PideLaListaDeModelos()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+
+        var estado = await proveedor.Comprobar(CancellationToken.None);
+
+        Assert.IsType<EstadoDelProveedor.Listo>(estado);
+        Assert.Equal(1, manejador.Pedidos);
     }
 }

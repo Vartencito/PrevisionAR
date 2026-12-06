@@ -13,6 +13,9 @@ public class LectorConOcrLocalTests
         public EstadoDelLector Estado => estado;
 
         public Task<PalabrasDeLaImagen> LeerPalabras(ImagenDePagina imagen, CancellationToken cancelacion) => Task.FromResult(leer());
+
+        public Task<ImagenDePagina> Recortar(ImagenDePagina imagen, ZonaDeRecorte zona, int anchoDelMarco, int altoDelMarco, CancellationToken cancelacion) =>
+            throw new NotSupportedException();
     }
 
     [Fact]

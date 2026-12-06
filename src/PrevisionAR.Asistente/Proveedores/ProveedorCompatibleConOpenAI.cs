@@ -57,7 +57,8 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
 
     public async Task<EstadoDelProveedor> Comprobar(CancellationToken cancelacion)
     {
-        if (EsExterno)
+        // Con el aviso aceptado, una dirección externa puede recibir el pedido de la lista de modelos: no lleva datos.
+        if (EsExterno && !_configuracion.ExternoAceptado)
         {
             return new EstadoDelProveedor.ExternoNoHabilitado();
         }
@@ -106,8 +107,17 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         var modelo = _configuracion.Modelo;
         if (EsExterno)
         {
-            return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.ExternoNoHabilitado,
-                "La dirección configurada no es de esta PC. Enviar datos afuera todavía no está habilitado.");
+            if (!_configuracion.ExternoAceptado || permiso is null)
+            {
+                return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.ExternoNoHabilitado,
+                    "La dirección configurada no es de esta PC y este envío no tiene el permiso del abogado: no se envió nada.");
+            }
+
+            // Un permiso de otro contenido o de otro destino es un error de programación: se corta sin conectarse.
+            if (!permiso.Cubre(_configuracion.Direccion, pedido))
+            {
+                throw new InvalidOperationException("El permiso no cubre este pedido o este destino: no se envía nada.");
+            }
         }
 
         using var tope = TopeDeTiempo(cancelacion);
@@ -310,6 +320,12 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         if (string.IsNullOrWhiteSpace(configuracion.Modelo))
         {
             throw new ArgumentException("Falta el nombre del modelo.", nameof(configuracion));
+        }
+
+        // La clave y las imágenes no pueden viajar sin cifrar fuera de la PC.
+        if (configuracion.ExternoAceptado && !DireccionesLocales.EsLocal(configuracion.Direccion) && configuracion.Direccion.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new ArgumentException("Una dirección externa tiene que empezar con https://.", nameof(configuracion));
         }
 
         if (configuracion.TiempoMaximo <= TimeSpan.Zero || configuracion.TiempoMaximo.TotalMilliseconds > int.MaxValue)
