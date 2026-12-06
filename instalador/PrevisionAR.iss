@@ -16,6 +16,8 @@
 #define CarpetaDeDatos "PrevisionAR"
 
 [Setup]
+; Ícono del instalador y del desinstalador: el mismo del programa (src/PrevisionAR.Web/icono.ico).
+SetupIconFile=..\src\PrevisionAR.Web\icono.ico
 ; Identificador fijo: NUNCA cambiarlo. Gracias a él, instalar una versión nueva encima actualiza en lugar de duplicar.
 AppId={{EE8C476C-6DEF-4BAC-8A55-335B8843511B}
 AppName=Previsión AR

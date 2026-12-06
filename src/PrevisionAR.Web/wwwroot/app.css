@@ -1,210 +1,296 @@
+/* =====================================================================================================
+   Previsión AR — hoja de estilos global.
+
+   Sistema chico y sin dependencias (sin fuentes ni íconos externos: el programa corre sin internet).
+   1. Variables: paleta (clara y oscura), tipografía, espaciado (múltiplos de 4 px), radios y sombras.
+   2. Base: página, títulos, texto, listas.
+   3. Componentes: menú, tarjetas, botones, campos, tablas, cajas de estado, informe, chat.
+   4. Impresión: solo el informe, en A4 y blanco y negro.
+
+   Contrastes (WCAG 2.1) medidos sobre la superficie donde se usan; todos AA o mejor:
+   claro  — texto 15,6:1 · texto suave 7,3:1 · enlace/marca 8,7:1 · blanco sobre botón principal 8,7:1
+            texto de error 6,6:1 · bordes de campos y botones 3,7:1 (mínimo 3:1 para controles)
+   oscuro — texto 13,6:1 · texto suave 7,9:1 · enlace 7,8:1 · texto sobre botón principal 8,7:1
+            texto de error 8,0:1 · bordes de campos y botones 3,8:1
+   El dorado de acento (#E0A526) es solo decorativo (bordes y subrayados que acompañan a un texto): no lleva texto.
+   ===================================================================================================== */
+
+/* ---------- 1. Variables ---------- */
+
+:root {
+    color-scheme: light dark;
+
+    /* Marca */
+    --marca: #1F4E79;
+    --marca-fuerte: #173B5C;
+    --marca-suave: #E3ECF5;
+    --acento: #E0A526;
+
+    /* Neutros */
+    --fondo: #F5F7FA;
+    --superficie: #FFFFFF;
+    --superficie-2: #EEF2F6;
+    --fila-alterna: #F7F9FB;
+    --borde: #D5DCE3;
+    --borde-fuerte: #7A8796;
+    --texto: #1A2433;
+    --texto-suave: #4A5868;
+    --titulo: #1F4E79;
+    --enlace: #1F4E79;
+    --campo-fondo: #FFFFFF;
+
+    /* Botón principal y foco */
+    --boton-principal: #1F4E79;
+    --boton-principal-hover: #173B5C;
+    --boton-principal-texto: #FFFFFF;
+    --foco: #1F4E79;
+
+    /* Estados: fondo de la caja, borde (decorativo, el texto dice qué es) y texto propio cuando hace falta */
+    --exito-fondo: #E7F4EA;
+    --exito-borde: #2E7D44;
+    --exito-texto: #1E6B34;
+    --aviso-fondo: #FFF6DD;
+    --aviso-borde: #E0A526;
+    --aviso-texto: #6B4A00;
+    --error-fondo: #FDECEC;
+    --error-borde: #B42318;
+    --error-texto: #8A1C1C;
+    --peligro: #B42318;
+
+    /* Tipografía: base 16 px (nunca menos en pantalla) y escala 1,125–1,75 */
+    --fuente: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --fuente-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --texto-base: 1rem;
+    --texto-grande: 1.25rem;
+    --t-h1: 1.75rem;
+    --t-h2: 1.375rem;
+    --t-h3: 1.125rem;
+    --interlineado: 1.55;
+
+    /* Espaciado (4/8 px) */
+    --e-1: .25rem;
+    --e-2: .5rem;
+    --e-3: .75rem;
+    --e-4: 1rem;
+    --e-5: 1.5rem;
+    --e-6: 2rem;
+
+    /* Radios y sombras */
+    --radio-chico: 6px;
+    --radio: 10px;
+    --sombra: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+    --sombra-alta: 0 4px 12px rgba(16, 24, 40, .10);
+
+    /* Ancho: el contenido llega a 72rem (tablas largas); el texto corrido se corta a 80 caracteres para leer cómodo */
+    --ancho-contenido: 72rem;
+    --ancho-lectura: 80ch;
+    --margen-lateral: max(1rem, calc((100vw - var(--ancho-contenido)) / 2));
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --marca: #8CB8E6;
+        --marca-fuerte: #B5D2F0;
+        --marca-suave: #1E3550;
+
+        --fondo: #0F1720;
+        --superficie: #17212C;
+        --superficie-2: #1F2B38;
+        --fila-alterna: #1B2531;
+        --borde: #33414F;
+        --borde-fuerte: #6B7B8C;
+        --texto: #E6EBF0;
+        --texto-suave: #A9B6C3;
+        --titulo: #B5D2F0;
+        --enlace: #8CB8E6;
+        --campo-fondo: #0F1720;
+
+        --boton-principal: #8CB8E6;
+        --boton-principal-hover: #B5D2F0;
+        --boton-principal-texto: #0F1720;
+        --foco: #8CB8E6;
+
+        --exito-fondo: #15301F;
+        --exito-borde: #4CAF6E;
+        --exito-texto: #9AD9AC;
+        --aviso-fondo: #33290F;
+        --aviso-borde: #E0A526;
+        --aviso-texto: #F2D08A;
+        --error-fondo: #3A1A1A;
+        --error-borde: #E5534B;
+        --error-texto: #F2A0A0;
+        --peligro: #F2A0A0;
+
+        --sombra: 0 1px 2px rgba(0, 0, 0, .4);
+        --sombra-alta: 0 4px 12px rgba(0, 0, 0, .5);
+    }
+}
+
+/* ---------- 2. Base ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    padding: 0 var(--margen-lateral) 3rem;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: var(--fuente);
+    font-size: var(--texto-base);
+    line-height: var(--interlineado);
+}
+
+h1, h2, h3, h4 {
+    line-height: 1.25;
+    color: var(--titulo);
+    margin: var(--e-5) 0 var(--e-3);
+}
+
+h1 {
+    font-size: var(--t-h1);
+    font-weight: 700;
+    color: var(--texto);
+}
+
+h2 {
+    font-size: var(--t-h2);
+    font-weight: 650;
+}
+
+h3 {
+    font-size: var(--t-h3);
+    font-weight: 650;
+}
+
+h4 {
+    font-size: var(--texto-base);
+    font-weight: 650;
+}
+
+/* Blazor lleva el foco al título al navegar: no hace falta dibujarlo. */
 h1:focus {
     outline: none;
 }
 
-.valid.modified:not([type=checkbox]) {
-    outline: 1px solid #26b050;
+p {
+    margin: 0 0 var(--e-3);
 }
 
-.invalid {
-    outline: 1px solid #e50000;
+p:not([class]),
+li {
+    max-width: var(--ancho-lectura);
 }
 
-.validation-message {
-    color: #e50000;
+ul, ol {
+    margin: 0 0 var(--e-3);
+    padding-left: var(--e-5);
 }
 
-.blazor-error-boundary {
-    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
-    padding: 1rem 1rem 1rem 3.7rem;
-    color: white;
+li + li {
+    margin-top: var(--e-1);
 }
 
-    .blazor-error-boundary::after {
-        content: "An error has occurred."
-    }
-
-.darker-border-checkbox.form-check-input {
-    border-color: #929292;
+a {
+    color: var(--enlace);
+    text-underline-offset: 2px;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
+a:hover {
+    text-decoration-thickness: 2px;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
-}
-/* Previsión AR */
-body {
-    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
-    max-width: 1100px;
-    margin: 2rem auto;
-    padding: 0 1rem;
-    color: #1f2933;
+:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
 }
 
+code {
+    font-family: var(--fuente-mono);
+    font-size: .9375em;
+    background: var(--superficie-2);
+    border-radius: 4px;
+    padding: .1em .35em;
+    overflow-wrap: anywhere;
+}
+
+/* La ayuda en letra chica sigue en 16 px: solo cambia el tono. */
+small {
+    font-size: var(--texto-base);
+    color: var(--texto-suave);
+}
+
+.text-danger {
+    color: var(--peligro);
+}
+
+/* ---------- 3. Componentes ---------- */
+
+/* Menú: barra superior fija con la marca a la izquierda y Configuración / Reportar a la derecha.
+   Ocupa todo el ancho de la ventana aunque el contenido esté centrado (márgenes negativos = relleno del body). */
 .menu {
+    position: sticky;
+    top: 0;
+    z-index: 100;
     display: flex;
-    gap: 1.5rem;
-    padding-bottom: .5rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid #d0d7de;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-1);
+    margin: 0 calc(-1 * var(--margen-lateral)) var(--e-5);
+    /* La barra usa un poco más de ancho que el contenido para que los siete enlaces entren en una línea a 1280 px. */
+    padding: var(--e-2) max(var(--e-4), calc(var(--margen-lateral) - 1.5rem));
+    background: var(--superficie);
+    border-bottom: 1px solid var(--borde);
+    box-shadow: var(--sombra);
 }
 
-.menu a.active {
-    font-weight: 600;
-}
-
-textarea.texto-importar {
-    width: 100%;
-    font-family: ui-monospace, Consolas, monospace;
-}
-
-details.importar {
-    margin-top: 1rem;
-}
-
-input.corto {
-    width: 4rem;
-}
-
-section {
-    margin-bottom: 2rem;
-}
-
-.aviso {
-    background: #fff8e1;
-    border-left: 4px solid #f0b400;
-    padding: .5rem 1rem;
-}
-
-.error {
-    background: #fdecea;
-    border-left: 4px solid #c62828;
-    padding: .5rem 1rem;
-}
-
-.tabla {
-    border-collapse: collapse;
-    margin-bottom: .75rem;
-}
-
-.tabla th, .tabla td {
-    border: 1px solid #d0d7de;
-    padding: .35rem .6rem;
-    text-align: left;
-}
-
-.tabla th {
-    background: #f3f5f7;
-}
-
-button {
-    margin-right: .5rem;
-    padding: .35rem .8rem;
-    cursor: pointer;
-}
-
-/* Enlace con aspecto de botón ("Abrir" en Mis casos). */
-a.boton {
-    display: inline-block;
-    margin-right: .5rem;
-    padding: .3rem .8rem;
-    border: 1px solid #767676;
-    border-radius: 2px;
-    background: #efefef;
-    color: inherit;
+.menu a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: var(--e-2);
+    border-radius: var(--radio-chico);
+    color: var(--texto);
     text-decoration: none;
+    font-weight: 500;
 }
 
-.estado-del-caso {
-    font-weight: bold;
+.menu a:hover {
+    background: var(--superficie-2);
 }
 
-button.principal, a.boton.principal {
-    background: #1d4ed8;
-    color: white;
-    border: none;
-    border-radius: 4px;
+/* Página actual: fondo, negrita y subrayado dorado (no depende solo del color). */
+.menu a.active {
+    background: var(--marca-suave);
+    color: var(--enlace);
+    font-weight: 650;
+    box-shadow: inset 0 -3px 0 var(--acento);
 }
 
-.total {
-    font-size: 1.15rem;
+.menu .marca {
+    gap: var(--e-2);
+    margin-right: var(--e-3);
+    padding-left: 0;
+    font-size: var(--t-h3);
+    font-weight: 700;
+    color: var(--titulo);
+    white-space: nowrap;
 }
 
-label {
-    margin-right: 1.5rem;
+.menu .marca:hover {
+    background: none;
 }
 
-.veredicto {
-    font-size: 1.2rem;
-    font-weight: 600;
-    padding: .5rem 1rem;
-    border-radius: 4px;
-}
-
-.veredicto.si {
-    background: #e6f4ea;
-    color: #1e6b34;
-}
-
-.veredicto.no {
-    background: #fdecea;
-    color: #8a1c1c;
-}
-
-.nota {
-    color: #52606d;
-    font-style: italic;
-}
-
-/* Informe (issue #16) */
-.informe {
-    border-top: 2px solid #1d4ed8;
-    padding-top: 1rem;
-}
-
-.informe h4 {
-    margin-bottom: .25rem;
-}
-
-.a-validar {
-    background: #fff8e1;
-    padding: .5rem 1rem;
-}
-
-/* Al imprimir (o guardar como PDF) queda solo el informe, sin la carga de datos ni los botones. */
-@media print {
-    .solo-pantalla,
-    #blazor-error-ui,
-    #components-reconnect-modal {
-        display: none !important;
-    }
-
-    body {
-        margin: 0;
-        max-width: none;
-        font-size: 11pt;
-    }
-
-    .informe {
-        border-top: none;
-        padding-top: 0;
-    }
-
-    .informe section,
-    .tabla tr {
-        break-inside: avoid;
-    }
-
-    .veredicto,
-    .a-validar,
-    .aviso {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
+.menu .marca img {
+    display: block;
+    border-radius: 6px;
 }
 
 /* Configuración (ADR 0015) y Reportar un problema (ADR 0016), a la derecha del menú */
@@ -212,27 +298,503 @@ label {
     margin-left: auto;
 }
 
+/* Secciones como tarjetas (en pantalla). Dentro del informe vuelven a ser texto corrido. */
+section {
+    margin: 0 0 var(--e-4);
+    padding: var(--e-5);
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+}
+
+section > :first-child {
+    margin-top: 0;
+}
+
+section > :last-child {
+    margin-bottom: 0;
+}
+
+/* Botones: secundario por defecto; .principal para la acción principal de cada bloque. */
+button,
+a.boton,
+input[type=file]::file-selector-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--e-2);
+    min-height: 2.5rem;
+    margin: var(--e-1) var(--e-2) var(--e-1) 0;
+    padding: var(--e-2) var(--e-4);
+    font: inherit;
+    font-weight: 550;
+    line-height: 1.25;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--radio-chico);
+    text-decoration: none;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+button:hover:not(:disabled),
+a.boton:hover,
+input[type=file]:not(:disabled)::file-selector-button:hover {
+    background: var(--superficie-2);
+    border-color: var(--enlace);
+}
+
+button:active:not(:disabled) {
+    background: var(--borde);
+}
+
+button.principal,
+a.boton.principal {
+    background: var(--boton-principal);
+    border-color: var(--boton-principal);
+    color: var(--boton-principal-texto);
+}
+
+button.principal:hover:not(:disabled),
+a.boton.principal:hover {
+    background: var(--boton-principal-hover);
+    border-color: var(--boton-principal-hover);
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* Botón con aspecto de enlace ("Prefiero enviarlo desde mi correo"). */
+button.enlace {
+    min-height: auto;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--enlace);
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+button.enlace:hover:not(:disabled) {
+    background: none;
+    text-decoration-thickness: 2px;
+}
+
+/* Botón que abre y cierra un bloque (chat en la pantalla de carga). */
+button.desplegable {
+    margin: 0;
+    padding: var(--e-2) 0;
+    background: none;
+    border: none;
+    color: var(--enlace);
+    font-weight: 650;
+}
+
+button.desplegable:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+}
+
+/* Campos */
+label {
+    display: inline-block;
+    margin: 0 var(--e-5) var(--e-3) 0;
+}
+
+input:not([type=checkbox]):not([type=radio]):not([type=file]),
+select,
+textarea {
+    min-height: 2.5rem;
+    padding: var(--e-2) var(--e-3);
+    font: inherit;
+    color: var(--texto);
+    background: var(--campo-fondo);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--radio-chico);
+    vertical-align: middle;
+}
+
+input:not([type=checkbox]):not([type=radio]):not([type=file]):hover,
+select:hover,
+textarea:hover {
+    border-color: var(--enlace);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    border-color: var(--foco);
+    outline: 3px solid var(--foco);
+    outline-offset: 1px;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--texto-suave);
+    opacity: 1;
+}
+
+input[type=checkbox],
+input[type=radio] {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0 var(--e-2) 0 0;
+    vertical-align: -.2em;
+    accent-color: var(--boton-principal);
+}
+
+input[type=file] {
+    font: inherit;
+    color: var(--texto-suave);
+    max-width: 100%;
+}
+
+input.corto {
+    width: 5.5rem;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    margin-top: var(--e-1);
+    resize: vertical;
+}
+
+textarea.texto-importar {
+    font-family: var(--fuente-mono);
+    font-size: .9375rem;
+}
+
 textarea.texto-reporte {
     width: 100%;
 }
 
-fieldset.tipo-de-reporte label {
-    margin-right: 1rem;
+#correo-para-responder {
+    width: min(100%, 28rem);
 }
 
-a.boton {
+fieldset {
+    margin: 0 0 var(--e-4);
+    padding: var(--e-3) var(--e-4) var(--e-1);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+}
+
+legend {
+    padding: 0 var(--e-2);
+    font-weight: 650;
+}
+
+fieldset.tipo-de-reporte label {
+    margin-right: var(--e-4);
+}
+
+/* Validación de formularios de Blazor */
+.valid.modified:not([type=checkbox]) {
+    outline: 2px solid var(--exito-borde);
+}
+
+.invalid {
+    outline: 2px solid var(--error-borde);
+}
+
+.validation-message {
+    color: var(--peligro);
+}
+
+/* Bloques desplegables */
+details {
+    margin: var(--e-3) 0;
+}
+
+summary {
+    cursor: pointer;
+    color: var(--enlace);
+    font-weight: 600;
+    padding: var(--e-1) 0;
+}
+
+summary:hover {
+    text-decoration: underline;
+}
+
+details.importar {
+    margin-top: var(--e-4);
+    padding: var(--e-3) var(--e-4);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--fondo);
+}
+
+details.importar[open] > summary {
+    margin-bottom: var(--e-3);
+}
+
+/* Tablas: números alineados, filas alternas y encabezado marcado. */
+.tabla {
+    border-collapse: collapse;
+    margin: 0 0 var(--e-3);
+    font-variant-numeric: tabular-nums;
+    background: var(--superficie);
+}
+
+.tabla th,
+.tabla td {
+    padding: var(--e-2) var(--e-3);
+    border: 1px solid var(--borde);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.tabla th {
+    background: var(--superficie-2);
+    font-weight: 650;
+    border-bottom: 2px solid var(--borde-fuerte);
+}
+
+.tabla tbody tr:nth-child(even) {
+    background: var(--fila-alterna);
+}
+
+.tabla tbody tr:hover {
+    background: var(--marca-suave);
+}
+
+.tabla td input:not([type=checkbox]):not([type=radio]),
+.tabla td select {
+    min-height: 2.25rem;
+    padding: var(--e-1) var(--e-2);
+}
+
+.tabla td button,
+.tabla td a.boton {
+    min-height: 2.25rem;
+    padding: var(--e-1) var(--e-3);
+}
+
+@media screen {
+    /* Una tabla más ancha que la pantalla se desplaza sola en vez de romper la página. */
+    .tabla {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        width: max-content;
+    }
+}
+
+/* Cajas de estado: borde a la izquierda + fondo. El texto siempre dice qué pasa (no depende del color). */
+.aviso,
+.error,
+.exito,
+.a-validar,
+.resultado-ok,
+.resultado-diferencia,
+.aviso-regimen {
+    margin: var(--e-3) 0;
+    padding: var(--e-3) var(--e-4);
+    border-left: 4px solid;
+    border-radius: var(--radio-chico);
+    color: var(--texto);
+}
+
+.aviso > :last-child,
+.error > :last-child,
+.exito > :last-child,
+.a-validar > :last-child,
+.aviso-regimen > :last-child {
+    margin-bottom: 0;
+}
+
+.aviso,
+.a-validar,
+.resultado-diferencia,
+.aviso-regimen {
+    background: var(--aviso-fondo);
+    border-color: var(--aviso-borde);
+}
+
+.exito,
+.resultado-ok {
+    background: var(--exito-fondo);
+    border-color: var(--exito-borde);
+}
+
+/* Lo que no se pudo leer o calcular se destaca más que lo que salió bien: borde más grueso e ícono. */
+.error {
+    position: relative;
+    padding-left: 2.75rem;
+    background: var(--error-fondo);
+    border-left-width: 6px;
+    border-color: var(--error-borde);
+}
+
+.error::before {
+    content: "!" / "";
+    position: absolute;
+    left: .75rem;
+    top: .8rem;
+    display: grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 50%;
+    background: var(--error-borde);
+    color: var(--superficie);
+    font-weight: 800;
+    font-size: .875rem;
+    line-height: 1;
+}
+
+span.error {
     display: inline-block;
-    padding: .3rem .8rem;
-    margin-right: .4rem;
-    border: 1px solid #8c959f;
-    border-radius: 4px;
-    text-decoration: none;
-    color: inherit;
+    margin: var(--e-1) 0;
+    padding-top: var(--e-1);
+    padding-bottom: var(--e-1);
+}
+
+span.error::before {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* La sección del aviso de régimen va dentro del informe: conserva la caja también ahí. */
+.informe section.aviso-regimen {
+    padding: var(--e-3) var(--e-4);
+    border-left: 4px solid var(--aviso-borde);
+    background: var(--aviso-fondo);
+}
+
+.nota {
+    color: var(--texto-suave);
+    max-width: var(--ancho-lectura);
+}
+
+.estado-del-caso {
+    font-weight: 650;
+}
+
+.total {
+    font-size: var(--texto-grande);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Veredicto de requisitos: el texto dice "Cumple" / "No cumple"; el ícono y el color lo refuerzan. */
+.veredicto {
+    position: relative;
+    margin: var(--e-3) 0 var(--e-4);
+    padding: var(--e-3) var(--e-4) var(--e-3) 3rem;
+    font-size: var(--texto-grande);
+    font-weight: 650;
+    border-radius: var(--radio-chico);
+    border-left: 6px solid;
+}
+
+.veredicto::before {
+    position: absolute;
+    left: 1rem;
+    font-weight: 800;
+}
+
+.veredicto.si {
+    background: var(--exito-fondo);
+    border-color: var(--exito-borde);
+    color: var(--exito-texto);
+}
+
+.veredicto.si::before {
+    content: "✓" / "";
+}
+
+.veredicto.no {
+    background: var(--error-fondo);
+    border-color: var(--error-borde);
+    color: var(--error-texto);
+}
+
+.veredicto.no::before {
+    content: "✕" / "";
+}
+
+/* Informe (issue #16): en pantalla se ve como una hoja; al imprimir queda solo esto. */
+.informe {
+    margin: var(--e-6) 0 var(--e-4);
+    padding: var(--e-6);
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-top: 4px solid var(--marca);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-alta);
+}
+
+.informe > header {
+    margin-bottom: var(--e-5);
+    padding-bottom: var(--e-3);
+    border-bottom: 1px solid var(--borde);
+}
+
+.informe > header h2 {
+    margin-top: 0;
+}
+
+.informe > header p {
+    color: var(--texto-suave);
+    margin-bottom: 0;
+}
+
+.informe section {
+    margin: 0 0 var(--e-5);
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.informe h4 {
+    margin-bottom: var(--e-1);
+}
+
+.informe > footer {
+    margin-top: var(--e-5);
+    padding-top: var(--e-3);
+    border-top: 1px solid var(--borde);
 }
 
 /* Chat del asistente (ADR 0017). Nada de esto se imprime: va dentro de .solo-pantalla. */
 .chat .conversacion {
-    padding-left: 1.5rem;
+    list-style: none;
+    margin: var(--e-4) 0;
+    padding: 0;
+}
+
+.chat .conversacion > li {
+    max-width: 52rem;
+    margin: 0 0 var(--e-3);
+    padding: var(--e-3) var(--e-4);
+    border-radius: var(--radio);
+    border: 1px solid var(--borde);
+}
+
+.chat .pregunta {
+    background: var(--marca-suave);
+    margin-left: auto;
+}
+
+.chat .respuesta {
+    background: var(--superficie-2);
+}
+
+.chat .conversacion > li > :last-child {
+    margin-bottom: 0;
 }
 
 .chat .texto-del-chat {
@@ -241,48 +803,226 @@ a.boton {
 
 .chat .pregunta-al-asistente {
     display: block;
-    margin-top: 0.75rem;
+    margin: var(--e-3) 0 0;
+    font-weight: 600;
 }
 
 .chat .pregunta-al-asistente textarea {
-    display: block;
-    width: 100%;
     max-width: 48rem;
-    font: inherit;
+    font-weight: 400;
 }
 
 .chat .acciones-del-chat {
-    margin-top: 0.5rem;
+    margin-top: var(--e-2);
 }
 
-/* Reportar un problema: envío directo al buzón (ADR 0018) */
-.exito {
-    background: #e6f4ea;
-    border-left: 4px solid #1e6b34;
-    padding: .5rem 1rem;
-}
-
-button.enlace {
-    background: none;
-    border: none;
-    color: #1d4ed8;
-    text-decoration: underline;
+/* Asistente: lista de casos para marcar */
+.casos-del-asistente {
+    list-style: none;
     padding: 0;
+    margin: var(--e-3) 0 0;
 }
 
-#correo-para-responder {
-    width: min(100%, 28rem);
+.casos-del-asistente li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-2) var(--e-4);
+    max-width: none;
+    margin: 0;
+    padding: var(--e-2) 0;
+    border-bottom: 1px solid var(--borde);
 }
 
-/* R009: resultado del promedio frente al de ANSES. */
-.resultado-ok {
-    background: #e8f5e9;
-    border-left: 4px solid #2e7d32;
-    padding: .5rem 1rem;
+.casos-del-asistente label {
+    margin: 0;
 }
 
-.resultado-diferencia {
-    background: #fff8e1;
-    border-left: 4px solid #f9a825;
-    padding: .5rem 1rem;
+/* Error inesperado de un componente (Blazor) */
+.blazor-error-boundary {
+    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #B42318;
+    padding: 1rem 1rem 1rem 3.7rem;
+    border-radius: var(--radio-chico);
+    color: #FFFFFF;
+}
+
+.blazor-error-boundary::after {
+    content: "Ocurrió un error en esta parte de la pantalla.";
+}
+
+/* Sin animaciones para quien las desactivó en Windows. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* ---------- 4. Impresión ----------
+   Al imprimir (o guardar como PDF) queda solo el informe, sin la carga de datos ni los botones.
+   Papel A4, blanco y negro: nada de tarjetas, sombras ni fondos, salvo veredicto, "a validar" y avisos,
+   que además llevan borde para que se distingan en una impresora sin color. */
+@page {
+    size: A4;
+    margin: 15mm 15mm 18mm;
+}
+
+@media print {
+    :root {
+        /* Aunque Windows esté en modo oscuro, el papel va en claro y en negro. */
+        color-scheme: light;
+        --fondo: #FFFFFF;
+        --superficie: #FFFFFF;
+        --superficie-2: #FFFFFF;
+        --fila-alterna: #FFFFFF;
+        --borde: #777777;
+        --borde-fuerte: #000000;
+        --texto: #000000;
+        --texto-suave: #333333;
+        --titulo: #000000;
+        --enlace: #000000;
+        --marca: #000000;
+        --exito-fondo: #EEEEEE;
+        --exito-borde: #000000;
+        --exito-texto: #000000;
+        --aviso-fondo: #F2F2F2;
+        --aviso-borde: #000000;
+        --error-fondo: #E6E6E6;
+        --error-borde: #000000;
+        --error-texto: #000000;
+    }
+
+    .solo-pantalla,
+    #blazor-error-ui,
+    #components-reconnect-modal {
+        display: none !important;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        font-size: 11pt;
+        line-height: 1.4;
+        background: #FFFFFF;
+        color: #000000;
+    }
+
+    h1, h2, h3, h4 {
+        break-after: avoid;
+    }
+
+    h2 { font-size: 15pt; }
+    h3 { font-size: 12.5pt; }
+    h4 { font-size: 11pt; }
+
+    p:not([class]),
+    li,
+    .nota {
+        max-width: none;
+    }
+
+    a {
+        text-decoration: none;
+    }
+
+    section,
+    .informe,
+    .informe section {
+        margin: 0 0 10pt;
+        padding: 0;
+        background: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .informe > header {
+        border-bottom: 1.5pt solid #000000;
+        margin-bottom: 10pt;
+    }
+
+    .informe > footer {
+        border-top: .75pt solid #000000;
+    }
+
+    .tabla {
+        width: 100%;
+        background: none;
+    }
+
+    .tabla th,
+    .tabla td {
+        padding: 2.5pt 5pt;
+        border: .5pt solid #777777;
+    }
+
+    .tabla th {
+        background: none;
+        border-bottom: 1.25pt solid #000000;
+    }
+
+    .tabla tbody tr:nth-child(even),
+    .tabla tbody tr:hover {
+        background: none;
+    }
+
+    /* El encabezado de la tabla se repite en cada hoja; una fila no se parte entre dos hojas. */
+    .tabla thead {
+        display: table-header-group;
+    }
+
+    .tabla tr {
+        break-inside: avoid;
+    }
+
+    .veredicto,
+    .a-validar,
+    .aviso,
+    .aviso-regimen,
+    .informe section.aviso-regimen,
+    .resultado-ok,
+    .resultado-diferencia,
+    .error {
+        border: 1pt solid #000000;
+        border-left-width: 4pt;
+        border-radius: 0;
+        break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .a-validar,
+    .aviso,
+    .informe section.aviso-regimen,
+    .resultado-ok,
+    .resultado-diferencia {
+        padding: 5pt 8pt;
+    }
+
+    /* Veredicto y error dejan lugar a la izquierda para su ícono, que también se imprime. */
+    .veredicto,
+    .error {
+        padding: 5pt 8pt 5pt 26pt;
+    }
+
+    .veredicto::before {
+        left: 9pt;
+    }
+
+    .error::before {
+        left: 7pt;
+        top: 6pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .resultado-ok,
+    .resultado-diferencia,
+    .error {
+        background: none;
+    }
 }
