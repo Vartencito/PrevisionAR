@@ -60,7 +60,7 @@ public sealed class ConfiguracionDeLecturaTests : IDisposable
 
     [Theory]
     [InlineData("C", "http://127.0.0.1:11434/v1", "", 10, "Elija")]
-    [InlineData("A", "ftp://127.0.0.1", "", 10, "http://")]
+    [InlineData("B", "ftp://127.0.0.1", "m", 10, "http://")]
     [InlineData("B", "https://nube.example.com/v1", "m", 10, "de esta PC")]
     [InlineData("B", "http://127.0.0.1:11434/v1", " ", 10, "modelo")]
     [InlineData("B", "http://127.0.0.1:11434/v1", "m", 0, "minutos")]
@@ -71,6 +71,22 @@ public sealed class ConfiguracionDeLecturaTests : IDisposable
 
         Assert.Null(preferencia);
         Assert.Contains(palabra, mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:11434/v1")]
+    [InlineData("http://[::1]:11434/v1")]
+    [InlineData("https://127.0.0.1:8443/v1")]
+    public void Validar_DireccionesDeEstaPc_Validas(string direccion)
+    {
+        Assert.Null(ConfiguracionDeLectura.Validar("B", direccion, "m", 10, out _));
+    }
+
+    [Fact]
+    public void Validar_OpcionAConDireccionRara_UsaLaDireccionPorDefecto()
+    {
+        Assert.Null(ConfiguracionDeLectura.Validar("A", "https://nube.example.com/v1", "", 10, out var preferencia));
+        Assert.Equal(PreferenciaDeLectura.PorDefecto.DireccionB, preferencia!.DireccionB);
     }
 
     [Fact]

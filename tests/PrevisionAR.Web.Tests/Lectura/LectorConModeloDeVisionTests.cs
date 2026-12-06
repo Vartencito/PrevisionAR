@@ -26,10 +26,12 @@ public class LectorConModeloDeVisionTests
 
         public Task<EstadoDelProveedor> Comprobar(CancellationToken cancelacion) => Task.FromResult(estado);
 
+        public bool Falla { get; init; }
+
         public Task<RespuestaDelModelo> Pedir(PedidoAlModelo pedido, PermisoDeEnvio? permiso, CancellationToken cancelacion)
         {
             Pedidos.Add(pedido);
-            return Task.FromResult(respuesta);
+            return Falla ? throw new OperationCanceledException() : Task.FromResult(respuesta);
         }
 
         public void Dispose() => Liberado = true;
@@ -99,6 +101,29 @@ public class LectorConModeloDeVisionTests
         var estado = await new LectorConModeloDeVision(Local, _ => Falso()).Comprobar(CancellationToken.None);
 
         Assert.IsType<EstadoDelLector.Listo>(estado);
+    }
+
+    [Fact]
+    public async Task Comprobar_SinServidor_DiceQueAbraOllama()
+    {
+        var proveedor = new ProveedorFalso(new RespuestaDelModelo("", "", null), new EstadoDelProveedor.SinServidor("No se pudo conectar."));
+
+        var estado = await new LectorConModeloDeVision(Local, _ => proveedor).Comprobar(CancellationToken.None);
+
+        var noDisponible = Assert.IsType<EstadoDelLector.NoDisponible>(estado);
+        Assert.Equal("No se pudo conectar.", noDisponible.Motivo);
+        Assert.Contains("Ollama", noDisponible.Pasos[0]);
+        Assert.True(proveedor.Liberado);
+    }
+
+    [Fact]
+    public async Task Leer_Cancelado_LiberaElProveedor()
+    {
+        var proveedor = new ProveedorFalso(new RespuestaDelModelo("", "", null), new EstadoDelProveedor.Listo([])) { Falla = true };
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new LectorConModeloDeVision(Local, _ => proveedor).Leer(Imagen, null, CancellationToken.None));
+
+        Assert.True(proveedor.Liberado);
     }
 
     [Fact]

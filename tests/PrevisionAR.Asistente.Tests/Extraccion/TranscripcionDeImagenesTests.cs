@@ -41,4 +41,12 @@ public class TranscripcionDeImagenesTests
 
         Assert.Equal(["2016 01.01.2016  1 PESOS 100000,000000", "Total 1.234,50"], renglones);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("```\n```")]
+    public void Renglones_RespuestaVaciaOSoloCercos_SinRenglones(string respuesta)
+    {
+        Assert.Empty(TranscripcionDeImagenes.Renglones(respuesta));
+    }
 }

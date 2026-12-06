@@ -71,7 +71,20 @@
     }
     else if (_prueba is EstadoDelLector.Listo)
     {
-        <p class="exito" role="status">El lector está listo.</p>
+        <p class="exito" role="status">
+            @if (_lector == LectorElegido.B)
+            {
+                <span>El modelo responde. Verifique que sea un modelo de <strong>visión</strong> (que lea imágenes): uno solo de texto inventaría la transcripción.</span>
+            }
+            else
+            {
+                <span>El lector está listo.</span>
+            }
+            @if (!_guardado && EstaSinGuardar)
+            {
+                <span> Toque <strong>Guardar</strong> para usarlo.</span>
+            }
+        </p>
     }
     else if (_prueba is EstadoDelLector.NoDisponible noDisponible)
     {
@@ -106,10 +119,18 @@
     private EstadoDelLector? _prueba;
     private int _numeroDePrueba;
 
+    private PreferenciaDeLectura _guardada = PreferenciaDeLectura.PorDefecto;
+
+    // Lo probado puede no ser lo que está en uso: se avisa que hay que guardar.
+    private bool EstaSinGuardar =>
+        ConfiguracionDeLectura.Validar(_lector.ToString(), _direccion, _modelo, _minutos, out var enPantalla) is not null
+        || enPantalla != _guardada;
+
     protected override void OnInitialized()
     {
         var lectura = ConfiguracionDeLectura.Leer();
         _ilegible = lectura.Ilegible;
+        _guardada = lectura.Preferencia;
         Mostrar(lectura.Preferencia);
     }
 
@@ -156,6 +177,7 @@
         try
         {
             ConfiguracionDeLectura.Guardar(preferencia);
+            _guardada = preferencia;
             _ilegible = false;
             _guardado = true;
         }

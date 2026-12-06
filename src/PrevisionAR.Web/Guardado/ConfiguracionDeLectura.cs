@@ -85,13 +85,21 @@ public sealed class ConfiguracionDeLectura(string carpetaDeDatos, bool esDesarro
             return "Elija cómo leer los PDF escaneados.";
         }
 
-        if (!Uri.TryCreate(direccionB?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        var direccionValida = Uri.TryCreate(direccionB?.Trim(), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+        // Con A los campos de B no se ven: una dirección rara guardada no puede dar un error sobre algo oculto.
+        if (elegido == LectorElegido.A && (!direccionValida || !DireccionesLocales.EsLocal(uri!)))
+        {
+            uri = PreferenciaDeLectura.PorDefecto.DireccionB;
+        }
+        else if (!direccionValida)
         {
             return "La dirección del modelo de visión tiene que empezar con http://, por ejemplo http://127.0.0.1:11434/v1.";
         }
 
         // Con la opción B las fotos no salen de la PC: una dirección externa sería la opción C, que pide permiso en cada envío.
-        if (!DireccionesLocales.EsLocal(uri))
+        if (!DireccionesLocales.EsLocal(uri!))
         {
             return "La dirección del modelo de visión tiene que ser de esta PC (por ejemplo http://127.0.0.1:11434/v1).";
         }
@@ -106,7 +114,7 @@ public sealed class ConfiguracionDeLectura(string carpetaDeDatos, bool esDesarro
             return string.Create(CultureInfo.InvariantCulture, $"El tiempo por página tiene que estar entre 1 y {MinutosMaximosPorPagina} minutos.");
         }
 
-        preferencia = new PreferenciaDeLectura(elegido, uri, (modeloB ?? string.Empty).Trim(), minutosPorPagina);
+        preferencia = new PreferenciaDeLectura(elegido, uri!, (modeloB ?? string.Empty).Trim(), minutosPorPagina);
         return null;
     }
 }
