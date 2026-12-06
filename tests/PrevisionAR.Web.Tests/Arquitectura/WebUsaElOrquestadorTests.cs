@@ -44,6 +44,23 @@ public class WebUsaElOrquestadorTests
     /// ADR 0017: el motor se llama en dos lugares conocidos, y ninguno recibe texto del modelo: la pantalla de carga y
     /// el recálculo de los casos guardados para el chat.
     /// </summary>
+    /// <summary>
+    /// ADR 0019, decisión 4: el permiso para mandar a la nube lo crea solo la confirmación del abogado. Ninguna otra
+    /// parte de la Web puede fabricarlo (si algún día hace falta otro lugar, se suma acá con su porqué).
+    /// </summary>
+    [Fact]
+    public void PermisoDeEnvio_SoloLoConcedeLaConfirmacionDelAbogado()
+    {
+        string[] permitidos = [];
+
+        var llamadas = ArchivosDeLaWeb()
+            .Where(a => File.ReadAllText(a).Contains("PermisoDeEnvio.Conceder", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Equal(permitidos, llamadas);
+    }
+
     [Fact]
     public void EvaluacionDeDerecho_SoloEnHomeYEnCasosParaElChat()
     {

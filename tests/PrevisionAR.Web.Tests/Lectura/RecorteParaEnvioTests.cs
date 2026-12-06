@@ -8,72 +8,121 @@ public class RecorteParaEnvioTests
 {
     private static PalabraUbicada P(string texto, double x, double y) => new(texto, x, y, texto.Length * 10, 20);
 
-    private static List<PalabraUbicada> Encabezado() =>
+    private static List<PalabraUbicada> Encabezado(double y = 20) =>
     [
-        P("Apellido", 10, 20), P("y", 100, 20), P("nombre:", 120, 20), P("PERSONA", 220, 20), P("FICTICIA", 320, 20),
-        P("CUIL:", 10, 50), P("20-12345678-6", 70, 50),
+        P("Apellido", 10, y), P("y", 100, y), P("nombre:", 120, y), P("PERSONA", 220, y), P("FICTICIA", 320, y),
+        P("CUIL:", 10, y + 30), P("20-12345678-6", 70, y + 30),
     ];
 
-    private static List<PalabraUbicada> Renglones(int desde, int cantidad) =>
+    private static List<PalabraUbicada> Renglones(int desde, int cantidad, double inclinacion = 0) =>
         Enumerable.Range(0, cantidad)
-            .SelectMany(i => new[]
+            .SelectMany(i =>
             {
-                P("2016", 10, desde + (i * 40)), P($"01.{i + 1:00}.2016", 80, desde + (i * 40)),
-                P("PESOS", 300, desde + (i * 40)), P("100000,000000", 400, desde + (i * 40)), P("1250000,5000", 600, desde + (i * 40)),
+                var y = desde + (i * 40);
+                return new[]
+                {
+                    P("2016", 10, y), P($"01.{(i % 12) + 1:00}.2016", 80, y + (80 * inclinacion)), P($"28.{(i % 12) + 1:00}.2016", 200, y + (200 * inclinacion)),
+                    P("PESOS", 330, y + (330 * inclinacion)), P("100000,000000", 420, y + (420 * inclinacion)), P("1250000,5000", 600, y + (600 * inclinacion)),
+                };
             })
             .ToList();
+
+    private static RecorteCalculado Calcular(IEnumerable<PalabraUbicada> palabras, TipoDeDocumento tipo = TipoDeDocumento.Prpa, double angulo = 0) =>
+        RecorteParaEnvio.Calcular(new PalabrasDeLaImagen([.. palabras], angulo, 1000, 1400), tipo);
 
     [Fact]
     public void Calcular_TablaDebajoDelEncabezado_RecortaSoloLaTabla()
     {
-        var palabras = Encabezado().Concat(Renglones(200, 5)).ToList();
-
-        var recorte = RecorteParaEnvio.Calcular(new PalabrasDeLaImagen(palabras, 0, 1000, 1400), TipoDeDocumento.Prpa);
+        var recorte = Calcular(Encabezado().Concat(Renglones(200, 8)));
 
         Assert.Null(recorte.MotivoParaNoMandar);
-        Assert.Equal(new ZonaDeRecorte(0, 184, 1000, 212), recorte.Zona);
-        Assert.True(recorte.Zona!.Arriba > 70, "El encabezado (hasta y = 70) queda afuera.");
+        Assert.Equal(new ZonaDeRecorte(0, 194, 1000, 312), recorte.Zona);
     }
 
     [Fact]
-    public void Calcular_PocosRenglonesConFecha_NoSeManda()
+    public void Calcular_FechaSueltaEnElEncabezadoYEnElPie_NoEstiraLaZona()
     {
-        var palabras = Encabezado().Concat(Renglones(200, 2)).ToList();
+        var palabras = Encabezado()
+            .Append(P("Emitido:", 10, 100)).Append(P("01.12.2025", 100, 100)).Append(P("02.12.2025", 220, 100))
+            .Concat(Renglones(200, 8))
+            .Append(P("Impreso:", 10, 600)).Append(P("03.12.2025", 100, 600)).Append(P("04.12.2025", 220, 600));
 
-        var recorte = RecorteParaEnvio.Calcular(new PalabrasDeLaImagen(palabras, 0, 1000, 1400), TipoDeDocumento.Prpa);
+        var recorte = Calcular(palabras);
 
-        Assert.Null(recorte.Zona);
-        Assert.Equal(RecorteParaEnvio.SinTabla, recorte.MotivoParaNoMandar);
+        Assert.Equal(194, recorte.Zona!.Arriba);
+        Assert.True(recorte.Zona.Arriba + recorte.Zona.Alto < 600);
     }
 
     [Fact]
-    public void Calcular_CuilDePersonaDentroDeLaTabla_NoSeManda()
+    public void Calcular_EncabezadoConPocasFechas_NoSeManda()
     {
-        var palabras = Renglones(200, 5);
-        palabras.Add(P("20-12345678-6", 800, 240));
+        var palabras = Encabezado()
+            .Concat(Enumerable.Range(0, 3).SelectMany(i => new[] { P("Fecha", 10, 100 + (i * 30)), P("01.01.2020", 100, 100 + (i * 30)), P("02.01.2020", 220, 100 + (i * 30)) }));
 
-        var recorte = RecorteParaEnvio.Calcular(new PalabrasDeLaImagen(palabras, 0, 1000, 1400), TipoDeDocumento.Prpa);
-
-        Assert.Equal(RecorteParaEnvio.ConDatosPersonales, recorte.MotivoParaNoMandar);
+        Assert.Equal(RecorteParaEnvio.SinTabla, Calcular(palabras).MotivoParaNoMandar);
     }
 
     [Fact]
-    public void Calcular_CuitDeEmpresaEnLaHistoriaLaboral_SeManda()
+    public void Calcular_HojaGiradaConElAnguloInformado_EnderezaYRecorta()
     {
-        var palabras = Enumerable.Range(0, 4)
-            .SelectMany(i => new[] { P("EMPRESA", 10, 300 + (i * 40)), P("30-71234567-1", 120, 300 + (i * 40)), P($"01/0{i + 1}/2010", 300, 300 + (i * 40)) })
-            .ToList();
+        // 2 grados: el final de cada renglón baja unos 21 px; sin enderezar, los renglones se mezclarían.
+        var inclinacion = Math.Tan(2 * Math.PI / 180);
 
-        var recorte = RecorteParaEnvio.Calcular(new PalabrasDeLaImagen(palabras, 0, 1000, 1400), TipoDeDocumento.HistoriaLaboral);
+        var recorte = Calcular(Renglones(200, 8, inclinacion), angulo: 2);
 
         Assert.NotNull(recorte.Zona);
     }
 
     [Fact]
+    public void Calcular_EncabezadoQueCaeDentroDeLaZona_NoSeManda()
+    {
+        // Hoja muy girada: el encabezado del costado derecho baja hasta pisar el borde de la tabla.
+        var palabras = Renglones(200, 8).Append(P("FICTICIA", 900, 220));
+
+        Assert.Equal(RecorteParaEnvio.TablaNoSeparable, Calcular(palabras).MotivoParaNoMandar);
+    }
+
+    [Fact]
+    public void Calcular_CuilDePersonaDentroDeLaTabla_NoSeManda()
+    {
+        var palabras = Renglones(200, 8);
+        palabras.Add(P("20-12345678-6", 800, 240));
+
+        Assert.Equal(RecorteParaEnvio.ConDatosPersonales, Calcular(palabras).MotivoParaNoMandar);
+    }
+
+    [Fact]
+    public void Calcular_CuilPartidoEnDosPalabras_NoSeManda()
+    {
+        var palabras = Renglones(200, 8);
+        palabras.Add(P("20-1234", 780, 241));
+        palabras.Add(P("5678-6", 860, 239));
+
+        Assert.Equal(RecorteParaEnvio.ConDatosPersonales, Calcular(palabras).MotivoParaNoMandar);
+    }
+
+    [Fact]
+    public void Calcular_DniDentroDeLaTabla_NoSeManda()
+    {
+        var palabras = Renglones(200, 8);
+        palabras.Add(P("DNI", 780, 280));
+        palabras.Add(P("12.345.678", 830, 280));
+
+        Assert.Equal(RecorteParaEnvio.ConDatosPersonales, Calcular(palabras).MotivoParaNoMandar);
+    }
+
+    [Fact]
+    public void Calcular_CuitDeEmpresaEnLaHistoriaLaboral_SeManda()
+    {
+        var palabras = Enumerable.Range(0, 7)
+            .SelectMany(i => new[] { P("EMPRESA", 10, 300 + (i * 40)), P("30-71234567-1", 120, 300 + (i * 40)), P($"01/0{i + 1}/2010", 300, 300 + (i * 40)) });
+
+        Assert.NotNull(Calcular(palabras, TipoDeDocumento.HistoriaLaboral).Zona);
+    }
+
+    [Fact]
     public void Calcular_FechasDeOtroDocumento_NoReconoceLaTabla()
     {
-        var recorte = RecorteParaEnvio.Calcular(new PalabrasDeLaImagen(Renglones(200, 5), 0, 1000, 1400), TipoDeDocumento.HistoriaLaboral);
-
-        Assert.Equal(RecorteParaEnvio.SinTabla, recorte.MotivoParaNoMandar);
+        Assert.Equal(RecorteParaEnvio.SinTabla, Calcular(Renglones(200, 8), TipoDeDocumento.HistoriaLaboral).MotivoParaNoMandar);
     }
 }

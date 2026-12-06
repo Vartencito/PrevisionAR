@@ -10,8 +10,9 @@ namespace PrevisionAR.Asistente.Proveedores;
 /// Habla con cualquier servidor que imite la API "chat completions" de OpenAI: Ollama, LM Studio, llama.cpp
 /// (ADR 0014). Es el ÚNICO archivo del Asistente con red (test de arquitectura).
 ///
-/// Mientras no llegue la fase externa del ADR 0017, una dirección que no sea de esta PC no recibe ningún pedido:
-/// ni la lista de modelos ni, mucho menos, datos de casos.
+/// Una dirección que no sea de esta PC no recibe ningún pedido salvo que el abogado haya aceptado el aviso del
+/// proveedor externo (ExternoAceptado, ADR 0019 decisión 4): entonces puede pedir la lista de modelos (con la clave) y
+/// mandar solo los pedidos que cubre un permiso de envío. El chat nunca pasa permiso: a la nube no va nada del chat.
 /// </summary>
 public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
 {
@@ -66,7 +67,13 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         using var tope = TopeDeTiempo(cancelacion);
         try
         {
-            using var respuesta = await _cliente.GetAsync(Url("models"), tope.Token).ConfigureAwait(false);
+            using var pedidoDeModelos = new HttpRequestMessage(HttpMethod.Get, Url("models"));
+            if (!string.IsNullOrEmpty(_configuracion.Clave))
+            {
+                pedidoDeModelos.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _configuracion.Clave);
+            }
+
+            using var respuesta = await _cliente.SendAsync(pedidoDeModelos, tope.Token).ConfigureAwait(false);
             if (EsRedireccion(respuesta.StatusCode))
             {
                 return new EstadoDelProveedor.Fallo(MensajeDeRedireccion);

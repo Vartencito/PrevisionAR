@@ -12,20 +12,28 @@ public class LecturaEnLaNubeTests
 
     private static ImagenDePagina Imagen(int numero) => new(numero, [(byte)numero], FormatoDeImagen.Png);
 
-    private static PalabraUbicada P(string texto, double y) => new(texto, 100, y, 100, 20);
+    private static PalabraUbicada P(string texto, double y, double x = 100) => new(texto, x, y, 100, 20);
 
-    /// <summary>La página 2 trae una tabla; la 3, solo un encabezado (sin tabla).</summary>
+    // Seis renglones de un PRPA ficticio: fecha desde y fecha hasta.
+    private static List<PalabraUbicada> Tabla() =>
+        [.. Enumerable.Range(1, 6).SelectMany(m => new[] { P($"01.{m:00}.2016", 260 + (m * 40)), P($"28.{m:00}.2016", 260 + (m * 40), 250) })];
+
+    /// <summary>Las páginas pares traen una tabla; las impares, solo un encabezado (sin tabla).</summary>
     private sealed class OcrFalso : IOcrLocal
     {
         public EstadoDelLector Estado { get; init; } = new EstadoDelLector.Listo();
 
+        public bool FallaAlLeer { get; init; }
+
+        public int BytesDelRecorte { get; init; } = 3;
+
         public Task<PalabrasDeLaImagen> LeerPalabras(ImagenDePagina imagen, CancellationToken cancelacion) =>
-            Task.FromResult(new PalabrasDeLaImagen(
-                imagen.NumeroDePagina == 2 ? [P("01.01.2016", 300), P("01.02.2016", 340), P("01.03.2016", 380)] : [P("Encabezado", 50)],
-                0, 1000, 1400));
+            FallaAlLeer
+                ? throw new InvalidOperationException("falla de prueba")
+                : Task.FromResult(new PalabrasDeLaImagen(imagen.NumeroDePagina % 2 == 0 ? Tabla() : [P("Encabezado", 50)], 0, 1000, 1400));
 
         public Task<ImagenDePagina> Recortar(ImagenDePagina imagen, ZonaDeRecorte zona, int anchoDelMarco, int altoDelMarco, CancellationToken cancelacion) =>
-            Task.FromResult(new ImagenDePagina(imagen.NumeroDePagina, [7, 7, 7], FormatoDeImagen.Png));
+            Task.FromResult(new ImagenDePagina(imagen.NumeroDePagina, [.. Enumerable.Repeat((byte)(imagen.NumeroDePagina + 5), BytesDelRecorte)], FormatoDeImagen.Png));
     }
 
     private sealed class LectorLocalFalso : ILectorDeImagenes
@@ -94,7 +102,7 @@ public class LecturaEnLaNubeTests
         var proveedor = new ProveedorFalso();
         var local = new LectorLocalFalso();
 
-        var leidas = await LecturaEnLaNube.Enviar(preparado, null, proveedor, local, CancellationToken.None);
+        var leidas = await LecturaEnLaNube.Enviar(preparado, null, Destino, proveedor, local, CancellationToken.None);
 
         Assert.Empty(proveedor.Pedidos);
         Assert.Equal([2, 3], leidas.Select(p => p.NumeroDePagina));
@@ -109,12 +117,71 @@ public class LecturaEnLaNubeTests
         var proveedor = new ProveedorFalso();
         var local = new LectorLocalFalso();
 
-        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, proveedor, local, CancellationToken.None);
+        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, Destino, proveedor, local, CancellationToken.None);
 
         var (pedido, permisoUsado) = Assert.Single(proveedor.Pedidos);
         Assert.Same(permiso, permisoUsado);
         Assert.Equal([7, 7, 7], pedido.Mensajes[0].Imagenes[0].Bytes);
         Assert.Equal(["2016 01.01.2016 transcripto"], leidas[0].Lineas);
         Assert.Equal(["local 3"], leidas[1].Lineas);
+    }
+
+    [Fact]
+    public async Task Enviar_PermisoParaOtraDireccion_NoMandaNada()
+    {
+        var preparado = await LecturaEnLaNube.Preparar([Imagen(2)], TipoDeDocumento.Prpa, new OcrFalso(), CancellationToken.None);
+        var permiso = PermisoDeEnvio.Conceder(new Uri("https://otra.example.com/v1"), preparado.ParaEnviar.Select(p => p.Pedido));
+        var proveedor = new ProveedorFalso();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => LecturaEnLaNube.Enviar(preparado, permiso, Destino, proveedor, new LectorLocalFalso(), CancellationToken.None));
+
+        Assert.Empty(proveedor.Pedidos);
+    }
+
+    [Fact]
+    public async Task Enviar_PermisoParcial_MandaSoloLasMarcadas()
+    {
+        var preparado = await LecturaEnLaNube.Preparar([Imagen(2), Imagen(4)], TipoDeDocumento.Prpa, new OcrFalso(), CancellationToken.None);
+        var permiso = PermisoDeEnvio.Conceder(Destino, preparado.ParaEnviar.Where(p => p.NumeroDePagina == 4).Select(p => p.Pedido));
+        var proveedor = new ProveedorFalso();
+        var local = new LectorLocalFalso();
+
+        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, Destino, proveedor, local, CancellationToken.None);
+
+        var (pedido, _) = Assert.Single(proveedor.Pedidos);
+        Assert.Equal(9, pedido.Mensajes[0].Imagenes[0].Bytes[0]); // el recorte de la página 4
+        Assert.Equal([2], Assert.Single(local.Leidas).Bytes); // la 2, desmarcada, se lee en la PC con la foto original
+        Assert.Equal([2, 4], leidas.Select(p => p.NumeroDePagina));
+    }
+
+    [Fact]
+    public async Task Preparar_SinLectorDeWindows_NoOfreceNinguna()
+    {
+        var ocr = new OcrFalso { Estado = new EstadoDelLector.NoDisponible("sin lector", []) };
+
+        var preparado = await LecturaEnLaNube.Preparar([Imagen(2)], TipoDeDocumento.Prpa, ocr, CancellationToken.None);
+
+        Assert.Empty(preparado.ParaEnviar);
+        Assert.Equal(LecturaEnLaNube.SinLectorLocal, Assert.Single(preparado.NoSeMandan).Motivo);
+    }
+
+    [Fact]
+    public async Task Preparar_FallaElLectorDeWindows_LaPaginaSeLeeEnLaPc()
+    {
+        var preparado = await LecturaEnLaNube.Preparar([Imagen(2)], TipoDeDocumento.Prpa, new OcrFalso { FallaAlLeer = true }, CancellationToken.None);
+
+        Assert.Empty(preparado.ParaEnviar);
+        Assert.Equal(LecturaEnLaNube.NoSePudoPreparar, Assert.Single(preparado.NoSeMandan).Motivo);
+    }
+
+    [Fact]
+    public async Task Preparar_RecorteDemasiadoGrande_NoSeOfrece()
+    {
+        var ocr = new OcrFalso { BytesDelRecorte = LecturaEnLaNube.TamanoMaximoParaEnviar + 1 };
+
+        var preparado = await LecturaEnLaNube.Preparar([Imagen(2)], TipoDeDocumento.Prpa, ocr, CancellationToken.None);
+
+        Assert.Empty(preparado.ParaEnviar);
+        Assert.Equal(LecturaEnLaNube.DemasiadoGrande, Assert.Single(preparado.NoSeMandan).Motivo);
     }
 }

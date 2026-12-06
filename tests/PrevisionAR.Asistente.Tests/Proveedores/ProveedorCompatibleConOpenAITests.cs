@@ -514,4 +514,32 @@ public class ProveedorCompatibleConOpenAITests
         Assert.IsType<EstadoDelProveedor.Listo>(estado);
         Assert.Equal(1, manejador.Pedidos);
     }
+
+    [Fact]
+    public async Task Comprobar_ExternoAceptado_MandaLaClave()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+
+        await proveedor.Comprobar(CancellationToken.None);
+
+        Assert.Equal("Bearer", manejador.UltimoPedido!.Headers.Authorization!.Scheme);
+    }
+
+    /// <summary>
+    /// El chat nunca pasa permiso (ADR 0019): aunque el aviso esté aceptado y el contexto venga tapado, no sale ningún
+    /// pedido. (Con el contexto sin tapar, el chat ni siquiera lo intenta.)
+    /// </summary>
+    [Fact]
+    public async Task Chat_ProveedorExternoAceptado_NingunPedidoHttp()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama();
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+        var contexto = new PrevisionAR.Asistente.Chat.ContextoDelChat("[C1] Caso ficticio.", PrevisionAR.Asistente.Chat.PrivacidadDelContexto.TapadoParaEnvioExterno);
+
+        await PrevisionAR.Asistente.Chat.AsistenteDelChat.Preguntar(
+            PrevisionAR.Asistente.Chat.Conversacion.Nueva(proveedor), "¿Cumple?", contexto, proveedor, new PrevisionAR.Asistente.Chat.PresupuestoDelChat(4096), null, CancellationToken.None);
+
+        Assert.Equal(0, manejador.Pedidos);
+    }
 }

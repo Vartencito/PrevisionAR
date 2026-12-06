@@ -7,7 +7,8 @@ namespace PrevisionAR.Asistente.Envios;
 /// <summary>
 /// Huella SHA-256 de un pedido al modelo (ADR 0019, decisión 4): el permiso del abogado vale para estos bytes exactos y
 /// no para otros. Cubre la versión, las instrucciones, cada mensaje y cada imagen, con largos delante para que dos
-/// pedidos distintos nunca den la misma secuencia. No depende del modelo ni de la dirección (esos van en el permiso).
+/// pedidos distintos nunca den la misma secuencia. No depende del modelo ni de la dirección: la dirección la controla el permiso; el modelo lo elige el abogado en
+/// Configuración y queda en el registro de cada envío.
 /// </summary>
 public static class HuellaDelPedido
 {

@@ -26,6 +26,11 @@ public static class LecturaEnLaNube
 
     public const string NoSePudoPreparar = "No se pudo preparar la imagen para enviarla: la página se lee en esta PC.";
 
+    public const string DemasiadoGrande = "La imagen recortada es demasiado grande para mandarla: la página se lee en esta PC.";
+
+    /// <summary>Tope de la imagen a mandar (8 MB): una página recortada normal pesa mucho menos.</summary>
+    public const int TamanoMaximoParaEnviar = 8 * 1024 * 1024;
+
     public const string NoMarcada = "Usted la desmarcó: se lee en esta PC.";
 
     public static async Task<EnvioPreparado> Preparar(IEnumerable<ImagenDePagina> imagenes, TipoDeDocumento tipo, IOcrLocal ocr, CancellationToken cancelacion)
@@ -54,6 +59,12 @@ public static class LecturaEnLaNube
                 }
 
                 var recortada = await ocr.Recortar(imagen, zona, palabras.Ancho, palabras.Alto, cancelacion).ConfigureAwait(false);
+                if (recortada.Bytes.Length > TamanoMaximoParaEnviar)
+                {
+                    noSeMandan.Add(new PaginaQueNoSeManda(imagen.NumeroDePagina, imagen, DemasiadoGrande));
+                    continue;
+                }
+
                 var pedido = TranscripcionDeImagenes.Pedido(new ImagenDelMensaje("image/png", recortada.Bytes));
                 paraEnviar.Add(new PaginaParaEnviar(imagen.NumeroDePagina, imagen, recortada, pedido));
             }
@@ -77,6 +88,7 @@ public static class LecturaEnLaNube
     public static async Task<IReadOnlyList<PaginaLeida>> Enviar(
         EnvioPreparado preparado,
         PermisoDeEnvio? permiso,
+        Uri destino,
         IProveedorDeIA proveedor,
         ILectorDeImagenes lectorLocal,
         CancellationToken cancelacion)
@@ -84,11 +96,18 @@ public static class LecturaEnLaNube
         ArgumentNullException.ThrowIfNull(preparado);
         ArgumentNullException.ThrowIfNull(proveedor);
         ArgumentNullException.ThrowIfNull(lectorLocal);
+        ArgumentNullException.ThrowIfNull(destino);
+        // Antes de mandar nada: el permiso tiene que ser para la dirección configurada. Si no, es un error del programa.
+        if (permiso is not null && !MismaDireccion(permiso.Destino, destino))
+        {
+            throw new InvalidOperationException("El permiso del abogado es para otra dirección: no se manda nada.");
+        }
+
         var leidas = new List<PaginaLeida>();
         foreach (var pagina in preparado.ParaEnviar)
         {
             cancelacion.ThrowIfCancellationRequested();
-            if (permiso is null || !permiso.Cubre(permiso.Destino, pagina.Pedido))
+            if (permiso is null || !permiso.Cubre(destino, pagina.Pedido))
             {
                 var original = new PaginaQueNoSeManda(pagina.NumeroDePagina, pagina.Original, NoMarcada);
                 leidas.Add(await LeerEnLaPc(original, lectorLocal, cancelacion).ConfigureAwait(false));
@@ -108,6 +127,9 @@ public static class LecturaEnLaNube
 
         return [.. leidas.OrderBy(p => p.NumeroDePagina)];
     }
+
+    private static bool MismaDireccion(Uri a, Uri b) =>
+        Uri.Compare(a, b, UriComponents.AbsoluteUri, UriFormat.UriEscaped, StringComparison.Ordinal) == 0;
 
     private static Task<PaginaLeida> LeerEnLaPc(PaginaQueNoSeManda pagina, ILectorDeImagenes lectorLocal, CancellationToken cancelacion) =>
         lectorLocal.Leer(pagina.Original, permiso: null, cancelacion);

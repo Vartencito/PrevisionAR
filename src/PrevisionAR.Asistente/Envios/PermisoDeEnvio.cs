@@ -5,7 +5,8 @@ namespace PrevisionAR.Asistente.Envios;
 /// <summary>
 /// Permiso del abogado para mandar contenidos concretos a un proveedor externo (ADR 0014 fase 4, ADR 0019 decisión 4).
 /// Lo crea la pantalla de confirmación cuando el abogado toca "Enviar", con los pedidos que vio. Vale solo para ese
-/// destino y esos pedidos (por su huella), y solo mientras dura la lectura: no se guarda.
+/// destino y esos pedidos (por su huella), y solo mientras dura esa lectura: no se guarda ni se reutiliza. La próxima
+/// lectura vuelve a preguntar.
 /// </summary>
 public sealed class PermisoDeEnvio
 {

@@ -32,7 +32,7 @@ public sealed class CifradoDeWindows : ICifradoDeLaClave
             var plano = await new DataProtectionProvider().UnprotectAsync(datos).AsTask().ConfigureAwait(false);
             return CryptographicBuffer.ConvertBinaryToString(BinaryStringEncoding.Utf8, plano);
         }
-        catch (Exception ex) when (ex is ArgumentException or FormatException or System.Runtime.InteropServices.COMException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             return null;
         }
