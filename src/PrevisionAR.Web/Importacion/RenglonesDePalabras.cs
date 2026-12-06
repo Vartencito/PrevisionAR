@@ -12,6 +12,9 @@ public static partial class RenglonesDePalabras
     // Dos palabras van en el mismo renglón si sus centros, ya enderezados, están a menos de esta fracción de la altura de letra.
     private const double FraccionDeAlturaParaElMismoRenglon = 0.6;
 
+    // Un hueco mayor que esta cantidad de alturas de letra entre dos palabras es otra columna (igual que en LectorDePdf).
+    private const double AlturasParaOtraColumna = 1.5;
+
     /// <summary>Arma los renglones de arriba hacia abajo.</summary>
     /// <param name="palabras">Palabras con su lugar en la imagen (eje vertical hacia abajo).</param>
     /// <param name="anguloDelTexto">
@@ -54,9 +57,22 @@ public static partial class RenglonesDePalabras
             }
         }
 
-        return renglones
-            .Select(r => UnirNumerosPartidos(string.Join(' ', r.OrderBy(p => p.X).Select(p => p.Palabra.Texto.Trim()))))
-            .ToList();
+        return renglones.Select(r => Unir(r.OrderBy(p => p.X).ToList(), altura)).ToList();
+    }
+
+    // Como en LectorDePdf: un hueco grande entre dos palabras es otra columna de la tabla y se marca con cuatro espacios,
+    // que es lo que el importador de la historia laboral usa para separar columnas.
+    private static string Unir(List<(PalabraUbicada Palabra, double X, double Y)> renglon, double altura)
+    {
+        var texto = new System.Text.StringBuilder(renglon[0].Palabra.Texto.Trim());
+        for (var i = 1; i < renglon.Count; i++)
+        {
+            var (anterior, actual) = (renglon[i - 1], renglon[i]);
+            var hueco = (actual.X - (actual.Palabra.Ancho / 2)) - (anterior.X + (anterior.Palabra.Ancho / 2));
+            texto.Append(hueco > altura * AlturasParaOtraColumna ? "    " : " ").Append(actual.Palabra.Texto.Trim());
+        }
+
+        return UnirNumerosPartidos(texto.ToString());
     }
 
     /// <summary>

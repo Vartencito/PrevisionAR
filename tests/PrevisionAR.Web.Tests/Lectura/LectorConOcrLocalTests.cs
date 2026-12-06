@@ -26,7 +26,7 @@ public class LectorConOcrLocalTests
 
         Assert.Null(pagina.Problema);
         Assert.Equal(3, pagina.NumeroDePagina);
-        Assert.Equal(["2016 01.01.2016 1250000,5000"], pagina.Lineas);
+        Assert.Equal(["2016 01.01.2016    1250000,5000"], pagina.Lineas);
     }
 
     [Fact]

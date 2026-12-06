@@ -13,6 +13,7 @@
 @inject IJSRuntime JS
 @inject BaseDeCasos Base
 @inject NavigationManager Navegacion
+@inject PrevisionAR.Web.Lectura.ILectorDeImagenes LectorDeImagenes
 
 <PageTitle>Previsión AR — Cómputo y requisitos de la PBU</PageTitle>
 
@@ -580,11 +581,12 @@
         // otro archivo (quizás de otro cliente) creyendo que son de este.
         (_importacion, _textoAImportar, _mensajeImportacion) = (null, string.Empty, null);
         var esPdf = e.File.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
-        var maximoEnBytes = esPdf ? LectorDePdf.TamanioMaximoEnBytes : ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
+        // Un PDF escaneado (fotos) pesa mucho más que uno con texto (ADR 0019).
+        var maximoEnBytes = esPdf ? LectorDePdf.TamanioMaximoEscaneadoEnBytes : ImportadorDeHistoriaLaboral.TamanioMaximoEnCaracteres;
         if (e.File.Size > maximoEnBytes)
         {
             _mensajeImportacion = esPdf
-                ? LectorDePdf.MensajeDemasiadoGrande
+                ? $"El PDF es demasiado grande (máximo {LectorDePdf.TamanioMaximoEscaneadoEnBytes / (1024 * 1024)} MB)."
                 : "El archivo es demasiado grande para ser una historia laboral (máximo 1 MB).";
             return;
         }
@@ -615,7 +617,7 @@
         LecturaDePdf lectura;
         try
         {
-            lectura = await Task.Run(() => LectorDePdf.Leer(bytes)).WaitAsync(TimeSpan.FromSeconds(20));
+            lectura = await Task.Run(() => LectorDePdf.Leer(bytes, LectorDePdf.TamanioMaximoEscaneadoEnBytes)).WaitAsync(TimeSpan.FromSeconds(30));
         }
         catch (TimeoutException)
         {
@@ -629,12 +631,39 @@
             return;
         }
 
-        _textoAImportar = lectura.Texto;
-        LeerTextoAImportar();
-        if (lectura.AvisoDePaginasSinTexto is { } aviso)
+        if (lectura.PaginasSinTexto.Count == 0)
         {
-            _mensajeImportacion = _mensajeImportacion is null ? aviso : $"{_mensajeImportacion} {aviso}";
+            _textoAImportar = lectura.Texto;
+            LeerTextoAImportar();
+            return;
         }
+
+        await LeerPdfEscaneado(lectura);
+    }
+
+    // ADR 0019, PR 4: las páginas escaneadas se leen con el lector de imágenes (A por defecto, en la PC) y su texto va al
+    // mismo cuadro, a la vista y corregible. El importador propone los períodos como siempre; nada se calcula solo (ADR 0011).
+    private async Task LeerPdfEscaneado(LecturaDePdf lectura)
+    {
+        var avance = new Progress<(int Pagina, int Total)>(p =>
+        {
+            _mensajeImportacion = $"Leyendo la página escaneada {p.Pagina} de {p.Total} con el {LectorDeImagenes.Descripcion}...";
+            _ = InvokeAsync(StateHasChanged);
+        });
+        var documento = await PrevisionAR.Web.Lectura.LectorDeDocumentos.Leer(lectura, LectorDeImagenes, avance, CancellationToken.None);
+        _textoAImportar = documento.Texto;
+        _mensajeImportacion = null;
+        LeerTextoAImportar();
+        var avisos = new List<string>();
+        if (_mensajeImportacion is { } mensaje)
+        {
+            avisos.Add(mensaje);
+        }
+
+        avisos.Add($"Se leyeron {documento.PaginasLeidasConElLector} páginas escaneadas con el {LectorDeImagenes.Descripcion}. " +
+                   "El lector puede equivocarse: revise el texto y los períodos propuestos contra el PDF.");
+        avisos.AddRange(documento.Problemas);
+        _mensajeImportacion = string.Join(" ", avisos);
     }
 
     private void AceptarImportacion(bool reemplazar)
