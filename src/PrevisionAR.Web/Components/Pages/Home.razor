@@ -247,21 +247,25 @@
     </section>
 
     <section>
-        <button type="button" class="desplegable" aria-expanded="@(_chatAbierto ? "true" : "false")" @onclick="() => _chatAbierto = !_chatAbierto">
+        <button type="button" class="desplegable" aria-expanded="@(_chatAbierto ? "true" : "false")" @onclick="AlternarChat">
             @(_chatAbierto ? "▾" : "▸") Preguntar al asistente sobre este caso
         </button>
         @* ADR 0017: el chat ve el último cálculo que está en pantalla; si quedó viejo, no envía. Se oculta en vez de
-           desmontarse, para que cerrar el desplegable no borre la conversación. @key la reinicia al cambiar de caso:
-           las respuestas anteriores hablaban de otros datos. *@
-        <div hidden="@(!_chatAbierto)">
-            @{ var casoParaElChat = CasoActualParaElChat; }
-            <ChatDelAsistente @key="_versionDelCaso"
-                              CasoActual="casoParaElChat"
-                              MotivoParaNoEnviar="@(casoParaElChat is null ? PresentacionDelChat.TocarCalcular : null)"
-                              LeerCasos="LeerCasosParaElChat"
-                              MostrarExplicar="true"
-                              AbrirEnlacesEnPestanaNueva="true" />
-        </div>
+           desmontarse, para que cerrar el desplegable no borre la conversación; recién se arma la primera vez que se
+           abre (así no consulta a Ollama si nadie lo usa). @key la reinicia al cambiar de caso o recalcular: las
+           respuestas anteriores hablaban de otros datos. *@
+        @if (_chatUsado)
+        {
+            <div hidden="@(!_chatAbierto)">
+                @{ var casoParaElChat = CasoActualParaElChat; }
+                <ChatDelAsistente @key="_versionDelCaso"
+                                  CasoActual="casoParaElChat"
+                                  MotivoParaNoEnviar="@(casoParaElChat is null ? PresentacionDelChat.TocarCalcular : null)"
+                                  LeerCasos="LeerCasosParaElChat"
+                                  MostrarExplicar="true"
+                                  AbrirEnlacesEnPestanaNueva="true" />
+            </div>
+        }
     </section>
 
     @if (_error is not null)
@@ -454,6 +458,7 @@
 
     private void Calcular()
     {
+        _versionDelCaso++;
         _error = null;
         _calculo = null;
         try
@@ -700,7 +705,16 @@
 
     private bool _chatAbierto;
 
-    // Cambia cada vez que se reemplaza el caso en pantalla (nuevo, abrir, ejemplo): reinicia la conversación del chat.
+    // Si el abogado ya abrió el chat alguna vez en esta pantalla.
+    private bool _chatUsado;
+
+    private void AlternarChat()
+    {
+        _chatAbierto = !_chatAbierto;
+        _chatUsado = true;
+    }
+
+    // Cambia cada vez que se reemplaza el caso en pantalla (nuevo, abrir, ejemplo) o se recalcula: reinicia el chat.
     private int _versionDelCaso;
 
     // ADR 0017: el caso de la pantalla con el cálculo que el abogado tiene a la vista; nulo si no calculó o cambió algo
