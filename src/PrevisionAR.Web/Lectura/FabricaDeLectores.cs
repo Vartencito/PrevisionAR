@@ -32,6 +32,17 @@ public sealed record PreferenciaDeLectura(LectorElegido Lector, Uri DireccionB, 
     public bool AvisoAceptadoC { get; init; }
 
     /// <summary>Si C está completa: sin todo esto, nunca se manda nada.</summary>
+    /// <summary>Si la próxima lectura usaría el proveedor en internet (opción C, con su permiso en cada envío).</summary>
+    public bool UsaInternet => Lector == LectorElegido.C && NubeConfigurada;
+
+    /// <summary>Para los mensajes de la pantalla ("con el ..."). C sin configurar se muestra como A, que es lo que se usa.</summary>
+    public string Descripcion => Lector switch
+    {
+        LectorElegido.B when !string.IsNullOrWhiteSpace(ModeloB) => $"modelo de visión {ModeloB} (en esta PC)",
+        LectorElegido.C when NubeConfigurada => $"modelo {ModeloC} en internet (con su permiso)",
+        _ => "lector de texto de Windows (en esta PC)",
+    };
+
     public bool NubeConfigurada => DireccionC is not null && !string.IsNullOrWhiteSpace(ModeloC) && ClaveCifradaC is not null && AvisoAceptadoC;
 
     /// <summary>Lo que necesita el proveedor externo, con la clave ya descifrada.</summary>
@@ -69,6 +80,42 @@ public sealed class FabricaDeLectores(IOcrLocal ocr, Func<ConfiguracionDelProvee
     }
 
     public IOcrLocal OcrLocal => ocr;
+
+    /// <summary>
+    /// "Probar" de la opción C: pide la lista de modelos al proveedor (con la clave, sin imágenes ni datos) y revisa que
+    /// el lector de Windows esté, porque sin él no se puede recortar y no se manda nada.
+    /// </summary>
+    public async Task<EstadoDelLector> ComprobarLaNube(PreferenciaDeLectura preferencia, string clave, CancellationToken cancelacion)
+    {
+        if (ocr.Estado is EstadoDelLector.NoDisponible sinOcr)
+        {
+            return new EstadoDelLector.NoDisponible(
+                "La opción C necesita el lector de texto de Windows para recortar las fotos antes de mandarlas. " + sinOcr.Motivo, sinOcr.Pasos);
+        }
+
+        var proveedor = ProveedorEnLaNube(preferencia, clave);
+        try
+        {
+            return EstadoDeLaNube(await proveedor.Comprobar(cancelacion).ConfigureAwait(false));
+        }
+        finally
+        {
+            (proveedor as IDisposable)?.Dispose();
+        }
+    }
+
+    /// <summary>Traduce lo que respondió el proveedor en internet a palabras para el abogado.</summary>
+    public static EstadoDelLector EstadoDeLaNube(EstadoDelProveedor estado) => estado switch
+    {
+        EstadoDelProveedor.Listo => new EstadoDelLector.Listo(),
+        EstadoDelProveedor.FaltaElModelo falta => new EstadoDelLector.NoDisponible(
+            $"El proveedor no tiene un modelo llamado {falta.Modelo}.", ["Revise el nombre exacto del modelo en la página del proveedor."]),
+        EstadoDelProveedor.SinServidor => new EstadoDelLector.NoDisponible(
+            "No se pudo conectar con el proveedor.", ["Revise la dirección y su conexión a internet, y vuelva a probar."]),
+        EstadoDelProveedor.ExternoNoHabilitado => new EstadoDelLector.NoDisponible("Falta marcar el aviso del proveedor en internet.", []),
+        EstadoDelProveedor.Fallo fallo => new EstadoDelLector.NoDisponible(fallo.Mensaje, ["Si el proveedor rechazó la clave, revísela y vuelva a escribirla."]),
+        _ => new EstadoDelLector.NoDisponible("Estado del proveedor desconocido.", []),
+    };
 
     public ILectorDeImagenes Crear(PreferenciaDeLectura preferencia)
     {

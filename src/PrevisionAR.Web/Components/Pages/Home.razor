@@ -13,7 +13,6 @@
 @inject IJSRuntime JS
 @inject BaseDeCasos Base
 @inject NavigationManager Navegacion
-@inject PrevisionAR.Web.Lectura.ILectorDeImagenes LectorDeImagenes
 @implements IDisposable
 
 <PageTitle>Previsión AR — Cómputo y requisitos de la PBU</PageTitle>
@@ -179,6 +178,7 @@
                     <button type="button" @onclick="CancelarLectura">Cancelar la lectura</button>
                 }
             </p>
+            <LectorDePaginasEscaneadas @ref="_lector" />
             @if (_mensajeImportacion is not null)
             {
                 <p class="nota">@_mensajeImportacion</p>
@@ -304,6 +304,7 @@
     private int _intentosDeImportacion;
     private bool _leyendoPdf;
     private CancellationTokenSource _cancelacionDeLectura = new();
+    private LectorDePaginasEscaneadas? _lector;
 
     // Al salir de la pantalla se cortan las lecturas en curso (un modelo de visión puede tardar minutos por página).
     public void Dispose()
@@ -672,14 +673,14 @@
             // Progress encola el aviso: si llega cuando la lectura ya terminó, no pisa el resumen final.
             if (_leyendoPdf && intento == _intentosDeImportacion)
             {
-                _mensajeImportacion = $"Leyendo la página escaneada {p.Pagina} de {p.Total} con el {LectorDeImagenes.Descripcion}...";
+                _mensajeImportacion = $"Leyendo la página escaneada {p.Pagina} de {p.Total} con el {_lector?.Descripcion}...";
                 _ = InvokeAsync(StateHasChanged);
             }
         });
         PrevisionAR.Web.Lectura.DocumentoLeido documento;
         try
         {
-            documento = await PrevisionAR.Web.Lectura.LectorDeDocumentos.Leer(lectura, LectorDeImagenes, avance, _cancelacionDeLectura.Token);
+            documento = await _lector!.Leer(lectura, PrevisionAR.Web.Lectura.TipoDeDocumento.HistoriaLaboral, avance, _cancelacionDeLectura.Token);
         }
         catch (OperationCanceledException)
         {
@@ -707,7 +708,7 @@
 
         if (documento.PaginasLeidasConElLector > 0)
         {
-            avisos.Add($"Se leyeron {documento.PaginasLeidasConElLector} de {documento.PaginasEscaneadas} páginas escaneadas con el {LectorDeImagenes.Descripcion}. " +
+            avisos.Add($"Se leyeron {documento.PaginasLeidasConElLector} de {documento.PaginasEscaneadas} páginas escaneadas con el {_lector?.Descripcion}. " +
                        "El lector puede equivocarse: revise el texto y los períodos propuestos contra el PDF.");
         }
 

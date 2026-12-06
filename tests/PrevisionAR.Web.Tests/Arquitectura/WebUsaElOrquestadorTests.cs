@@ -47,7 +47,8 @@ public class WebUsaElOrquestadorTests
     [Fact]
     public void PermisoDeEnvio_SoloLoConcedeLaConfirmacionDelAbogado()
     {
-        string[] permitidos = [];
+        // LectorDeDocumentos.LeerConLaNube: concede el permiso solo con las páginas que el abogado marcó en la confirmación.
+        string[] permitidos = ["LectorDeDocumentos.cs"];
 
         var llamadas = ArchivosDeLaWeb()
             .Where(a => File.ReadAllText(a).Contains("PermisoDeEnvio.Conceder", StringComparison.Ordinal))

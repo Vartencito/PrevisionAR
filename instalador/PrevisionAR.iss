@@ -118,7 +118,8 @@ begin
     'El programa funciona sin internet. Si marca esta casilla, usará internet solo para esto: al abrirse, consulta en ' +
     'GitHub si hay una versión nueva y la instala cuando usted lo cierra. No envía datos de sus casos ni de su ' +
     'computadora. Puede cambiarlo después en Configuración. Aparte de esto, solo usa internet si usted envía un ' +
-    'reporte desde "Reportar un problema".',
+    'reporte desde "Reportar un problema" o si elige leer los PDF escaneados con un proveedor en internet (opción C, ' +
+    'que le pide permiso antes de cada envío).',
     False, False);
   PaginaDeActualizaciones.Add('Actualizaciones automáticas');
   PaginaDeActualizaciones.Values[0] := ActualizacionesYaElegidas;

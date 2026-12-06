@@ -6,7 +6,7 @@
 @using PrevisionAR.Web.Lectura
 @using Control = PrevisionAR.Motor.Haber.ControlDelDetalle
 @inject IJSRuntime JS
-@inject ILectorDeImagenes LectorDeImagenes
+@inject PrevisionAR.Web.Guardado.ConfiguracionDeLectura ConfiguracionDeLectura
 @implements IDisposable
 
 <PageTitle>Previsión AR — Control del detalle del beneficio</PageTitle>
@@ -72,10 +72,18 @@
                 <button type="button" @onclick="CancelarLectura">Cancelar la lectura</button>
             }
         </p>
+        <LectorDePaginasEscaneadas @ref="_lector" />
         <p class="nota">
-            El programa lee el PDF en esta PC (@LectorDeImagenes.Descripcion para las páginas escaneadas), completa los meses,
+            @if (_preferenciaDeLectura.UsaInternet)
+            {
+                <text>El programa lee el texto del PDF en esta PC; las páginas escaneadas, con el @_preferenciaDeLectura.Descripcion: antes de mandar nada le muestra qué imágenes salen. Completa los meses,</text>
+            }
+            else
+            {
+                <text>El programa lee el PDF en esta PC (las páginas escaneadas, con el @_preferenciaDeLectura.Descripcion), completa los meses,</text>
+            }
             el Haber Rel. Dep. y la sumatoria, y calcula el promedio. Revise siempre lo leído contra el PDF: el lector
-            puede equivocarse o no leer algún renglón. El PDF no se guarda ni sale de la PC.
+            puede equivocarse o no leer algún renglón. @(_preferenciaDeLectura.UsaInternet ? "El PDF no se guarda." : "El PDF no se guarda ni sale de la PC.")
         </p>
         @if (_avanceDeLectura is not null)
         {
@@ -358,6 +366,10 @@
     private string? _avanceDeLectura;
     private List<string> _lecturaDelPdf = [];
     private CancellationTokenSource _cancelacionDeLectura = new();
+    private LectorDePaginasEscaneadas? _lector;
+    private PreferenciaDeLectura _preferenciaDeLectura = PreferenciaDeLectura.PorDefecto;
+
+    protected override void OnInitialized() => _preferenciaDeLectura = ConfiguracionDeLectura.Leer().Preferencia;
 
     // Al salir de la pantalla se cortan las lecturas en curso (un modelo de visión puede tardar minutos por página).
     public void Dispose()
@@ -413,7 +425,7 @@
                     _ = InvokeAsync(StateHasChanged);
                 }
             });
-            var documento = await LectorDeDocumentos.Leer(pdf, LectorDeImagenes, avance, _cancelacionDeLectura.Token);
+            var documento = await _lector!.Leer(pdf, TipoDeDocumento.Prpa, avance, _cancelacionDeLectura.Token);
             UsarLoLeido(documento);
         }
         catch (IOException)
@@ -446,7 +458,7 @@
         }
 
         _remuneracionesPegadas = datos.Remuneraciones;
-        var origen = documento.PaginasEscaneadas > 0 ? $"leído con el {LectorDeImagenes.Descripcion}" : "copiado del texto del PDF";
+        var origen = documento.PaginasEscaneadas > 0 ? $"leído con el {_lector?.Descripcion}" : "copiado del texto del PDF";
         _lecturaDelPdf.Add($"Se leyeron {datos.MesesLeidos} meses ({origen}).");
         if (datos.MesesQueFaltan.Count > 0)
         {

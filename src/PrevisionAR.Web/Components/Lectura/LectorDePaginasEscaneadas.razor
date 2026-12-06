@@ -30,6 +30,10 @@
                 la persona ni otro dato personal: el programa no puede detectar un nombre escrito dentro de la tabla.
                 Desmarque las que no quiera mandar; esas se leen en esta PC.
             </p>
+            <p class="ayuda">
+                Las páginas con un CUIL de persona o un DNI no se ofrecen, aunque sea el de un empleador que es persona
+                física: así se evita mandar el de su cliente por error.
+            </p>
             @foreach (var pagina in confirmacion.Preparado.ParaEnviar)
             {
                 <figure class="imagen-a-enviar">
@@ -55,7 +59,7 @@
         }
         <p>
             <button type="button" class="principal" @onclick="Cancelar" autofocus>Cancelar</button>
-            <button type="button" @onclick="Enviar" disabled="@(confirmacion.Marcadas.Count == 0)">Enviar @confirmacion.Marcadas.Count imágenes</button>
+            <button type="button" @onclick="Enviar" disabled="@(confirmacion.Marcadas.Count == 0)">@(confirmacion.Marcadas.Count == 1 ? "Enviar 1 imagen" : $"Enviar {confirmacion.Marcadas.Count} imágenes")</button>
         </p>
     </div>
 }
@@ -66,7 +70,7 @@
     /// <summary>Para los mensajes de la pantalla ("con el ...").</summary>
     public string Descripcion { get; private set; } = string.Empty;
 
-    protected override void OnInitialized() => Descripcion = DescripcionDe(ConfiguracionDeLectura.Leer().Preferencia);
+    protected override void OnInitialized() => Descripcion = ConfiguracionDeLectura.Leer().Preferencia.Descripcion;
 
     /// <summary>
     /// Lee el PDF con el lector elegido. Lanza OperationCanceledException si el abogado cancela (la lectura o el envío).
@@ -74,7 +78,7 @@
     public async Task<DocumentoLeido> Leer(LecturaDePdf pdf, TipoDeDocumento tipo, IProgress<(int Pagina, int Total)>? avance, CancellationToken cancelacion)
     {
         var preferencia = ConfiguracionDeLectura.Leer().Preferencia;
-        Descripcion = DescripcionDe(preferencia);
+        Descripcion = preferencia.Descripcion;
         var local = Fabrica.Crear(preferencia);
         if (preferencia.Lector != LectorElegido.C || pdf.PaginasSinTexto.Count == 0)
         {
@@ -94,7 +98,7 @@
             var tipoDeDocumento = tipo == TipoDeDocumento.Prpa ? "PRPA" : "historia laboral";
             return await LectorDeDocumentos.LeerConLaNube(
                 pdf, tipo, Fabrica.OcrLocal, proveedor, preferencia.DireccionC!, local,
-                preparado => Preguntar(preparado, preferencia),
+                preparado => Preguntar(preparado, preferencia, cancelacion),
                 huellas => Base.RegistrarEnvioExterno(preferencia.DireccionC!.AbsoluteUri, preferencia.ModeloC, tipoDeDocumento, huellas),
                 cancelacion);
         }
@@ -105,18 +109,13 @@
         }
     }
 
-    private static string DescripcionDe(PreferenciaDeLectura preferencia) => preferencia.Lector switch
-    {
-        LectorElegido.B when !string.IsNullOrWhiteSpace(preferencia.ModeloB) => $"modelo de visión {preferencia.ModeloB} (en esta PC)",
-        LectorElegido.C when preferencia.NubeConfigurada => $"modelo {preferencia.ModeloC} en internet (con su permiso)",
-        _ => "lector de texto de Windows (en esta PC)",
-    };
-
-    private async Task<IReadOnlyCollection<int>?> Preguntar(EnvioPreparado preparado, PreferenciaDeLectura preferencia)
+    private async Task<IReadOnlyCollection<int>?> Preguntar(EnvioPreparado preparado, PreferenciaDeLectura preferencia, CancellationToken cancelacion)
     {
         var confirmacion = new Confirmacion(preparado, preferencia.DireccionC!.AbsoluteUri, preferencia.ModeloC);
         _confirmacion = confirmacion;
         await InvokeAsync(StateHasChanged);
+        // Si el abogado toca "Cancelar la lectura" con la confirmación abierta, cuenta como "Cancelar": no sale nada.
+        await using var alCancelar = cancelacion.Register(() => confirmacion.Respuesta.TrySetResult(null));
         return await confirmacion.Respuesta.Task;
     }
 

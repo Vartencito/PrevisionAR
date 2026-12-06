@@ -86,7 +86,8 @@ public static class LectorDeDocumentos
     /// <summary>
     /// Opción C (ADR 0019, decisión 4): recorta las fotos en la PC, le muestra al abogado qué se mandaría y espera su
     /// respuesta (<paramref name="confirmar"/>: los números de página que acepta mandar, o null si cancela). Manda solo
-    /// esas, con un permiso para esos pedidos exactos; el resto se lee con el lector de Windows. Anota el envío.
+    /// esas, con un permiso para esos pedidos exactos; el resto se lee con el lector de Windows. Anota el envío antes de
+    /// mandarlo. Es el único lugar de la Web que concede un permiso (test de arquitectura).
     /// </summary>
     /// <param name="registrar">Recibe las huellas de lo que salió (sin imágenes), para el registro de envíos.</param>
     public static async Task<DocumentoLeido> LeerConLaNube(
@@ -113,11 +114,13 @@ public static class LectorDeDocumentos
         var marcadas = await confirmar(preparado).ConfigureAwait(false) ?? throw new OperationCanceledException("El abogado canceló el envío.");
         var aMandar = preparado.ParaEnviar.Where(p => marcadas.Contains(p.NumeroDePagina)).ToList();
         var permiso = aMandar.Count > 0 ? PermisoDeEnvio.Conceder(destino, aMandar.Select(p => p.Pedido)) : null;
-        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, proveedor, lectorLocal, cancelacion).ConfigureAwait(false);
         if (permiso is not null)
         {
+            // Se anota ANTES de mandar: si la lectura se corta a mitad de camino, el registro puede tener de más, nunca de menos.
             registrar([.. aMandar.Select(p => HuellaDelPedido.De(p.Pedido))]);
         }
+
+        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, destino, proveedor, lectorLocal, cancelacion).ConfigureAwait(false);
 
         var porPagina = leidas.ToDictionary(p => p.NumeroDePagina);
         var lineas = new List<string>();
