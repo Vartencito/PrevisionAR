@@ -62,6 +62,8 @@ src/
     Reportes/                "Reportar un problema" (ADR 0016 y 0018). Puro y sin disco, salvo ClienteDelBuzonDeReportes.cs,
                              la otra clase con red: envía el reporte al buzón (herramientas/buzon-de-reportes).
     Chat/                    Arma, sin IA, el texto que ve el asistente (caso actual, índice y resúmenes). Puro (ADR 0017).
+    Lectura/                 Lectores del PDF escaneado (ADR 0019): las APIs de Windows, solo en Lectura/Windows/.
+                             La Web compila para Windows (net10.0-windows); Motor y Asistente siguen en net10.0.
   PrevisionAR.Asistente/     IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
                              Sin referencias. La red, solo en Proveedores/ProveedorCompatibleConOpenAI.cs.
 tests/
