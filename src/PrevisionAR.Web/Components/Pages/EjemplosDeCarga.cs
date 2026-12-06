@@ -72,8 +72,33 @@ internal static class EjemplosDeCarga
                 new("Actividad autónoma (ficticia)", new(2005, 1, 1), new(2014, 12, 31), TipoDeServicio.Autonomo, OrigenDelServicio.ConAportes),
                 new("Empresa B sin aportes (ficticia)", new(2015, 1, 1), new(2016, 6, 30), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.SinAportes),
             ]),
+        new(
+            "Guía — Caso de ejemplo paso a paso",
+            "El caso de la guía de uso (sección 6). Cumple: 31a 9m 0d de servicios (381 meses), 66 años y 1 mes, una superposición de 181 días (01/01/1999 al 30/06/1999) y un período sin aportes que no se computa.",
+            CasoDeLaGuia.FechaDeNacimiento, CasoDeLaGuia.Sexo, CasoDeLaGuia.FechaDeCalculo, CasoDeLaGuia.Periodos),
     ];
 
     private static PeriodoDeServicio Dependencia(string empleador, DateOnly desde, DateOnly hasta) =>
         new(empleador, desde, hasta, TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes);
+}
+
+/// <summary>
+/// El caso de ejemplo de docs/guia-de-uso.md (sección 6). Si se cambia, se cambia también la guía: el test
+/// CasoDeLaGuiaTests comprueba que los números de la guía son los que da el programa. Datos ficticios.
+/// </summary>
+internal static class CasoDeLaGuia
+{
+    public static DateOnly FechaDeNacimiento { get; } = new(1960, 3, 10);
+
+    public static Sexo Sexo => Sexo.Hombre;
+
+    public static DateOnly FechaDeCalculo { get; } = new(2026, 4, 15);
+
+    public static IReadOnlyList<PeriodoDeServicio> Periodos { get; } =
+    [
+        new("Comercio Ficticio SA", new(1985, 3, 1), new(1999, 6, 30), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes),
+        new("Actividad autónoma (ficticia)", new(1999, 1, 1), new(2005, 12, 31), TipoDeServicio.Autonomo, OrigenDelServicio.ConAportes),
+        new("Servicios Ficticios SRL", new(2006, 2, 1), new(2016, 12, 31), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes),
+        new("Trabajo sin aportes (ficticio)", new(2017, 1, 1), new(2017, 12, 31), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.SinAportes),
+    ];
 }
