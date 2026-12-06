@@ -203,3 +203,18 @@ Dudas de la investigación del 05/12/2026 para `docs/normativa/R008-aviso-regime
 2. ⚠️ ¿Se sancionó en 2025 o 2026 alguna ley o decreto que elimine o cambie regímenes diferenciales? *(Solo hay notas de prensa sobre proyectos; en argentina.gob.ar no se encontró ninguna norma sancionada.)* — Respuesta:
 3. ❓ ¿Les sirve que el programa avise "puede corresponder un régimen diferencial" a toda persona de **50 años o más** que no cumple el régimen general, aunque el abogado no haya marcado ninguna actividad? ¿O prefieren otra edad, o solo cuando lo marcan? *(50 es la menor edad de los regímenes nacionales verificados: Decreto 4257/68, arts. 2 y 3. Es una decisión de uso, no de la norma.)* — Respuesta:
 4. ❓ ¿Se puede combinar una moratoria con un régimen diferencial o especial? *(CD-004 es una prestación "PBU/PC/PAP - MORATORIA" otorgada a una mujer de 50 años. No se encontró norma.)* — Respuesta:
+
+## R009 (promedio de las 120 remuneraciones) — códigos R009-n
+
+El número de cada pregunta es su código: la pregunta 3 de esta sección es `R009-3`.
+
+Dudas de la ficha `docs/normativa/R009-promedio-de-remuneraciones.md`, que salieron de lo que contó el abogado el 06/12/2026 (`reuniones/2026-12-06.md`).
+Referencias: ❓ sin norma encontrada · ⚠️ hay norma pero hay que confirmar cómo se aplica.
+
+| # | Pregunta | Respuesta | Fecha |
+|---|----------|-----------|-------|
+| 1 | ❓ ¿ANSES trunca o redondea cada remuneración actualizada, o solo el promedio final? *(Los casos dorados muestran el truncado en las prestaciones y en un promedio, no mes por mes.)* | | |
+| 2 | ⚠️ El tope de la base imponible máxima, ¿se aplica a cada remuneración ya actualizada? ¿Con el valor vigente al cese o a la solicitud? *(Res. SSS 6/2009, art. 14.)* | | |
+| 3 | ⚠️ ¿El PRPA trae el aguinaldo como una línea aparte, o ya viene sin él? *(Art. 25: el promedio no incluye el SAC.)* | | |
+| 4 | ❓ ¿Qué columnas trae el PRPA para cada mes: remuneración, coeficiente, remuneración actualizada? ¿Nos pueden pasar uno con los datos tapados? *(Decide si alcanza con copiar el coeficiente o si hay que usar las tablas oficiales, issue #33.)* | | |
+| 5 | ❓ Para presentar el cálculo, ¿qué tiene que tener el Excel: el detalle mes por mes, el promedio, la PC y la PAP? ¿Hay un formato que pida el juzgado o la ANSES? | | |
