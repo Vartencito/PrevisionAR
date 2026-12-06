@@ -25,11 +25,16 @@
         No envía datos de sus casos ni de su computadora: GitHub solo ve la dirección de internet de su conexión,
         como cuando visita cualquier página.
     </p>
+    @* ADR 0018: el reporte sale aunque las actualizaciones estén desactivadas, porque lo inicia el abogado. *@
+    <p class="nota">
+        Aparte de esto, el programa usa internet solo cuando usted toca <strong>Enviar</strong> en "Reportar un problema",
+        para que su mensaje le llegue al responsable del proyecto.
+    </p>
 
     @if (Ejecucion.Modo == ModoDeEjecucion.Zip)
     {
         <p class="aviso">
-            Esta es la versión sin instalar (.zip): no busca versiones nuevas ni usa internet. Para actualizar, descargue la
+            Esta es la versión sin instalar (.zip): no busca versiones nuevas. Para actualizar, descargue la
             versión nueva a mano. Si prefiere que se actualice sola, use el instalador.
         </p>
     }
