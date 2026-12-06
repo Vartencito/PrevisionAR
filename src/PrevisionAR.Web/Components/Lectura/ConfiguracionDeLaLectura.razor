@@ -67,7 +67,7 @@
         }
         <p>
             <label>Dirección del proveedor (https)<br />
-                <input type="text" size="40" @bind="_direccionC" @bind:after="LimpiarResultados" placeholder="https://..." />
+                <input type="text" size="40" @bind="_direccionC" @bind:after="CambioLaDireccionC" placeholder="https://..." />
             </label>
         </p>
         <p>
@@ -78,8 +78,12 @@
         <p>
             <label>Clave del proveedor<br />
                 <input type="password" autocomplete="off" @bind="_claveNueva" @bind:after="LimpiarResultados"
-                       placeholder="@(_claveGuardada is null ? "la clave que le dio el proveedor" : "guardada (escriba otra para cambiarla)")" />
+                       placeholder="@(ClaveGuardadaSirve ? "guardada (escriba otra para cambiarla)" : "la clave que le dio el proveedor")" />
             </label>
+            @if (_claveIlegible && ClaveGuardadaSirve)
+            {
+                <br /><span class="aviso">La clave guardada no se puede usar en esta cuenta de Windows: vuelva a escribirla y guarde.</span>
+            }
             <br /><span class="ayuda">Se guarda cifrada con su cuenta de Windows: otra cuenta u otra PC no la pueden usar. No se muestra nunca.</span>
         </p>
         <p>
@@ -168,7 +172,14 @@
     private string _modeloC = string.Empty;
     private string _claveNueva = string.Empty;
     private string? _claveGuardada;
+    private bool _claveIlegible;
     private bool _avisoC;
+
+    // La clave guardada y el aviso valen para la dirección donde se cargaron: con otra dirección se piden de nuevo.
+    private bool MismaDireccionQueLaGuardada =>
+        _guardada.DireccionC is { } guardada && _direccionC.Trim() == guardada.OriginalString;
+
+    private bool ClaveGuardadaSirve => _claveGuardada is not null && MismaDireccionQueLaGuardada;
 
     private PreferenciaDeLectura _guardada = PreferenciaDeLectura.PorDefecto;
 
@@ -180,12 +191,28 @@
         || (_lector == LectorElegido.C && (_claveNueva.Length > 0 || _avisoC != _guardada.AvisoAceptadoC
             || _modeloC.Trim() != _guardada.ModeloC || _direccionC.Trim() != (_guardada.DireccionC?.OriginalString ?? string.Empty)));
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         var lectura = ConfiguracionDeLectura.Leer();
         _ilegible = lectura.Ilegible;
         _guardada = lectura.Preferencia;
         Mostrar(lectura.Preferencia);
+
+        // Se avisa ahora, no en la primera lectura, si la clave guardada es de otra cuenta de Windows o se dañó.
+        if (_claveGuardada is { } cifrada)
+        {
+            _claveIlegible = await Cifrado.Descifrar(cifrada) is null;
+        }
+    }
+
+    private void CambioLaDireccionC()
+    {
+        if (!MismaDireccionQueLaGuardada)
+        {
+            _avisoC = false;
+        }
+
+        LimpiarResultados();
     }
 
     public void Dispose()
@@ -237,10 +264,10 @@
             return null;
         }
 
-        var tieneClave = !string.IsNullOrWhiteSpace(_claveNueva) || _claveGuardada is not null;
+        var tieneClave = !string.IsNullOrWhiteSpace(_claveNueva) || ClaveGuardadaSirve;
         _error = ConfiguracionDeLectura.ValidarNube(_direccionC, _modeloC, _avisoC, tieneClave, out var direccion);
         return _error is null
-            ? preferencia with { DireccionC = direccion, ModeloC = _modeloC.Trim(), ClaveCifradaC = _claveGuardada, AvisoAceptadoC = _avisoC }
+            ? preferencia with { DireccionC = direccion, ModeloC = _modeloC.Trim(), ClaveCifradaC = ClaveGuardadaSirve ? _claveGuardada : null, AvisoAceptadoC = _avisoC }
             : null;
     }
 
@@ -252,13 +279,22 @@
             return;
         }
 
-        try
+        if (preferencia.Lector == LectorElegido.C && !string.IsNullOrWhiteSpace(_claveNueva))
         {
-            if (preferencia.Lector == LectorElegido.C && !string.IsNullOrWhiteSpace(_claveNueva))
+            try
             {
                 preferencia = preferencia with { ClaveCifradaC = await Cifrado.Cifrar(_claveNueva.Trim()) };
+                _claveIlegible = false;
             }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _error = "No se pudo cifrar la clave con su cuenta de Windows. No se guardó nada.";
+                return;
+            }
+        }
 
+        try
+        {
             ConfiguracionDeLectura.Guardar(preferencia);
             _guardada = preferencia;
             Mostrar(preferencia);
@@ -268,10 +304,6 @@
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _error = "No se pudo guardar la configuración en la carpeta de datos del programa. Revise que haya espacio y permisos.";
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _error = "No se pudo cifrar la clave con su cuenta de Windows. No se guardó nada.";
         }
     }
 
@@ -320,13 +352,14 @@
     {
         var clave = !string.IsNullOrWhiteSpace(_claveNueva)
             ? _claveNueva.Trim()
-            : _claveGuardada is { } cifrada ? await Cifrado.Descifrar(cifrada) : null;
+            : ClaveGuardadaSirve ? await Cifrado.Descifrar(_claveGuardada!) : null;
         if (clave is null)
         {
-            return new EstadoDelLector.NoDisponible("No se pudo usar la clave guardada (solo sirve en la cuenta de Windows donde se guardó).", ["Vuelva a escribir la clave y guarde."]);
+            return new EstadoDelLector.NoDisponible(
+                ClaveGuardadaSirve ? "No se pudo usar la clave guardada (solo sirve en la cuenta de Windows donde se guardó)." : "Escriba la clave del proveedor.",
+                ["Escriba la clave y vuelva a probar."]);
         }
 
-        // ProveedorEnLaNube exige la opción configurada: para probar sin guardar se marca como si la clave estuviera.
-        return await Fabrica.ComprobarLaNube(preferencia with { ClaveCifradaC = preferencia.ClaveCifradaC ?? "sin-guardar" }, clave, cancelacion);
+        return await Fabrica.ComprobarLaNube(preferencia, clave, cancelacion);
     }
 }

@@ -31,7 +31,6 @@ public sealed record PreferenciaDeLectura(LectorElegido Lector, Uri DireccionB, 
     /// <summary>El abogado marcó el aviso de que las imágenes salen de la PC (ADR 0014 y 0019).</summary>
     public bool AvisoAceptadoC { get; init; }
 
-    /// <summary>Si C está completa: sin todo esto, nunca se manda nada.</summary>
     /// <summary>Si la próxima lectura usaría el proveedor en internet (opción C, con su permiso en cada envío).</summary>
     public bool UsaInternet => Lector == LectorElegido.C && NubeConfigurada;
 
@@ -43,9 +42,13 @@ public sealed record PreferenciaDeLectura(LectorElegido Lector, Uri DireccionB, 
         _ => "lector de texto de Windows (en esta PC)",
     };
 
+    /// <summary>Si C está completa: sin todo esto, nunca se manda nada.</summary>
     public bool NubeConfigurada => DireccionC is not null && !string.IsNullOrWhiteSpace(ModeloC) && ClaveCifradaC is not null && AvisoAceptadoC;
 
-    /// <summary>Lo que necesita el proveedor externo, con la clave ya descifrada.</summary>
+    /// <summary>
+    /// Lo que necesita el proveedor externo, con la clave ya descifrada. El tiempo máximo por página es el mismo que el
+    /// de B (Configuración tiene un solo campo de minutos): un proveedor en internet suele responder mucho antes.
+    /// </summary>
     public ConfiguracionDelProveedor ConfiguracionC(string clave) => new(
         DireccionC ?? throw new InvalidOperationException("La opción C no está configurada."),
         ModeloC, clave, ConfiguracionDelProveedor.VentanaPorDefecto, TimeSpan.FromMinutes(MinutosPorPaginaB))
@@ -93,7 +96,13 @@ public sealed class FabricaDeLectores(IOcrLocal ocr, Func<ConfiguracionDelProvee
                 "La opción C necesita el lector de texto de Windows para recortar las fotos antes de mandarlas. " + sinOcr.Motivo, sinOcr.Pasos);
         }
 
-        var proveedor = ProveedorEnLaNube(preferencia, clave);
+        // Para probar antes de guardar: alcanza con dirección, modelo y aviso (la clave cifrada todavía no existe).
+        if (preferencia.DireccionC is null || string.IsNullOrWhiteSpace(preferencia.ModeloC) || !preferencia.AvisoAceptadoC)
+        {
+            return new EstadoDelLector.NoDisponible("Complete la dirección, el modelo y el aviso de la opción C.", []);
+        }
+
+        var proveedor = crearProveedor(preferencia.ConfiguracionC(clave));
         try
         {
             return EstadoDeLaNube(await proveedor.Comprobar(cancelacion).ConfigureAwait(false));

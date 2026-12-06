@@ -89,7 +89,10 @@ public static class LectorDeDocumentos
     /// esas, con un permiso para esos pedidos exactos; el resto se lee con el lector de Windows. Anota el envío antes de
     /// mandarlo. Es el único lugar de la Web que concede un permiso (test de arquitectura).
     /// </summary>
-    /// <param name="registrar">Recibe las huellas de lo que salió (sin imágenes), para el registro de envíos.</param>
+    /// <param name="registrar">
+    /// Anota las huellas de lo que va a salir (sin imágenes) y devuelve null, o el motivo por el que no pudo. Si no
+    /// pudo anotar, no se manda nada: todo se lee en la PC y se avisa.
+    /// </param>
     public static async Task<DocumentoLeido> LeerConLaNube(
         LecturaDePdf pdf,
         TipoDeDocumento tipo,
@@ -98,8 +101,9 @@ public static class LectorDeDocumentos
         Uri destino,
         ILectorDeImagenes lectorLocal,
         Func<EnvioPreparado, Task<IReadOnlyCollection<int>?>> confirmar,
-        Action<IReadOnlyList<string>> registrar,
-        CancellationToken cancelacion)
+        Func<IReadOnlyList<string>, string?> registrar,
+        CancellationToken cancelacion,
+        IProgress<(int Pagina, int Total)>? avance = null)
     {
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(confirmar);
@@ -107,20 +111,25 @@ public static class LectorDeDocumentos
         var escaneadas = pdf.Paginas.Where(p => !p.TieneTexto).ToList();
         var problemas = escaneadas.Where(p => p.Imagen is null)
             .Select(p => $"La página {p.Numero} no tiene texto ni una imagen que se pueda leer.").ToList();
-        var preparado = await LecturaEnLaNube.Preparar(escaneadas.Where(p => p.Imagen is not null).Select(p => p.Imagen!), tipo, ocr, cancelacion)
+        var preparado = await LecturaEnLaNube.Preparar(escaneadas.Where(p => p.Imagen is not null).Select(p => p.Imagen!), tipo, ocr, cancelacion, avance)
             .ConfigureAwait(false);
 
-        // Nada salió todavía. Si el abogado cancela, no se manda nada y no se carga nada.
-        var marcadas = await confirmar(preparado).ConfigureAwait(false) ?? throw new OperationCanceledException("El abogado canceló el envío.");
+        // Nada salió todavía. Si no hay nada para ofrecer, no se pregunta: todo se lee en la PC. Si el abogado cancela, no
+        // se manda nada y no se carga nada.
+        var marcadas = preparado.ParaEnviar.Count == 0
+            ? []
+            : await confirmar(preparado).ConfigureAwait(false) ?? throw new OperationCanceledException("El abogado canceló el envío.");
+        cancelacion.ThrowIfCancellationRequested();
         var aMandar = preparado.ParaEnviar.Where(p => marcadas.Contains(p.NumeroDePagina)).ToList();
         var permiso = aMandar.Count > 0 ? PermisoDeEnvio.Conceder(destino, aMandar.Select(p => p.Pedido)) : null;
-        if (permiso is not null)
+        if (permiso is not null && registrar([.. aMandar.Select(p => HuellaDelPedido.De(p.Pedido))]) is { } errorAlAnotar)
         {
-            // Se anota ANTES de mandar: si la lectura se corta a mitad de camino, el registro puede tener de más, nunca de menos.
-            registrar([.. aMandar.Select(p => HuellaDelPedido.De(p.Pedido))]);
+            // Se anota ANTES de mandar: el registro puede tener de más (si la lectura se corta), nunca de menos.
+            permiso = null;
+            problemas.Add($"No se pudo anotar el envío ({errorAlAnotar}): no se mandó ninguna imagen y las páginas se leyeron en esta PC.");
         }
 
-        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, destino, proveedor, lectorLocal, cancelacion).ConfigureAwait(false);
+        var leidas = await LecturaEnLaNube.Enviar(preparado, permiso, destino, proveedor, lectorLocal, cancelacion, avance).ConfigureAwait(false);
 
         var porPagina = leidas.ToDictionary(p => p.NumeroDePagina);
         var lineas = new List<string>();
