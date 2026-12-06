@@ -26,7 +26,7 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 | Decreto 679/95, reglamentación del art. 30 | La PAP toma el total de meses con aportes desde 07/1994; los considerandos dicen que no hay límite de tiempo |
 | Res. SSS 6/2009, art. 14 (reglamentación del art. 24, ap. 6) | Tope del haber de la PC: **0,208 haberes mínimos por cada año** computado, desde el 01/03/2009 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-150950/texto)) |
 
-**Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-002 y CD-004 cierran al centavo con esta fórmula. CD-001 también cierra, pero sus importes no se registran.
+**Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-001, CD-002 y CD-004 cierran al centavo con esta fórmula. Desde el 2026-12-06 los importes de CD-001 se registran (test `CasoDoradoCd001Tests`).
 
 ## Vigencia
 
