@@ -23,6 +23,8 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 | Ley 26.417, art. 2 (según Ley 27.609, art. 4) | Las remuneraciones se actualizan con un índice que se publica trimestralmente (Disposiciones SSSS) |
 | Res. SSS 6/2009, art. 14 | La remuneración actualizada no puede superar la base imponible máxima vigente al cese |
 
+**Caso dorado CD-001** (desde el 2026-12-06, test `CasoDoradoCd001Tests`): con las 120 remuneraciones del PRPA y el tope por mes, el promedio coincide al centavo con ANSES.
+
 **Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-001 divide la suma de las 120 remuneraciones actualizadas por 120. CD-001, CD-002 y CD-004 truncan los centavos. CD-004 trunca también un promedio.
 
 **PRPA de ejemplo** (aportado por el responsable el 2026-12-06, censurado; **no está en el repo**): el "Detalle de remuneraciones" trae una línea por mes con Año, Fecha desde, Fecha hasta, Cant. meses, moneda, **importe original** e **importe actualizado**. **No trae el coeficiente.** El detalle del beneficio trae la "Sumatoria de Remuneraciones" (relación de dependencia) y el período; ahí, sumatoria ÷ 120 truncada a centavos da exactamente el "Haber Rel. Dep.". Responde la pregunta R009-4 y respalda la convención R009-1.
@@ -92,4 +94,4 @@ Datos ficticios, armados para cada criterio.
 - **Truncar solo el promedio,** no cada remuneración actualizada (R009-1).
 - **El tope se aplica a la remuneración ya actualizada,** mes por mes (R009-2).
 - **El abogado no carga el aguinaldo** (art. 25). La pantalla lo recuerda (R009-3).
-- **La sumatoria de ANSES se compara con la suma después del tope** (cuelga de R009-2). Se compara exacta: en el detalle del beneficio la sumatoria viene con 4 decimales, igual que los importes actualizados del PRPA.
+- **La sumatoria de ANSES se compara con la suma después del tope** (cuelga de R009-2). Se compara **truncada a centavos**: el detalle imprime la sumatoria con 4 decimales pero los dos últimos en cero (en CD-001 la suma exacta tiene 4 decimales y la de ANSES coincide solo hasta el centavo).

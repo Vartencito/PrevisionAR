@@ -39,7 +39,7 @@ Un caso dorado que coincide, más la confirmación de un abogado, alcanza para m
 
 | Código | Qué es | Estado |
 |--------|--------|--------|
-| CD-001 | Jubilación PBU/PC/PAP otorgada por ANSES en 2026. Varón, todos los servicios en relación de dependencia | **Parcial:** tiene el cómputo de ANSES y la fecha de cese, pero no los períodos. La historia laboral ya fue pedida |
+| CD-001 | Jubilación PBU/PC/PAP otorgada por ANSES en 2026. Varón, todos los servicios en relación de dependencia | **Parcial:** tiene el cómputo de ANSES, la fecha de cese y **las 120 remuneraciones del PRPA** (promedio, PC y PAP al centavo, test `CasoDoradoCd001Tests`). Faltan los períodos de la historia laboral |
 | CD-002 | Prestación PBU/PC/PAP otorgada por ANSES en 2009. Varón, relación de dependencia con dos meses simultáneos de autónomo después de 7/94 | **Parcial:** tiene el cómputo de ANSES pero no los períodos. Probablemente no es del régimen general común (ver P-32) |
 | CD-003 | Jubilación ordinaria de 2017, con 17a 8m de autónomo antes de 7/94. **Solo hay un cálculo de BlueCorp** y una página de remuneraciones: no es evidencia de ANSES | **Referencia:** sirve para ver la fórmula de servicios mixtos y para preguntar; no valida nada |
 | CD-004 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2025. Mujer, autónomo antes de 7/94 y relación de dependencia después | **Parcial:** tiene el cómputo de ANSES pero no los períodos. La edad no cierra con la jubilación ordinaria (P-34) |
@@ -78,6 +78,15 @@ Autónomos y simultáneos: vacíos.
 - **El tramo antes de 7/94 va a definir el método de días.** Con trabajo continuo hasta el 30/06/1994, los 19 días salen si el ingreso fue el **10/02/1979** con el método actual del motor (meses calendario), y si fue el **12/02/1979** con meses de 30 días. La fecha real de ingreso alcanza para saber qué método usa ANSES (P-1, A2-bis).
 - **BlueCorp no es evidencia independiente del cómputo de tiempo:** copió los tiempos que había cargado ANSES ("informados por el operador"); no los calculó desde los períodos.
 - **Para el haber (R005, a verificar en la fuente oficial antes de usarlo):** BlueCorp limita cada remuneración actualizada a un tope mensual (cita la Res. SSS 6/2009, art. 14) y muestra un tope para la PC. Sus importes difieren de los de ANSES en algunos centavos.
+
+**Ampliación del 2026-12-06 (PRPA del mismo caso, aprobado por el responsable para entrar anonimizado)**
+
+El responsable trajo el PRPA con los datos personales tapados y aprobó que entre como caso dorado. Se registran, en el test `tests/PrevisionAR.Motor.Tests/Haber/CasoDoradoCd001Tests.cs`, las 120 remuneraciones (año, mes, importe original e importe actualizado de 12/2015 a 11/2025), el "Haber Rel. Dep.", la "Sumatoria de Remuneraciones" y la PC y la PAP liquidadas. Siguen sin guardarse el nombre, los documentos, el domicilio y los números de beneficio, expediente y cuenta.
+
+1. **R009, promedio:** con cada remuneración actualizada topeada en $ 3.823.372,80, la suma coincide al centavo con la sumatoria de ANSES y el promedio coincide al centavo con el Haber Rel. Dep. 74 de los 120 meses superan el tope. **Sin tope no cierra** (diferencia de más de 31 millones en la suma).
+2. **Tope:** la base imponible máxima publicada para el devengado enero 2026 es $ 3.823.372,95 (Res. ANSES 381/2025). Con esa cifra el promedio da 9 centavos más que ANSES: pregunta **R009-6**.
+3. **Sumatoria:** ANSES la imprime con 4 decimales, pero los dos últimos en cero. La suma exacta tiene fracciones de centavo, así que se compara al centavo.
+4. **R007, PC y PAP:** con el Haber Rel. Dep., 15 años para la PC y 31 para la PAP, las dos coinciden al centavo con lo liquidado.
 
 **Qué hace falta para completarlo:** la historia laboral de esta persona (empleadores reemplazados por letras, fechas exactas, con o sin aportes) para cargarla en el programa y ver si da 15a 4m 19d y 31a 5m 0d.
 
