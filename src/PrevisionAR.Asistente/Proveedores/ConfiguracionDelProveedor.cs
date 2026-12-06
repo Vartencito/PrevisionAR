@@ -8,6 +8,12 @@ namespace PrevisionAR.Asistente.Proveedores;
 /// <param name="TiempoMaximo">Cuánto se espera una respuesta antes de darla por perdida.</param>
 public sealed record ConfiguracionDelProveedor(Uri Direccion, string Modelo, string? Clave, int VentanaEnTokens, TimeSpan TiempoMaximo)
 {
+    /// <summary>
+    /// El abogado aceptó el aviso de la opción C (ADR 0019): las imágenes pueden ir a esta dirección externa, siempre por
+    /// https y solo con un <see cref="Envios.PermisoDeEnvio"/> que cubra cada pedido. El chat nunca lo marca.
+    /// </summary>
+    public bool ExternoAceptado { get; init; }
+
     public static Uri DireccionPorDefecto { get; } = new("http://127.0.0.1:11434/v1");
 
     public const string ModeloPorDefecto = "llama3.2:3b";
