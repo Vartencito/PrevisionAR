@@ -106,6 +106,22 @@ Para la próxima charla con el abogado (están en la sección 0 de `hoja-reunion
 | 46 | ❓ *(Surge de la importación de la historia laboral, issue #55.)* Si la historia laboral de Mi ANSES lista **meses declarados** (por ejemplo, "01/2010", "02/2010"), ¿cada mes cuenta como mes completo de servicios, aunque la persona haya entrado o salido a mitad de mes? ¿Y un mes declarado con aportes no ingresados, cuenta? *(Hoy el programa propone cada mes completo y todo "con aportes", y el abogado lo revisa antes de cargarlo.)* *— 2026-12-05 (issue #75): con el PDF de ANSES, el primer y el último mes se toman desde el **alta** y hasta la **baja** de la tabla "Relación laboral", y no por los "días" declarados en cada mes. En la muestra, un mes con el alta a mitad de mes traía 30 días declarados. ¿Es correcto usar el alta y la baja registradas, o ANSES cuenta los días declarados?* | | |
 | 44 | ⚠️ *(Repregunta de P-40.)* ¿Los períodos de **monotributo** entran en el promedio de autónomos para la PC y la PAP, o solo sirven para llegar a los 30 años? ¿Depende de la época o de la categoría? | | |
 
+## Indicios de cuatro clases del Sistema Jáuregui (2026-12-06)
+
+Fuente secundaria (clases y tutoriales de un programa comercial). Detalle en `analisis-clases-jauregui.md`. **No responde ninguna pregunta:** se anota como indicio y se pide confirmación al abogado.
+
+- **P-45 y R005-P4:** con menos de 120 meses se divide por los meses que hay. Coincide con el abogado, pero el caso mostrado es de servicios mixtos, donde el Decreto 679/95 (art. 24, ap. 5 a) ya lo dice: ver P-45-bis.
+- **P-40 y P-44:** en un tutorial, los períodos de monotributo se cargan como autónomos y el promedio cierra con el del detalle del beneficio. Indicio de que entran en el promedio, como dijo el abogado.
+- **R009-3:** las remuneraciones de los sistemas de ANSES "generalmente" traen el aguinaldo incluido: ver R009-7.
+- **R005-P7 y R005-P8:** en un caso de 2019, ANSES recortó cerca de un 10 % por el tope de la PC y un 13 % por el haber máximo, aplicado sobre PBU + PC + PAP. El complemento del haber mínimo se reparte en proporción entre las tres prestaciones.
+- **R005-P9:** el programa toma como fecha de adquisición el cese si ahí ya se cumplían los requisitos; ANSES paga desde la solicitud.
+- **R005-P14:** según una clase de 2020, el índice de los fallos (Elliff/Blanco) se usa para fechas de adquisición hasta el 28/12/2017; después, el RIPTE de la Ley 27.426. Es anterior a la Ley 27.609: no responde P-38.
+- **R004-11:** el expositor "tiene entendido" que ANSES no deja combinar la Ley 24.476 con la Ley 27.705 (hay que optar). Contradice lo que sugiere la norma.
+
+| # | Pregunta | Respuesta | Fecha |
+|---|----------|-----------|-------|
+| 45-bis | ⚠️ *(Repregunta de P-45.)* Dividir por los meses que hay cuando son menos de 120, ¿vale también para quien tiene **solo** relación de dependencia, o solo para servicios mixtos? *(El Decreto 679/95 dice "por 120" en el ap. 3 c del art. 24 y "la totalidad de los meses aportados" para mixtos en el ap. 5 a.)* | | |
+
 ## R004 Moratorias — códigos R004-n
 
 El número de cada pregunta es su código: la pregunta 3 de esta sección es `R004-3`.
@@ -124,7 +140,7 @@ Marcas: ⚠️ hay norma pero hay que confirmar cómo se aplica · ❓ no se enc
 8. ⚠️ ¿El Congreso trató en 2026 la insistencia sobre la Ley 27.792 (prórroga de la moratoria) vetada por el Decreto 534/2025? — El listado de leyes insistidas de Diputados (actualizado al 29/10/2025) no la incluye; no se encontró dato posterior.
 9. ⚠️ ¿La UCAP sigue abierta y sin plazo de fin? — La ley no le fija plazo (el de dos años es de la Unidad de Pago, art. 4); la guía oficial sigue publicada (modificada el 20/11/2026).
 10. ⚠️ En la UCAP, ¿la edad (50 a 59 mujer, 55 a 64 varón) se mira el día que se pide, o el día de cada pago? — Ley 27.705, art. 16 fija el rango; art. 18: cada unidad se paga dentro del mes en que se adquiere.
-11. ⚠️ ¿Se pueden combinar en una misma persona la Ley 24.476 (hasta 1993) y la UCAP (hasta 2012)? — Ninguna norma leída lo prohíbe; la Ley 27.705, art. 3 solo excluye meses con empleo, autónomo o monotributo registrados.
+11. ⚠️ ¿Se pueden combinar en una misma persona la Ley 24.476 (hasta 1993) y la UCAP (hasta 2012)? — Ninguna norma leída lo prohíbe; la Ley 27.705, art. 3 solo excluye meses con empleo, autónomo o monotributo registrados. *Indicio del 2026-12-06 (clase del Sistema Jáuregui, 2023, fuente secundaria): el expositor "tiene entendido" que ANSES exige optar por una. ¿Tiene algún caso donde ANSES aceptó o rechazó las dos?*
 12. ⚠️ ¿Se pueden sumar moratoria y años por hijos (R003) para llegar a 30? — La guía del trámite de tareas de cuidado la declara compatible con la Ley 24.476; no se encontró nada sobre la UCAP.
 13. ⚠️ Si una persona ya tiene una moratoria vencida otorgada (Ley 26.970, 25.994 o Unidad de Pago 27.705), ¿el programa debe cargar esos meses como servicios normales o con un tipo propio? — Ley 26.970, art. 10 y Ley 27.705, art. 21: valen para condición de aportante solo si se llega al mínimo de la PBU.
 14. ⚠️ ¿La moratoria del art. 6 de la Ley 25.994 sigue usable o se considera cerrada? — El art. 6 remite a la moratoria de la Ley 25.865 para quienes cumplían edad en 2004; no se encontró fecha de fin expresa.
@@ -219,3 +235,5 @@ Referencias: ❓ sin norma encontrada · ⚠️ hay norma pero hay que confirmar
 | 4 | ❓ ¿Qué columnas trae el PRPA para cada mes: remuneración, coeficiente, remuneración actualizada? ¿Nos pueden pasar uno con los datos tapados? *(Decide si alcanza con copiar el coeficiente o si hay que usar las tablas oficiales, issue #33.)* | ✅ Respondida con un PRPA de ejemplo censurado (no está en el repo): por mes trae año, fecha desde y hasta, cantidad de meses, moneda, importe original e importe actualizado. No trae el coeficiente: se usa el actualizado tal cual. La sumatoria ÷ 120 truncada da el Haber Rel. Dep. | 06/12/2026 |
 | 5 | ❓ Para presentar el cálculo, ¿qué tiene que tener el Excel: el detalle mes por mes, el promedio, la PC y la PAP? ¿Hay un formato que pida el juzgado o la ANSES? | | |
 | 6 | ❓ En un PRPA real, ANSES topeó cada remuneración actualizada en $ 3.823.372,80, y la base máxima publicada para enero 2026 es $ 3.823.372,95 (Res. ANSES 381/2025). ¿De dónde sale esa diferencia de 15 centavos? ¿ANSES calcula el tope de otra forma, por ejemplo desde la base de diciembre con la movilidad? *(Sin esto, el programa da 9 centavos más que ANSES aunque todo lo demás coincida.)* | | |
+| 7 | ❓ *(Indicio de una clase del Sistema Jáuregui, 2026-12-06.)* ¿En qué documentos viene el aguinaldo **sumado** a la remuneración del mes: PRPA, historia laboral de Mi ANSES, certificaciones de servicios? *(Según la clase, las remuneraciones de los sistemas de ANSES "generalmente" lo traen incluido.)* | | |
+| 8 | ❓ *(Indicio de la misma clase.)* Cuando el servicio está probado pero no el monto de la remuneración, ¿qué importe toma ANSES para el promedio y de qué norma sale? *(El programa comercial usa un "importe mínimo" por año.)* | | |
