@@ -4,7 +4,7 @@ namespace PrevisionAR.Motor.Haber;
 
 /// <summary>
 /// R009 — Promedio de las 120 remuneraciones actualizadas, para probar el cálculo de ANSES al centavo.
-/// Usa el coeficiente de cada mes tal como lo informa ANSES en el PRPA: no elige ni publica índices.
+/// Usa el importe actualizado de cada mes tal como lo informa ANSES en el PRPA (o el coeficiente que cargue el abogado): no elige ni publica índices.
 /// Ficha: docs/normativa/R009-promedio-de-remuneraciones.md
 /// </summary>
 public static class PromedioDeRemuneraciones
@@ -23,7 +23,10 @@ public static class PromedioDeRemuneraciones
         var problemas = Problemas(datos);
         if (problemas.Count > 0)
         {
-            return new ResultadoDelPromedio(Promedio: null, datos.PromedioAnses, Detalle: [], problemas, Explicacion: problemas);
+            return new ResultadoDelPromedio(Promedio: null, datos.PromedioAnses, Detalle: [], problemas, Explicacion: problemas)
+            {
+                SumatoriaAnses = datos.SumatoriaAnses,
+            };
         }
 
         var detalle = datos.Meses
@@ -33,17 +36,20 @@ public static class PromedioDeRemuneraciones
 
         // A VALIDAR (pregunta R009-1): se trunca solo el promedio, no cada mes. Es lo que cierra en CD-001 y CD-004.
         var promedio = Centavos.Truncar(detalle.Sum(m => m.Computada) / MesesDelPromedio);
-        var resultado = new ResultadoDelPromedio(promedio, datos.PromedioAnses, detalle, Problemas: [], Explicacion: []);
+        var resultado = new ResultadoDelPromedio(promedio, datos.PromedioAnses, detalle, Problemas: [], Explicacion: [])
+        {
+            SumatoriaAnses = datos.SumatoriaAnses,
+        };
         return resultado with { Explicacion = Explicar(datos, resultado) };
     }
 
     /// <summary>
-    /// Remuneración × coeficiente; si se informó el tope y la actualizada lo supera, entra el tope.
+    /// El importe actualizado del PRPA, o remuneración × coeficiente; si se informó el tope y la actualizada lo supera, entra el tope.
     /// A VALIDAR (pregunta R009-2): el tope se aplica a la remuneración ya actualizada, mes por mes.
     /// </summary>
     private static MesActualizado Actualizar(RemuneracionMensual mes, decimal? tope)
     {
-        var actualizada = mes.Remuneracion * mes.Coeficiente;
+        var actualizada = mes.ActualizadaInformada ?? mes.Remuneracion * mes.Coeficiente;
         var topeAplicado = tope is { } t && actualizada > t;
         return new MesActualizado(mes, actualizada, topeAplicado ? tope!.Value : actualizada, topeAplicado);
     }
@@ -87,7 +93,14 @@ public static class PromedioDeRemuneraciones
                 problemas.Add($"{mes.MesYAnio}: la remuneración tiene que ser mayor que cero.");
             }
 
-            if (mes.Coeficiente <= 0m)
+            if (mes.ActualizadaInformada is { } informada)
+            {
+                if (informada <= 0m)
+                {
+                    problemas.Add($"{mes.MesYAnio}: el importe actualizado tiene que ser mayor que cero.");
+                }
+            }
+            else if (mes.Coeficiente <= 0m)
             {
                 problemas.Add($"{mes.MesYAnio}: el coeficiente tiene que ser mayor que cero.");
             }
@@ -98,12 +111,29 @@ public static class PromedioDeRemuneraciones
             problemas.Add("El tope tiene que ser mayor que cero.");
         }
 
+        if (datos.SumatoriaAnses <= 0m)
+        {
+            problemas.Add("La sumatoria de ANSES tiene que ser mayor que cero.");
+        }
+
         if (datos.PromedioAnses <= 0m)
         {
             problemas.Add("El promedio de ANSES tiene que ser mayor que cero.");
         }
 
         return problemas;
+    }
+
+    private static string ComoSeActualiza(IReadOnlyList<MesActualizado> detalle)
+    {
+        var informadas = detalle.Count(m => m.Mes.ActualizadaInformada is not null);
+        const string norma = "(Ley 26.417, art. 2)";
+        return informadas switch
+        {
+            0 => $"Cada remuneración se multiplica por el coeficiente de actualización que informa ANSES para ese mes {norma}.",
+            MesesDelPromedio => $"Se usa el importe actualizado que informa ANSES en el PRPA para cada mes, tal cual {norma}. El coeficiente que se muestra se deduce: actualizada ÷ original.",
+            _ => $"En {informadas} meses se usa el importe actualizado del PRPA, tal cual; en los demás, remuneración × coeficiente {norma}.",
+        };
     }
 
     private static List<string> Explicar(DatosDelPromedio datos, ResultadoDelPromedio r)
@@ -114,7 +144,7 @@ public static class PromedioDeRemuneraciones
         {
             $"Se toman las {MesesDelPromedio} remuneraciones cargadas, de {desde} a {hasta} (Ley 24.241, art. 24 inc. a); Decreto 679/95, reglamentación del art. 24: 120 meses con remuneraciones).",
             "No se incluye el aguinaldo (SAC): no debe cargarse (Ley 24.241, art. 25).",
-            "Cada remuneración se multiplica por el coeficiente de actualización que informa ANSES para ese mes (Ley 26.417, art. 2).",
+            ComoSeActualiza(r.Detalle),
         };
 
         if (datos.Tope is { } tope)
@@ -134,6 +164,11 @@ public static class PromedioDeRemuneraciones
         if (r.ComparacionConAnses is { } comparacion)
         {
             lineas.Add(comparacion);
+        }
+
+        if (r.ComparacionDeSuma is { } suma)
+        {
+            lineas.Add(suma);
         }
 
         return lineas;

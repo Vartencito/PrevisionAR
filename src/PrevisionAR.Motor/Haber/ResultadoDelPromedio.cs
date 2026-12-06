@@ -2,7 +2,7 @@ namespace PrevisionAR.Motor.Haber;
 
 /// <summary>Un mes ya actualizado.</summary>
 /// <param name="Mes">El mes tal como se cargó.</param>
-/// <param name="Actualizada">Remuneración × coeficiente, sin redondear.</param>
+/// <param name="Actualizada">El importe actualizado del PRPA, o remuneración × coeficiente, sin redondear.</param>
 /// <param name="Computada">Lo que entra en el promedio: la actualizada, o el tope si la supera.</param>
 /// <param name="TopeAplicado">Si se tomó el tope en lugar de la actualizada.</param>
 public sealed record MesActualizado(RemuneracionMensual Mes, decimal Actualizada, decimal Computada, bool TopeAplicado);
@@ -29,6 +29,31 @@ public sealed record ResultadoDelPromedio(
     /// <summary>Si el promedio del programa es igual al de ANSES, al centavo.</summary>
     public bool CoincideConAnses => Diferencia == 0m;
 
+    /// <summary>"Sumatoria de Remuneraciones" de ANSES, si se informó.</summary>
+    public decimal? SumatoriaAnses { get; init; }
+
+    /// <summary>
+    /// Suma de las 120 remuneraciones computadas (después del tope), sin truncar. Nula si no se calculó.
+    /// A VALIDAR (cuelga de R009-2): se supone que la sumatoria de ANSES también es posterior al tope.
+    /// </summary>
+    public decimal? Suma => Promedio is null ? null : Detalle.Sum(m => m.Computada);
+
+    /// <summary>Suma del programa menos la sumatoria de ANSES. Nula si falta alguna.</summary>
+    public decimal? DiferenciaDeSuma => Suma is { } s && SumatoriaAnses is { } a ? s - a : null;
+
+    /// <summary>
+    /// La comparación de la suma con ANSES en una frase. Si la suma coincide y el promedio no, el problema está en la división;
+    /// si la suma no coincide, hay un mes mal cargado (ficha R009, criterio 10).
+    /// </summary>
+    public string? ComparacionDeSuma => DiferenciaDeSuma switch
+    {
+        null => null,
+        0m when Diferencia is not (null or 0m) => "La suma coincide con la sumatoria de ANSES: la diferencia del promedio está en la división o el truncado.",
+        0m => "La suma coincide con la sumatoria de ANSES.",
+        { } d => $"Sumatoria de ANSES: {FormatoDeTexto.Pesos(SumatoriaAnses!.Value)}. Diferencia de la suma: {ConSigno(d)} " +
+                 "(programa menos ANSES): revise los meses cargados.",
+    };
+
     /// <summary>
     /// La comparación con ANSES en una frase, con el signo explícito ("+$ 0,01": el programa da más que ANSES).
     /// Nula si falta alguno de los dos promedios. La usan la explicación y la pantalla.
@@ -38,6 +63,8 @@ public sealed record ResultadoDelPromedio(
         null => null,
         0m => "Coincide al centavo con ANSES.",
         { } d => $"Promedio de ANSES: {FormatoDeTexto.Pesos(PromedioAnses!.Value)}. " +
-                 $"Diferencia: {(d > 0m ? "+" : "−")}{FormatoDeTexto.Pesos(Math.Abs(d))} (programa menos ANSES).",
+                 $"Diferencia: {ConSigno(d)} (programa menos ANSES).",
     };
+
+    private static string ConSigno(decimal d) => $"{(d > 0m ? "+" : "−")}{FormatoDeTexto.Pesos(Math.Abs(d))}";
 }

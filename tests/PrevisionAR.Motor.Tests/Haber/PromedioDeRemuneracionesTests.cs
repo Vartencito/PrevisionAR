@@ -221,4 +221,145 @@ public class PromedioDeRemuneracionesTests
         Assert.Contains("Res. SSS 6/2009, art. 14", explicacion, StringComparison.Ordinal);
         Assert.Contains("aguinaldo", explicacion, StringComparison.Ordinal);
     }
+
+    // Caso 10 — Criterio 9.
+    [Fact]
+    public void Calcular_ImporteActualizadoDelPrpa_LoUsaTalCualYDeduceElCoeficiente()
+    {
+        var meses = Meses(120, 1_000m, 1m)
+            .Select(m => RemuneracionMensual.DelPrpa(m.Anio, m.Mes, 1_000m, 1_234.5678m))
+            .ToList();
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Equal(1_234.56m, resultado.Promedio);
+        Assert.All(resultado.Detalle, m => Assert.Equal(1_234.5678m, m.Actualizada));
+        Assert.Equal(1.2345678m, resultado.Detalle[0].Mes.Coeficiente);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("importe actualizado que informa ANSES en el PRPA", StringComparison.Ordinal));
+    }
+
+    // Criterio 9: si el coeficiente deducido no es exacto, igual manda la actualizada informada.
+    [Fact]
+    public void Calcular_CoeficienteDeducidoPeriodico_SumaLaActualizadaInformada()
+    {
+        var meses = Meses(120, 1m, 1m)
+            .Select(m => RemuneracionMensual.DelPrpa(m.Anio, m.Mes, 3m, 1m))
+            .ToList();
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Equal(120m, resultado.Suma);
+        Assert.Equal(1.00m, resultado.Promedio);
+    }
+
+    // Criterio 6.
+    [Fact]
+    public void Calcular_ImporteActualizadoCero_LoMarca()
+    {
+        var meses = Meses(120, 1m, 1m)
+            .Select(m => RemuneracionMensual.DelPrpa(m.Anio, m.Mes, 1_000m, 1_200m))
+            .ToList();
+        meses[0] = RemuneracionMensual.DelPrpa(2016, 1, 1_000m, 0m);
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Null(resultado.Promedio);
+        Assert.Contains("01/2016: el importe actualizado tiene que ser mayor que cero.", resultado.Problemas);
+    }
+
+    // Caso 11 — Criterio 10.
+    [Fact]
+    public void Calcular_SumatoriaDeAnsesIgual_LaSumaCoincide()
+    {
+        var resultado = PromedioDeRemuneraciones.Calcular(Caso1() with { SumatoriaAnses = 180_000.00m });
+
+        Assert.Equal(180_000m, resultado.Suma);
+        Assert.Equal(0m, resultado.DiferenciaDeSuma);
+        Assert.Contains("La suma coincide con la sumatoria de ANSES.", resultado.Explicacion);
+    }
+
+    // Caso 12 — Criterio 10.
+    [Fact]
+    public void Calcular_SumatoriaDeAnsesDistinta_InformaLaDiferenciaDeLaSuma()
+    {
+        var resultado = PromedioDeRemuneraciones.Calcular(Caso1() with { SumatoriaAnses = 179_000.00m });
+
+        Assert.Equal(1_000m, resultado.DiferenciaDeSuma);
+        Assert.Equal(
+            "Sumatoria de ANSES: $ 179.000,00. Diferencia de la suma: +$ 1.000,00 (programa menos ANSES): revise los meses cargados.",
+            resultado.ComparacionDeSuma);
+    }
+
+    [Fact]
+    public void Calcular_SinSumatoriaDeAnses_NoComparaLaSuma()
+    {
+        var resultado = PromedioDeRemuneraciones.Calcular(Caso1());
+
+        Assert.Null(resultado.DiferenciaDeSuma);
+        Assert.Null(resultado.ComparacionDeSuma);
+    }
+
+    // Criterio 10.
+    [Fact]
+    public void Calcular_SumatoriaDeAnsesCero_EsUnProblema()
+    {
+        var resultado = PromedioDeRemuneraciones.Calcular(Caso1() with { SumatoriaAnses = 0m });
+
+        Assert.Contains("La sumatoria de ANSES tiene que ser mayor que cero.", resultado.Problemas);
+    }
+
+    // Criterio 6: con original cero no hay división por cero; se marca solo la remuneración.
+    [Fact]
+    public void Calcular_DelPrpaConOriginalCero_SoloMarcaLaRemuneracion()
+    {
+        var meses = Meses(120, 1m, 1m)
+            .Select(m => RemuneracionMensual.DelPrpa(m.Anio, m.Mes, 1_000m, 1_200m))
+            .ToList();
+        meses[0] = RemuneracionMensual.DelPrpa(2016, 1, 0m, 1_200m);
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Equal(["01/2016: la remuneración tiene que ser mayor que cero."], resultado.Problemas);
+    }
+
+    // Criterio 9: meses del PRPA y meses con coeficiente en el mismo cálculo.
+    [Fact]
+    public void Calcular_MezclaDePrpaYCoeficiente_UsaCadaUnoYLoExplica()
+    {
+        var meses = Meses(120, 1_000m, 1.5m);
+        for (var i = 0; i < 60; i++)
+        {
+            meses[i] = RemuneracionMensual.DelPrpa(meses[i].Anio, meses[i].Mes, 1_000m, 2_500m);
+        }
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Equal(2_000.00m, resultado.Promedio);
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("En 60 meses se usa el importe actualizado del PRPA", StringComparison.Ordinal));
+    }
+
+    // Criterio 3 con el importe del PRPA: el tope se aplica igual sobre la actualizada informada.
+    [Fact]
+    public void Calcular_TopeSobreActualizadaInformada_TomaElTope()
+    {
+        var meses = Meses(120, 1m, 1m)
+            .Select(m => RemuneracionMensual.DelPrpa(m.Anio, m.Mes, 1_000m, 3_000m))
+            .ToList();
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses) { Tope = 2_500m });
+
+        Assert.Equal(2_500.00m, resultado.Promedio);
+        Assert.All(resultado.Detalle, m => Assert.True(m.TopeAplicado));
+    }
+
+    // Criterio 10: si la suma coincide y el promedio no, la diferencia está en la división.
+    [Fact]
+    public void Calcular_SumaCoincidePeroPromedioNo_ApuntaALaDivision()
+    {
+        var resultado = PromedioDeRemuneraciones.Calcular(Caso1() with { SumatoriaAnses = 180_000m, PromedioAnses = 1_499.99m });
+
+        Assert.Equal(
+            "La suma coincide con la sumatoria de ANSES: la diferencia del promedio está en la división o el truncado.",
+            resultado.ComparacionDeSuma);
+    }
 }

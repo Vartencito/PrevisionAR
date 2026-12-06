@@ -109,4 +109,62 @@ public class RemuneracionesPegadasTests
         Assert.Empty(leidas.Meses);
         Assert.Empty(leidas.NoLeidas);
     }
+
+    [Fact]
+    public void Leer_LineasDelPrpaTalCual_UsaElImporteActualizado()
+    {
+        var texto = "2015 01.12.2015 31.12.2015 1 PESOS 30000,120000 3000000,1234\n" +
+                    "2016   01.01.2016   31.01.2016   1   PESOS   31000,500000   3100000,5000";
+
+        var leidas = RemuneracionesPegadas.Leer(texto);
+
+        Assert.Empty(leidas.NoLeidas);
+        Assert.Equal(
+            [
+                RemuneracionMensual.DelPrpa(2015, 12, 30_000.12m, 3_000_000.1234m),
+                RemuneracionMensual.DelPrpa(2016, 1, 31_000.50m, 3_100_000.50m),
+            ],
+            leidas.Meses);
+        Assert.Equal(3_000_000.1234m, leidas.Meses[0].ActualizadaInformada);
+    }
+
+    [Theory]
+    [InlineData("2016 01.01.2016 29.02.2016 2 PESOS 31000,500000 3100000,5000", "abarca 2 meses")]
+    [InlineData("2017 01.01.2016 31.01.2016 1 PESOS 31000,500000 3100000,5000", "no coincide con la fecha desde")]
+    [InlineData("2016 01.01.2016 31.01.2016 1 PESOS 31,500 3100000,5000", "puede leerse de dos maneras")]
+    public void Leer_LineaDelPrpaConProblema_LoExplica(string linea, string aviso)
+    {
+        var leidas = RemuneracionesPegadas.Leer(linea);
+
+        Assert.Empty(leidas.Meses);
+        Assert.Contains(aviso, Assert.Single(leidas.NoLeidas), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Leer_MezclaDeLineasDelPrpaYDePlanilla_LeeAmbas()
+    {
+        var leidas = RemuneracionesPegadas.Leer("2016 01.01.2016 31.01.2016 01 PESOS 100000,000000 1250000,5000\n02/2016 1.000,00 1,5");
+
+        Assert.Empty(leidas.NoLeidas);
+        Assert.Equal(
+            [RemuneracionMensual.DelPrpa(2016, 1, 100_000m, 1_250_000.50m), new RemuneracionMensual(2016, 2, 1_000m, 1.5m)],
+            leidas.Meses);
+    }
+
+    [Fact]
+    public void Leer_LineaDelPrpaConOtraMoneda_LaLee()
+    {
+        var leidas = RemuneracionesPegadas.Leer("2016 01.01.2016 31.01.2016 1 $ 100000,000000 1250000,5000");
+
+        Assert.Empty(leidas.NoLeidas);
+        Assert.Equal(1_250_000.50m, Assert.Single(leidas.Meses).ActualizadaInformada);
+    }
+
+    [Fact]
+    public void Leer_LineaQueEmpiezaComoDelPrpaPeroIncompleta_DiceQueParecePrpa()
+    {
+        var leidas = RemuneracionesPegadas.Leer("2016 01.01.2016 31.01.2016 1 PESOS 100000,000000");
+
+        Assert.Contains("Parece una línea del PRPA pero no se entiende", Assert.Single(leidas.NoLeidas), StringComparison.Ordinal);
+    }
 }
