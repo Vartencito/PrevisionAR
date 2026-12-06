@@ -28,10 +28,10 @@ public enum ResultadoDelEnvio
 public sealed class ClienteDelBuzonDeReportes : IDisposable
 {
     /// <summary>
-    /// Dirección del buzón (la "URL de la aplicación web" del script). Es pública: no es un secreto. Vacía mientras el
-    /// responsable no publique el script: entonces la pantalla ofrece solo el correo, como antes.
+    /// Dirección del buzón (la "URL de la aplicación web" del script, publicada por el responsable el 06/12/2026). Es
+    /// pública: no es un secreto. Si quedara vacía, la pantalla ofrece solo el correo, como en el ADR 0016.
     /// </summary>
-    public const string DireccionDelBuzon = "";
+    public const string DireccionDelBuzon = "https://script.google.com/macros/s/AKfycbz5dgmxkhU3pKdWufhSTnH6l61b3d37W4okYFHC9uBhVGpHQlyZmNydAqJDVDI7N4gTrA/exec";
 
     public const int MaximoDeRedirecciones = 3;
 

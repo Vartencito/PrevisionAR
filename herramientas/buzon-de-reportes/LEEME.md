@@ -26,6 +26,9 @@ Lo publica el responsable **una sola vez** (unos 15 minutos). La IA no puede hac
    pásesela a la IA. Esa dirección va en `src/PrevisionAR.Web/Reportes/ClienteDelBuzonDeReportes.cs` y queda pública
    en el código: no es un secreto.
 
+El código del script no depende de los acentos (la única que importa se arma con su código numérico): si al pegarlo los comentarios se ven
+con letras raras ("Ã³"), no importa.
+
 ## Probarlo
 
 - Abra la URL en el navegador: tiene que mostrar `{"ok":false,"motivo":"solo-post"}`. Eso confirma que está publicado

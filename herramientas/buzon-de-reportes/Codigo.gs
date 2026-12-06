@@ -19,8 +19,12 @@ var LARGO_MAXIMO_DEL_ASUNTO = 200;
 var LARGO_MAXIMO_DEL_CUERPO = 8000;
 var LARGO_MAXIMO_DEL_CORREO = 254;
 
-/** Todo reporte del programa empieza así; lo demás se descarta. */
-var PRINCIPIO_DEL_ASUNTO = '[Previsión AR] ';
+/**
+ * Todo reporte del programa empieza así; lo demás se descarta. La o con tilde se arma con su código (243) para que
+ * el script funcione aunque los acentos se estropeen al copiarlo y pegarlo (ya pasó, y el buzón rechazaba todo).
+ */
+var O_CON_TILDE = String.fromCharCode(243);
+var PRINCIPIO_DEL_ASUNTO = '[Previsi' + O_CON_TILDE + 'n AR] ';
 
 function doPost(e) {
   var reporte;
@@ -47,7 +51,7 @@ function doPost(e) {
       return responder(false, 'tope');
     }
 
-    var opciones = { name: 'Previsión AR' };
+    var opciones = { name: 'Previsi' + O_CON_TILDE + 'n AR' };
     if (reporte.responderA) {
       opciones.replyTo = reporte.responderA;
     }

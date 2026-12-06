@@ -89,6 +89,6 @@ herramientas/buzon-de-reportes/  Codigo.gs + LEEME.md (no corre en CI; se prueba
 - Ya no es cierto que "con las actualizaciones apagadas el programa no usa internet": se corrigieron los textos.
 - El circuito de `/procesar-reportes` no cambia: el correo del abogado (en "Responder a") tampoco va a GitHub.
 
-## Pendiente del responsable
+## Puesta en marcha
 
-Publicar el script (`herramientas/buzon-de-reportes/LEEME.md`) y pasarle la dirección a la IA, que la pone en `ClienteDelBuzonDeReportes.DireccionDelBuzon`. Hasta entonces, la pantalla funciona como en el ADR 0016.
+El responsable publicó el script el 06/12/2026 y su dirección está en `ClienteDelBuzonDeReportes.DireccionDelBuzon`. Si alguna vez quedara vacía, la pantalla funciona como en el ADR 0016.
