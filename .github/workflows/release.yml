@@ -206,13 +206,21 @@ jobs:
           path: descargas
           merge-multiple: true
 
-      - name: Crear la versión en GitHub Releases
+      # Si la versión ya existe (el responsable la creó desde la web con "Draft a new release", que es el camino que
+      # recomienda docs/prueba-desde-cero.md), solo se le suben los archivos. Así pasó con v0.2.0: "gh release create"
+      # falló con "a release with the same tag name already exists" y la versión quedó sin archivos.
+      - name: Crear la versión en GitHub Releases (o completarla si ya existe)
         working-directory: descargas
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" *-instalador-windows.exe *-windows.zip SHA256SUMS.txt
-          --repo "$GITHUB_REPOSITORY"
-          --title "Previsión AR $GITHUB_REF_NAME"
-          --notes "Versión de prueba para abogados. Lo más simple es el instalador (.exe); el .zip sirve para usarlo sin instalar. SHA256SUMS.txt tiene la huella de cada archivo. Instrucciones en docs/guia-de-uso.md (también incluidas como LEEME.md)."
-          --prerelease
+        run: |
+          archivos=(*-instalador-windows.exe *-windows.zip SHA256SUMS.txt)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${archivos[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${archivos[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Previsión AR $GITHUB_REF_NAME" \
+              --notes "Versión de prueba para abogados. Lo más simple es el instalador (.exe); el .zip sirve para usarlo sin instalar. SHA256SUMS.txt tiene la huella de cada archivo. Instrucciones en docs/guia-de-uso.md (también incluidas como LEEME.md)." \
+              --prerelease
+          fi
