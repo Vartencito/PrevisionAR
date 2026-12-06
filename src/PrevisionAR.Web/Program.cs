@@ -7,6 +7,7 @@ using PrevisionAR.Web.Components;
 using PrevisionAR.Web.Guardado;
 using PrevisionAR.Web.Lectura;
 using PrevisionAR.Web.Lectura.Windows;
+using PrevisionAR.Web.Registro;
 using PrevisionAR.Web.Reportes;
 
 // Para que los mensajes en español de la ventana del programa muestren bien los acentos.
@@ -66,6 +67,18 @@ if (CarpetaDeDatos.EstaDentroDe(rutaDeLaBase, AppContext.BaseDirectory))
     return;
 }
 
+// Registro de actividad (ADR 0020): un archivo por día en la carpeta de datos, con los pasos y los errores. El filtro
+// propio de este proveedor manda sobre el de appsettings (Information): el registro decide qué anota según lo que
+// eligió el abogado en Configuración (normal o detallado), sin reiniciar.
+var carpetaDelRegistro = Path.GetDirectoryName(rutaDeLaBase)!;
+var configuracionDelRegistro = new ConfiguracionDelRegistro(carpetaDelRegistro, builder.Environment.IsDevelopment());
+var registroDeActividad = new RegistroDeActividad(carpetaDelRegistro, configuracionDelRegistro.Leer(), TimeProvider.System, builder.Environment.IsDevelopment());
+registroDeActividad.BorrarViejos();
+builder.Logging.AddProvider(registroDeActividad);
+builder.Logging.AddFilter<RegistroDeActividad>(category: null, LogLevel.Trace);
+builder.Services.AddSingleton(configuracionDelRegistro);
+builder.Services.AddSingleton(registroDeActividad);
+
 var baseDeCasos = new BaseDeCasos(rutaDeLaBase, TimeProvider.System);
 baseDeCasos.Preparar();
 baseDeCasos.EliminarVencidos();
@@ -108,13 +121,19 @@ builder.Services.AddSingleton(servicios => new Actualizador(
     ejecucion,
     carpetaDeDatos,
     Actualizador.LanzarInstalador,
-    servicios.GetRequiredService<IHostApplicationLifetime>()));
+    servicios.GetRequiredService<IHostApplicationLifetime>(),
+    registro: servicios.GetRequiredService<ILogger<Actualizador>>()));
 if (esLaUnicaCopia)
 {
     builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
 }
 
 var app = builder.Build();
+
+// La primera línea de cada sesión: con qué versión y en qué modo corre. Sin rutas ni nombres de la PC.
+var registroDelPrograma = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PrevisionAR.Programa");
+registroDelPrograma.Inicio(ejecucion.Version, ejecucion.Modo.ToString(), Environment.OSVersion.VersionString, registroDeActividad.Opciones.Detallado ? "detallado" : "normal");
+app.Lifetime.ApplicationStopping.Register(registroDelPrograma.Cierre);
 
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador
 // vuelve a abrir el programa (ADR 0015, decisión 4). Es la única vez que el inicio espera por una actualización.

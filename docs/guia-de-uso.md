@@ -60,6 +60,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 - **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
 - **Asistente de IA:** habla con Ollama, otro programa de su PC, en la dirección `127.0.0.1`: los datos no salen de la computadora. La conversación no se guarda.
 - **Documentos importados:** el texto o el PDF que importa no se guarda: se lee, se proponen los períodos y se descarta.
+- **Registro de actividad:** el programa anota los pasos que hace (por ejemplo, "lectura del PRPA: 12 páginas") en `%LOCALAPPDATA%\PrevisionAR\registro\`, para encontrar la causa de un error. Los pasos que anota **no llevan** nombres, CUIL, DNI, importes, el texto de los documentos ni lo que escribe en el asistente; un error técnico inesperado podría incluir un fragmento, y por eso se tapa antes de adjuntarlo a un reporte. Se guarda 14 días y se borra solo; se apaga o se borra en "Configuración" (sección 15). Nunca sale de su PC, salvo que usted lo adjunte al reportar un problema (sección 16).
 
 ## 3. Instalar, actualizar y desinstalar
 
@@ -347,7 +348,7 @@ Mientras lee aparece "Leyendo la página escaneada N de M…" y el botón **Canc
 | **B. Modelo de visión en esta PC** | En su PC, sin internet (con Ollama) | Puede leer mejor fotos difíciles | Lento (minutos por página sin placa de video), necesita una PC potente y descargar un modelo de visión. Todavía no se midió con un PRPA real |
 | **C. Modelo de visión en internet** | En los servidores de un proveedor que usted contrate | Suele leer mejor y más rápido | Las fotos **salen de su PC**, solo con su permiso en cada lectura. Necesita una cuenta y una clave del proveedor |
 
-**Cómo configurar B:** instale Ollama (sección 14) y un modelo de **visión** (uno que lea imágenes). En Configuración elija la opción B, escriba el nombre del modelo y toque **Probar el lector**. Un modelo solo de texto no sirve: inventaría la transcripción.
+**Cómo configurar B:** instale Ollama (sección 14) y un modelo de **visión** (uno que lea imágenes). En Configuración elija la opción B, escriba el nombre del modelo y toque **Probar el lector**. Un modelo solo de texto (por ejemplo `llama3.2:3b`) no sirve: el programa lo detecta y avisa "no lee imágenes". Un modelo de visión probado es `gemma3:4b` (en una ventana de comandos: `ollama pull gemma3:4b`).
 
 **Cómo configurar C:**
 
@@ -426,6 +427,7 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 - la casilla **Actualizaciones automáticas** y cuándo se comprobó por última vez si había versiones nuevas;
 - la sección **Asistente de IA**: a qué programa de IA de esta PC se conecta (Ollama), con qué modelo, y el botón **Probar conexión**. Con una dirección local (la que viene) los datos no salen de la PC; una dirección externa figura como "todavía no habilitada" y no se le envía nada.
 - la sección **Lectura de PDF escaneados**: con qué lector se leen las fotos del PRPA o de la historia laboral (A, el lector de texto de Windows, viene elegido). Cómo elegir y configurar cada opción: sección 13.
+- la sección **Registro de actividad**: la casilla para anotar o no los pasos del programa (viene marcada), la casilla **Detallado** (solo si se lo piden para investigar un error), la carpeta, los archivos de cada día y el botón **Borrar los registros**.
 
 **Cómo funcionan las actualizaciones automáticas:**
 
@@ -445,11 +447,12 @@ Si en su versión no aparecen el campo **Su correo para responderle** ni el bot�
 1. En **¿Qué quiere enviar?** elija Problema, Queja o Sugerencia.
 2. En **Su mensaje**, escriba qué hizo, qué esperaba y qué pasó, hasta 3.000 caracteres. **No escriba datos reales de clientes.**
 3. Si quiere que le respondan, deje **Su correo para responderle** (opcional). El programa lo recuerda en esta computadora para la próxima vez; si lo borra y envía, lo olvida.
-4. Toque **Preparar el envío**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** los reemplaza por "[dato quitado]"; **Enviar igual** los deja.
-5. Revise **Esto es exactamente lo que se envía**: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte, y su correo si lo dejó. Nada de su computadora ni de sus casos.
-6. Toque **Enviar**. En unos segundos aparece **"Enviado. Gracias."** No hace falta abrir su correo.
+4. Si quiere, marque **Adjuntar el registro de actividad de los últimos días** (viene sin marcar): ayuda mucho a encontrar el error. Se adjuntan los 4 archivos más recientes, con los CUIL, DNI, correos, teléfonos, números largos y su usuario de Windows tapados.
+5. Toque **Preparar el envío**. Si el texto parece tener un CUIL, un DNI, un correo o un teléfono, el programa le avisa. **Tapar y continuar** los reemplaza por "[dato quitado]"; **Enviar igual** los deja.
+6. Revise **Esto es exactamente lo que se envía**: su texto más la fecha y hora, la versión del programa y la pantalla desde la que abrió el reporte, y su correo si lo dejó. Si marcó la casilla, debajo aparecen los adjuntos: toque cada uno para ver su contenido completo. Nada más de su computadora ni de sus casos.
+7. Toque **Enviar**. En unos segundos aparece **"Enviado. Gracias."** No hace falta abrir su correo.
 
-**Si no se pudo enviar** (por ejemplo, sin internet), el programa lo avisa y su mensaje no se pierde: aparecen los botones **Abrir mi correo**, **Abrir en Gmail**, **Abrir en Outlook.com** y **Copiar texto** para mandarlo desde su casilla a la dirección que aparece en pantalla. Si el mensaje es largo, los botones copian el texto y abren el correo para que lo pegue. Los mismos botones aparecen si toca **Prefiero enviarlo desde mi correo**.
+**Si no se pudo enviar** (por ejemplo, sin internet), el programa lo avisa y su mensaje no se pierde: aparecen los botones **Abrir mi correo**, **Abrir en Gmail**, **Abrir en Outlook.com** y **Copiar texto** para mandarlo desde su casilla a la dirección que aparece en pantalla. Si el mensaje es largo, los botones copian el texto y abren el correo para que lo pegue. Los mismos botones aparecen si toca **Prefiero enviarlo desde mi correo**. Desde su correo el registro de actividad no se adjunta solo: si quiere mandarlo, adjunte a mano los archivos más recientes de la carpeta que muestra la pantalla.
 
 **Privacidad:** al tocar Enviar, el mensaje viaja por internet a la casilla del responsable del proyecto, a través de Google (un buzón publicado en esa misma casilla). Google ve la dirección de internet de su conexión, como cuando visita cualquier página. No se envía nada más de su computadora ni de sus casos, y su correo, si lo deja, se usa solo para responderle. Lo lee el responsable del proyecto, con ayuda de un asistente de IA para clasificarlo. No se publica: si lleva a un cambio, se describe con otras palabras y sin datos suyos.
 

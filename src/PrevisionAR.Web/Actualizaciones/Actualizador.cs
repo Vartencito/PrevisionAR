@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using PrevisionAR.Web.Guardado;
+using PrevisionAR.Web.Registro;
 
 namespace PrevisionAR.Web.Actualizaciones;
 
@@ -32,6 +35,7 @@ public sealed class Actualizador : BackgroundService
     private readonly IHostApplicationLifetime? _vida;
     private readonly TimeProvider _reloj;
     private readonly TimeSpan _espera;
+    private readonly ILogger _registro;
     private readonly Lock _cerrojo = new();
     private CancellationTokenSource? _descarga;
     private bool _yaLanzado;
@@ -48,7 +52,8 @@ public sealed class Actualizador : BackgroundService
         Action<string, IReadOnlyList<string>> lanzar,
         IHostApplicationLifetime? vida = null,
         TimeProvider? reloj = null,
-        TimeSpan? espera = null)
+        TimeSpan? espera = null,
+        ILogger<Actualizador>? registro = null)
     {
         _crearCliente = crearCliente;
         _preferencias = preferencias;
@@ -58,6 +63,7 @@ public sealed class Actualizador : BackgroundService
         _vida = vida;
         _reloj = reloj ?? TimeProvider.System;
         _espera = espera ?? TimeSpan.FromSeconds(30);
+        _registro = registro ?? (ILogger)NullLogger.Instance;
     }
 
     public EstadoDeLaActualizacion Estado { get; private set; } = new EstadoDeLaActualizacion.SinComprobar();
@@ -430,6 +436,17 @@ public sealed class Actualizador : BackgroundService
     private void CambiarEstado(EstadoDeLaActualizacion estado)
     {
         Estado = estado;
+        _registro.EstadoDeLaActualizacion(estado.GetType().Name, Detalle(estado));
         Cambio?.Invoke();
     }
+
+    // Para el registro de actividad (ADR 0020): solo la versión o el motivo, nunca rutas de la PC.
+    private static string Detalle(EstadoDeLaActualizacion estado) => estado switch
+    {
+        EstadoDeLaActualizacion.NoConsulta no => no.Motivo,
+        EstadoDeLaActualizacion.Descargando d => d.Version.ToString(),
+        EstadoDeLaActualizacion.Pendiente p => p.Version.ToString(),
+        EstadoDeLaActualizacion.Fallo f => f.Mensaje,
+        _ => "",
+    };
 }
