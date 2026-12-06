@@ -35,6 +35,34 @@ public class LectorConModeloDeVisionTests
         }
 
         public void Dispose() => Liberado = true;
+
+        public bool? Vision { get; init; }
+
+        public Task<bool?> LeeImagenes(CancellationToken cancelacion) => Task.FromResult(Vision);
+    }
+
+    [Fact]
+    public async Task Comprobar_ModeloInstaladoQueNoLeeImagenes_NoDisponibleConElMotivo()
+    {
+        var proveedor = new ProveedorFalso(new RespuestaDelModelo("", "vision-ficticio", null), new EstadoDelProveedor.Listo(["vision-ficticio"])) { Vision = false };
+
+        var estado = await new LectorConModeloDeVision(Local, _ => proveedor).Comprobar(CancellationToken.None);
+
+        var noDisponible = Assert.IsType<EstadoDelLector.NoDisponible>(estado);
+        Assert.Contains("no lee imágenes", noDisponible.Motivo, StringComparison.Ordinal);
+        Assert.True(proveedor.Liberado);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    public async Task Comprobar_ModeloQueLeeImagenesOSinDato_Listo(bool? vision)
+    {
+        var proveedor = new ProveedorFalso(new RespuestaDelModelo("", "vision-ficticio", null), new EstadoDelProveedor.Listo(["vision-ficticio"])) { Vision = vision };
+
+        var estado = await new LectorConModeloDeVision(Local, _ => proveedor).Comprobar(CancellationToken.None);
+
+        Assert.IsType<EstadoDelLector.Listo>(estado);
     }
 
     private static ProveedorFalso Falso(string texto = "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000\n") =>

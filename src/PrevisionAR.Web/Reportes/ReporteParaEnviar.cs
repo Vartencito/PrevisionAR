@@ -12,6 +12,12 @@ public sealed record ReporteParaEnviar(string Asunto, string Cuerpo, string? Res
 {
     public const int LargoMaximoDelCorreo = 254;
 
+    /// <summary>
+    /// Registros de actividad que el abogado eligió adjuntar (ADR 0020), ya tapados y recortados con
+    /// <see cref="RegistrosParaElReporte.Preparar"/>. Vacío si no los adjuntó: entonces el JSON es el de siempre.
+    /// </summary>
+    public IReadOnlyList<RegistroAdjunto> Registros { get; init; } = [];
+
     // Forma mínima de un correo (algo, arroba, dominio con punto), sin comas, punto y coma, comillas ni <>, que harían
     // de "Responder a" una lista de direcciones. La comprobación real es que la respuesta llegue. Igual en Codigo.gs.
     private static readonly Regex FormaDeCorreo = new(@"^[^@\s,;<>""]+@[^@\s,;<>""]+\.[^@\s,;<>""]+$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -53,13 +59,18 @@ public sealed record ReporteParaEnviar(string Asunto, string Cuerpo, string? Res
         return null;
     }
 
-    /// <summary>El JSON que se envía: solo "asunto", "cuerpo" y, si hay, "responderA".</summary>
+    /// <summary>El JSON que se envía: solo "asunto", "cuerpo" y, si hay, "responderA" y "registros" (ADR 0020).</summary>
     public string ComoJson()
     {
-        var campos = new Dictionary<string, string> { ["asunto"] = Asunto, ["cuerpo"] = Cuerpo };
+        var campos = new Dictionary<string, object> { ["asunto"] = Asunto, ["cuerpo"] = Cuerpo };
         if (ResponderA is not null)
         {
             campos["responderA"] = ResponderA;
+        }
+
+        if (Registros.Count > 0)
+        {
+            campos["registros"] = Registros.Select(r => new Dictionary<string, string> { ["nombre"] = r.Nombre, ["contenido"] = r.Contenido }).ToList();
         }
 
         return JsonSerializer.Serialize(campos);

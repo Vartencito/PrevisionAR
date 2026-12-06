@@ -31,6 +31,12 @@ internal sealed class ManejadorHttpFalso : HttpMessageHandler
             ? Json(HttpStatusCode.OK, modelos)
             : Json(estadoDelChat, chat)));
 
+    /// <summary>POST /api/show de Ollama responde con el texto y el estado dados; lo demás, como <see cref="ComoOllama"/>.</summary>
+    public static ManejadorHttpFalso ConCapacidades(string show, HttpStatusCode estado = HttpStatusCode.OK) =>
+        new((pedido, _) => Task.FromResult(pedido.RequestUri!.AbsolutePath == "/api/show"
+            ? Json(estado, show)
+            : Json(HttpStatusCode.OK, pedido.RequestUri.AbsolutePath.EndsWith("/models", StringComparison.Ordinal) ? ListaDeModelos : RespuestaCorrecta)));
+
     /// <summary>Un servidor de esta PC que intenta reenviar el pedido a otra dirección.</summary>
     public static ManejadorHttpFalso Redirige(HttpStatusCode estado, string destino) =>
         new((_, _) =>

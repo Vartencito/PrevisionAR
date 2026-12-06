@@ -543,4 +543,75 @@ public class ProveedorCompatibleConOpenAITests
 
         Assert.Equal(0, manejador.Pedidos);
     }
+
+    [Fact]
+    public async Task Pedir_ModeloQueNoAceptaImagenes_ModeloSinVisionConMensajeClaro()
+    {
+        const string Rechazo = """{"error":{"message":"Multimodal data provided, but model does not support multimodal requests.","type":"invalid_request_error"}}""";
+        using var manejador = ManejadorHttpFalso.ComoOllama(chat: Rechazo, estadoDelChat: HttpStatusCode.BadRequest);
+        using var proveedor = Proveedor(manejador);
+
+        var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.ModeloSinVision, respuesta.Problema!.Tipo);
+        Assert.Contains("no lee imágenes", respuesta.Problema.Mensaje, StringComparison.Ordinal);
+        Assert.Contains("llama3.2:3b", respuesta.Problema.Mensaje, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Pedir_ErrorConMensajeDelServidor_LoMuestraJuntoAlCodigo()
+    {
+        using var manejador = ManejadorHttpFalso.ComoOllama(chat: """{"error":"memoria insuficiente"}""", estadoDelChat: HttpStatusCode.InternalServerError);
+        using var proveedor = Proveedor(manejador);
+
+        var respuesta = await proveedor.Pedir(DosMensajes, null, CancellationToken.None);
+
+        Assert.Equal(TipoDeProblema.RespuestaInvalida, respuesta.Problema!.Tipo);
+        Assert.Equal("El servidor respondió con un error (500): memoria insuficiente", respuesta.Problema.Mensaje);
+    }
+
+    [Theory]
+    [InlineData("""{"capabilities":["completion","vision"]}""", true)]
+    [InlineData("""{"capabilities":["completion","tools"]}""", false)]
+    [InlineData("""{"modelfile":"..."}""", null)]
+    [InlineData("no es json", null)]
+    public async Task LeeImagenes_RespuestaDeOllama_SegunCapacidades(string show, bool? esperado)
+    {
+        using var manejador = ManejadorHttpFalso.ConCapacidades(show);
+        using var proveedor = Proveedor(manejador);
+
+        var leeImagenes = await proveedor.LeeImagenes(CancellationToken.None);
+
+        Assert.Equal(esperado, leeImagenes);
+        Assert.Equal("http://127.0.0.1:11434/api/show", manejador.UltimoPedido!.RequestUri!.AbsoluteUri);
+        Assert.Contains("\"model\":\"llama3.2:3b\"", manejador.UltimoCuerpo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LeeImagenes_ServidorSinApiShow_Null()
+    {
+        using var manejador = ManejadorHttpFalso.ConCapacidades("{}", HttpStatusCode.NotFound);
+        using var proveedor = Proveedor(manejador);
+
+        Assert.Null(await proveedor.LeeImagenes(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task LeeImagenes_ServidorApagado_Null()
+    {
+        using var manejador = ManejadorHttpFalso.Apagado();
+        using var proveedor = Proveedor(manejador);
+
+        Assert.Null(await proveedor.LeeImagenes(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task LeeImagenes_DireccionExterna_NingunPedidoHttp()
+    {
+        using var manejador = ManejadorHttpFalso.ConCapacidades("""{"capabilities":["vision"]}""");
+        using var proveedor = Proveedor(manejador, ExternaAceptada);
+
+        Assert.Null(await proveedor.LeeImagenes(CancellationToken.None));
+        Assert.Equal(0, manejador.Pedidos);
+    }
 }

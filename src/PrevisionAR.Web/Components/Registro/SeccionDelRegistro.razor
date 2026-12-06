@@ -1,0 +1,125 @@
+@using PrevisionAR.Web.Guardado
+@inject RegistroDeActividad RegistroDeActividad
+@inject ConfiguracionDelRegistro ConfiguracionDelRegistro
+@inject ILogger<SeccionDelRegistro> Registro
+
+@* ADR 0020: el registro de actividad anota los pasos del programa (sin datos personales) para encontrar errores. *@
+<section>
+    <h2>Registro de actividad</h2>
+    <p>
+        El programa anota en esta PC los pasos que hace (por ejemplo, "lectura del PRPA: 12 páginas, 2 con problemas") para
+        poder encontrar la causa de un error. Los pasos que anota <strong>no llevan</strong> nombres, CUIL, DNI, importes,
+        el texto de los documentos ni lo que escribe en el asistente (un error técnico inesperado podría incluir un
+        fragmento: por eso, si lo adjunta a un reporte, se tapa antes). Los archivos se guardan @RegistroDeActividad.DiasQueSeGuardan días y
+        se borran solos. Nunca salen de su PC, salvo que usted los adjunte al reportar un problema.
+    </p>
+
+    <p>
+        <label>
+            <input @key="_intento" type="checkbox" checked="@_opciones.Activado" @onchange="CambiarActivado" />
+            Anotar la actividad del programa
+        </label>
+        <br />
+        <label>
+            <input @key="_intento" type="checkbox" checked="@_opciones.Detallado" disabled="@(!_opciones.Activado)" @onchange="CambiarDetallado" />
+            Detallado (anota también cada página leída; úselo solo si se lo piden para investigar un error)
+        </label>
+    </p>
+
+    <p class="nota">Carpeta: <code>@RegistroDeActividad.Carpeta</code></p>
+
+    @if (_archivos.Count == 0)
+    {
+        <p class="nota">Todavía no hay registros guardados.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var archivo in _archivos)
+            {
+                <li>@archivo.Dia.ToString("dd/MM/yyyy"): @Tamanio(archivo.Tamanio)</li>
+            }
+        </ul>
+        <p>
+            <button type="button" @onclick="Borrar">Borrar los registros</button>
+        </p>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+    else if (_aviso is not null)
+    {
+        <p class="nota" role="status">@_aviso</p>
+    }
+</section>
+
+@code {
+    private OpcionesDelRegistro _opciones = OpcionesDelRegistro.PorDefecto;
+    private IReadOnlyList<ArchivoDeRegistro> _archivos = [];
+    private string? _error;
+    private string? _aviso;
+    private int _intento;
+
+    protected override void OnInitialized()
+    {
+        _opciones = RegistroDeActividad.Opciones;
+        _archivos = RegistroDeActividad.Archivos();
+    }
+
+    private void CambiarActivado(ChangeEventArgs e) => Guardar(_opciones with { Activado = e.Value is true });
+
+    private void CambiarDetallado(ChangeEventArgs e) => Guardar(_opciones with { Detallado = e.Value is true });
+
+    private void Guardar(OpcionesDelRegistro opciones)
+    {
+        _error = null;
+        _aviso = null;
+        try
+        {
+            ConfiguracionDelRegistro.Guardar(opciones);
+            // Se anota antes de apagar (si se desactiva) y después de prender (si se activa): queda constancia del cambio.
+            if (!opciones.Activado)
+            {
+                Registro.ConfiguracionGuardada("registro de actividad desactivado");
+            }
+
+            RegistroDeActividad.Aplicar(opciones);
+            if (opciones.Activado)
+            {
+                Registro.ConfiguracionGuardada(opciones.Detallado ? "registro de actividad detallado" : "registro de actividad normal");
+            }
+
+            _opciones = opciones;
+            _aviso = "Guardado.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _error = "No se pudo guardar la preferencia en la carpeta de datos del programa. Revise que haya espacio y permisos.";
+        }
+
+        _intento++;
+        _archivos = RegistroDeActividad.Archivos();
+    }
+
+    private void Borrar()
+    {
+        _error = null;
+        var quedan = RegistroDeActividad.BorrarTodo();
+        _archivos = RegistroDeActividad.Archivos();
+        if (quedan == 0)
+        {
+            _aviso = "Registros borrados.";
+        }
+        else
+        {
+            _aviso = null;
+            _error = $"No se pudieron borrar {quedan} archivo(s). Cierre los programas que los tengan abiertos y vuelva a intentar.";
+        }
+    }
+
+    private static string Tamanio(long bytes) => bytes < 1024 * 1024
+        ? $"{Math.Max(1, bytes / 1024)} KB"
+        : $"{bytes / (1024.0 * 1024):0.0} MB";
+}

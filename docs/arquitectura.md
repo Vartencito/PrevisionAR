@@ -30,6 +30,8 @@ Regla general: la arquitectura más simple que alcanza hoy, con el camino de cre
 
 **Lectura de PDF escaneados (ADR 0019, aceptado; se hace en 7 PR):** la Web y sus tests pasan a compilar para Windows (`net10.0-windows10.0.19041.0`) para usar el lector de texto de Windows; Motor y Asistente siguen en `net10.0`. Todo el código de Windows vive en `Web/Lectura/Windows/`. Tres lectores detrás de `ILectorDeImagenes` (`Web/Lectura/`): A, Windows (por defecto); B, modelo de visión local, y C, modelo de visión externo con permiso por envío, los dos por el proveedor del Asistente. **Leer solo produce texto**: entra por el mismo cuadro de R009 y el mismo importador que lo pegado a mano (test de arquitectura).
 
+**Registro de actividad (ADR 0020, aceptado):** un `ILoggerProvider` propio (`Web/Guardado/RegistroDeActividad.cs`, sin paquetes nuevos) escribe un archivo por día en `%LOCALAPPDATA%\PrevisionAR\registro\` (14 días, 10 MB por día). Los mensajes se declaran en `Web/Registro/MensajesDelRegistro.cs` con `[LoggerMessage]` y nunca llevan nombres, CUIL, DNI, importes ni texto de documentos. Opcional en "Configuración" (`registro.json`). "Reportar un problema" puede adjuntar los 4 más recientes, tapados por `Web/Reportes/RegistrosParaElReporte.cs` (puro) y mostrados antes de enviar.
+
 ## Principios de Clean Architecture que ya se cumplen
 
 | Principio | Cómo se cumple | Quién lo controla |

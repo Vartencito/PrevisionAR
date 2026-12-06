@@ -33,7 +33,12 @@ public sealed class LectorConModeloDeVision(
         {
             return await proveedor.Comprobar(cancelacion).ConfigureAwait(false) switch
             {
-                EstadoDelProveedor.Listo => new EstadoDelLector.Listo(),
+                // Instalado no alcanza: un modelo solo de texto rechaza las fotos (o inventaría la transcripción).
+                EstadoDelProveedor.Listo => await proveedor.LeeImagenes(cancelacion).ConfigureAwait(false) == false
+                    ? new EstadoDelLector.NoDisponible(
+                        ProveedorCompatibleConOpenAI.MensajeModeloSinVision(configuracion.Modelo),
+                        ["Instale un modelo de visión (en la biblioteca de Ollama figuran con la etiqueta \"vision\"), escriba su nombre en Configuración y vuelva a probar."])
+                    : new EstadoDelLector.Listo(),
                 EstadoDelProveedor.FaltaElModelo falta => new EstadoDelLector.NoDisponible(
                     $"El modelo {falta.Modelo} no está instalado.",
                     [$"Abra una terminal y escriba: ollama pull {falta.Modelo}", "Cuando termine, vuelva a probar."]),

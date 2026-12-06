@@ -6,6 +6,7 @@
 @inject FabricaDeLectores Fabrica
 @inject ICifradoDeLaClave Cifrado
 @inject BaseDeCasos Base
+@inject ILogger<LectorDePaginasEscaneadas> Registro
 
 @*
     ADR 0019: lee las páginas escaneadas con el lector elegido en "Configuración". Con la opción C, antes de que salga
@@ -84,7 +85,47 @@
     /// </summary>
     public async Task<DocumentoLeido> Leer(LecturaDePdf pdf, TipoDeDocumento tipo, IProgress<(int Pagina, int Total)>? avance, CancellationToken cancelacion)
     {
+        ArgumentNullException.ThrowIfNull(pdf);
+
+        // ADR 0020: cuántas páginas, con qué lector, cuánto tardó y qué problemas hubo. Nunca el texto leído.
+        var documento = tipo == TipoDeDocumento.Prpa ? "PRPA" : "historia laboral";
         var preferencia = ConfiguracionDeLectura.Leer().Preferencia;
+        var escaneadas = pdf.PaginasSinTexto.Count;
+        Registro.LecturaEmpieza(documento, pdf.Paginas.Count, pdf.Paginas.Count - escaneadas, escaneadas, preferencia.Descripcion);
+        // Se avisa en el mismo momento que antes (sin otro salto de hilo) y además se anota en el registro detallado.
+        var conRegistro = new AvanceConRegistro(p =>
+        {
+            Registro.LeyendoPagina(documento, p.Pagina, p.Total, preferencia.Descripcion);
+            avance?.Report(p);
+        });
+        var reloj = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var leido = await LeerConElLector(pdf, tipo, preferencia, conRegistro, cancelacion);
+            foreach (var problema in leido.Problemas)
+            {
+                Registro.ProblemaDeLectura(documento, problema);
+            }
+
+            Registro.LecturaTermina(documento, reloj.Elapsed.TotalSeconds, leido.Lineas.Count, leido.PaginasLeidasConElLector, leido.PaginasEscaneadas, leido.Problemas.Count);
+            return leido;
+        }
+        catch (OperationCanceledException)
+        {
+            Registro.LecturaCancelada(documento, cancelacion.IsCancellationRequested
+                ? "la canceló el abogado"
+                : "no se confirmó el envío o el lector no respondió a tiempo");
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Registro.ErrorDeLectura(documento, ex);
+            throw;
+        }
+    }
+
+    private async Task<DocumentoLeido> LeerConElLector(LecturaDePdf pdf, TipoDeDocumento tipo, PreferenciaDeLectura preferencia, IProgress<(int Pagina, int Total)>? avance, CancellationToken cancelacion)
+    {
         Descripcion = preferencia.Descripcion;
         var local = Fabrica.Crear(preferencia);
         if (preferencia.Lector != LectorElegido.C || pdf.PaginasSinTexto.Count == 0)
@@ -176,6 +217,11 @@
     }
 
     private static string Tamanio(int bytes) => bytes >= 1024 * 1024 ? $"{bytes / (1024.0 * 1024):0.0} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+
+    private sealed class AvanceConRegistro(Action<(int Pagina, int Total)> informar) : IProgress<(int Pagina, int Total)>
+    {
+        public void Report((int Pagina, int Total) value) => informar(value);
+    }
 
     /// <summary>Lo que se muestra mientras se espera la respuesta. Arranca con todas marcadas.</summary>
     private sealed class Confirmacion(EnvioPreparado preparado, string destino, string modelo)

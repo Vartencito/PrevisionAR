@@ -116,6 +116,17 @@ public class ComputoDeServiciosBordesTests
     }
 
     [Fact]
+    public void Calcular_FechasInvertidas_MotivoSinElEmpleador()
+    {
+        var invalido = new PeriodoDeServicio("Empresa \"La Unión\": sucursal", new DateOnly(2000, 12, 31), new DateOnly(2000, 1, 1), TipoDeServicio.RelacionDeDependencia, OrigenDelServicio.ConAportes);
+
+        var error = Assert.Throws<HistoriaLaboralInvalidaException>(() => Calcular(FechaDeCalculo, invalido));
+
+        Assert.Equal("la fecha hasta es anterior a la fecha desde.", error.Motivo);
+        Assert.Contains("La Unión", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void HistoriaLaboral_ListaOriginalModificada_NoCambiaLaHistoria()
     {
         var lista = new List<PeriodoDeServicio> { Periodo("A", "2000-01-01", "2000-12-31") };

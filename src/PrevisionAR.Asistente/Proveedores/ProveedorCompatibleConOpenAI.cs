@@ -156,8 +156,16 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
 
             if (!respuesta.IsSuccessStatusCode)
             {
+                var detalle = MensajeDeError(texto);
+                if (EsRechazoDeImagenes(detalle))
+                {
+                    return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.ModeloSinVision, MensajeModeloSinVision(modelo));
+                }
+
                 return RespuestaDelModelo.Fallida(modelo, TipoDeProblema.RespuestaInvalida,
-                    $"El servidor respondió con un error ({(int)respuesta.StatusCode}).");
+                    detalle is null
+                        ? $"El servidor respondió con un error ({(int)respuesta.StatusCode})."
+                        : $"El servidor respondió con un error ({(int)respuesta.StatusCode}): {detalle}");
             }
 
             return LeerRespuesta(texto, modelo)
@@ -177,7 +185,98 @@ public sealed class ProveedorCompatibleConOpenAI : IProveedorDeIA, IDisposable
         }
     }
 
+    /// <summary>
+    /// Pregunta a Ollama las capacidades del modelo (POST /api/show, que no es parte de la API de OpenAI): si entre
+    /// ellas está "vision", lee imágenes. Solo con una dirección de esta PC: a un servidor externo no se le manda nada
+    /// fuera de lo ya permitido. Cualquier otra respuesta (otro servidor, error, sin "capabilities") da null.
+    /// </summary>
+    public async Task<bool?> LeeImagenes(CancellationToken cancelacion)
+    {
+        if (EsExterno)
+        {
+            return null;
+        }
+
+        using var tope = TopeDeTiempo(cancelacion);
+        try
+        {
+            using var pedido = new HttpRequestMessage(HttpMethod.Post, new Uri(_configuracion.Direccion, "/api/show"))
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new { model = _configuracion.Modelo }), Encoding.UTF8, "application/json"),
+            };
+            using var respuesta = await _cliente.SendAsync(pedido, tope.Token).ConfigureAwait(false);
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            using var documento = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync(tope.Token).ConfigureAwait(false));
+            if (documento.RootElement.ValueKind != JsonValueKind.Object
+                || !documento.RootElement.TryGetProperty("capabilities", out var capacidades)
+                || capacidades.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            return capacidades.EnumerateArray().Any(c => c.ValueKind == JsonValueKind.String && c.GetString() == "vision");
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (OperationCanceledException) when (tope.IsCancellationRequested && !cancelacion.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Lo que se le dice al abogado cuando el modelo elegido no lee imágenes.</summary>
+    public static string MensajeModeloSinVision(string modelo) =>
+        $"El modelo \"{modelo}\" no lee imágenes (es solo de texto). Elija en Configuración un modelo de visión, por ejemplo: ollama pull gemma3:4b";
+
     public void Dispose() => _cliente.Dispose();
+
+    /// <summary>
+    /// El mensaje de error del servidor, en la forma de OpenAI ({"error":{"message":"..."}}) o de Ollama
+    /// ({"error":"..."}), recortado. Null si no viene ninguno.
+    /// </summary>
+    internal static string? MensajeDeError(string texto)
+    {
+        const int Largo = 200;
+        try
+        {
+            using var documento = JsonDocument.Parse(texto);
+            if (documento.RootElement.ValueKind != JsonValueKind.Object || !documento.RootElement.TryGetProperty("error", out var error))
+            {
+                return null;
+            }
+
+            var mensaje = error.ValueKind switch
+            {
+                JsonValueKind.String => error.GetString(),
+                JsonValueKind.Object when error.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String => m.GetString(),
+                _ => null,
+            };
+            return string.IsNullOrWhiteSpace(mensaje) ? null : mensaje.Length <= Largo ? mensaje : mensaje[..Largo] + "…";
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Ollama dice "Multimodal data provided, but model does not support multimodal requests"; otros servidores, que el
+    /// modelo no admite imágenes. Se reconoce por las palabras, sin depender del código HTTP.
+    /// </summary>
+    internal static bool EsRechazoDeImagenes(string? mensaje) =>
+        mensaje is not null
+        && (mensaje.Contains("multimodal", StringComparison.OrdinalIgnoreCase)
+            || (mensaje.Contains("image", StringComparison.OrdinalIgnoreCase) && mensaje.Contains("support", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// Cuerpo JSON escrito a mano, campo por campo, para que el mismo pedido dé siempre los mismos bytes.

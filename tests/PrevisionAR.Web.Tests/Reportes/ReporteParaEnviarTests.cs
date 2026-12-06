@@ -52,6 +52,22 @@ public class ReporteParaEnviarTests
         Assert.Equal(["asunto", "cuerpo"], json.RootElement.EnumerateObject().Select(p => p.Name).Order());
     }
 
+    [Fact]
+    public void ComoJson_ConRegistros_LlevaNombreYContenidoDeCadaUno()
+    {
+        var reporte = new ReporteParaEnviar("[Previsión AR] Problema – v0.4.1", "Texto", null)
+        {
+            Registros = [new RegistroAdjunto("previsionar-2026-12-06.log", "línea 1\nlínea 2")],
+        };
+
+        using var json = JsonDocument.Parse(reporte.ComoJson());
+
+        Assert.Equal(["asunto", "cuerpo", "registros"], json.RootElement.EnumerateObject().Select(p => p.Name).Order());
+        var registro = Assert.Single(json.RootElement.GetProperty("registros").EnumerateArray());
+        Assert.Equal("previsionar-2026-12-06.log", registro.GetProperty("nombre").GetString());
+        Assert.Equal("línea 1\nlínea 2", registro.GetProperty("contenido").GetString());
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData("", null)]

@@ -48,6 +48,10 @@ Pegue el código nuevo, guarde y vaya a **Implementar** → **Gestionar implemen
 elija **Nueva versión** → **Implementar**. Así **la URL no cambia** y los programas instalados siguen funcionando.
 Una "Nueva implementación" crearía otra URL y obligaría a sacar una versión nueva del programa.
 
+**Registros adjuntos (ADR 0020):** desde la versión del programa que agrega "Adjuntar el registro de actividad", el
+script adjunta al correo hasta 4 archivos `previsionar-AAAA-MM-DD.log`. Para que lleguen hay que actualizar el script
+con **Nueva versión**, como se explica arriba. Hasta entonces, el script viejo manda el correo igual, sin los adjuntos.
+
 ## Si llega spam
 
 La URL es pública. El script descarta lo que no tiene el formato del programa y acepta como mucho 50 reportes por

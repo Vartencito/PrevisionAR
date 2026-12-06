@@ -20,6 +20,12 @@ public interface IProveedorDeIA
     /// Una dirección externa solo envía con el aviso aceptado y un permiso que cubra ese pedido (ADR 0019, decisión 4).
     /// </summary>
     Task<RespuestaDelModelo> Pedir(PedidoAlModelo pedido, PermisoDeEnvio? permiso, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Si el modelo configurado lee imágenes: verdadero o falso cuando el servidor lo informa (Ollama lo hace), null
+    /// cuando no se sabe. No manda datos de casos. Por defecto, null: un proveedor que no lo sabe no inventa la respuesta.
+    /// </summary>
+    Task<bool?> LeeImagenes(CancellationToken cancelacion) => Task.FromResult<bool?>(null);
 }
 
 /// <summary>Quién dijo cada mensaje. En la API son "user" y "assistant".</summary>
@@ -89,6 +95,9 @@ public enum TipoDeProblema
 
     /// <summary>La dirección no es de esta PC y el envío afuera todavía no está habilitado.</summary>
     ExternoNoHabilitado,
+
+    /// <summary>Se mandó una imagen y el servidor dice que el modelo no las acepta (es solo de texto).</summary>
+    ModeloSinVision,
 }
 
 /// <summary>Resultado de <see cref="IProveedorDeIA.Comprobar"/>.</summary>

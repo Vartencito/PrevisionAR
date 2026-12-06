@@ -11,6 +11,7 @@
 @using PrevisionAR.Web.Guardado
 @using PrevisionAR.Web.Importacion
 @inject IJSRuntime JS
+@inject ILogger<Home> Registro
 @inject BaseDeCasos Base
 @inject NavigationManager Navegacion
 @implements IDisposable
@@ -483,6 +484,9 @@
         {
             var datos = _caso.ADatosDelCaso();
             var evaluacion = EvaluacionDeDerecho.Evaluar(datos);
+            Registro.ComputoCalculado(datos.Historia.Periodos.Count, evaluacion.Pbu.TieneDerecho
+                ? "cumple los requisitos de la PBU"
+                : $"no cumple (edad: {(evaluacion.Pbu.CumpleEdad ? "sí" : "no")}; servicios: {(evaluacion.Pbu.CumpleServicios ? "sí" : "no")})");
             var contenido = Contenido(_caso);
             _calculo = new CalculoHecho(datos, evaluacion, Hoy, _caso.Referencia, contenido, ArchivoDeCasos.Abrir(contenido).Caso
                 ?? throw new InvalidOperationException("No se pudo copiar el caso recién calculado."));
@@ -495,10 +499,13 @@
         }
         catch (HistoriaLaboralInvalidaException ex)
         {
+            // Solo el motivo: el mensaje para la pantalla lleva el nombre del empleador, que no va al registro.
+            Registro.ComputoRechazado("historia laboral inválida: " + ex.Motivo);
             _error = ex.Message;
         }
         catch (DatosPersonalesInvalidosException ex)
         {
+            Registro.ComputoRechazado(ex.Message);
             _error = ex.Message;
         }
     }
@@ -575,9 +582,11 @@
         try
         {
             _importacion = ImportadorDeHistoriaLaboral.Leer(_textoAImportar);
+            Registro.HistoriaImportada("texto", _importacion.Periodos.Count, _importacion.NoLeidas.Count);
         }
         catch (RegexMatchTimeoutException)
         {
+            Registro.HistoriaImportada("texto con un formato que no se pudo leer", 0, 0);
             _mensajeImportacion = "El texto tiene un formato que el programa no puede leer. Cargue los períodos a mano.";
             return;
         }
@@ -616,8 +625,9 @@
             await flujo.CopyToAsync(memoria);
             bytes = memoria.ToArray();
         }
-        catch (IOException)
+        catch (IOException ex)
         {
+            Registro.PdfNoSeAbrio("historia laboral", ex.Message);
             _mensajeImportacion = "No se pudo leer el archivo. Intente elegirlo de nuevo.";
             return;
         }
@@ -638,12 +648,14 @@
         }
         catch (TimeoutException)
         {
+            Registro.PdfNoSeAbrio("historia laboral", "tardó demasiado en abrirse.");
             _mensajeImportacion = "El PDF tarda demasiado en leerse. Copie su texto y péguelo en el cuadro.";
             return;
         }
 
         if (lectura.Error is not null)
         {
+            Registro.PdfNoSeAbrio("historia laboral", lectura.Error);
             _mensajeImportacion = lectura.Error;
             return;
         }

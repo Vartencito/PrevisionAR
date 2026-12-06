@@ -5,6 +5,8 @@
 @inject IJSRuntime JS
 @inject ClienteDelBuzonDeReportes Buzon
 @inject CorreoParaRespuestas CorreoGuardado
+@inject RegistroDeActividad RegistroDeActividad
+@inject ILogger<ReportarProblema> Registro
 
 <PageTitle>Previsión AR — Reportar un problema</PageTitle>
 
@@ -52,6 +54,17 @@
     {
         <p class="aviso" role="alert">@_errorDelCorreo</p>
     }
+
+    @* ADR 0020: adjuntar los registros es opcional y empieza sin marcar. Se tapan los datos personales y se ven antes de enviar. *@
+    <p>
+        <label>
+            <input type="checkbox" checked="@_adjuntar" disabled="@_enviando" @onchange="CambiarAdjuntar" />
+            Adjuntar el registro de actividad de los últimos días (ayuda a encontrar el error)
+        </label><br />
+        <small>Son los pasos que anotó el programa, que no llevan datos de sus casos (aunque un error técnico
+            inesperado podría incluir un fragmento). Por eso se tapan CUIL, DNI, correos, teléfonos, números largos y su
+            usuario de Windows. Puede ver todo en la vista previa antes de enviar.</small>
+    </p>
 }
 
 @if (_detectados.Count > 0)
@@ -87,6 +100,32 @@ else if (_correo is null)
         }
         <p><strong>Asunto:</strong> @_correo.Asunto</p>
         <textarea class="texto-reporte" rows="14" readonly aria-label="Cuerpo del correo">@_correo.Cuerpo</textarea>
+
+        @if (_adjuntar && !_porCorreo)
+        {
+            @if (_registros.Count == 0)
+            {
+                <p class="nota">@(_errorDeLosRegistros ?? "No hay registros de actividad para adjuntar: se envía solo el mensaje.")</p>
+            }
+            else
+            {
+                <p><strong>Adjuntos (@_registros.Count):</strong></p>
+                @foreach (var registro in _registros)
+                {
+                    <details>
+                        <summary>@registro.Nombre (@Math.Max(1, System.Text.Encoding.UTF8.GetByteCount(registro.Contenido) / 1024) KB)</summary>
+                        <textarea class="texto-reporte" rows="12" readonly aria-label="Contenido de @registro.Nombre">@registro.Contenido</textarea>
+                    </details>
+                }
+            }
+        }
+        else if (_adjuntar && _porCorreo)
+        {
+            <p class="nota">
+                Desde su correo no se adjuntan los registros solos. Si quiere mandarlos, adjunte los archivos más recientes de
+                la carpeta <code>@RegistroDeActividad.Carpeta</code>.
+            </p>
+        }
 
         @if (_resultado == ResultadoDelEnvio.Enviado)
         {
@@ -179,6 +218,9 @@ else
     private ResultadoDelEnvio? _resultado;
     private bool _enviando;
     private string? _errorDelCorreo;
+    private bool _adjuntar;
+    private IReadOnlyList<RegistroAdjunto> _registros = [];
+    private string? _errorDeLosRegistros;
 
     /// <summary>Verdadero si se envía desde el correo del abogado: buzón sin publicar, envío fallido o porque lo eligió.</summary>
     private bool _porCorreo;
@@ -192,6 +234,12 @@ else
     private void CambiarCorreo(ChangeEventArgs e)
     {
         _responderA = e.Value?.ToString() ?? "";
+        Descartar();
+    }
+
+    private void CambiarAdjuntar(ChangeEventArgs e)
+    {
+        _adjuntar = e.Value is true;
         Descartar();
     }
 
@@ -217,6 +265,8 @@ else
         _correoValidado = null;
         _resultado = null;
         _errorDelCorreo = null;
+        _registros = [];
+        _errorDeLosRegistros = null;
         _porCorreo = !Buzon.EstaConfigurado;
     }
 
@@ -252,8 +302,23 @@ else
     }
 
     // La hora es la de la PC (la Web sí puede leer el reloj; el motor no).
-    private void Armar() =>
+    private void Armar()
+    {
         _correo = CorreoDeReporte.Armar(_tipo, _texto, new DatosDelReporte(VersionDeLaApp.Actual, DateTime.Now, Desde));
+        _registros = [];
+        _errorDeLosRegistros = null;
+        if (_adjuntar && Buzon.EstaConfigurado)
+        {
+            try
+            {
+                _registros = RegistrosParaElReporte.Preparar(RegistroDeActividad.LeerLosMasRecientes(RegistrosParaElReporte.MaximoDeArchivos));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.RegularExpressions.RegexMatchTimeoutException)
+            {
+                _errorDeLosRegistros = "No se pudieron preparar los registros de actividad: se envía solo el mensaje.";
+            }
+        }
+    }
 
     private async Task Enviar()
     {
@@ -267,11 +332,14 @@ else
         // el resultado de este envío no se aplica a otra.
         var correoEnviado = _correo;
         var responderA = _correoValidado;
+        var registros = _adjuntar ? _registros : [];
         _enviando = true;
         ResultadoDelEnvio resultado;
         try
         {
-            resultado = await Buzon.Enviar(ReporteParaEnviar.Desde(correoEnviado, responderA), CancellationToken.None);
+            var reporte = ReporteParaEnviar.Desde(correoEnviado, responderA) with { Registros = registros };
+            resultado = await Buzon.Enviar(reporte, CancellationToken.None);
+            Registro.ReporteEnviado(resultado.ToString(), registros.Count);
         }
         finally
         {

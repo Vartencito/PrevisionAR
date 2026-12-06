@@ -3,6 +3,7 @@
 @inject ConfiguracionDeLectura ConfiguracionDeLectura
 @inject FabricaDeLectores Fabrica
 @inject ICifradoDeLaClave Cifrado
+@inject ILogger<ConfiguracionDeLaLectura> Registro
 @implements IDisposable
 
 @* ADR 0019: cómo se leen los PDF escaneados (el PRPA y la historia laboral). A por defecto; C con aviso y permiso en cada envío. *@
@@ -296,6 +297,7 @@
         try
         {
             ConfiguracionDeLectura.Guardar(preferencia);
+            Registro.ConfiguracionGuardada($"lector de PDF escaneados: {preferencia.Descripcion}");
             _guardada = preferencia;
             Mostrar(preferencia);
             _ilegible = false;
@@ -324,6 +326,7 @@
             var estado = preferencia.Lector == LectorElegido.C
                 ? await ProbarLaNube(preferencia, limite.Token)
                 : await Fabrica.Crear(preferencia).Comprobar(limite.Token);
+            Registro.LectorProbado(preferencia.Descripcion, estado is EstadoDelLector.NoDisponible no ? "no disponible: " + no.Motivo : "listo");
             if (numero == _numeroDePrueba)
             {
                 _prueba = estado;
