@@ -1,6 +1,6 @@
 # R009 — Promedio de las 120 remuneraciones actualizadas (prueba contra ANSES)
 
-- **Estado:** Borrador (2026-12-06). Criterios y casos propuestos. Los puntos **A VALIDAR** esperan al previsionalista y a un PRPA anonimizado.
+- **Estado:** Borrador revisado (ADR 0010) — **implementada** el 2026-12-06 en el motor (`Haber/PromedioDeRemuneraciones`, tests en `Haber/PromedioDeRemuneracionesTests` e `Invariantes/PromedioDeRemuneracionesInvariantesTests`), con la carga de los 120 meses en la pantalla "Control del detalle del beneficio" (`Detalle/RemuneracionesPegadas`). Los puntos **A VALIDAR** esperan al previsionalista y a un PRPA anonimizado.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R005 (normas del haber) y R007 (PC y PAP a partir de los promedios). Es la parte de R005 que **no necesita publicar los índices**: usa el coeficiente de cada mes tal como lo informa ANSES.
 - **Fecha de consulta de las fuentes:** las de R005 (2026-11-26) y R007 (2026-11-27). Pedido del abogado: `docs/conocimiento/reuniones/2026-12-06.md`.

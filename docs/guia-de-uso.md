@@ -35,6 +35,7 @@ Previsión AR es un programa **gratuito y libre** que corre en su computadora co
 - **Informe auditable:** el paso a paso, con la norma que respalda cada regla y la lista de criterios que todavía no confirmó un previsionalista. Se imprime o se guarda como PDF.
 - **Aviso de régimen diferencial o especial:** avisa cuando puede corresponder uno (construcción, docentes, insalubres, aeronavegantes, rurales, etc.), sin calcularlo.
 - **Control del detalle del beneficio:** con los datos del detalle de ANSES, recalcula la PC y la PAP y muestra la diferencia con lo liquidado.
+- **Promedio de las 120 remuneraciones:** con las remuneraciones y los coeficientes del PRPA, calcula el promedio y dice si coincide al centavo con el de ANSES (versión de prueba).
 - **Importa la historia laboral** pegando su texto o abriendo el PDF de ANSES, y propone los períodos para que usted los revise.
 - **Guarda sus casos** en la PC, con papelera, búsqueda y copia de seguridad.
 - **Asistente de IA (opcional):** un chat que explica el informe y responde preguntas sobre sus casos guardados, con un modelo de IA que corre en su PC. No calcula ni decide.
@@ -234,6 +235,21 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
    - **Normas y criterios todavía no confirmados**.
 4. Las solicitudes anteriores al 01/07/2007 quedan fuera de alcance, porque la PAP era del 0,85 %. El programa lo avisa y no calcula.
 5. Esta pantalla no se guarda con el caso: para conservarla, toque **Imprimir informe o guardar como PDF**.
+
+### Probar el promedio con las 120 remuneraciones (versión de prueba)
+
+Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual que el de ANSES. Se puede probar las veces que haga falta: todo corre en su PC.
+
+1. En la misma pantalla, cargue el **"Haber Rel. Dep."** del detalle: es el promedio de ANSES contra el que se compara.
+2. En **Probar el promedio de dependencia con las 120 remuneraciones**, pegue los 120 meses del PRPA, uno por línea: mes/año, remuneración y coeficiente. Por ejemplo: `03/2020 125.000,50 1,234567`. Se pueden copiar de una planilla. **No incluya el aguinaldo.**
+3. Si lo tiene, cargue el **tope**: la base imponible máxima vigente al cese.
+4. Toque **Calcular el promedio**. Aparece:
+   - el promedio calculado y si **coincide al centavo con ANSES** (en verde) o la diferencia (en amarillo);
+   - **Cómo se calculó**, con las normas;
+   - **Mes por mes**: la remuneración, el coeficiente, la actualizada y si se le aplicó el tope. Sirve para encontrar el dato mal cargado.
+5. Si una línea no se entiende, o no son exactamente 120 meses distintos, el programa lo dice y no calcula.
+6. Si no tiene el promedio de ANSES, puede tocar **Usar este promedio como "Haber Rel. Dep."** y después **Controlar** para ver la PC y la PAP.
+7. **Imprimir informe o guardar como PDF** incluye el detalle mes por mes.
 
 ## 12. Asistente de IA: preguntas sobre sus casos
 

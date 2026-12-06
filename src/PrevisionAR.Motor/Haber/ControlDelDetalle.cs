@@ -118,8 +118,7 @@ public static class ControlDelDetalle
         return ((n * dependencia) + (m * autonomos) + (p * (dependencia + autonomos))) / (n + m + p);
     }
 
-    /// <summary>Trunca a centavos. A VALIDAR (pregunta P-35): cinco cuentas de ANSES dan truncado, ninguna redondeado.</summary>
-    private static decimal Truncar(decimal importe) => Math.Round(importe, 2, MidpointRounding.ToZero);
+    private static decimal Truncar(decimal importe) => Centavos.Truncar(importe);
 
     private static void Validar(DetalleDelBeneficio d)
     {
