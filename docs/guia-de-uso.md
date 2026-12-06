@@ -241,8 +241,8 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual que el de ANSES. Se puede probar las veces que haga falta: todo corre en su PC.
 
 1. En la misma pantalla, cargue el **"Haber Rel. Dep."** del detalle: es el promedio de ANSES contra el que se compara.
-2. En **Probar el promedio de dependencia con las 120 remuneraciones**, pegue los 120 meses del PRPA, uno por línea: mes/año, remuneración y coeficiente. Por ejemplo: `03/2020 125.000,50 1,234567`. Se pueden copiar de una planilla. **No incluya el aguinaldo.**
-3. Si lo tiene, cargue el **tope**: la base imponible máxima vigente al cese.
+2. En **Probar el promedio de dependencia con las 120 remuneraciones**, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
+3. Si lo tiene, cargue el **tope**: la base imponible máxima vigente al cese. Si quiere, cargue también la **sumatoria de remuneraciones** de relación de dependencia que figura en el detalle del beneficio: si el promedio no coincide, el programa le dice si la diferencia ya está en la suma (algún mes mal cargado).
 4. Toque **Calcular el promedio**. Aparece:
    - el promedio calculado y si **coincide al centavo con ANSES** (en verde) o la diferencia (en amarillo);
    - **Cómo se calculó**, con las normas;

@@ -1,8 +1,8 @@
 # R009 — Promedio de las 120 remuneraciones actualizadas (prueba contra ANSES)
 
-- **Estado:** Borrador revisado (ADR 0010) — **implementada** el 2026-12-06 en el motor (`Haber/PromedioDeRemuneraciones`, tests en `Haber/PromedioDeRemuneracionesTests` e `Invariantes/PromedioDeRemuneracionesInvariantesTests`), con la carga de los 120 meses en la pantalla "Control del detalle del beneficio" (`Detalle/RemuneracionesPegadas`). Los puntos **A VALIDAR** esperan al previsionalista y a un PRPA anonimizado.
+- **Estado:** Borrador revisado (ADR 0010) — **implementada** el 2026-12-06 en el motor (`Haber/PromedioDeRemuneraciones`, tests en `Haber/PromedioDeRemuneracionesTests` e `Invariantes/PromedioDeRemuneracionesInvariantesTests`), con la carga de los 120 meses en la pantalla "Control del detalle del beneficio" (`Detalle/RemuneracionesPegadas`). El 2026-12-06 se sumó la carga de las líneas del PRPA tal cual (importe original y actualizado) y la comparación con la sumatoria de ANSES (criterios 9 y 10). Los puntos **A VALIDAR** esperan al previsionalista.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
-- **Depende de:** R005 (normas del haber) y R007 (PC y PAP a partir de los promedios). Es la parte de R005 que **no necesita publicar los índices**: usa el coeficiente de cada mes tal como lo informa ANSES.
+- **Depende de:** R005 (normas del haber) y R007 (PC y PAP a partir de los promedios). Es la parte de R005 que **no necesita publicar los índices**: usa el importe actualizado de cada mes tal como lo informa ANSES en el PRPA (o el coeficiente, si el abogado lo tiene).
 - **Fecha de consulta de las fuentes:** las de R005 (2026-11-26) y R007 (2026-11-27). Pedido del abogado: `docs/conocimiento/reuniones/2026-12-06.md`.
 - **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`, sección R009 (códigos R009-n).
 - **Issue:** [#86](https://github.com/Vartencito/PrevisionAR/issues/86) (v0.3).
@@ -25,10 +25,12 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 
 **Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-001 divide la suma de las 120 remuneraciones actualizadas por 120. CD-001, CD-002 y CD-004 truncan los centavos. CD-004 trunca también un promedio.
 
+**PRPA de ejemplo** (aportado por el responsable el 2026-12-06, censurado; **no está en el repo**): el "Detalle de remuneraciones" trae una línea por mes con Año, Fecha desde, Fecha hasta, Cant. meses, moneda, **importe original** e **importe actualizado**. **No trae el coeficiente.** El detalle del beneficio trae la "Sumatoria de Remuneraciones" (relación de dependencia) y el período; ahí, sumatoria ÷ 120 truncada a centavos da exactamente el "Haber Rel. Dep.". Responde la pregunta R009-4 y respalda la convención R009-1.
+
 ## Vigencia
 
 - Remuneraciones en relación de dependencia (art. 24 inc. a). Igual que R007, para beneficios solicitados desde el 01/07/2007.
-- El coeficiente de cada mes lo carga el abogado tal como figura en el PRPA. Así la regla no depende de qué disposición trimestral corresponde.
+- El importe actualizado (o el coeficiente) de cada mes lo carga el abogado tal como figura en el PRPA. Así la regla no depende de qué disposición trimestral corresponde.
 
 ## Excepciones (fuera de esta ficha)
 
@@ -39,12 +41,13 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 
 ## Enunciado
 
-1. El abogado carga, para cada mes: el **mes y año**, la **remuneración** y el **coeficiente de actualización** que informa ANSES. Opcionales: el **tope** (base imponible máxima vigente al cese) y el **promedio de ANSES**.
-2. **Remuneración actualizada** de cada mes = remuneración × coeficiente, sin redondear.
+1. El abogado carga, para cada mes: el **mes y año**, la **remuneración** y, o bien el **importe actualizado** que informa el PRPA, o bien el **coeficiente de actualización**. Opcionales: el **tope** (base imponible máxima vigente al cese), el **promedio de ANSES** y la **sumatoria de ANSES**.
+2. **Remuneración actualizada** de cada mes = el importe actualizado del PRPA, tal cual. Si se cargó el coeficiente, = remuneración × coeficiente, sin redondear. Cuando viene del PRPA, el coeficiente se **deduce** (actualizada ÷ remuneración) solo para mostrarlo.
 3. Si se informó el tope, la remuneración actualizada de cada mes no puede superarlo.
 4. **Promedio** = suma de las 120 remuneraciones actualizadas ÷ 120, **truncado a centavos**.
 5. **Diferencia** = promedio del programa − promedio de ANSES. Si es cero, el informe dice "Coincide al centavo con ANSES".
-6. El programa muestra, mes por mes, la remuneración, el coeficiente, la actualizada y si se le aplicó el tope, con la norma de cada paso.
+6. Si se informó la sumatoria de ANSES, se compara con la suma de las 120 actualizadas que entran en el promedio. Si la suma no coincide, hay un mes mal cargado. Si coincide y el promedio no, la diferencia está en la división o el truncado.
+7. El programa muestra, mes por mes, la remuneración, el coeficiente (cargado o deducido), la actualizada y si se le aplicó el tope, con la norma de cada paso.
 
 ## Criterios de aceptación
 
@@ -56,6 +59,8 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 6. Dado una remuneración o un coeficiente negativos o cero, cuando se calcula, entonces no hay promedio y se marca el mes.
 7. Dado el promedio de ANSES, cuando se calcula, entonces se informa la diferencia; con diferencia cero, "Coincide al centavo con ANSES".
 8. Cada resultado lleva el código R009.
+9. Dado un mes con importe actualizado informado, cuando se calcula, entonces se usa ese importe tal cual (no remuneración × coeficiente) y el coeficiente que se muestra es actualizada ÷ remuneración.
+10. Dada la sumatoria de ANSES, cuando se calcula, entonces se informa la diferencia entre la suma del programa y la de ANSES.
 
 ## Casos de prueba
 
@@ -72,9 +77,13 @@ Datos ficticios, armados para cada criterio.
 | 7 | Caso 1 con coeficiente 0 en 05/2018 | Sin promedio: "05/2018: el coeficiente tiene que ser mayor que cero" | 6 |
 | 8 | Caso 1 con promedio de ANSES 1.499,99 | Diferencia +0,01 | 7 |
 | 9 | Caso 1 con promedio de ANSES 1.500,00 | Diferencia 0: "Coincide al centavo con ANSES" | 7 |
+| 10 | 120 meses con remuneración 1.000,00 e importe actualizado 1.234,5678 | Promedio 1.234,56; coeficiente deducido 1,2345678 (la pantalla lo muestra con 6 decimales: 1,234568) | 9 |
+| 11 | Caso 1 con sumatoria de ANSES 180.000,00 | Diferencia de la suma 0 | 10 |
+| 12 | Caso 1 con sumatoria de ANSES 179.000,00 | Diferencia de la suma +1.000,00 | 10 |
 
 ## Convenciones propuestas (A VALIDAR)
 
 - **Truncar solo el promedio,** no cada remuneración actualizada (R009-1).
 - **El tope se aplica a la remuneración ya actualizada,** mes por mes (R009-2).
 - **El abogado no carga el aguinaldo** (art. 25). La pantalla lo recuerda (R009-3).
+- **La sumatoria de ANSES se compara con la suma después del tope** (cuelga de R009-2). Se compara exacta: en el detalle del beneficio la sumatoria viene con 4 decimales, igual que los importes actualizados del PRPA.

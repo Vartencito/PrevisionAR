@@ -59,13 +59,15 @@
     <section>
         <h2>Probar el promedio de dependencia con las 120 remuneraciones (opcional, ficha R009)</h2>
         <p class="nota">
-            Pegue los 120 meses del PRPA, uno por línea: mes/año, remuneración y coeficiente de actualización
-            (por ejemplo: <code>03/2020 125.000,50 1,234567</code>). Puede copiarlos de una planilla. No incluya el aguinaldo.
-            El programa compara el resultado con el "Haber Rel. Dep." de arriba.
+            Pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea, tal como vienen
+            (por ejemplo: <code>2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000</code>): se usa el importe actualizado de ANSES.
+            También puede pegar mes/año, remuneración y coeficiente (por ejemplo: <code>03/2020 125.000,50 1,234567</code>), copiados de una planilla.
+            No incluya el aguinaldo. El programa compara el resultado con el "Haber Rel. Dep." de arriba.
         </p>
         <textarea rows="8" class="texto-importar" aria-label="Remuneraciones del PRPA" @bind="_remuneracionesPegadas" @bind:after="OlvidarPromedio"></textarea>
         <p>
             <label>Tope: base imponible máxima vigente al cese (opcional): <input type="number" step="0.01" @bind="_tope" @bind:after="OlvidarPromedio" /></label>
+            <label>Sumatoria de remuneraciones de rel. dep. del detalle (opcional): <input type="number" step="0.0001" @bind="_sumatoria" @bind:after="OlvidarPromedio" /></label>
         </p>
         <button type="button" @onclick="CalcularPromedio">Calcular el promedio</button>
         @if (_noLeidas.Count > 0)
@@ -232,6 +234,12 @@
                 @(" · " + (calculo.ComparacionConAnses ?? "Cargue el \"Haber Rel. Dep.\" para compararlo."))
             }
         </p>
+        @if (calculo.ComparacionDeSuma is { } comparacionDeSuma)
+        {
+            <p class="@(calculo.DiferenciaDeSuma == 0m ? "resultado-ok" : "resultado-diferencia")">
+                Suma de las 120 actualizadas: @ConTodasLasCifras(calculo.Suma!.Value) · @comparacionDeSuma
+            </p>
+        }
         @if (_promedioCopiado)
         {
             <p class="nota solo-pantalla">Se copió el promedio al "Haber Rel. Dep.". Toque "Controlar" para calcular la PC y la PAP.</p>
@@ -272,7 +280,7 @@
                         <tr>
                             <td>@mes.Mes.MesYAnio</td>
                             <td>@FormatoDeTexto.Pesos(mes.Mes.Remuneracion)</td>
-                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</td>
+                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))@(mes.Mes.ActualizadaInformada is null ? "" : " (deducido)")</td>
                             <td>@ConTodasLasCifras(mes.Actualizada)</td>
                             <td>@ConTodasLasCifras(mes.Computada)@(mes.TopeAplicado ? " (tope)" : "")</td>
                         </tr>
@@ -306,6 +314,7 @@
     private string? _error;
     private string? _remuneracionesPegadas;
     private decimal? _tope;
+    private decimal? _sumatoria;
     private IReadOnlyList<string> _noLeidas = [];
     private int _cantidadLeida;
     private ResultadoDelPromedio? _promedio;
@@ -320,7 +329,7 @@
         _cantidadLeida = leidas.Meses.Count;
         _promedio = _noLeidas.Count > 0
             ? null
-            : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia });
+            : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia, SumatoriaAnses = _sumatoria });
     }
 
     // Si cambian los datos, el resultado anterior ya no corresponde: se borra para no mostrar una comparación vieja.
