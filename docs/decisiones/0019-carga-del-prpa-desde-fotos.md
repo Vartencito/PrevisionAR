@@ -74,6 +74,8 @@ Precisiones dadas junto con la decisión:
 - **Todo el código que toca Windows** vive en `src/PrevisionAR.Web/Lectura/Windows/OcrDeWindows.cs`. Antes de usar una API de Windows comprueba `OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)`; en Linux (CI) devuelve "no disponible" sin cargar nada de Windows.
 - **Idioma:** usa el reconocedor de español si está instalado (`es-ES`, `es-AR` o cualquier `es-*`); si no, informa "Falta el idioma español del lector de Windows" con los pasos (Configuración de Windows → Hora e idioma → Idioma → Agregar español). Para ubicar renglones y fechas (decisión 5, recorte) sirve cualquier idioma instalado.
 
+**Medido en el PR 1 (06/12/2026):** el zip del programa pasa de 48,6 MB (v0.3.0) a 56,9 MB (+8,3 MB, la proyección de Windows). En esta PC, con el español instalado, el lector leyó la imagen ficticia de prueba (`tests/PrevisionAR.Web.Tests/Lectura/Muestras/prpa-ficticio.png`) en unos 140 ms.
+
 ## Decisión 2 — Piezas y contratos
 
 ### Mapa

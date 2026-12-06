@@ -17,6 +17,11 @@
     <!-- Versión de la app; el workflow de release la reemplaza por la de la etiqueta. Se guarda en los archivos de caso. -->
     <Version>0.1.0</Version>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- ADR 0019: compila para Windows por el lector de texto de imágenes (Windows.Media.Ocr, solo en Lectura/Windows/).
+         Corre en Windows 10 1809 o posterior; EnableWindowsTargeting permite compilar y probar en el CI de Linux. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 
 </Project>
