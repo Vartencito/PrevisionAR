@@ -22,11 +22,25 @@ public static class RequisitosPbu
     public const int MesesDeEdadPorMesDeServicio = 2;
 
     /// <summary>Verifica si la persona cumple los requisitos de la PBU a la fecha de cálculo.</summary>
-    /// <exception cref="DatosPersonalesInvalidosException">Si nació después de la fecha de cálculo.</exception>
+    /// <exception cref="DatosPersonalesInvalidosException">
+    /// Si nació después de la fecha de cálculo, o si alguna de las dos fechas está fuera de <see cref="FechasAdmitidas"/>.
+    /// </exception>
     /// <exception cref="HistoriaLaboralInvalidaException">Si la historia laboral es inválida (R001).</exception>
     public static ResultadoRequisitosPbu Verificar(Persona persona, HistoriaLaboral historia, DateOnly fechaDeCalculo)
     {
         ArgumentNullException.ThrowIfNull(persona);
+
+        // Antes de R001: el cómputo no acepta una fecha de cálculo fuera de rango, y acá se informa como dato inválido.
+        if (!FechasAdmitidas.Contiene(fechaDeCalculo))
+        {
+            throw new DatosPersonalesInvalidosException($"La fecha de cálculo tiene que estar {FechasAdmitidas.Rango}.");
+        }
+
+        if (!FechasAdmitidas.Contiene(persona.FechaDeNacimiento))
+        {
+            throw new DatosPersonalesInvalidosException($"La fecha de nacimiento tiene que estar {FechasAdmitidas.Rango}.");
+        }
+
         if (persona.FechaDeNacimiento > fechaDeCalculo)
         {
             throw new DatosPersonalesInvalidosException("La fecha de nacimiento es posterior a la fecha de cálculo.");

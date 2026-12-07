@@ -49,7 +49,7 @@ Dada una persona (fecha de nacimiento y sexo según el art. 19) y su historia la
 - Sexo según la Ley 24.241, art. 19: hombre | mujer (obligatorio)
 - Historia laboral y fecha de cálculo (las mismas de R001)
 
-**Validación:** fecha de nacimiento posterior a la fecha de cálculo → error.
+**Validación:** fecha de nacimiento posterior a la fecha de cálculo → error. Fecha de nacimiento o de cálculo fuera del 01/01/1900–31/12/2100 → error (validación de datos, igual que en R001).
 
 ## Convenciones (A VALIDAR)
 
