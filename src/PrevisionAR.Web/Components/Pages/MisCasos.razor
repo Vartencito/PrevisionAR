@@ -2,7 +2,10 @@
 @using System.Text
 @using PrevisionAR.Web.Casos
 @using PrevisionAR.Web.Guardado
+@using PrevisionAR.Web.Planillas
+@using PrevisionAR.Web.Registro
 @inject BaseDeCasos Base
+@inject ILogger<MisCasos> Registro
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -73,6 +76,139 @@ else
     }
 
     <p><a href="papelera">Papelera</a> (los casos borrados se eliminan al abrir el programa, cumplidos @BaseDeCasos.DiasEnLaPapelera días).</p>
+}
+
+@if (Base.Preparacion.EstaLista)
+{
+    @* ADR 0022: llevarse todos los casos a una planilla u otro programa. Se arma en memoria: la app no guarda copia. *@
+    <section aria-labelledby="titulo-exportar">
+        <h2 id="titulo-exportar">Exportar todos los casos</h2>
+        <p class="nota">
+            Para llevarse sus casos a una planilla o a otro programa. Los casos de la papelera no se exportan.
+        </p>
+        <p class="aviso">
+            Los archivos exportados tienen los datos de todos sus casos y no están cifrados: guárdelos en un lugar seguro.
+        </p>
+
+        @if (_casos.Count == 0)
+        {
+            <p class="nota">Todavía no hay casos para exportar.</p>
+        }
+
+        @* Una opción por renglón, con su botón y para qué sirve: Excel es la más común, por eso es la principal. *@
+        <ul class="opciones-de-exportacion">
+            <li>
+                <button type="button" class="principal" @onclick="ExportarTodosAExcel" disabled="@(_casos.Count == 0)" aria-describedby="detalle-excel">Exportar todos a Excel</button>
+                <span id="detalle-excel" class="nota">
+                    Una hoja con cada caso y su resultado (calculado al exportar) y otra con cada período de la historia laboral.
+                </span>
+            </li>
+            <li>
+                <button type="button" @onclick="ExportarTodosACsv" disabled="@(_casos.Count == 0)" aria-describedby="detalle-csv">Exportar todos a CSV</button>
+                <span id="detalle-csv" class="nota">Las mismas dos hojas que el Excel, como archivos CSV dentro de un .zip.</span>
+            </li>
+            <li>
+                <button type="button" @onclick="ExportarTodosEnFormatoPrevisionAR" disabled="@(_casos.Count == 0)" aria-describedby="detalle-previsionar">Exportar todos en formato Previsión AR</button>
+                <span id="detalle-previsionar" class="nota">
+                    Un .zip con un archivo por caso: sirve para pasar todos los casos a otra PC con Previsión AR, o a otro programa que lo lea.
+                </span>
+            </li>
+        </ul>
+
+        @if (_mensajeDeExportacion is not null)
+        {
+            <p class="@(_exportacionFallo ? "error" : "exito")" role="@(_exportacionFallo ? "alert" : "status")">@_mensajeDeExportacion</p>
+        }
+    </section>
+
+    @* ADR 0022, E1: traer casos de otra PC o de otro programa. Nada se guarda sin la confirmación del abogado. *@
+    <section aria-labelledby="titulo-traer">
+        <h2 id="titulo-traer">Traer casos</h2>
+        <p class="nota">
+            Para traer casos de otra PC, de sus planillas o de otro programa. Antes de agregar nada, verá qué casos se agregan.
+            Ningún caso guardado se modifica.
+        </p>
+
+        @if (_mensajeDeImportacion is not null)
+        {
+            <p class="@(_importacionFallo ? "error" : "exito")" role="@(_importacionFallo ? "alert" : "status")">@_mensajeDeImportacion</p>
+        }
+
+        @foreach (var aviso in _avisosGenerales)
+        {
+            <p class="aviso">@aviso</p>
+        }
+
+        @if (_aImportar is { } vistaPrevia)
+        {
+            <table class="tabla vista-previa-de-importacion">
+                <caption>Revise los casos y marque los que quiere agregar</caption>
+                <thead>
+                    <tr><th scope="col">Agregar</th><th scope="col">Archivo</th><th scope="col">Referencia</th><th scope="col">Estado</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < vistaPrevia.Count; i++)
+                    {
+                        var indice = i;
+                        var item = vistaPrevia[indice];
+                        <tr>
+                            <td class="casilla">
+                                @if (item.Caso is not null)
+                                {
+                                    <input type="checkbox" checked="@_elegidos.Contains(indice)" @onchange="e => Elegir(indice, e.Value is true)"
+                                           aria-label="@($"Agregar {item.Origen}")" />
+                                }
+                                else
+                                {
+                                    <span class="nota">—</span>
+                                }
+                            </td>
+                            <td>@item.Origen</td>
+                            <td>@item.Referencia</td>
+                            <td>
+                                @if (item.Estado == EstadoParaImportar.NoSePuede)
+                                {
+                                    <span class="error">@EstadoDeImportacion(item)</span>
+                                }
+                                else
+                                {
+                                    @EstadoDeImportacion(item)
+                                }
+                                @foreach (var aviso in item.Avisos)
+                                {
+                                    <span class="aviso">@aviso</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p>
+                <button type="button" class="principal" @onclick="ConfirmarImportacion" disabled="@(_elegidos.Count == 0)">
+                    @(_elegidos.Count == 1 ? "Agregar 1 caso a Mis casos" : $"Agregar {_elegidos.Count} casos a Mis casos")
+                </button>
+                <button type="button" @onclick="CancelarImportacion">Cancelar</button>
+            </p>
+        }
+        else
+        {
+            <p>
+                <label class="campo-con-ayuda">
+                    <strong>Elegir archivos para traer</strong>
+                    <span class="nota ayuda-de-campo">
+                        Puede elegir varios a la vez: archivos de caso (.previsionar.json), un .zip hecho con "Exportar todos en
+                        formato Previsión AR", o una planilla CSV con las columnas de la plantilla.
+                    </span>
+                    <InputFile @key="_intentosDeImportacion" OnChange="ElegirArchivosAImportar" accept=".json,.zip,.csv" multiple />
+                </label>
+            </p>
+            <p class="nota">
+                ¿Sus casos están en una planilla de Excel? Descargue la plantilla, copie sus datos en esas columnas y
+                guárdela como CSV.
+                <button type="button" @onclick="DescargarPlantilla">Descargar plantilla (CSV)</button>
+            </p>
+        }
+    </section>
 }
 
 @* Fuera del "else": restaurar sirve justamente cuando la base está dañada o no se puede usar (ADR 0012, decisión 6). *@
@@ -229,6 +365,328 @@ else
         _descartada = true;
         DescartarCopiaElegida();
     }
+
+    private string? _mensajeDeExportacion;
+    private bool _exportacionFallo;
+
+    // Tope de lo que se sube junto en "Traer casos" (cada archivo ya tiene su límite): evita llenar la memoria.
+    private const long TamanioTotalMaximoAImportar = 50L * 1024 * 1024;
+
+    // Lee los casos para exportar. Si la base no se puede leer, lo dice (no descarga un archivo vacío como si nada).
+    private IReadOnlyList<CasoParaExportar>? LeerParaExportar(string formato)
+    {
+        var contenidos = Base.ContenidosActivos();
+        if (contenidos.SePudoLeer)
+        {
+            return contenidos.Casos;
+        }
+
+        Registro.ExportacionFallida(formato, "no se pudo leer la base de casos");
+        (_mensajeDeExportacion, _exportacionFallo) = ($"No se pudieron leer los casos: {contenidos.Error}", true);
+        return null;
+    }
+
+    // Arma el archivo con los casos; un error inesperado se informa sin cortar la página.
+    private byte[]? ArmarArchivo(string formato, Func<byte[]> armar)
+    {
+        try
+        {
+            return armar();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException)
+        {
+            Registro.ExportacionFallida(formato, ex.GetType().Name);
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo armar el archivo. Reporte el problema desde \"Reportar un problema\".", true);
+            return null;
+        }
+    }
+
+    // ADR 0022: lee los casos tal como están guardados, los recalcula y arma el .xlsx en memoria.
+    private async Task ExportarTodosAExcel()
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        if (LeerParaExportar("Excel") is not { } casos)
+        {
+            return;
+        }
+
+        CasosEnPlanilla? armado = null;
+        if (ArmarArchivo("Excel", () => EscritorDeXlsx.Escribir((armado = TablasDeCasos.Armar(casos, VersionDeLaApp.Actual, hoy)).Planilla)) is not { } bytes)
+        {
+            return;
+        }
+
+        using var flujo = new MemoryStream(bytes);
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", TablasDeCasos.NombreSugerido(hoy), referencia, EscritorDeXlsx.TipoDeContenido);
+            Registro.CasosExportados("Excel", armado!.Casos, armado.SinCalcular);
+            (_mensajeDeExportacion, _exportacionFallo) = (TextoDeExportacion(armado.Casos, armado.SinCalcular), false);
+        }
+        catch (JSException)
+        {
+            Registro.ExportacionFallida("Excel", "el navegador no descargó el archivo");
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo descargar el archivo. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
+    // ADR 0022, S1 en CSV: las mismas hojas que el Excel, una por archivo, en un .zip.
+    private async Task ExportarTodosACsv()
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        if (LeerParaExportar("CSV") is not { } casos)
+        {
+            return;
+        }
+
+        CasosEnPlanilla? armado = null;
+        if (ArmarArchivo("CSV", () => TablasDeCasos.ComoCsv((armado = TablasDeCasos.Armar(casos, VersionDeLaApp.Actual, hoy)).Planilla)) is not { } bytes)
+        {
+            return;
+        }
+
+        using var flujo = new MemoryStream(bytes);
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", TablasDeCasos.NombreSugeridoCsv(hoy), referencia, "application/zip");
+            Registro.CasosExportados("CSV", armado!.Casos, armado.SinCalcular);
+            (_mensajeDeExportacion, _exportacionFallo) = (TextoDeExportacion(armado.Casos, armado.SinCalcular), false);
+        }
+        catch (JSException)
+        {
+            Registro.ExportacionFallida("CSV", "el navegador no descargó el archivo");
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo descargar el archivo. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
+    private async Task DescargarPlantilla()
+    {
+        using var flujo = new MemoryStream(ImportacionDePlanilla.Plantilla());
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", ImportacionDePlanilla.NombreDeLaPlantilla, referencia, "text/csv");
+        }
+        catch (JSException)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ("No se pudo descargar la plantilla. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
+    // ADR 0022, S2: el JSON de cada caso tal como está en la base, en un .zip armado en memoria.
+    private async Task ExportarTodosEnFormatoPrevisionAR()
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        if (LeerParaExportar("Previsión AR") is not { } casos)
+        {
+            return;
+        }
+
+        using var flujo = new MemoryStream(PaqueteDeCasos.Armar([.. casos.Select(c => c.Contenido)]));
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", PaqueteDeCasos.NombreSugerido(hoy), referencia, "application/zip");
+            Registro.CasosExportados("Previsión AR", casos.Count, 0);
+            (_mensajeDeExportacion, _exportacionFallo) = (casos.Count == 1 ? "Se exportó 1 caso." : $"Se exportaron {casos.Count} casos.", false);
+        }
+        catch (JSException)
+        {
+            Registro.ExportacionFallida("Previsión AR", "el navegador no descargó el archivo");
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo descargar el archivo. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
+    private IReadOnlyList<CasoParaImportar>? _aImportar;
+    private List<string> _avisosGenerales = [];
+    private readonly HashSet<int> _elegidos = [];
+    private string? _mensajeDeImportacion;
+    private bool _importacionFallo;
+    private int _intentosDeImportacion;
+
+    // Lee los archivos elegidos (en memoria, con límites) y arma la vista previa. No guarda nada todavía.
+    private async Task ElegirArchivosAImportar(InputFileChangeEventArgs e)
+    {
+        _intentosDeImportacion++;
+        _mensajeDeImportacion = null;
+        if (e.FileCount > PaqueteDeCasos.MaximoDeArchivos)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ("Eligió demasiados archivos (el máximo es 2.000). Júntelos en un .zip.", true);
+            return;
+        }
+
+        var elegidos = e.GetMultipleFiles(PaqueteDeCasos.MaximoDeArchivos);
+        if (elegidos.Sum(a => a.Size) > TamanioTotalMaximoAImportar)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ("Los archivos elegidos suman más de 50 MB. Elija menos archivos por vez.", true);
+            return;
+        }
+
+        // Sin poder leer los casos guardados no se detectan los repetidos: mejor no seguir.
+        var guardados = Base.ContenidosActivos();
+        if (!guardados.SePudoLeer)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ($"No se pudieron leer los casos guardados: {guardados.Error}", true);
+            return;
+        }
+
+        var leidos = new List<(ArchivoParaImportar, IReadOnlyList<string>)>();
+        _avisosGenerales = [];
+        foreach (var archivo in elegidos)
+        {
+            if (archivo.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            {
+                leidos.AddRange(await LeerPlanilla(archivo));
+            }
+            else
+            {
+                leidos.AddRange((await LeerParaImportar(archivo)).Select(a => (a, (IReadOnlyList<string>)[])));
+            }
+        }
+
+        var revision = RevisionDeImportacion.Revisar(leidos, [.. guardados.Casos.Select(c => c.Contenido)]);
+        _aImportar = revision;
+        _elegidos.Clear();
+        for (var i = 0; i < revision.Count; i++)
+        {
+            // Un caso con avisos (un período que no se pudo leer) queda sin marcar: el abogado decide.
+            if (revision[i].Estado == EstadoParaImportar.SeAgrega && revision[i].Avisos.Count == 0)
+            {
+                _elegidos.Add(i);
+            }
+        }
+
+        Registro.ImportacionRevisada("archivos de caso o planillas", e.FileCount,
+            revision.Count(r => r.Estado == EstadoParaImportar.SeAgrega),
+            revision.Count(r => r.Estado == EstadoParaImportar.YaExiste),
+            revision.Count(r => r.Estado == EstadoParaImportar.NoSePuede));
+    }
+
+    // ADR 0022, E2: la planilla CSV con las columnas de la plantilla. Un problema de todo el archivo vuelve como una fila.
+    private async Task<IReadOnlyList<(ArchivoParaImportar, IReadOnlyList<string>)>> LeerPlanilla(IBrowserFile archivo)
+    {
+        IReadOnlyList<string> sinAvisos = [];
+        if (archivo.Size > LectorDeCsv.TamanioMaximoEnBytes)
+        {
+            return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida(LectorDeCsv.MensajeGrande)), sinAvisos)];
+        }
+
+        try
+        {
+            await using var flujo = archivo.OpenReadStream(LectorDeCsv.TamanioMaximoEnBytes);
+            using var memoria = new MemoryStream();
+            await flujo.CopyToAsync(memoria);
+            var planilla = ImportacionDePlanilla.Leer(archivo.Name, memoria.ToArray());
+            if (planilla.Error is not null)
+            {
+                return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida(planilla.Error)), sinAvisos)];
+            }
+
+            _avisosGenerales.AddRange(planilla.AvisosGenerales.Select(a => $"{archivo.Name}: {a}"));
+            return planilla.Casos;
+        }
+        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
+        {
+            // La subida se cortó (archivo tomado, página recargada): se informa en la vista previa sin cortar la página.
+            return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida("No se pudo leer el archivo. Intente de nuevo.")), sinAvisos)];
+        }
+    }
+
+    private static async Task<IReadOnlyList<ArchivoParaImportar>> LeerParaImportar(IBrowserFile archivo)
+    {
+        var esPaquete = archivo.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        var maximo = esPaquete ? PaqueteDeCasos.TamanioMaximoDelPaqueteEnBytes : ArchivoDeCasos.TamanioMaximoEnBytes;
+        if (archivo.Size > maximo)
+        {
+            return [new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida(esPaquete ? PaqueteDeCasos.MensajeDemasiadoGrande : PaqueteDeCasos.MensajeArchivoGrande))];
+        }
+
+        try
+        {
+            await using var flujo = archivo.OpenReadStream(maximo);
+            using var memoria = new MemoryStream();
+            await flujo.CopyToAsync(memoria);
+            if (esPaquete)
+            {
+                return PaqueteDeCasos.Abrir(archivo.Name, memoria.ToArray());
+            }
+
+            return [new ArchivoParaImportar(archivo.Name, ArchivoDeCasos.Abrir(Encoding.UTF8.GetString(memoria.ToArray()).TrimStart('\uFEFF')))];
+        }
+        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
+        {
+            return [new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida("No se pudo leer el archivo. Intente de nuevo."))];
+        }
+    }
+
+    private void Elegir(int indice, bool elegido)
+    {
+        if (elegido)
+        {
+            _elegidos.Add(indice);
+        }
+        else
+        {
+            _elegidos.Remove(indice);
+        }
+    }
+
+    // Cada caso elegido entra como caso nuevo: nunca se modifica uno guardado.
+    private void ConfirmarImportacion()
+    {
+        // Un doble clic puede llegar cuando la vista previa ya se cerró.
+        if (_aImportar is not { } revision)
+        {
+            return;
+        }
+
+        var agregados = 0;
+        var errores = new List<string>();
+        foreach (var indice in _elegidos.Order())
+        {
+            var guardado = Base.Guardar(null, revision[indice].Caso!, VersionDeLaApp.Actual, null);
+            if (guardado.FueExitoso)
+            {
+                agregados++;
+            }
+            else
+            {
+                errores.Add($"{revision[indice].Origen}: {guardado.Error}");
+            }
+        }
+
+        Registro.CasosImportados(agregados, errores.Count);
+        _aImportar = null;
+        _avisosGenerales = [];
+        _elegidos.Clear();
+        _casos = Base.Listar();
+        var texto = agregados == 1 ? "Se agregó 1 caso a Mis casos." : $"Se agregaron {agregados} casos a Mis casos.";
+        (_mensajeDeImportacion, _importacionFallo) = errores.Count == 0
+            ? (texto, false)
+            : ($"{texto} No se pudieron guardar: {string.Join("; ", errores)}", true);
+    }
+
+    private void CancelarImportacion()
+    {
+        _aImportar = null;
+        _avisosGenerales = [];
+        _elegidos.Clear();
+        _mensajeDeImportacion = null;
+    }
+
+    private static string EstadoDeImportacion(CasoParaImportar item) => item.Estado switch
+    {
+        EstadoParaImportar.SeAgrega => "Se agrega como caso nuevo",
+        EstadoParaImportar.YaExiste => $"{item.Motivo} No se agrega, salvo que lo marque.",
+        EstadoParaImportar.NoSePuede => $"No se puede abrir: {item.Motivo}",
+        _ => throw new ArgumentOutOfRangeException(nameof(item), item.Estado, "Estado no contemplado."),
+    };
+
+    private static string TextoDeExportacion(int casos, int sinCalcular) =>
+        (casos == 1 ? "Se exportó 1 caso." : $"Se exportaron {casos} casos.")
+        + (sinCalcular == 0 ? string.Empty : $" {sinCalcular} no se pudieron calcular: el motivo figura en la columna \"Observación\".");
 
     // Descarga el .previsionar.json (ADR 0007): para otra PC o la carpeta del cliente.
     private async Task Exportar(CasoGuardado caso)

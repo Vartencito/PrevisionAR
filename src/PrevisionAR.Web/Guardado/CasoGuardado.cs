@@ -44,6 +44,20 @@ public sealed record GuardadoDeCaso(long? Id, DateTimeOffset? ModificadoEl, stri
 /// <summary>Un caso activo abierto para el chat del asistente (ADR 0017): su id, su último guardado y su contenido.</summary>
 public sealed record CasoActivo(long Id, DateTimeOffset ModificadoEl, AperturaDeCaso Apertura);
 
+/// <summary>Un caso activo tal como está guardado, para exportarlo (ADR 0022). Las fechas, en UTC.</summary>
+/// <param name="Id">Identificador del caso en la base.</param>
+/// <param name="Referencia">Copia de la referencia, para nombrar el caso aunque su contenido no se pueda abrir.</param>
+/// <param name="Contenido">El JSON del archivo de caso (ADR 0007), sin abrir ni volver a escribir.</param>
+/// <param name="CreadoEl">Cuándo se guardó por primera vez.</param>
+/// <param name="ModificadoEl">Cuándo se guardó por última vez.</param>
+public sealed record CasoParaExportar(long Id, string Referencia, string Contenido, DateTimeOffset CreadoEl, DateTimeOffset ModificadoEl);
+
+/// <summary>Los casos activos tal como están guardados, o por qué no se pudieron leer (entonces, ninguno).</summary>
+public sealed record ContenidosDeLaBase(IReadOnlyList<CasoParaExportar> Casos, string? Error)
+{
+    public bool SePudoLeer => Error is null;
+}
+
 /// <summary>Un caso abierto desde la base, con la fecha de modificación leída en la misma consulta (control de otra ventana).</summary>
 public sealed record CasoAbierto(AperturaDeCaso Apertura, DateTimeOffset? ModificadoEl);
 

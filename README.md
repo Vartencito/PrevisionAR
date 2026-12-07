@@ -19,7 +19,7 @@ Corre en su PC con Windows: sus casos nunca salen de su computadora.
 - **Control del detalle del beneficio de ANSES** y del **promedio de las 120 remuneraciones**, para ver si coincide al centavo.
 - **Importar la historia laboral** pegando su texto o abriendo el PDF de ANSES (también escaneado).
 - **Informe imprimible** que muestra la norma detrás de cada paso.
-- **Mis casos**: guardar, organizar y respaldar los casos en su PC.
+- **Mis casos**: guardar, organizar y respaldar los casos en su PC, y **exportarlos todos** a Excel o CSV para llevárselos a otro programa (o traerlos de una planilla). Sus casos son suyos: sin encierro.
 
 ### Qué todavía no hace
 
