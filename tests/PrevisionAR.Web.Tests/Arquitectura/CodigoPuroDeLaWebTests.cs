@@ -94,6 +94,8 @@ public class CodigoPuroDeLaWebTests
     [Theory]
     [InlineData("Planilla.cs")]
     [InlineData("EscritorDeXlsx.cs")]
+    [InlineData("EscritorDeCsv.cs")]
+    [InlineData("LectorDeCsv.cs")]
     public void EscritoresDePlanillas_SinDominio(string archivo)
     {
         var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Planillas", archivo));

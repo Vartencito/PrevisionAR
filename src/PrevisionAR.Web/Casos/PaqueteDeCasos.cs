@@ -34,6 +34,9 @@ public static class PaqueteDeCasos
 
     public const string MensajeNoEsCaso = "No es un archivo de caso (.previsionar.json): se ignora.";
 
+    public const string MensajePlanillaEnPaquete =
+        "Es una planilla CSV: descomprima el .zip y elija periodos.csv (o una planilla con las columnas de la plantilla).";
+
     // Fecha fija de las entradas: dos exportaciones iguales dan los mismos bytes.
     private static readonly DateTimeOffset FechaDeLasEntradas = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -93,7 +96,8 @@ public static class PaqueteDeCasos
                 var nombre = $"{nombreDelPaquete} › {entrada.FullName}";
                 if (!entrada.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                 {
-                    leidos.Add(Fallido(nombre, MensajeNoEsCaso));
+                    var esPlanilla = entrada.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
+                    leidos.Add(Fallido(nombre, esPlanilla ? MensajePlanillaEnPaquete : MensajeNoEsCaso));
                     continue;
                 }
 

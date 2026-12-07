@@ -87,6 +87,20 @@ public static class TablasDeCasos
     /// <summary>Nombre del archivo: sin datos del cliente (ADR 0022, decisión 5).</summary>
     public static string NombreSugerido(DateOnly hoy) => $"casos-{hoy:yyyy-MM-dd}.xlsx";
 
+    /// <summary>Nombre del .zip con los CSV (casos.csv y periodos.csv): sin datos del cliente.</summary>
+    public static string NombreSugeridoCsv(DateOnly hoy) => $"casos-{hoy:yyyy-MM-dd}-csv.zip";
+
+    /// <summary>Las hojas "Casos" y "Períodos" como CSV dentro de un .zip (ADR 0022, S1 en CSV).</summary>
+    public static byte[] ComoCsv(Planilla planilla)
+    {
+        ArgumentNullException.ThrowIfNull(planilla);
+        return EscritorDeCsv.Comprimir(
+        [
+            ("casos.csv", planilla.Hojas.Single(h => h.Nombre == HojaCasos)),
+            ("periodos.csv", planilla.Hojas.Single(h => h.Nombre == HojaPeriodos)),
+        ]);
+    }
+
     private static (List<Celda> Fila, bool Calculado) FilaDeCaso(int numero, CasoParaExportar guardado, CasoEnEdicion caso)
     {
         var fila = DatosDelCaso(numero, caso);

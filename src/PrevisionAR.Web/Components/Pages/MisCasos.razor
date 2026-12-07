@@ -96,6 +96,7 @@ else
 
         <p>
             <button type="button" @onclick="ExportarTodosAExcel" disabled="@(_casos.Count == 0)">Exportar todos a Excel</button>
+            <button type="button" @onclick="ExportarTodosACsv" disabled="@(_casos.Count == 0)">Exportar todos a CSV</button>
             <button type="button" @onclick="ExportarTodosEnFormatoPrevisionAR" disabled="@(_casos.Count == 0)">Exportar todos en formato Previsión AR</button>
         </p>
         <p class="nota">
@@ -108,13 +109,20 @@ else
     <section>
         <h2>Traer casos</h2>
         <p class="nota">
-            Elija uno o varios archivos de caso (.previsionar.json) o un paquete .zip exportado con "Exportar todos en formato
-            Previsión AR". Antes de agregar nada, verá qué casos se agregan. Ningún caso guardado se modifica.
+            Elija uno o varios archivos de caso (.previsionar.json), un paquete .zip exportado con "Exportar todos en formato
+            Previsión AR", o una planilla CSV con las columnas de la plantilla (sirve para traer casos de sus planillas o de
+            otro programa). Antes de agregar nada, verá qué casos se agregan. Ningún caso guardado se modifica.
         </p>
+        <p><button type="button" @onclick="DescargarPlantilla">Descargar plantilla (CSV)</button></p>
 
         @if (_mensajeDeImportacion is not null)
         {
             <p class="@(_importacionFallo ? "error" : "nota")" role="@(_importacionFallo ? "alert" : "status")">@_mensajeDeImportacion</p>
+        }
+
+        @foreach (var aviso in _avisosGenerales)
+        {
+            <p class="nota">@aviso</p>
         }
 
         @if (_aImportar is { } vistaPrevia)
@@ -161,7 +169,7 @@ else
             <p>
                 <label>
                     Elegir archivos:
-                    <InputFile @key="_intentosDeImportacion" OnChange="ElegirArchivosAImportar" accept=".json,.zip" multiple />
+                    <InputFile @key="_intentosDeImportacion" OnChange="ElegirArchivosAImportar" accept=".json,.zip,.csv" multiple />
                 </label>
             </p>
         }
@@ -346,6 +354,40 @@ else
         }
     }
 
+    // ADR 0022, S1 en CSV: las mismas hojas que el Excel, una por archivo, en un .zip.
+    private async Task ExportarTodosACsv()
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var armado = TablasDeCasos.Armar(Base.ContenidosActivos(), VersionDeLaApp.Actual, hoy);
+        using var flujo = new MemoryStream(TablasDeCasos.ComoCsv(armado.Planilla));
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", TablasDeCasos.NombreSugeridoCsv(hoy), referencia, "application/zip");
+            Registro.CasosExportados("CSV", armado.Casos, armado.SinCalcular);
+            (_mensajeDeExportacion, _exportacionFallo) = (TextoDeExportacion(armado.Casos, armado.SinCalcular), false);
+        }
+        catch (JSException)
+        {
+            Registro.ExportacionFallida("CSV", "el navegador no descargó el archivo");
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo descargar el archivo. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
+    private async Task DescargarPlantilla()
+    {
+        using var flujo = new MemoryStream(ImportacionDePlanilla.Plantilla());
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", ImportacionDePlanilla.NombreDeLaPlantilla, referencia, "text/csv");
+        }
+        catch (JSException)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ("No se pudo descargar la plantilla. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
     // ADR 0022, S2: el JSON de cada caso tal como está en la base, en un .zip armado en memoria.
     private async Task ExportarTodosEnFormatoPrevisionAR()
     {
@@ -367,6 +409,7 @@ else
     }
 
     private IReadOnlyList<CasoParaImportar>? _aImportar;
+    private List<string> _avisosGenerales = [];
     private readonly HashSet<int> _elegidos = [];
     private string? _mensajeDeImportacion;
     private bool _importacionFallo;
@@ -383,10 +426,18 @@ else
             return;
         }
 
-        var leidos = new List<ArchivoParaImportar>();
+        var leidos = new List<(ArchivoParaImportar, IReadOnlyList<string>)>();
+        _avisosGenerales = [];
         foreach (var archivo in e.GetMultipleFiles(PaqueteDeCasos.MaximoDeArchivos))
         {
-            leidos.AddRange(await LeerParaImportar(archivo));
+            if (archivo.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            {
+                leidos.AddRange(await LeerPlanilla(archivo));
+            }
+            else
+            {
+                leidos.AddRange((await LeerParaImportar(archivo)).Select(a => (a, (IReadOnlyList<string>)[])));
+            }
         }
 
         var revision = RevisionDeImportacion.Revisar(leidos, [.. Base.ContenidosActivos().Select(c => c.Contenido)]);
@@ -394,16 +445,46 @@ else
         _elegidos.Clear();
         for (var i = 0; i < revision.Count; i++)
         {
-            if (revision[i].Estado == EstadoParaImportar.SeAgrega)
+            // Un caso con avisos (un período que no se pudo leer) queda sin marcar: el abogado decide.
+            if (revision[i].Estado == EstadoParaImportar.SeAgrega && revision[i].Avisos.Count == 0)
             {
                 _elegidos.Add(i);
             }
         }
 
-        Registro.ImportacionRevisada("archivos de caso", e.FileCount,
+        Registro.ImportacionRevisada("archivos de caso o planillas", e.FileCount,
             revision.Count(r => r.Estado == EstadoParaImportar.SeAgrega),
             revision.Count(r => r.Estado == EstadoParaImportar.YaExiste),
             revision.Count(r => r.Estado == EstadoParaImportar.NoSePuede));
+    }
+
+    // ADR 0022, E2: la planilla CSV con las columnas de la plantilla. Un problema de todo el archivo vuelve como una fila.
+    private async Task<IReadOnlyList<(ArchivoParaImportar, IReadOnlyList<string>)>> LeerPlanilla(IBrowserFile archivo)
+    {
+        IReadOnlyList<string> sinAvisos = [];
+        if (archivo.Size > LectorDeCsv.TamanioMaximoEnBytes)
+        {
+            return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida(LectorDeCsv.MensajeGrande)), sinAvisos)];
+        }
+
+        try
+        {
+            await using var flujo = archivo.OpenReadStream(LectorDeCsv.TamanioMaximoEnBytes);
+            using var memoria = new MemoryStream();
+            await flujo.CopyToAsync(memoria);
+            var planilla = ImportacionDePlanilla.Leer(archivo.Name, memoria.ToArray());
+            if (planilla.Error is not null)
+            {
+                return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida(planilla.Error)), sinAvisos)];
+            }
+
+            _avisosGenerales.AddRange(planilla.AvisosGenerales.Select(a => $"{archivo.Name}: {a}"));
+            return planilla.Casos;
+        }
+        catch (IOException)
+        {
+            return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida("No se pudo leer el archivo. Intente de nuevo.")), sinAvisos)];
+        }
     }
 
     private static async Task<IReadOnlyList<ArchivoParaImportar>> LeerParaImportar(IBrowserFile archivo)
@@ -466,6 +547,7 @@ else
 
         Registro.CasosImportados(agregados, errores.Count);
         _aImportar = null;
+        _avisosGenerales = [];
         _elegidos.Clear();
         _casos = Base.Listar();
         var texto = agregados == 1 ? "Se agregó 1 caso a Mis casos." : $"Se agregaron {agregados} casos a Mis casos.";
@@ -477,6 +559,7 @@ else
     private void CancelarImportacion()
     {
         _aImportar = null;
+        _avisosGenerales = [];
         _elegidos.Clear();
         _mensajeDeImportacion = null;
     }

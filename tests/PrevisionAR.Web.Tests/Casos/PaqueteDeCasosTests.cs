@@ -61,6 +61,14 @@ public class PaqueteDeCasosTests
     }
 
     [Fact]
+    public void Abrir_PaqueteDeCsvExportado_ExplicaQueHayQueDescomprimirlo()
+    {
+        var abiertos = PaqueteDeCasos.Abrir("casos-csv.zip", Zip(("periodos.csv", "a;b")));
+
+        Assert.Equal(PaqueteDeCasos.MensajePlanillaEnPaquete, Assert.Single(abiertos).Apertura.Error);
+    }
+
+    [Fact]
     public void Abrir_NoEsZip_UnSoloResultadoConElMotivo()
     {
         var abiertos = PaqueteDeCasos.Abrir("planilla.zip", Encoding.UTF8.GetBytes("esto no es un zip"));
