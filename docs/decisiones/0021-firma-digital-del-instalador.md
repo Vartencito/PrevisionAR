@@ -1,8 +1,8 @@
 # 0021 — Firma digital del instalador (cartel "Windows protegió su PC")
 
-- **Estado:** Propuesta. Espera la decisión del responsable: se trata del modelo de publicación, de su identidad y de una cuenta en un servicio externo
+- **Estado:** Aceptada por el responsable ("apruebo ADR0021", 07/12/2026). Él envía la postulación a SignPath Foundation; el paso de firma en `release.yml` se suma cuando la aprueben
 - **Fecha:** 2026-12-06
-- **Modifica (si se acepta):** ADR 0009 y 0013 (cómo se arma y publica la versión), `.github/workflows/release.yml`
+- **Modifica:** ADR 0009 y 0013 (cómo se arma y publica la versión), `.github/workflows/release.yml`
 - **Relacionados:** ADR 0015 (actualizaciones automáticas: comprueban la huella publicada)
 
 ## Contexto
@@ -31,11 +31,13 @@ Así funciona SmartScreen hoy:
 | D. **Certificado EV** | Más de USD 400 por año | Sí | El nombre del responsable | Descartada: ya no da ventaja contra SmartScreen |
 | E. **No firmar** y explicar el cartel | Gratis | Sí | "Editor desconocido" | Es lo de hoy: la guía y el README lo explican |
 
-## Decisión propuesta
+## Decisión
 
 1. **Postularse a SignPath Foundation** (opción A). Lo hace el responsable con su cuenta de GitHub, porque implica
    aceptar condiciones y crear una cuenta. La IA prepara todo lo demás.
-2. Publicar la **política de firma** que pide el programa: `docs/politica-de-firma.md`.
+2. Publicar la **política de firma** que pide el programa, `docs/politica-de-firma.md`, enlazada desde el README con
+   el título "Code signing policy", y fijar el nombre del producto en los datos del `.exe` y del instalador (SignPath
+   exige que sea siempre el mismo). Hecho el 07/12/2026, antes de la postulación.
 3. Cuando lo aprueben, la IA suma a `release.yml` el paso de firma del instalador y de `PrevisionAR.Web.exe`, antes
    de calcular las huellas de `SHA256SUMS.txt`. Las huellas tienen que ser las del archivo firmado, porque son las que
    comprueban las actualizaciones automáticas (ADR 0015).
@@ -52,3 +54,8 @@ Así funciona SmartScreen hoy:
 - Cada versión firmada pasa por SignPath. Si el servicio no responde, la versión se demora; el armado sin firmar
   sigue disponible como respaldo.
 - No cambia nada del programa ni de los datos de los abogados: solo cómo se publica.
+- **Condiciones de SignPath Foundation que asume el proyecto** (<https://signpath.org/terms.html>): solo se firma lo que
+  arma GitHub Actions desde este repositorio; cada versión se aprueba a mano antes de firmarse; el responsable tiene
+  doble factor en GitHub y en SignPath; si alguien denuncia el programa, el proyecto colabora con la investigación;
+  SignPath puede pausar o revocar la firma si se incumplen sus reglas. Piden además una "reputación verificable" sin
+  decir cuánta: un proyecto nuevo puede quedar en espera hasta tener más descargas.
