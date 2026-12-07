@@ -13,8 +13,8 @@ public sealed record LecturaDeCsv(IReadOnlyList<string> Titulos, IReadOnlyList<F
 
 /// <summary>
 /// Lee un CSV tolerando las variantes que deja Excel al "Guardar como CSV" (ADR 0022, decisión 4): separador <c>;</c> o
-/// <c>,</c> (se detecta en la fila de títulos), UTF-8 con o sin BOM y, si el texto no es UTF-8 válido, Latin-1 (lo que
-/// usa Excel en Windows); comillas, comillas dobles escapadas y saltos de línea dentro de una celda. Ignora las filas
+/// <c>,</c> (se detecta en la fila de títulos), UTF-8 con o sin BOM y, si el texto no es UTF-8 válido, Windows-1252 (lo
+/// que usa Excel en Windows); comillas al principio de la celda, comillas dobles escapadas y saltos de línea dentro de una celda. Ignora las filas
 /// vacías (Excel suele dejar ";;;;" al final). Sin dominio: no conoce casos. Nunca lanza por el contenido.
 /// </summary>
 public static class LectorDeCsv
@@ -27,6 +27,16 @@ public static class LectorDeCsv
     public const string MensajeGrande = "El archivo supera 5 MB: no parece una planilla de casos.";
 
     public const string MensajeComillas = "El archivo tiene unas comillas sin cerrar: revise que lo guardó como CSV.";
+
+    // Lo que usa Excel en Windows al "Guardar como CSV" sin UTF-8 (página de códigos ANSI 1252: incluye “ ” – … €).
+    // Viene con .NET; solo hay que registrarla.
+    private static readonly Encoding Windows1252 = CrearWindows1252();
+
+    private static Encoding CrearWindows1252()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return Encoding.GetEncoding(1252);
+    }
 
     private static readonly UTF8Encoding Utf8Estricto = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -75,7 +85,7 @@ public static class LectorDeCsv
         }
         catch (DecoderFallbackException)
         {
-            return Encoding.Latin1.GetString(contenido);
+            return Windows1252.GetString(contenido);
         }
     }
 
@@ -137,8 +147,9 @@ public static class LectorDeCsv
                     celda.Append(c);
                 }
             }
-            else if (c == '"')
+            else if (c == '"' && celda.Length == 0)
             {
+                // RFC 4180: las comillas abren solo al principio de la celda; en otro lugar son parte del texto (Local 5").
                 entreComillas = true;
             }
             else if (c == separador)

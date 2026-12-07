@@ -42,6 +42,13 @@ public static class ImportacionDePlanilla
 
     private static readonly string[] FormatosDeFecha = ["d/M/yyyy", "yyyy-MM-dd"];
 
+    // Fuera de este rango una fecha es casi seguro un error de tipeo (y el cómputo no puede pasar del año 9999).
+    private const int AnioMinimo = 1900;
+    private const int AnioMaximo = 2100;
+
+    // Otras formas en que se escribe a mano el título del número de caso (ya sin tildes ni mayúsculas).
+    private static readonly string[] AliasDelNumero = ["n° de caso", "nº de caso", "nro. de caso", "nro de caso", "numero de caso", "caso"];
+
     /// <summary>La plantilla vacía: solo los títulos de la hoja "Períodos", en CSV con BOM.</summary>
     public static byte[] Plantilla() =>
         EscritorDeCsv.ABytes(EscritorDeCsv.Escribir(new HojaDePlanilla(TablasDeCasos.HojaPeriodos, TablasDeCasos.ColumnasDePeriodos, [])));
@@ -59,7 +66,8 @@ public static class ImportacionDePlanilla
         var columnas = new Dictionary<string, int>(StringComparer.Ordinal);
         for (var i = 0; i < lectura.Titulos.Count; i++)
         {
-            columnas.TryAdd(Normalizar(lectura.Titulos[i]), i);
+            var titulo = Normalizar(lectura.Titulos[i]);
+            columnas.TryAdd(AliasDelNumero.Contains(titulo, StringComparer.Ordinal) ? Normalizar(Numero) : titulo, i);
         }
 
         var faltan = Obligatorias.Where(o => !columnas.ContainsKey(Normalizar(o))).ToList();
@@ -73,6 +81,7 @@ public static class ImportacionDePlanilla
 
         var avisosGenerales = new List<string>();
         var grupos = new List<(string Numero, List<FilaDeCsv> Filas)>();
+        var indiceDeGrupo = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var fila in lectura.Filas)
         {
             var numero = Valor(fila, Numero);
@@ -82,9 +91,9 @@ public static class ImportacionDePlanilla
                 continue;
             }
 
-            var grupo = grupos.FindIndex(g => g.Numero == numero);
-            if (grupo < 0)
+            if (!indiceDeGrupo.TryGetValue(numero, out var grupo))
             {
+                indiceDeGrupo[numero] = grupos.Count;
                 grupos.Add((numero, [fila]));
             }
             else
@@ -159,6 +168,11 @@ public static class ImportacionDePlanilla
             if (problema is null)
             {
                 caso.Filas.Add(periodo!);
+                if (periodo!.Hasta is { } hasta && hasta < periodo.Desde)
+                {
+                    // No se corrige: el motor lo va a rechazar al calcular y el abogado tiene que verlo antes.
+                    avisos.Add($"Fila {fila.Numero}: la fecha hasta es anterior a la fecha desde. Revise ese período antes de calcular.");
+                }
             }
             else
             {
@@ -211,7 +225,8 @@ public static class ImportacionDePlanilla
     }
 
     private static DateOnly? Fecha(string texto) =>
-        DateOnly.TryParseExact(texto, FormatosDeFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha) ? fecha : null;
+        DateOnly.TryParseExact(texto, FormatosDeFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
+        && fecha.Year is >= AnioMinimo and <= AnioMaximo ? fecha : null;
 
     private static Sexo? ASexo(string texto) => Normalizar(texto) switch
     {

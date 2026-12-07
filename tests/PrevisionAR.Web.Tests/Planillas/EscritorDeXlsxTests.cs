@@ -72,6 +72,18 @@ public class EscritorDeXlsxTests
     }
 
     [Fact]
+    public void Escribir_FechaAnteriorAMarzoDe1900_ComoTexto()
+    {
+        var planilla = new Planilla([new HojaDePlanilla("Casos", ["Desde"], [[Celda.Fecha(new DateOnly(1899, 5, 1))]])]);
+
+        using var zip = Abrir(EscritorDeXlsx.Escribir(planilla));
+
+        var celda = CeldaXml(Xml(zip, "xl/worksheets/sheet1.xml"), "A2");
+        Assert.Equal("inlineStr", (string?)celda.Attribute("t"));
+        Assert.Equal("01/05/1899", celda.Value);
+    }
+
+    [Fact]
     public void Escribir_FechaVacia_NoEscribeCelda()
     {
         using var zip = Abrir(EscritorDeXlsx.Escribir(PlanillaDeEjemplo()));

@@ -75,12 +75,32 @@ public class CsvTests
     }
 
     [Fact]
-    public void Leer_ArchivoEnLatin1ComoLoGuardaExcel_RecuperaLasTildes()
+    public void Leer_ArchivoSinUtf8ComoLoGuardaExcel_RecuperaLasTildes()
     {
         var lectura = LectorDeCsv.Leer(Encoding.Latin1.GetBytes("Empleador;Año\nÑandú ficticia;1990\n"));
 
         Assert.Equal(["Empleador", "Año"], lectura.Titulos);
         Assert.Equal("Ñandú ficticia", lectura.Filas[0].Valores[0]);
+    }
+
+    [Fact]
+    public void Leer_ComillaEnMedioDeUnaCelda_EsParteDelTextoYNoUneFilas()
+    {
+        var lectura = LectorDeCsv.Leer(Encoding.UTF8.GetBytes("a;b\r\nLocal 5\";1\r\nEmpresa \"X\" SA;2\r\nTaller 2\";3\r\n"));
+
+        Assert.Equal(3, lectura.Filas.Count);
+        Assert.Equal("Local 5\"", lectura.Filas[0].Valores[0]);
+        Assert.Equal("Empresa \"X\" SA", lectura.Filas[1].Valores[0]);
+    }
+
+    [Fact]
+    public void Leer_ArchivoEnWindows1252ConComillasTipograficas_LasRecupera()
+    {
+        byte[] bytes = [.. Encoding.ASCII.GetBytes("Empleador\n"), 0x93, .. Encoding.ASCII.GetBytes("La Ficticia"), 0x94, 0x20, 0x96, 0x20, 0xD1];
+
+        var lectura = LectorDeCsv.Leer(bytes);
+
+        Assert.Equal("\u201CLa Ficticia\u201D \u2013 \u00D1", lectura.Filas[0].Valores[0]);
     }
 
     [Fact]

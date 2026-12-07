@@ -117,6 +117,20 @@ public class TablasDeCasosTests
     }
 
     [Fact]
+    public void Armar_FechaDeCalculoEnElAnio9999_ObservacionSinCortarLaExportacion()
+    {
+        var extremo = CasosDePrueba.ConSuperposicion("Año extremo"); // tiene un período sin fecha hasta
+        extremo.FechaDeCalculo = new DateOnly(9999, 12, 31);
+
+        var armado = Armar(Guardado(1, extremo), Guardado(2, CasosDePrueba.SinServicios()));
+
+        var casos = Hoja(armado, TablasDeCasos.HojaCasos);
+        Assert.Equal(new CeldaDeTexto(TablasDeCasos.MensajeFueraDeRango), Valor(casos, 0, "Observación"));
+        Assert.Equal(Celda.Vacia, Valor(casos, 1, "Observación"));
+        Assert.Equal(1, armado.SinCalcular);
+    }
+
+    [Fact]
     public void Armar_CasoSinPeriodos_UnaFilaConLosDatosDeLaPersona()
     {
         var caso = CasosDePrueba.SinServicios("Sin historia");

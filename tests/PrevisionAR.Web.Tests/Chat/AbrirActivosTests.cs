@@ -43,38 +43,6 @@ public sealed class AbrirActivosTests : IDisposable
         Assert.Empty(baseDeCasos.AbrirActivos());
     }
 
-    /// <summary>ADR 0022: lo que se exporta son los casos activos tal como están guardados, del creado primero al último.</summary>
-    [Fact]
-    public void ContenidosActivos_CasosGuardadosYUnoEnLaPapelera_SoloActivosEnOrdenDeCreacionYSinAbrir()
-    {
-        var baseDeCasos = new BaseDeCasos(Path.Combine(_carpeta, "casos.db"), _reloj);
-        Assert.True(baseDeCasos.Preparar().EstaLista);
-        var primero = baseDeCasos.Guardar(null, CasosDePrueba.SinServicios("Primero"), "0.0.0-test", null);
-        _reloj.Avanzar();
-        var segundo = baseDeCasos.Guardar(null, CasosDePrueba.ConSuperposicion("Segundo"), "0.0.0-test", null);
-        _reloj.Avanzar();
-        var borrado = baseDeCasos.Guardar(null, CasosDePrueba.SinServicios("Borrado"), "0.0.0-test", null);
-        baseDeCasos.Borrar(borrado.Id!.Value);
-        _reloj.Avanzar();
-        baseDeCasos.Guardar(primero.Id, CasosDePrueba.SinServicios("Primero, modificado"), "0.0.0-test", primero.ModificadoEl);
-
-        var contenidos = baseDeCasos.ContenidosActivos();
-
-        Assert.Equal([primero.Id!.Value, segundo.Id!.Value], contenidos.Select(c => c.Id));
-        Assert.Equal(["Primero, modificado", "Segundo"], contenidos.Select(c => c.Referencia));
-        Assert.Equal(PrevisionAR.Web.Casos.ArchivoDeCasos.Guardar(CasosDePrueba.ConSuperposicion("Segundo"), "0.0.0-test"), contenidos[1].Contenido);
-        Assert.Equal(CasosDePrueba.Base, contenidos[0].CreadoEl);
-        Assert.True(contenidos[0].ModificadoEl > contenidos[0].CreadoEl);
-    }
-
-    [Fact]
-    public void ContenidosActivos_BaseNoLista_ListaVacia()
-    {
-        var baseDeCasos = new BaseDeCasos(Path.Combine(_carpeta, "casos.db"), _reloj);
-
-        Assert.Empty(baseDeCasos.ContenidosActivos());
-    }
-
     private sealed class RelojQueAvanza(DateTimeOffset inicio) : TimeProvider
     {
         private DateTimeOffset _ahora = inicio;

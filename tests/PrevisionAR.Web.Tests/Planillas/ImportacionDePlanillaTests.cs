@@ -54,6 +54,40 @@ public class ImportacionDePlanillaTests
         Assert.Equal("Empresa (ficticia)", Assert.Single(Caso(leida, 0).Filas).Empleador);
     }
 
+    [Theory]
+    [InlineData("31/12/9999")]
+    [InlineData("01/01/1899")]
+    [InlineData("01/01/2101")]
+    public void Leer_FechaDeCalculoFueraDeRango_ElCasoNoSeAbre(string fecha)
+    {
+        var leida = Leer($"1;Ficticio;15/04/1958;Hombre;{fecha};No;;;;;");
+
+        Assert.Contains("fecha de cálculo", leida.Casos[0].Archivo.Apertura.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Leer_HastaAnteriorADesde_LoCargaTalCualConAviso()
+    {
+        var leida = Leer("1;Ficticio;15/04/1958;Hombre;01/01/2026;No;Empresa A;01/01/2000;31/12/1999;Autónomo;Sí");
+
+        Assert.Equal(new DateOnly(1999, 12, 31), Assert.Single(Caso(leida, 0).Filas).Hasta);
+        Assert.Contains("anterior", Assert.Single(leida.Casos[0].Avisos), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("N° de caso")]
+    [InlineData("Nro. de caso")]
+    [InlineData("Número de caso")]
+    public void Leer_TituloDelNumeroEscritoAMano_LoReconoce(string titulo)
+    {
+        var texto = Titulos.Replace("N.º de caso", titulo, StringComparison.Ordinal) + "\r\n1;Ficticio;15/04/1958;Hombre;01/01/2026;No;;;;;";
+
+        var leida = ImportacionDePlanilla.Leer("p.csv", Encoding.UTF8.GetBytes(texto));
+
+        Assert.Null(leida.Error);
+        Assert.Single(leida.Casos);
+    }
+
     [Fact]
     public void Leer_FaltaUnaColumnaObligatoria_ErrorSinCasos()
     {

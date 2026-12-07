@@ -52,6 +52,12 @@ public sealed record CasoActivo(long Id, DateTimeOffset ModificadoEl, AperturaDe
 /// <param name="ModificadoEl">Cuándo se guardó por última vez.</param>
 public sealed record CasoParaExportar(long Id, string Referencia, string Contenido, DateTimeOffset CreadoEl, DateTimeOffset ModificadoEl);
 
+/// <summary>Los casos activos tal como están guardados, o por qué no se pudieron leer (entonces, ninguno).</summary>
+public sealed record ContenidosDeLaBase(IReadOnlyList<CasoParaExportar> Casos, string? Error)
+{
+    public bool SePudoLeer => Error is null;
+}
+
 /// <summary>Un caso abierto desde la base, con la fecha de modificación leída en la misma consulta (control de otra ventana).</summary>
 public sealed record CasoAbierto(AperturaDeCaso Apertura, DateTimeOffset? ModificadoEl);
 

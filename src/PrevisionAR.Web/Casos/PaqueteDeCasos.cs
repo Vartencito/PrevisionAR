@@ -32,6 +32,8 @@ public static class PaqueteDeCasos
 
     public const string MensajeArchivoGrande = "El archivo supera 1 MB: no es un caso de Previsión AR.";
 
+    public const string MensajeEntradaDanada = "El archivo está dañado dentro del .zip y no se pudo descomprimir.";
+
     public const string MensajeNoEsCaso = "No es un archivo de caso (.previsionar.json): se ignora.";
 
     public const string MensajePlanillaEnPaquete =
@@ -43,9 +45,9 @@ public static class PaqueteDeCasos
     /// <summary>Nombre del paquete: sin datos del cliente (ADR 0022, decisión 5).</summary>
     public static string NombreSugerido(DateOnly hoy) => $"casos-previsionar-{hoy:yyyy-MM-dd}.zip";
 
-    /// <summary>Nombre de cada caso dentro del paquete: solo el número (caso-001.previsionar.json), nunca la referencia.</summary>
+    /// <summary>Nombre de cada caso dentro del paquete: solo el número (caso-0001.previsionar.json), nunca la referencia.</summary>
     public static string NombreDelCaso(int numero) =>
-        string.Create(CultureInfo.InvariantCulture, $"caso-{numero:000}.previsionar.json");
+        string.Create(CultureInfo.InvariantCulture, $"caso-{numero:0000}.previsionar.json");
 
     /// <summary>Arma el <c>.zip</c> con los contenidos tal cual, numerados desde 1 en el orden recibido.</summary>
     public static byte[] Armar(IReadOnlyList<string> contenidos)
@@ -101,7 +103,18 @@ public static class PaqueteDeCasos
                     continue;
                 }
 
-                var texto = LeerConLimite(entrada, ref total);
+                string? texto;
+                try
+                {
+                    texto = LeerConLimite(entrada, ref total);
+                }
+                catch (InvalidDataException)
+                {
+                    // Un archivo dañado adentro (error de compresión) no anula los demás.
+                    leidos.Add(Fallido(nombre, MensajeEntradaDanada));
+                    continue;
+                }
+
                 if (total > MaximoDescomprimidoEnBytes)
                 {
                     return [Fallido(nombreDelPaquete, MensajeDemasiadoGrande)];

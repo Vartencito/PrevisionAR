@@ -3,7 +3,7 @@ using PrevisionAR.Motor.Computo;
 using PrevisionAR.Motor.Evaluacion;
 using PrevisionAR.Motor.Requisitos;
 using PrevisionAR.Web.Casos;
-using PrevisionAR.Web.Components;
+using PrevisionAR.Web.Components; // Solo Formato: textos fijos sin Blazor (controlado por FormatoUsadoPorElChat_SinDiscoRedNiBlazor).
 using PrevisionAR.Web.Guardado;
 
 namespace PrevisionAR.Web.Planillas;
@@ -45,6 +45,13 @@ public static class TablasDeCasos
     ];
 
     public const string PrefijoNoSePudoAbrir = "No se pudo abrir: ";
+
+    public const string MensajeFueraDeRango =
+        "No se pudo calcular: hay una fecha fuera de rango (por ejemplo, un año 9999). Abra el caso y revise las fechas.";
+
+    // Columnas de los datos del caso (N.º a Régimen diferencial) y las tres finales (Observación, Creado el, Modificado el).
+    private const int ColumnasDeDatos = 6;
+    private const int ColumnasFinales = 3;
 
     /// <summary>Arma las tres hojas. Los casos van numerados desde 1 en el orden recibido.</summary>
     /// <param name="casos">Casos activos tal como están guardados (los lee Guardado/ con ContenidosActivos).</param>
@@ -122,6 +129,13 @@ public static class TablasDeCasos
             fila.AddRange(SinResultados());
             fila.Add(Celda.Texto(ex.Message));
         }
+        catch (ArgumentOutOfRangeException)
+        {
+            // Una fecha extrema (año 9999) hace que el cómputo se pase del calendario. Un caso así no puede tirar abajo la
+            // exportación de todos los demás.
+            fila.AddRange(SinResultados());
+            fila.Add(Celda.Texto(MensajeFueraDeRango));
+        }
 
         fila.AddRange(Fechas(guardado));
         return (fila, calculado);
@@ -130,7 +144,7 @@ public static class TablasDeCasos
     private static List<Celda> FilaDeCasoQueNoAbre(int numero, CasoParaExportar guardado, string error)
     {
         var fila = new List<Celda> { Celda.Entero(numero), Celda.Texto(guardado.Referencia) };
-        fila.AddRange(Enumerable.Repeat(Celda.Vacia, 4));
+        fila.AddRange(Enumerable.Repeat(Celda.Vacia, ColumnasDeDatos - 2));
         fila.AddRange(SinResultados());
         fila.Add(Celda.Texto(PrefijoNoSePudoAbrir + error));
         fila.AddRange(Fechas(guardado));
@@ -195,7 +209,7 @@ public static class TablasDeCasos
 
     // Columnas de resultados vacías: desde "Servicios: años" hasta "Reglas aplicadas".
     private static IEnumerable<Celda> SinResultados() =>
-        Enumerable.Repeat(Celda.Vacia, ColumnasDeCasos.Count - 6 - 3);
+        Enumerable.Repeat(Celda.Vacia, ColumnasDeCasos.Count - ColumnasDeDatos - ColumnasFinales);
 
     private static IEnumerable<Celda> Tiempo(TiempoDeServicio tiempo) =>
         [Celda.Entero(tiempo.Anios), Celda.Entero(tiempo.Meses), Celda.Entero(tiempo.Dias)];

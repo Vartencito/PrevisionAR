@@ -30,6 +30,8 @@ public static class EscritorDeXlsx
     // Excel cuenta los días desde el 30/12/1899 (con su error histórico de 1900, que no afecta fechas desde 01/03/1900).
     private static readonly DateOnly OrigenDeFechasDeExcel = new(1899, 12, 30);
 
+    private static readonly DateOnly PrimeraFechaSegura = new(1900, 3, 1);
+
     // Fecha fija de las entradas del zip: así dos exportaciones iguales dan los mismos bytes (el zip no admite antes de 1980).
     private static readonly DateTimeOffset FechaDeLasEntradas = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -326,6 +328,10 @@ public static class EscritorDeXlsx
                     break;
                 case CeldaEntera entero:
                     CeldaNumerica(x, referencia, Numero(entero.Valor), null);
+                    break;
+                case CeldaDeFecha fecha when fecha.Valor < PrimeraFechaSegura:
+                    // Excel corre un día las fechas antes del 01/03/1900 y no muestra las anteriores a 1900: van como texto.
+                    CeldaDeTextoEnLinea(x, referencia, fecha.Valor.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture), null);
                     break;
                 case CeldaDeFecha fecha:
                     CeldaNumerica(x, referencia, Numero(fecha.Valor.DayNumber - OrigenDeFechasDeExcel.DayNumber), EstiloFecha);

@@ -19,14 +19,14 @@ public class PaqueteDeCasosTests
 
         using (var zip = new ZipArchive(new MemoryStream(paquete), ZipArchiveMode.Read))
         {
-            Assert.Equal(["caso-001.previsionar.json", "caso-002.previsionar.json"], zip.Entries.Select(e => e.FullName));
+            Assert.Equal(["caso-0001.previsionar.json", "caso-0002.previsionar.json"], zip.Entries.Select(e => e.FullName));
             using var lector = new StreamReader(zip.Entries[1].Open(), Encoding.UTF8);
             Assert.Equal(contenidos[1], lector.ReadToEnd());
         }
 
         var abiertos = PaqueteDeCasos.Abrir("casos.zip", paquete);
         Assert.Equal(["Gomez ficticia", "Lopez ficticio"], abiertos.Select(a => a.Apertura.Caso!.Referencia));
-        Assert.Equal("casos.zip › caso-001.previsionar.json", abiertos[0].Nombre);
+        Assert.Equal("casos.zip › caso-0001.previsionar.json", abiertos[0].Nombre);
     }
 
     [Fact]
@@ -66,6 +66,31 @@ public class PaqueteDeCasosTests
         var abiertos = PaqueteDeCasos.Abrir("casos-csv.zip", Zip(("periodos.csv", "a;b")));
 
         Assert.Equal(PaqueteDeCasos.MensajePlanillaEnPaquete, Assert.Single(abiertos).Apertura.Error);
+    }
+
+    [Fact]
+    public void Abrir_EntradaComprimidaDanada_SoloEsaFalla()
+    {
+        var paquete = PaqueteDeCasos.Armar([Json(CasosDePrueba.SinServicios()), Json(CasosDePrueba.ConSuperposicion())]);
+        // Se alteran los datos comprimidos de la segunda entrada (después de su encabezado local).
+        var nombre = Encoding.ASCII.GetBytes("caso-0002.previsionar.json");
+        var inicio = paquete.AsSpan().IndexOf(nombre) + nombre.Length;
+        for (var i = inicio + 5; i < inicio + 40; i++)
+        {
+            paquete[i] ^= 0xFF;
+        }
+
+        var abiertos = PaqueteDeCasos.Abrir("casos.zip", paquete);
+
+        Assert.Equal(2, abiertos.Count);
+        Assert.NotNull(abiertos[0].Apertura.Caso);
+        Assert.Null(abiertos[1].Apertura.Caso);
+    }
+
+    [Fact]
+    public void NombreDelCaso_MasDeMilCasos_OrdenAlfabeticoIgualAlNumerico()
+    {
+        Assert.True(string.CompareOrdinal(PaqueteDeCasos.NombreDelCaso(101), PaqueteDeCasos.NombreDelCaso(1000)) < 0);
     }
 
     [Fact]

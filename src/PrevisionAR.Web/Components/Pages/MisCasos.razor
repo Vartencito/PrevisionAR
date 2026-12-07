@@ -369,17 +369,59 @@ else
     private string? _mensajeDeExportacion;
     private bool _exportacionFallo;
 
+    // Tope de lo que se sube junto en "Traer casos" (cada archivo ya tiene su límite): evita llenar la memoria.
+    private const long TamanioTotalMaximoAImportar = 50L * 1024 * 1024;
+
+    // Lee los casos para exportar. Si la base no se puede leer, lo dice (no descarga un archivo vacío como si nada).
+    private IReadOnlyList<CasoParaExportar>? LeerParaExportar(string formato)
+    {
+        var contenidos = Base.ContenidosActivos();
+        if (contenidos.SePudoLeer)
+        {
+            return contenidos.Casos;
+        }
+
+        Registro.ExportacionFallida(formato, "no se pudo leer la base de casos");
+        (_mensajeDeExportacion, _exportacionFallo) = ($"No se pudieron leer los casos: {contenidos.Error}", true);
+        return null;
+    }
+
+    // Arma el archivo con los casos; un error inesperado se informa sin cortar la página.
+    private byte[]? ArmarArchivo(string formato, Func<byte[]> armar)
+    {
+        try
+        {
+            return armar();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException)
+        {
+            Registro.ExportacionFallida(formato, ex.GetType().Name);
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo armar el archivo. Reporte el problema desde \"Reportar un problema\".", true);
+            return null;
+        }
+    }
+
     // ADR 0022: lee los casos tal como están guardados, los recalcula y arma el .xlsx en memoria.
     private async Task ExportarTodosAExcel()
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var armado = TablasDeCasos.Armar(Base.ContenidosActivos(), VersionDeLaApp.Actual, hoy);
-        using var flujo = new MemoryStream(EscritorDeXlsx.Escribir(armado.Planilla));
+        if (LeerParaExportar("Excel") is not { } casos)
+        {
+            return;
+        }
+
+        CasosEnPlanilla? armado = null;
+        if (ArmarArchivo("Excel", () => EscritorDeXlsx.Escribir((armado = TablasDeCasos.Armar(casos, VersionDeLaApp.Actual, hoy)).Planilla)) is not { } bytes)
+        {
+            return;
+        }
+
+        using var flujo = new MemoryStream(bytes);
         using var referencia = new DotNetStreamReference(flujo);
         try
         {
             await JS.InvokeVoidAsync("descargarArchivo", TablasDeCasos.NombreSugerido(hoy), referencia, EscritorDeXlsx.TipoDeContenido);
-            Registro.CasosExportados("Excel", armado.Casos, armado.SinCalcular);
+            Registro.CasosExportados("Excel", armado!.Casos, armado.SinCalcular);
             (_mensajeDeExportacion, _exportacionFallo) = (TextoDeExportacion(armado.Casos, armado.SinCalcular), false);
         }
         catch (JSException)
@@ -393,13 +435,23 @@ else
     private async Task ExportarTodosACsv()
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var armado = TablasDeCasos.Armar(Base.ContenidosActivos(), VersionDeLaApp.Actual, hoy);
-        using var flujo = new MemoryStream(TablasDeCasos.ComoCsv(armado.Planilla));
+        if (LeerParaExportar("CSV") is not { } casos)
+        {
+            return;
+        }
+
+        CasosEnPlanilla? armado = null;
+        if (ArmarArchivo("CSV", () => TablasDeCasos.ComoCsv((armado = TablasDeCasos.Armar(casos, VersionDeLaApp.Actual, hoy)).Planilla)) is not { } bytes)
+        {
+            return;
+        }
+
+        using var flujo = new MemoryStream(bytes);
         using var referencia = new DotNetStreamReference(flujo);
         try
         {
             await JS.InvokeVoidAsync("descargarArchivo", TablasDeCasos.NombreSugeridoCsv(hoy), referencia, "application/zip");
-            Registro.CasosExportados("CSV", armado.Casos, armado.SinCalcular);
+            Registro.CasosExportados("CSV", armado!.Casos, armado.SinCalcular);
             (_mensajeDeExportacion, _exportacionFallo) = (TextoDeExportacion(armado.Casos, armado.SinCalcular), false);
         }
         catch (JSException)
@@ -427,7 +479,11 @@ else
     private async Task ExportarTodosEnFormatoPrevisionAR()
     {
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var casos = Base.ContenidosActivos();
+        if (LeerParaExportar("Previsión AR") is not { } casos)
+        {
+            return;
+        }
+
         using var flujo = new MemoryStream(PaqueteDeCasos.Armar([.. casos.Select(c => c.Contenido)]));
         using var referencia = new DotNetStreamReference(flujo);
         try
@@ -461,9 +517,24 @@ else
             return;
         }
 
+        var elegidos = e.GetMultipleFiles(PaqueteDeCasos.MaximoDeArchivos);
+        if (elegidos.Sum(a => a.Size) > TamanioTotalMaximoAImportar)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ("Los archivos elegidos suman más de 50 MB. Elija menos archivos por vez.", true);
+            return;
+        }
+
+        // Sin poder leer los casos guardados no se detectan los repetidos: mejor no seguir.
+        var guardados = Base.ContenidosActivos();
+        if (!guardados.SePudoLeer)
+        {
+            (_mensajeDeImportacion, _importacionFallo) = ($"No se pudieron leer los casos guardados: {guardados.Error}", true);
+            return;
+        }
+
         var leidos = new List<(ArchivoParaImportar, IReadOnlyList<string>)>();
         _avisosGenerales = [];
-        foreach (var archivo in e.GetMultipleFiles(PaqueteDeCasos.MaximoDeArchivos))
+        foreach (var archivo in elegidos)
         {
             if (archivo.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
             {
@@ -475,7 +546,7 @@ else
             }
         }
 
-        var revision = RevisionDeImportacion.Revisar(leidos, [.. Base.ContenidosActivos().Select(c => c.Contenido)]);
+        var revision = RevisionDeImportacion.Revisar(leidos, [.. guardados.Casos.Select(c => c.Contenido)]);
         _aImportar = revision;
         _elegidos.Clear();
         for (var i = 0; i < revision.Count; i++)
@@ -516,8 +587,9 @@ else
             _avisosGenerales.AddRange(planilla.AvisosGenerales.Select(a => $"{archivo.Name}: {a}"));
             return planilla.Casos;
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
         {
+            // La subida se cortó (archivo tomado, página recargada): se informa en la vista previa sin cortar la página.
             return [(new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida("No se pudo leer el archivo. Intente de nuevo.")), sinAvisos)];
         }
     }
@@ -543,7 +615,7 @@ else
 
             return [new ArchivoParaImportar(archivo.Name, ArchivoDeCasos.Abrir(Encoding.UTF8.GetString(memoria.ToArray()).TrimStart('\uFEFF')))];
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or JSException or OperationCanceledException)
         {
             return [new ArchivoParaImportar(archivo.Name, AperturaDeCaso.Fallida("No se pudo leer el archivo. Intente de nuevo."))];
         }
@@ -564,7 +636,12 @@ else
     // Cada caso elegido entra como caso nuevo: nunca se modifica uno guardado.
     private void ConfirmarImportacion()
     {
-        var revision = _aImportar!;
+        // Un doble clic puede llegar cuando la vista previa ya se cerró.
+        if (_aImportar is not { } revision)
+        {
+            return;
+        }
+
         var agregados = 0;
         var errores = new List<string>();
         foreach (var indice in _elegidos.Order())

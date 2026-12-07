@@ -158,7 +158,7 @@ suman como hoja nueva ("Remuneraciones") sin cambiar las otras dos.
   entiende (por ejemplo, sexo "X" o una fecha "31/02/1990") **no se reemplaza por otro**: esa fila queda marcada y el
   abogado decide si importa el caso sin ese período o corrige la planilla.
 - **Variantes de Excel que se aceptan en el CSV:** separador `;` o `,` (se detecta en la fila de títulos); UTF-8 con o
-  sin BOM, y si el texto no es UTF-8 válido, la codificación que usa Excel en Windows al "Guardar como CSV" (Latin-1,
+  sin BOM, y si el texto no es UTF-8 válido, la codificación que usa Excel en Windows al "Guardar como CSV" (Windows-1252,
   incluida en .NET); fechas `d/m/aaaa`, `dd/mm/aaaa` o `aaaa-mm-dd`; mayúsculas o minúsculas y con o sin tilde en
   "Sí/No", "Hombre/Mujer", "Relación de dependencia/Autónomo"; columnas en cualquier orden (se buscan por título) y
   columnas extra que se ignoran. Una columna obligatoria que falta es un error claro antes de mirar las filas.
@@ -177,7 +177,7 @@ fecha de nacimiento y empleadores.
 - **La app no guarda copia:** el archivo se arma en memoria y se descarga como hoy se descarga un caso (sin archivos
   temporales; la carpeta `Guardado/` sigue siendo la única que escribe en disco).
 - **Nombre del archivo sin datos del cliente:** `casos-AAAA-MM-DD.xlsx`, `casos-AAAA-MM-DD.zip`,
-  `casos-previsionar-AAAA-MM-DD.zip`. Dentro del paquete S2: `caso-001.previsionar.json`, `caso-002…`.
+  `casos-previsionar-AAAA-MM-DD.zip`. Dentro del paquete S2: `caso-0001.previsionar.json`, `caso-0002…`.
 - **Sin cifrar**, igual que el `.previsionar.json` y la copia de seguridad (ADR 0007 y 0012).
 - **Aviso:** un texto fijo y visible en la sección, igual que el de la copia de seguridad: *"Los archivos exportados
   tienen los datos de todos sus casos y no están cifrados. Guárdelos en un lugar seguro."* Sin ventana de confirmación
@@ -276,7 +276,7 @@ En `tests/PrevisionAR.Web.Tests/Planillas/` y `Casos/`, todo con datos ficticios
 - **Resultados:** la fila de un caso de ejemplo tiene los mismos números que muestra la pantalla para ese caso; un caso
   con fechas invertidas sale con Observación y sin resultados; un caso de una versión más nueva sale con "No se pudo
   abrir".
-- **Importación:** separador `,` y `;`; archivo en Latin-1; fechas en los tres formatos; columnas desordenadas y
+- **Importación:** separador `,` y `;`; archivo en Windows-1252; fechas en los tres formatos; columnas desordenadas y
   extra; columna obligatoria faltante; valor desconocido (no se reemplaza); datos de la persona distintos en un mismo
   caso; columnas de resultados presentes y que **no cambian nada**; duplicado marcado como "ya existe".
 - **Límites del `.zip`:** demasiados archivos, archivo descomprimido de más de 1 MB, archivo que no es zip: mensaje
@@ -354,6 +354,23 @@ inventado en Excel, guardar e importarlo.
   son siempre los títulos y la hoja "Períodos" se guarda como CSV sin tocarla.
 - **CSV exportado:** `casos-AAAA-MM-DD-csv.zip` con `casos.csv` y `periodos.csv`. Si se elige ese `.zip` en "Traer
   casos", el programa explica que hay que descomprimirlo y elegir `periodos.csv`.
+- **Cambios por la revisión del agente `revisor-de-codigo`:**
+  - Un caso con una fecha extrema (año 9999) ya no tira abajo la exportación: sale con su Observación. La plantilla
+    rechaza fechas fuera de 1900–2100 como "no válidas".
+  - `ContenidosActivos()` devuelve el error de la base junto con la lista (`ContenidosDeLaBase`): si la base no se puede
+    leer, la pantalla lo dice y no descarga un archivo vacío ni importa sin detectar repetidos.
+  - Un archivo dañado dentro del `.zip` falla solo; los demás se abren. Tope de 50 MB descomprimidos en total por
+    paquete y de 50 MB entre todos los archivos elegidos juntos.
+  - CSV: las comillas abren solo al principio de una celda (RFC 4180), y lo que no es UTF-8 se lee como Windows-1252
+    (lo que usa Excel; `CodePagesEncodingProvider`, que viene con .NET), no Latin-1.
+  - La plantilla acepta "N° de caso", "Nro. de caso" y "Número de caso", y avisa si "hasta" es anterior a "desde" (sin
+    cambiar el dato).
+  - El `.xlsx` escribe como texto las fechas anteriores al 01/03/1900 (Excel las corre un día o no las muestra).
+  - Nombres dentro del paquete con cuatro cifras (`caso-0001`), para que el orden no se mezcle con más de 999 casos.
+- **Diferencias con la decisión 3 que quedan así:** la edad sale en meses ("Edad cumplida (meses)", "Edad requerida
+  (meses)"), igual que la usa el motor y el chat, para poder filtrar y comparar; "Creado el" y "Modificado el" salen como
+  texto `dd/mm/aaaa hh:mm` en la hora de la PC (la planilla no tiene tipo fecha y hora; se suma si alguien lo pide).
+- `TablasDeCasos` usa `Components/Formato.cs` (textos fijos, sin Blazor; ya tiene su test de pureza por el chat).
 - **Prueba en Excel:** el `.xlsx` y el `periodos.csv` generados se abrieron en Excel de Microsoft 365 en Windows (hojas,
   fechas como fechas, tildes, textos con `&` y `<`, el `=` como texto). Falta probar LibreOffice y Google Sheets.
 
