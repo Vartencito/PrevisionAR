@@ -1,3 +1,4 @@
+using PrevisionAR.Motor.Modelo;
 using static PrevisionAR.Motor.FormatoDeTexto;
 
 namespace PrevisionAR.Motor.Haber;
@@ -12,8 +13,9 @@ public static class PromedioDeRemuneraciones
     /// <summary>Decreto 679/95, reglamentación del art. 24: los 10 años son 120 meses con remuneraciones.</summary>
     public const int MesesDelPromedio = 120;
 
-    private const int AnioMinimo = 1900;
-    private const int AnioMaximo = 2100;
+    // El mismo rango que el resto del motor (FechasAdmitidas).
+    private static readonly int AnioMinimo = FechasAdmitidas.Minima.Year;
+    private static readonly int AnioMaximo = FechasAdmitidas.Maxima.Year;
 
     /// <summary>Calcula el promedio, o dice qué impide calcularlo.</summary>
     public static ResultadoDelPromedio Calcular(DatosDelPromedio datos)
@@ -76,7 +78,7 @@ public static class PromedioDeRemuneraciones
         }
 
         // Ningún aporte al SIPA es anterior a 1900 ni posterior a 2100: un año así es un error de tipeo.
-        foreach (var mes in datos.Meses.Where(m => m.Anio is < AnioMinimo or > AnioMaximo))
+        foreach (var mes in datos.Meses.Where(m => m.Anio < AnioMinimo || m.Anio > AnioMaximo))
         {
             problemas.Add($"{mes.MesYAnio}: el año tiene que estar entre {AnioMinimo} y {AnioMaximo}.");
         }
