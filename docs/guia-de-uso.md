@@ -16,7 +16,7 @@ Guía completa para abogados previsionalistas y para quien prueba el programa. E
 8. [Importar la historia laboral de ANSES](#8-importar-la-historia-laboral-de-anses)
 9. [Cómo leer el informe](#9-cómo-leer-el-informe)
 10. [Guardar, abrir y organizar casos](#10-guardar-abrir-y-organizar-casos)
-11. [Copia de seguridad y restaurar](#11-copia-de-seguridad-y-restaurar)
+11. [Copia de seguridad, exportar y traer casos](#11-copia-de-seguridad-exportar-y-traer-casos)
 12. [Controlar el detalle del beneficio](#12-controlar-el-detalle-del-beneficio)
 13. [Leer PDF escaneados (fotos)](#13-leer-pdf-escaneados-fotos)
 14. [Asistente de IA: preguntas sobre sus casos](#14-asistente-de-ia-preguntas-sobre-sus-casos)
@@ -57,7 +57,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 - **Lectura en internet (opción C, desactivada si usted no la configura, detalle en la sección 13):** si en "Configuración" elige un **modelo de visión en internet**, las páginas **escaneadas** que lea se pueden mandar a ese proveedor. Antes de mandar nada, el programa recorta cada foto (solo la tabla, sin el encabezado con el nombre y el CUIL), no ofrece las páginas donde ve un CUIL de persona o un DNI, le muestra exactamente qué imágenes saldrían y espera que toque **Enviar**; las que desmarque se leen en su PC. El texto de los PDF y sus casos nunca se mandan. El proveedor puede guardar las imágenes según sus condiciones: usted es responsable de contar con la autorización de su cliente. Cada envío queda anotado en `casos.db` (fecha, dirección, modelo, documento y una huella de cada imagen, **sin las imágenes**). La clave del proveedor se guarda cifrada con su cuenta de Windows.
 - **Dónde quedan los casos guardados:** en la carpeta de datos del programa de su usuario de Windows, en `%LOCALAPPDATA%\PrevisionAR\casos.db`. La ruta exacta se ve en "Mis casos". **No están cifrados**: proteja su cuenta de Windows con contraseña y, si puede, active BitLocker. En la misma carpeta, `reportes.json` guarda el correo que usted deje en "Reportar un problema" para que le respondan (sección 16), si lo deja.
 - **Papelera:** un caso borrado se elimina definitivamente la primera vez que abre el programa después de 30 días, o antes si vacía la papelera. Al eliminarse, el programa sobrescribe esos datos dentro del archivo. El disco puede conservar rastros hasta que se reutiliza ese espacio: contra eso protege BitLocker. Las copias de seguridad descargadas antes siguen teniendo el caso.
-- **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente.
+- **Archivos que usted descarga** (casos exportados, copias de seguridad, PDF del informe) quedan donde los guarde, bajo su resguardo, como cualquier documento del expediente. "Exportar todos" (sección 11) junta en un solo archivo los datos de **todos** sus casos, sin cifrar: guárdelo en un lugar seguro. El programa no se queda con ninguna copia.
 - **Asistente de IA:** habla con Ollama, otro programa de su PC, en la dirección `127.0.0.1`: los datos no salen de la computadora. La conversación no se guarda.
 - **Documentos importados:** el texto o el PDF que importa no se guarda: se lee, se proponen los períodos y se descarta.
 - **Registro de actividad:** el programa anota los pasos que hace (por ejemplo, "lectura del PRPA: 12 páginas") en `%LOCALAPPDATA%\PrevisionAR\registro\`, para encontrar la causa de un error. Los pasos que anota **no llevan** nombres, CUIL, DNI, importes, el texto de los documentos ni lo que escribe en el asistente; un error técnico inesperado podría incluir un fragmento, y por eso se tapa antes de adjuntarlo a un reporte. Se guarda 14 días y se borra solo; se apaga o se borra en "Configuración" (sección 15). Nunca sale de su PC, salvo que usted lo adjunte al reportar un problema (sección 16).
@@ -103,7 +103,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 |---|---|
 | Cómputo y requisitos de la PBU | Cargar un caso, calcularlo e imprimir el informe |
 | Control del detalle del beneficio | Recalcular la PC y la PAP de un beneficio ya otorgado |
-| Mis casos | Los casos guardados, la papelera y la copia de seguridad |
+| Mis casos | Los casos guardados, la papelera, exportar y traer casos, y la copia de seguridad |
 | Asistente | Preguntas al asistente de IA sobre todos sus casos guardados |
 | Configuración | Versión del programa, actualizaciones automáticas, asistente de IA y lector de PDF escaneados |
 | Reportar un problema | Avisar un error, una queja o una sugerencia |
@@ -289,12 +289,43 @@ El informe tiene estas partes, en este orden:
 - **Vaciar papelera:** elimina todos (confirma con **Sí, vaciar**).
 - Lo que queda en la papelera se elimina solo al abrir el programa, cumplidos 30 días.
 
-## 11. Copia de seguridad y restaurar
+## 11. Copia de seguridad, exportar y traer casos
 
 Al pie de **Mis casos**, sección **Copia de seguridad**:
 
 - **Descargar copia de seguridad:** baja `PrevisionAR-respaldo-AAAA-MM-DD.db` con **todos** sus casos, también los de la papelera. Guárdelo **fuera de esta PC** (pendrive, disco externo) y hágalo seguido: si la PC se rompe, es la única forma de recuperarlos. La copia no está cifrada.
 - **Restaurar una copia:** elija un archivo `.db`. El programa lo revisa y le dice cuántos casos tiene antes de reemplazar nada. Confirme con **Sí, restaurar la copia**. La base que tenía no se borra: queda en la misma carpeta como `casos-antes-de-restaurar-AAAA-MM-DD-HHmm.db`, por si quiere volver atrás.
+
+### Llevarse todos los casos a otro programa
+
+Sus casos son suyos: puede sacarlos cuando quiera, en formatos que abre cualquier programa. En **Mis casos**, sección **Exportar todos los casos** (no se exportan los de la papelera):
+
+- **Exportar todos a Excel:** baja `casos-AAAA-MM-DD.xlsx` con tres hojas:
+  - **Casos:** una fila por caso, con sus datos y el resultado calculado **al exportar** (servicios en años, meses y días, antes y después de julio de 1994, superposiciones, edad, si cumple los requisitos de la PBU, aviso de régimen diferencial y reglas aplicadas). Son orientativos, como el informe. Si un caso no se pudo calcular (por ejemplo, porque está incompleto), sale igual, con el motivo en la columna **Observación**.
+  - **Períodos:** una fila por período de la historia laboral, con los datos de la persona repetidos en cada fila. Tiene las mismas columnas que la plantilla para traer casos (abajo).
+  - **Acerca de:** con qué versión y qué día se exportó.
+- **Exportar todos a CSV:** lo mismo en dos archivos de texto (`casos.csv` y `periodos.csv`) dentro de un `.zip`, para programas que no leen Excel. Si un texto empieza con `=`, `+`, `-` o `@`, sale con un apóstrofo adelante (`'=...`) para que Excel no lo tome como fórmula; al traerlo de vuelta, el programa lo quita.
+- **Exportar todos en formato Previsión AR:** baja `casos-previsionar-AAAA-MM-DD.zip` con un archivo `.previsionar.json` por caso. Es la forma más fiel de pasar **todos** los casos a otra PC con Previsión AR.
+
+Los nombres de los archivos no llevan datos de sus clientes, pero el contenido sí: guárdelos en un lugar seguro.
+
+### Traer casos de otra PC, de una planilla o de otro programa
+
+En **Mis casos**, sección **Traer casos**, elija uno o varios archivos:
+
+- archivos de caso `.previsionar.json`, o el `.zip` de "Exportar todos en formato Previsión AR";
+- una **planilla CSV** con las columnas de la plantilla. Toque **Descargar plantilla (CSV)**, ábrala en Excel y cargue **una fila por período**: `N.º de caso`, `Referencia`, `Fecha de nacimiento`, `Sexo` (Hombre o Mujer), `Fecha de cálculo`, `Régimen diferencial` (Sí o No; vacío es No), `Empleador`, `Desde`, `Hasta` (vacío si sigue trabajando), `Tipo` (Relación de dependencia o Autónomo) y `Con aportes` (Sí o No). Las filas con el mismo número forman un caso, y los datos de la persona tienen que coincidir en todas. Fechas como `dd/mm/aaaa`. Guarde con **Archivo → Guardar como → CSV**. La hoja **Períodos** de una exportación a Excel sirve tal cual: guárdela como CSV.
+
+Antes de agregar nada, el programa muestra cada caso con su estado:
+
+- **Se agrega como caso nuevo:** viene marcado.
+- **Ya está en "Mis casos" con los mismos datos** o **está repetido en lo que eligió:** no viene marcado; márquelo si igual lo quiere agregar.
+- **No se puede abrir:** con el motivo (por ejemplo, una fecha de nacimiento que no es una fecha). Corrija la planilla y vuelva a elegirla.
+- Si un período de la planilla tiene un dato que no se entiende (una fecha imposible como 31/02/1990, un tipo desconocido), **no se reemplaza por otro**: ese período queda afuera, el caso aparece **sin marcar** y con el aviso de qué fila revisar. Usted decide si lo agrega así y lo completa a mano, o corrige la planilla.
+
+Toque **Agregar N casos a Mis casos**. Cada uno entra como caso **nuevo**: ningún caso guardado se modifica. Lo que traiga nunca trae resultados: el programa vuelve a calcular cuando abre el caso.
+
+**Desde Jáuregui, BlueCorp u otro programa:** por ahora no hay una importación directa, porque esos programas no publican cómo exportan sus datos. Si su programa exporta a Excel, acomode las columnas a las de la plantilla. Si usa alguno de ellos y puede compartir un archivo exportado **con un caso inventado**, escríbanos desde "Reportar un problema": con eso se puede sumar la importación directa.
 
 ## 12. Controlar el detalle del beneficio
 

@@ -340,6 +340,23 @@ inventado en Excel, guardar e importarlo.
   seguridad). La guía de uso lo explica.
 - Queda abierto el camino para Jáuregui y BlueCorp, sujeto a conseguir un archivo de ejemplo.
 
+## Notas de la implementación (2026-12-07)
+
+- **Los tres PR del plan se hicieron en uno solo** (tres commits, uno por PR), para que el responsable pruebe todo junto.
+- **`CasoActivo` no cambió:** en su lugar, `BaseDeCasos.ContenidosActivos()` devuelve `CasoParaExportar` (id, referencia,
+  JSON tal cual, creado y modificado), del creado primero al último. Sirve a S1 (se abre y calcula en `TablasDeCasos`) y
+  a S2 (se copia tal cual), y conserva la referencia de un caso que no se puede abrir.
+- **`RevisionDeImportacion` vive en `Casos/`** y la usan E1 y E2. Un caso de la planilla con avisos (un período que no
+  se pudo leer) aparece **sin marcar**: el abogado decide.
+- **El apóstrofo del CSV sí se ve en Excel** (`'=Empresa…`): Excel no ejecuta la fórmula, pero muestra el apóstrofo. Es
+  el precio de la protección; la importación lo quita. La guía lo explica.
+- **Hoja "Acerca de"** (tercera hoja) en lugar de una primera fila de aviso: así la primera fila de "Casos" y "Períodos"
+  son siempre los títulos y la hoja "Períodos" se guarda como CSV sin tocarla.
+- **CSV exportado:** `casos-AAAA-MM-DD-csv.zip` con `casos.csv` y `periodos.csv`. Si se elige ese `.zip` en "Traer
+  casos", el programa explica que hay que descomprimirlo y elegir `periodos.csv`.
+- **Prueba en Excel:** el `.xlsx` y el `periodos.csv` generados se abrieron en Excel de Microsoft 365 en Windows (hojas,
+  fechas como fechas, tildes, textos con `&` y `<`, el `=` como texto). Falta probar LibreOffice y Google Sheets.
+
 ## Qué necesito que decida el responsable
 
 1. **Formatos de salida:** ¿"Exportar todos a Excel" (`.xlsx`) como botón principal, "a CSV" como alternativa y

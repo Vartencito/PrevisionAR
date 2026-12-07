@@ -81,55 +81,70 @@ else
 @if (Base.Preparacion.EstaLista)
 {
     @* ADR 0022: llevarse todos los casos a una planilla u otro programa. Se arma en memoria: la app no guarda copia. *@
-    <section>
-        <h2>Exportar todos los casos</h2>
+    <section aria-labelledby="titulo-exportar">
+        <h2 id="titulo-exportar">Exportar todos los casos</h2>
         <p class="nota">
-            Para llevarse sus casos a una planilla o a otro programa. El Excel trae una hoja con cada caso y su resultado
-            (calculado al exportar) y otra con cada período de la historia laboral. Los casos de la papelera no se exportan.
+            Para llevarse sus casos a una planilla o a otro programa. Los casos de la papelera no se exportan.
+        </p>
+        <p class="aviso">
             Los archivos exportados tienen los datos de todos sus casos y no están cifrados: guárdelos en un lugar seguro.
         </p>
 
-        @if (_mensajeDeExportacion is not null)
+        @if (_casos.Count == 0)
         {
-            <p class="@(_exportacionFallo ? "error" : "nota")" role="@(_exportacionFallo ? "alert" : "status")">@_mensajeDeExportacion</p>
+            <p class="nota">Todavía no hay casos para exportar.</p>
         }
 
-        <p>
-            <button type="button" @onclick="ExportarTodosAExcel" disabled="@(_casos.Count == 0)">Exportar todos a Excel</button>
-            <button type="button" @onclick="ExportarTodosACsv" disabled="@(_casos.Count == 0)">Exportar todos a CSV</button>
-            <button type="button" @onclick="ExportarTodosEnFormatoPrevisionAR" disabled="@(_casos.Count == 0)">Exportar todos en formato Previsión AR</button>
-        </p>
-        <p class="nota">
-            El formato Previsión AR (un .zip con un archivo por caso) sirve para pasar todos los casos a otra PC con Previsión AR,
-            o a otro programa que lo lea.
-        </p>
+        @* Una opción por renglón, con su botón y para qué sirve: Excel es la más común, por eso es la principal. *@
+        <ul class="opciones-de-exportacion">
+            <li>
+                <button type="button" class="principal" @onclick="ExportarTodosAExcel" disabled="@(_casos.Count == 0)" aria-describedby="detalle-excel">Exportar todos a Excel</button>
+                <span id="detalle-excel" class="nota">
+                    Una hoja con cada caso y su resultado (calculado al exportar) y otra con cada período de la historia laboral.
+                </span>
+            </li>
+            <li>
+                <button type="button" @onclick="ExportarTodosACsv" disabled="@(_casos.Count == 0)" aria-describedby="detalle-csv">Exportar todos a CSV</button>
+                <span id="detalle-csv" class="nota">Las mismas dos hojas que el Excel, como archivos CSV dentro de un .zip.</span>
+            </li>
+            <li>
+                <button type="button" @onclick="ExportarTodosEnFormatoPrevisionAR" disabled="@(_casos.Count == 0)" aria-describedby="detalle-previsionar">Exportar todos en formato Previsión AR</button>
+                <span id="detalle-previsionar" class="nota">
+                    Un .zip con un archivo por caso: sirve para pasar todos los casos a otra PC con Previsión AR, o a otro programa que lo lea.
+                </span>
+            </li>
+        </ul>
+
+        @if (_mensajeDeExportacion is not null)
+        {
+            <p class="@(_exportacionFallo ? "error" : "exito")" role="@(_exportacionFallo ? "alert" : "status")">@_mensajeDeExportacion</p>
+        }
     </section>
 
     @* ADR 0022, E1: traer casos de otra PC o de otro programa. Nada se guarda sin la confirmación del abogado. *@
-    <section>
-        <h2>Traer casos</h2>
+    <section aria-labelledby="titulo-traer">
+        <h2 id="titulo-traer">Traer casos</h2>
         <p class="nota">
-            Elija uno o varios archivos de caso (.previsionar.json), un paquete .zip exportado con "Exportar todos en formato
-            Previsión AR", o una planilla CSV con las columnas de la plantilla (sirve para traer casos de sus planillas o de
-            otro programa). Antes de agregar nada, verá qué casos se agregan. Ningún caso guardado se modifica.
+            Para traer casos de otra PC, de sus planillas o de otro programa. Antes de agregar nada, verá qué casos se agregan.
+            Ningún caso guardado se modifica.
         </p>
-        <p><button type="button" @onclick="DescargarPlantilla">Descargar plantilla (CSV)</button></p>
 
         @if (_mensajeDeImportacion is not null)
         {
-            <p class="@(_importacionFallo ? "error" : "nota")" role="@(_importacionFallo ? "alert" : "status")">@_mensajeDeImportacion</p>
+            <p class="@(_importacionFallo ? "error" : "exito")" role="@(_importacionFallo ? "alert" : "status")">@_mensajeDeImportacion</p>
         }
 
         @foreach (var aviso in _avisosGenerales)
         {
-            <p class="nota">@aviso</p>
+            <p class="aviso">@aviso</p>
         }
 
         @if (_aImportar is { } vistaPrevia)
         {
-            <table class="tabla">
+            <table class="tabla vista-previa-de-importacion">
+                <caption>Revise los casos y marque los que quiere agregar</caption>
                 <thead>
-                    <tr><th>Agregar</th><th>Archivo</th><th>Referencia</th><th>Estado</th></tr>
+                    <tr><th scope="col">Agregar</th><th scope="col">Archivo</th><th scope="col">Referencia</th><th scope="col">Estado</th></tr>
                 </thead>
                 <tbody>
                     @for (var i = 0; i < vistaPrevia.Count; i++)
@@ -137,20 +152,31 @@ else
                         var indice = i;
                         var item = vistaPrevia[indice];
                         <tr>
-                            <td>
+                            <td class="casilla">
                                 @if (item.Caso is not null)
                                 {
                                     <input type="checkbox" checked="@_elegidos.Contains(indice)" @onchange="e => Elegir(indice, e.Value is true)"
                                            aria-label="@($"Agregar {item.Origen}")" />
                                 }
+                                else
+                                {
+                                    <span class="nota">—</span>
+                                }
                             </td>
                             <td>@item.Origen</td>
                             <td>@item.Referencia</td>
                             <td>
-                                @EstadoDeImportacion(item)
+                                @if (item.Estado == EstadoParaImportar.NoSePuede)
+                                {
+                                    <span class="error">@EstadoDeImportacion(item)</span>
+                                }
+                                else
+                                {
+                                    @EstadoDeImportacion(item)
+                                }
                                 @foreach (var aviso in item.Avisos)
                                 {
-                                    <br /><span class="nota">@aviso</span>
+                                    <span class="aviso">@aviso</span>
                                 }
                             </td>
                         </tr>
@@ -158,7 +184,7 @@ else
                 </tbody>
             </table>
             <p>
-                <button type="button" @onclick="ConfirmarImportacion" disabled="@(_elegidos.Count == 0)">
+                <button type="button" class="principal" @onclick="ConfirmarImportacion" disabled="@(_elegidos.Count == 0)">
                     @(_elegidos.Count == 1 ? "Agregar 1 caso a Mis casos" : $"Agregar {_elegidos.Count} casos a Mis casos")
                 </button>
                 <button type="button" @onclick="CancelarImportacion">Cancelar</button>
@@ -167,10 +193,19 @@ else
         else
         {
             <p>
-                <label>
-                    Elegir archivos:
+                <label class="campo-con-ayuda">
+                    <strong>Elegir archivos para traer</strong>
+                    <span class="nota ayuda-de-campo">
+                        Puede elegir varios a la vez: archivos de caso (.previsionar.json), un .zip hecho con "Exportar todos en
+                        formato Previsión AR", o una planilla CSV con las columnas de la plantilla.
+                    </span>
                     <InputFile @key="_intentosDeImportacion" OnChange="ElegirArchivosAImportar" accept=".json,.zip,.csv" multiple />
                 </label>
+            </p>
+            <p class="nota">
+                ¿Sus casos están en una planilla de Excel? Descargue la plantilla, copie sus datos en esas columnas y
+                guárdela como CSV.
+                <button type="button" @onclick="DescargarPlantilla">Descargar plantilla (CSV)</button>
             </p>
         }
     </section>
