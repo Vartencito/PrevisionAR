@@ -26,10 +26,22 @@ public static class ComputoDeServicios
     public static readonly DateOnly CorteDeTramos = new(1994, 7, 1);
 
     /// <summary>Calcula el tiempo de servicios con aportes hasta la fecha de cálculo (inclusive).</summary>
-    /// <exception cref="HistoriaLaboralInvalidaException">Si algún período tiene fechas invertidas.</exception>
+    /// <exception cref="HistoriaLaboralInvalidaException">
+    /// Si algún período tiene fechas invertidas o una fecha desde fuera de <see cref="FechasAdmitidas"/>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Si la fecha de cálculo está fuera de <see cref="FechasAdmitidas"/>. Es un error del llamador: R002 la valida antes
+    /// y la informa como dato inválido.
+    /// </exception>
     public static ResultadoDelComputo Calcular(HistoriaLaboral historia, DateOnly fechaDeCalculo)
     {
         ArgumentNullException.ThrowIfNull(historia);
+        if (!FechasAdmitidas.Contiene(fechaDeCalculo))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(fechaDeCalculo), fechaDeCalculo, $"La fecha de cálculo tiene que estar {FechasAdmitidas.Rango}.");
+        }
+
         Validar(historia);
 
         var (computables, noComputados) = Clasificar(historia, fechaDeCalculo);
@@ -62,6 +74,12 @@ public static class ComputoDeServicios
                 throw new HistoriaLaboralInvalidaException(periodo, "el origen del servicio no es válido.");
             }
 
+            if (!FechasAdmitidas.Contiene(periodo.Desde))
+            {
+                throw new HistoriaLaboralInvalidaException(periodo, $"la fecha desde tiene que estar {FechasAdmitidas.Rango}.");
+            }
+
+            // La fecha hasta no tiene tope: si es posterior a la fecha de cálculo, el cómputo la corta ahí.
             if (periodo.Hasta is { } hasta && hasta < periodo.Desde)
             {
                 throw new HistoriaLaboralInvalidaException(periodo, "la fecha hasta es anterior a la fecha desde.");

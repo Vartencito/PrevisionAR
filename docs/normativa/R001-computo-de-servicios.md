@@ -69,6 +69,7 @@ Dada la historia laboral de una persona (lista de períodos de trabajo), el moto
 **Validaciones:**
 - Fecha hasta anterior a fecha desde → error.
 - Fecha desde posterior a la fecha de cálculo → el período no computa y se avisa.
+- Fecha desde o fecha de cálculo fuera del 01/01/1900–31/12/2100 → error. Es una validación de datos, no una regla previsional: atrapa errores de carga (un año 9999 o con un dígito de menos). La fecha hasta no tiene tope, porque se corta en la fecha de cálculo.
 
 ## Convención de cómputo
 
