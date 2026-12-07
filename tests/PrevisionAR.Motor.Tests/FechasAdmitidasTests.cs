@@ -3,7 +3,7 @@ using PrevisionAR.Motor.Evaluacion;
 using PrevisionAR.Motor.Modelo;
 using PrevisionAR.Motor.Requisitos;
 
-namespace PrevisionAR.Motor.Tests.Evaluacion;
+namespace PrevisionAR.Motor.Tests;
 
 /// <summary>
 /// Rango de fechas que admite el motor (validación de datos, no una regla previsional). Una fecha extrema, como un
@@ -86,6 +86,18 @@ public class FechasAdmitidasTests
         Assert.Equal(periodo, ex.Periodo);
         Assert.Contains("fecha desde", ex.Motivo, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Calcular_DesdeYFechaDeCalculoEnElUltimoDiaAdmitido_CuentaUnDia()
+    {
+        var resultado = ComputoDeServicios.Calcular(new HistoriaLaboral(Periodo(FechasAdmitidas.Maxima, null)), FechasAdmitidas.Maxima);
+
+        Assert.Equal(1, resultado.Total.DiasCalendario);
+    }
+
+    [Fact]
+    public void Rango_TextoDelMensaje_CoincideConLasFechasLimite() =>
+        Assert.Equal("entre el 01/01/1900 y el 31/12/2100", FechasAdmitidas.Rango);
 
     // "Hasta" muy lejana no se rechaza: el cómputo la corta en la fecha de cálculo (Ley 24.241, art. 22).
     [Fact]

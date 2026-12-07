@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace PrevisionAR.Motor.Modelo;
 
 /// <summary>
@@ -17,9 +19,13 @@ public static class FechasAdmitidas
     /// <summary>Último día admitido.</summary>
     public static readonly DateOnly Maxima = new(2100, 12, 31);
 
-    /// <summary>El rango, para los mensajes de error.</summary>
-    public const string Rango = "entre el 01/01/1900 y el 31/12/2100";
+    /// <summary>El rango, para los mensajes de error ("entre el 01/01/1900 y el 31/12/2100").</summary>
+    public static readonly string Rango =
+        $"entre el {Formatear(Minima)} y el {Formatear(Maxima)}";
 
     /// <summary>Si la fecha está dentro del rango admitido (inclusive).</summary>
     public static bool Contiene(DateOnly fecha) => fecha >= Minima && fecha <= Maxima;
+
+    // Formato fijo, sin depender de la configuración regional de la PC.
+    private static string Formatear(DateOnly fecha) => fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }
