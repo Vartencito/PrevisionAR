@@ -25,6 +25,10 @@ AppVersion={#Version}
 AppVerName=Previsión AR {#Version}
 AppPublisher=Proyecto Previsión AR (software libre)
 AppPublisherURL=https://github.com/Vartencito/PrevisionAR
+; Datos del archivo (clic derecho → Propiedades → Detalles). La firma de SignPath exige que el nombre del producto sea
+; siempre el mismo (ADR 0021). Va como texto: en los PR la versión es "0.0.0-prueba.N", que no es solo números.
+VersionInfoProductName=Previsión AR
+VersionInfoProductTextVersion={#Version}
 ; Por usuario y sin administrador.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\PrevisionAR
