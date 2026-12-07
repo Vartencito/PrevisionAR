@@ -59,13 +59,13 @@ public class WebUsaElOrquestadorTests
     }
 
     /// <summary>
-    /// ADR 0017: el motor se llama en dos lugares conocidos, y ninguno recibe texto del modelo: la pantalla de carga y
-    /// el recálculo de los casos guardados para el chat.
+    /// ADR 0017 y 0022: el motor se llama en tres lugares conocidos, y ninguno recibe texto del modelo: la pantalla de
+    /// carga, el recálculo de los casos guardados para el chat y el de la exportación a planilla (Planillas/TablasDeCasos).
     /// </summary>
     [Fact]
-    public void EvaluacionDeDerecho_SoloEnHomeYEnCasosParaElChat()
+    public void EvaluacionDeDerecho_SoloEnLugaresConocidos()
     {
-        string[] permitidos = ["Home.razor", "CasosParaElChat.cs"];
+        string[] permitidos = ["Home.razor", "CasosParaElChat.cs", "TablasDeCasos.cs"];
 
         var llamadas = ArchivosDeLaWeb()
             .Where(a => File.ReadAllText(a).Contains("EvaluacionDeDerecho.Evaluar", StringComparison.Ordinal))

@@ -9,6 +9,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// ADR 0018: la única excepción de red en Reportes/ es ClienteDelBuzonDeReportes.cs, que envía al buzón.
 /// ADR 0020: Registro/ solo declara los mensajes del registro de actividad; el archivo lo escribe Guardado/.
 /// ADR 0017: Chat/ arma el contexto del asistente sin disco, red, Blazor ni la base (recibe los casos ya leídos).
+/// ADR 0022: Planillas/ arma y escribe las planillas de exportación en memoria (sin disco, red, Blazor ni la base).
 /// </summary>
 public class CodigoPuroDeLaWebTests
 {
@@ -65,6 +66,14 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Registro", "Process")]
     [InlineData("Registro", "Microsoft.AspNetCore")]
     [InlineData("Registro", "Sqlite")]
+    [InlineData("Planillas", "File.")]
+    [InlineData("Planillas", "Directory.")]
+    [InlineData("Planillas", "IJSRuntime")]
+    [InlineData("Planillas", "Microsoft.AspNetCore")]
+    [InlineData("Planillas", "Sqlite")]
+    [InlineData("Planillas", "HttpClient")]
+    [InlineData("Planillas", "Process")]
+    [InlineData("Planillas", "BaseDeCasos")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
@@ -76,6 +85,23 @@ public class CodigoPuroDeLaWebTests
             .ToList();
 
         Assert.True(infracciones.Count == 0, $"{prohibido} en: {string.Join(", ", infracciones.Select(Path.GetFileName))}");
+    }
+
+    /// <summary>
+    /// ADR 0022: el modelo de planilla y sus escritores no conocen casos ni el motor, para que el cálculo del haber (#87)
+    /// los reutilice sin arrastrar el caso. Solo TablasDeCasos.cs sabe qué es un caso.
+    /// </summary>
+    [Theory]
+    [InlineData("Planilla.cs")]
+    [InlineData("EscritorDeXlsx.cs")]
+    public void EscritoresDePlanillas_SinDominio(string archivo)
+    {
+        var texto = File.ReadAllText(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", "Planillas", archivo));
+        string[] prohibidos = ["PrevisionAR.Motor", "PrevisionAR.Web.Casos", "PrevisionAR.Web.Guardado", "CasoEnEdicion", "EvaluacionDeDerecho"];
+
+        var encontrados = prohibidos.Where(p => texto.Contains(p, StringComparison.Ordinal)).ToList();
+
+        Assert.True(encontrados.Count == 0, $"{archivo} usa {string.Join(", ", encontrados)}");
     }
 
     private const string ClienteDeGitHub = "ClienteDeGitHub.cs";

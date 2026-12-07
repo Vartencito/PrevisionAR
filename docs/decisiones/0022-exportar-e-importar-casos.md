@@ -1,6 +1,9 @@
 # 0022 — Exportar e importar casos (sin encierro)
 
-- **Estado:** Propuesta, espera aprobación del responsable
+- **Estado:** Aceptada por el responsable el 2026-12-07 ("Sí perfecto, continuá"), con las ocho recomendaciones: S1
+  (Excel y CSV) y S2, sin paquetes nuevos, E1 y E2 (E2' y E3 quedan para después), duplicados marcados "ya existe",
+  resultados recalculados en la planilla, aviso fijo, papelera fuera, referencia incluida y sin cifrar, pedido de
+  archivos de ejemplo de Jáuregui y BlueCorp, y el orden PR 1 → PR 2 → PR 3
 - **Fecha:** 2026-12-07
 - **Relacionados:** ADR 0007 (archivo `.previsionar.json`), ADR 0011 (importación de la historia laboral), ADR 0012 (base "Mis casos"), ADR 0020 (registro de actividad) · issue #87 (exportar el cálculo del haber, pendiente)
 - **Modifica en parte:** ADR 0012, decisión 7 ("importar varios archivos de una vez no entra ahora": el responsable ahora lo pide)

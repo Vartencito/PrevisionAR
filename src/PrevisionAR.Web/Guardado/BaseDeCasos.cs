@@ -123,6 +123,32 @@ public sealed class BaseDeCasos
     }
 
     /// <summary>
+    /// Todos los casos activos (no los de la papelera) tal como están en la base, para exportarlos (ADR 0022): el JSON sin
+    /// abrir ni volver a escribir, así salen también los que esta versión no puede abrir. Del creado primero al último,
+    /// para que el número de cada caso en la planilla no cambie al modificarlo. Vacío si la base no se puede leer.
+    /// </summary>
+    public IReadOnlyList<CasoParaExportar> ContenidosActivos()
+    {
+        if (!_preparacion.EstaLista)
+        {
+            return [];
+        }
+
+        return Ejecutar<IReadOnlyList<CasoParaExportar>>(conexion =>
+        {
+            using var comando = Comando(conexion, "SELECT id, referencia, contenido, creado_el, modificado_el FROM casos WHERE borrado_el IS NULL ORDER BY creado_el, id");
+            using var lector = comando.ExecuteReader();
+            var casos = new List<CasoParaExportar>();
+            while (lector.Read())
+            {
+                casos.Add(new CasoParaExportar(lector.GetInt64(0), lector.GetString(1), lector.GetString(2), Fecha(lector.GetString(3)), Fecha(lector.GetString(4))));
+            }
+
+            return casos;
+        }, _ => []);
+    }
+
+    /// <summary>
     /// Guarda el caso tal cual, aunque esté incompleto (ADR 0007). Con <paramref name="id"/> nulo crea un caso nuevo;
     /// si no, lo actualiza solo si nadie lo guardó después de <paramref name="modificadoAlAbrir"/> (otra ventana).
     /// Recibe un <see cref="CasoEnEdicion"/>: no hay forma de guardar un resultado del motor.

@@ -2,7 +2,10 @@
 @using System.Text
 @using PrevisionAR.Web.Casos
 @using PrevisionAR.Web.Guardado
+@using PrevisionAR.Web.Planillas
+@using PrevisionAR.Web.Registro
 @inject BaseDeCasos Base
+@inject ILogger<MisCasos> Registro
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -73,6 +76,26 @@ else
     }
 
     <p><a href="papelera">Papelera</a> (los casos borrados se eliminan al abrir el programa, cumplidos @BaseDeCasos.DiasEnLaPapelera días).</p>
+}
+
+@if (Base.Preparacion.EstaLista)
+{
+    @* ADR 0022: llevarse todos los casos a una planilla u otro programa. Se arma en memoria: la app no guarda copia. *@
+    <section>
+        <h2>Exportar todos los casos</h2>
+        <p class="nota">
+            Para llevarse sus casos a una planilla o a otro programa. El Excel trae una hoja con cada caso y su resultado
+            (calculado al exportar) y otra con cada período de la historia laboral. Los casos de la papelera no se exportan.
+            Los archivos exportados tienen los datos de todos sus casos y no están cifrados: guárdelos en un lugar seguro.
+        </p>
+
+        @if (_mensajeDeExportacion is not null)
+        {
+            <p class="@(_exportacionFallo ? "error" : "nota")" role="@(_exportacionFallo ? "alert" : "status")">@_mensajeDeExportacion</p>
+        }
+
+        <p><button type="button" @onclick="ExportarTodosAExcel" disabled="@(_casos.Count == 0)">Exportar todos a Excel</button></p>
+    </section>
 }
 
 @* Fuera del "else": restaurar sirve justamente cuando la base está dañada o no se puede usar (ADR 0012, decisión 6). *@
@@ -229,6 +252,33 @@ else
         _descartada = true;
         DescartarCopiaElegida();
     }
+
+    private string? _mensajeDeExportacion;
+    private bool _exportacionFallo;
+
+    // ADR 0022: lee los casos tal como están guardados, los recalcula y arma el .xlsx en memoria.
+    private async Task ExportarTodosAExcel()
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var armado = TablasDeCasos.Armar(Base.ContenidosActivos(), VersionDeLaApp.Actual, hoy);
+        using var flujo = new MemoryStream(EscritorDeXlsx.Escribir(armado.Planilla));
+        using var referencia = new DotNetStreamReference(flujo);
+        try
+        {
+            await JS.InvokeVoidAsync("descargarArchivo", TablasDeCasos.NombreSugerido(hoy), referencia, EscritorDeXlsx.TipoDeContenido);
+            Registro.CasosExportados("Excel", armado.Casos, armado.SinCalcular);
+            (_mensajeDeExportacion, _exportacionFallo) = (TextoDeExportacion(armado.Casos, armado.SinCalcular), false);
+        }
+        catch (JSException)
+        {
+            Registro.ExportacionFallida("Excel", "el navegador no descargó el archivo");
+            (_mensajeDeExportacion, _exportacionFallo) = ("No se pudo descargar el archivo. Recargue la página e intente de nuevo.", true);
+        }
+    }
+
+    private static string TextoDeExportacion(int casos, int sinCalcular) =>
+        (casos == 1 ? "Se exportó 1 caso." : $"Se exportaron {casos} casos.")
+        + (sinCalcular == 0 ? string.Empty : $" {sinCalcular} no se pudieron calcular: el motivo figura en la columna \"Observación\".");
 
     // Descarga el .previsionar.json (ADR 0007): para otra PC o la carpeta del cliente.
     private async Task Exportar(CasoGuardado caso)
