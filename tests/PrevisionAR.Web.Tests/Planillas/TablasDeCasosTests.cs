@@ -125,7 +125,9 @@ public class TablasDeCasosTests
         var armado = Armar(Guardado(1, extremo), Guardado(2, CasosDePrueba.SinServicios()));
 
         var casos = Hoja(armado, TablasDeCasos.HojaCasos);
-        Assert.Equal(new CeldaDeTexto(TablasDeCasos.MensajeFueraDeRango), Valor(casos, 0, "Observación"));
+        // Desde el PR #110 el motor rechaza la fecha con su propio mensaje (rango 1900–2100), que va a la observación.
+        var observacion = Assert.IsType<CeldaDeTexto>(Valor(casos, 0, "Observación"));
+        Assert.Contains("1900", observacion.Valor, StringComparison.Ordinal);
         Assert.Equal(Celda.Vacia, Valor(casos, 1, "Observación"));
         Assert.Equal(1, armado.SinCalcular);
     }
