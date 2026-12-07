@@ -28,8 +28,8 @@ está en [la visión del proyecto](docs/vision.md).
 
 ### Cómo probarlo
 
-1. Descargue el instalador (`PrevisionAR-vX.Y.Z-instalador-windows.exe`) desde la
-   **[última versión](https://github.com/Vartencito/PrevisionAR/releases/latest)**.
+1. Entre a la **[página de versiones](https://github.com/Vartencito/PrevisionAR/releases)** y, en la primera de
+   arriba (la más reciente), descargue el instalador `PrevisionAR-vX.Y.Z-instalador-windows.exe`.
 2. Al abrirlo, Windows puede mostrar **"Windows protegió su PC"**, porque el programa todavía no tiene firma digital.
    Toque **Más información** → **Ejecutar de todas formas**.
 3. Siga la **[guía de uso](docs/guia-de-uso.md)**. Trae un caso de ejemplo paso a paso que lleva unos 15 minutos.
