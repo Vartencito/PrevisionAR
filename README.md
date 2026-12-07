@@ -30,8 +30,8 @@ está en [la visión del proyecto](docs/vision.md).
 
 1. Entre a la **[página de versiones](https://github.com/Vartencito/PrevisionAR/releases)** y, en la primera de
    arriba (la más reciente), descargue el instalador `PrevisionAR-vX.Y.Z-instalador-windows.exe`.
-2. Al abrirlo, Windows puede mostrar **"Windows protegió su PC"**, porque el programa todavía no tiene firma digital.
-   Toque **Más información** → **Ejecutar de todas formas**.
+2. Al abrirlo, Windows puede mostrar **"Windows protegió su PC"**, porque el programa todavía no tiene firma digital
+   (está en trámite: ver la [política de firma](docs/politica-de-firma.md)). Toque **Más información** → **Ejecutar de todas formas**.
 3. Siga la **[guía de uso](docs/guia-de-uso.md)**. Trae un caso de ejemplo paso a paso que lleva unos 15 minutos.
 
 Requisitos: Windows 10 u 11. No necesita internet para funcionar.
@@ -58,6 +58,12 @@ Dentro del programa, **Reportar un problema** le llega directo al responsable de
   de ANSES coincida. Mientras tanto, el informe la marca "en revisión".
 - **La IA ayuda a programar, pero no decide ni calcula.** Los cálculos los hace un motor determinístico (mismos datos,
   mismo resultado). La IA solo puede leer documentos y proponer datos, que usted revisa.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+(postulación en trámite). Qué se firma, quién aprueba cada firma y la política de privacidad:
+[`docs/politica-de-firma.md`](docs/politica-de-firma.md).
 
 ## Principios
 

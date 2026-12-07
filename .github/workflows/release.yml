@@ -221,6 +221,6 @@ jobs:
             gh release create "$GITHUB_REF_NAME" "${archivos[@]}" \
               --repo "$GITHUB_REPOSITORY" \
               --title "Previsión AR $GITHUB_REF_NAME" \
-              --notes "Versión de prueba para abogados. Lo más simple es el instalador (.exe); el .zip sirve para usarlo sin instalar. SHA256SUMS.txt tiene la huella de cada archivo. Instrucciones en docs/guia-de-uso.md (también incluidas como LEEME.md)." \
+              --notes "Versión de prueba para abogados. Lo más simple es el instalador (.exe); el .zip sirve para usarlo sin instalar. SHA256SUMS.txt tiene la huella de cada archivo. Instrucciones en docs/guia-de-uso.md (también incluidas como LEEME.md). Code signing policy: https://github.com/Vartencito/PrevisionAR/blob/main/docs/politica-de-firma.md" \
               --prerelease
           fi
