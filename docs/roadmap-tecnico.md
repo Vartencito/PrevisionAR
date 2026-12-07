@@ -33,6 +33,7 @@ La IA actualiza este archivo cada vez que agrega una pieza o cambia el plan.
 | Informe imprimible (HTML con estilos de impresión, "Guardar como PDF" del navegador) | Informe auditable con el paso a paso y las normas de cada ficha, sin librerías de PDF (issue #16) | 2026-11-27 |
 | `CatalogoDeFichas` en el motor, con test contra `docs/normativa/` | Única fuente de las normas que cita el informe | 2026-11-27 |
 | Guardar y abrir casos en un archivo `.previsionar.json` (JSON versionado, sin base de datos) | Retomar un caso sin volver a cargarlo (ADR 0007, issue #15) | 2026-11-27 |
+| Exportar e importar todos los casos (`Web/Planillas`, `Casos/PaqueteDeCasos`): Excel `.xlsx` y CSV escritos sin paquetes, `.zip` de `.previsionar.json`, plantilla CSV con vista previa | "Sin encierro": llevarse los casos a otro programa o traerlos de planillas (ADR 0022). El escritor de Excel queda para #87 | 2026-12-07 |
 | Proyecto `PrevisionAR.Web.Tests` (xUnit, mismos paquetes) | Probar el código puro de la Web (ADR 0007) | 2026-11-27 |
 | Workflow `release.yml` (ejecutable autocontenido, solo al subir una etiqueta `v*`) | Versión descargable sin instalar .NET (ADR 0009) | 2026-11-27 |
 

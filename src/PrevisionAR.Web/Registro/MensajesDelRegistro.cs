@@ -65,6 +65,20 @@ public static partial class MensajesDelRegistro
     [LoggerMessage(45, LogLevel.Information, "Historia laboral importada ({Origen}): {Periodos} períodos propuestos, {Avisos} avisos.")]
     public static partial void HistoriaImportada(this ILogger registro, string origen, int periodos, int avisos);
 
+    // Exportar e importar casos (80-89, ADR 0022): solo cantidades, nunca referencias ni empleadores.
+
+    [LoggerMessage(80, LogLevel.Information, "Casos exportados ({Formato}): {Casos} casos, {SinCalcular} sin calcular.")]
+    public static partial void CasosExportados(this ILogger registro, string formato, int casos, int sinCalcular);
+
+    [LoggerMessage(81, LogLevel.Warning, "No se pudieron exportar los casos ({Formato}): {Motivo}")]
+    public static partial void ExportacionFallida(this ILogger registro, string formato, string motivo);
+
+    [LoggerMessage(82, LogLevel.Information, "Importación revisada ({Origen}): {Archivos} archivos, {Nuevos} casos nuevos, {Repetidos} repetidos, {ConError} que no se pueden abrir.")]
+    public static partial void ImportacionRevisada(this ILogger registro, string origen, int archivos, int nuevos, int repetidos, int conError);
+
+    [LoggerMessage(83, LogLevel.Information, "Casos importados: {Agregados} agregados a Mis casos, {Fallidos} no se pudieron guardar.")]
+    public static partial void CasosImportados(this ILogger registro, int agregados, int fallidos);
+
     // Configuración, asistente y reportes (60-79)
 
     [LoggerMessage(60, LogLevel.Information, "Prueba del lector ({Lector}): {Resultado}")]
