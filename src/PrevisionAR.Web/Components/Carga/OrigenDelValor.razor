@@ -1,0 +1,9 @@
+@* En el informe, de dónde salió un importe (ADR 0023): la norma si vino de un valor oficial sin cambios, o "cargado por el abogado". *@
+@if (Cita is { } cita)
+{
+    <span class="origen-del-valor">@(cita == PrevisionAR.Web.Detalle.SugerenciasDeValoresOficiales.CargadoPorElAbogado ? $"({cita})" : $"— {cita}")</span>
+}
+
+@code {
+    [Parameter] public string? Cita { get; set; }
+}

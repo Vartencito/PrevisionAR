@@ -1,0 +1,24 @@
+@using PrevisionAR.Motor
+@using PrevisionAR.Web.Detalle
+@* Un renglón de la lista de valores oficiales (ADR 0023): el valor con su norma y un botón "Usar", o el motivo sin botón. *@
+
+@if (Sugerencia.TieneValor)
+{
+    <li>
+        <span>@Sugerencia.Texto</span>
+        <button type="button" aria-label="@($"Usar {FormatoDeTexto.Pesos(Sugerencia.Importe!.Value)} como {Campo}")" @onclick="AlUsar">Usar</button>
+    </li>
+}
+else
+{
+    <li class="nota">@Sugerencia.Texto</li>
+}
+
+@code {
+    [Parameter, EditorRequired] public SugerenciaDeValor Sugerencia { get; set; } = default!;
+
+    /// <summary>Qué campo completa, para el lector de pantalla ("haber mínimo", "tope").</summary>
+    [Parameter, EditorRequired] public string Campo { get; set; } = "";
+
+    [Parameter] public EventCallback AlUsar { get; set; }
+}

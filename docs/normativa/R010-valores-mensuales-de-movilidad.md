@@ -1,6 +1,6 @@
 # R010 — Valores mensuales de movilidad (haber mínimo, máximo, PBU y bases imponibles)
 
-- **Estado:** Borrador revisado (ADR 0010) — **implementada** el 2026-12-09: tabla en el motor (`ValoresOficiales/TablaDeValoresMensuales`) y datos en la Web (`ValoresOficiales/valores-mensuales.csv`). Todavía ninguna pantalla los muestra (ADR 0023, PR 2)
+- **Estado:** Borrador revisado (ADR 0010) — **implementada** el 2026-12-09: tabla en el motor (`ValoresOficiales/TablaDeValoresMensuales`) y datos en la Web (`ValoresOficiales/valores-mensuales.csv`). La pantalla "Control del detalle" los sugiere con un botón "Usar" (ADR 0023)
 - **Validada por:** (pendiente: no tiene interpretación jurídica; son importes copiados de resoluciones oficiales)
 - **Issue:** [#33](https://github.com/Vartencito/PrevisionAR/issues/33) · **ADR:** 0023
 - **Fecha de consulta de las fuentes:** 2026-12-09. Detalle mes por mes, con link a cada resolución: `docs/conocimiento/valores-oficiales-mensuales.md`
