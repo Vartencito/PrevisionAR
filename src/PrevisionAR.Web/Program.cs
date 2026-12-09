@@ -9,6 +9,7 @@ using PrevisionAR.Web.Lectura;
 using PrevisionAR.Web.Lectura.Windows;
 using PrevisionAR.Web.Registro;
 using PrevisionAR.Web.Reportes;
+using PrevisionAR.Web.ValoresOficiales;
 
 // Para que los mensajes en español de la ventana del programa muestren bien los acentos.
 Console.OutputEncoding = Encoding.UTF8;
@@ -128,12 +129,25 @@ if (esLaUnicaCopia)
     builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
 }
 
+// Valores mensuales de ANSES (ficha R010, ADR 0023), cargados una vez. Si el archivo tuviera un problema, el programa
+// abre igual y solo deja de sugerir valores.
+var valoresOficiales = CargaDeValoresOficiales.DelPrograma();
+builder.Services.AddSingleton(valoresOficiales);
+
 var app = builder.Build();
 
 // La primera línea de cada sesión: con qué versión y en qué modo corre. Sin rutas ni nombres de la PC.
 var registroDelPrograma = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PrevisionAR.Programa");
 registroDelPrograma.Inicio(ejecucion.Version, ejecucion.Modo.ToString(), Environment.OSVersion.VersionString, registroDeActividad.Opciones.Detallado ? "detallado" : "normal");
 app.Lifetime.ApplicationStopping.Register(registroDelPrograma.Cierre);
+if (valoresOficiales.Tabla is { } tablaDeValores)
+{
+    registroDelPrograma.ValoresOficialesListos(tablaDeValores.Version);
+}
+else
+{
+    registroDelPrograma.ValoresOficialesConProblemas(valoresOficiales.Problemas.Count, valoresOficiales.Problemas[0]);
+}
 
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador
 // vuelve a abrir el programa (ADR 0015, decisión 4). Es la única vez que el inicio espera por una actualización.

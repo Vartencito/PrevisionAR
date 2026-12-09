@@ -19,4 +19,7 @@ public static class Reglas
 
     /// <summary>R009 — Promedio de las 120 remuneraciones actualizadas (prueba contra ANSES).</summary>
     public const string PromedioDeRemuneraciones = "R009";
+
+    /// <summary>R010 — Valores mensuales de movilidad (haber mínimo, máximo, PBU y bases imponibles).</summary>
+    public const string ValoresMensuales = "R010";
 }
