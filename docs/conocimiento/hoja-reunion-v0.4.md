@@ -1,6 +1,6 @@
 # Hoja corta para el abogado — versión 0.4 (urgentes)
 
-Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 2 de la hoja v0.3**: son solo las preguntas que **traban** algo que el programa ya calcula o está por calcular. El número entre corchetes es el código de `preguntas-previsionalista.md`, para pasar las respuestas después.
+Preparada el 06/12/2026 y actualizada el 09/12/2026 para la v0.4.1 y la v0.4.2. **Reemplaza, para la próxima charla, a la parte 1.A y 2 de la hoja v0.3**: son solo las preguntas que **traban** algo que el programa ya calcula o está por calcular. El número entre corchetes es el código de `preguntas-previsionalista.md`, para pasar las respuestas después.
 
 **Cómo usarla:**
 
@@ -8,7 +8,7 @@ Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 
 - Si duda, marcar **"No sé"**: es una respuesta válida y nos sirve (no se inventa nada).
 - Si tiene un caso real de ANSES que lo muestre, anotar "tengo caso" al lado: después se lo pedimos con los datos tapados.
 - Todos los ejemplos son inventados.
-- Duración estimada: **20 minutos** para las preguntas y **20 minutos** para probar el programa (parte 2).
+- Duración estimada: **20 minutos** para las preguntas y **25 minutos** para probar el programa (parte 2).
 
 ---
 
@@ -85,7 +85,8 @@ Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 
 
 ### Instalar (5 minutos)
 
-1. Abrir <https://github.com/Vartencito/PrevisionAR/releases> y, en la versión de arriba (**v0.4.0**), descargar `PrevisionAR-v0.4.0-instalador-windows.exe`.
+1. Abrir <https://github.com/Vartencito/PrevisionAR/releases> y, en la versión de arriba (la **v0.4.2**, o la **v0.4.1** si todavía no salió), descargar el archivo que termina en `-instalador-windows.exe`.
+   - Si ya tiene instalada una versión anterior, no hace falta reinstalar: con las actualizaciones automáticas activadas, el programa baja la versión nueva al abrirse y la instala al cerrarlo. La versión instalada se ve en **Configuración**.
 2. Abrir el archivo descargado. Si Windows muestra **"Windows protegió su PC"**, tocar **Más información** → **Ejecutar de todas formas** (aparece porque el programa no tiene firma comercial; es software libre).
 3. Seguir los pasos con **Siguiente**. Dejar marcada la casilla **Actualizaciones automáticas**.
 4. Al terminar, tocar **Finalizar** con la casilla de abrir el programa marcada.
@@ -99,7 +100,7 @@ Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 
 ### Prueba 1: ejemplo ficticio (10 minutos) — comprueba que todo anda
 
 1. Entrar a **Cómputo y requisitos de la PBU**.
-2. En **Ejemplos**, elegir **"Guía — Caso de ejemplo paso a paso"** y tocar **Cargar ejemplo**. *(Ese ejemplo llega en la versión siguiente a la v0.4.0. Si no aparece en la lista, cargar a mano: hombre nacido el 10/03/1960 y estos cuatro períodos. Comercio Ficticio SA, del 01/03/1985 al 30/06/1999, dependencia con aportes. Actividad autónoma, del 01/01/1999 al 31/12/2005, autónomo con aportes. Servicios Ficticios SRL, del 01/02/2006 al 31/12/2016, dependencia con aportes. Trabajo sin aportes, del 01/01/2017 al 31/12/2017, dependencia sin aportes.)*
+2. En **Ejemplos**, elegir **"Guía — Caso de ejemplo paso a paso"** y tocar **Cargar ejemplo** (viene desde la v0.4.1).
 3. En **Fecha de cálculo (solicitud)** escribir (o verificar que figure) `15/04/2026`. Tocar **Calcular**.
 4. Revisar que el informe diga:
    - Requisitos de la PBU: **Cumple** (edad 66 años y 1 mes; 381 meses de servicios).
@@ -120,10 +121,19 @@ Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 
 
 ☐ Coincidió al centavo ☐ No coincidió (diferencia: $ ________) ☐ No pudo leer el PDF
 
+### Prueba 3: sacar los casos a Excel y volver a traerlos (5 minutos) — solo con la v0.4.2
+
+1. Guardar el caso de la prueba 1 (**Guardar caso**).
+2. Entrar a **Mis casos** → **Exportar todos los casos** → **Exportar todos a Excel**. Abrir el archivo `casos-AAAA-MM-DD.xlsx`: tiene las hojas **Casos** y **Períodos**.
+3. En **Mis casos** → **Traer casos**, tocar **Descargar plantilla (CSV)** y abrirla en Excel: son las columnas para cargar casos desde una planilla.
+4. Opcional: volver a traer el `.zip` de **Exportar todos en formato Previsión AR**. El programa avisa que el caso **ya está** y no lo marca.
+
+☐ Anduvo y me sirve ☐ Anduvo, pero le falta: _______________ ☐ Algo falló: _______________
+
 ### Si algo falla
 
-- Usar **Reportar un problema** (menú de arriba): envía solo el texto que se ve en pantalla. **No escribir nombres, CUIL ni datos del cliente.**
-- La guía completa está en `docs/guia-de-uso.md` (secciones 3, 6 y 12).
+- Usar **Reportar un problema** (menú de arriba). Envía el texto que se ve en pantalla y, si se marca la casilla, el registro de actividad del programa (no lleva datos de clientes). **No escribir nombres, CUIL ni datos del cliente.**
+- La guía completa está en `docs/guia-de-uso.md` (secciones 3, 6, 11 y 12).
 
 ### Tres preguntas al terminar
 
@@ -134,4 +144,4 @@ Preparada el 06/12/2026. **Reemplaza, para la próxima charla, a la parte 1.A y 
 ☐ Sí ☐ Sí, si agregan: ______________ ☐ No
 
 **20. [11]** ¿Qué es lo **primero** que le falta?
-☐ Exportar a Excel ☐ Haber inicial completo ☐ Moratorias ☐ Otra: ______________
+☐ El Excel del cálculo del haber (para presentar) ☐ Haber inicial completo ☐ Moratorias ☐ Importar desde Jáuregui o BlueCorp ☐ Otra: ______________
