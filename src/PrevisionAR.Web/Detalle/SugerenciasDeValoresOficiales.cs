@@ -1,4 +1,5 @@
 using PrevisionAR.Motor;
+using PrevisionAR.Motor.Modelo;
 using PrevisionAR.Motor.ValoresOficiales;
 using Control = PrevisionAR.Motor.Haber.ControlDelDetalle;
 
@@ -31,6 +32,9 @@ public static class SugerenciasDeValoresOficiales
     /// <summary>Aviso de la pregunta R009-6.</summary>
     public const string AvisoCentavosDelTope =
         "En un PRPA real ANSES topeó con 15 centavos menos que el valor publicado: con el valor oficial el promedio puede dar unos centavos más.";
+
+    /// <summary>Texto cuando la fecha está fuera de lo que admite el programa.</summary>
+    public static readonly string FueraDeRango = $"La fecha tiene que estar {FechasAdmitidas.Rango}.";
 
     /// <summary>Lo que dice el informe cuando el importe no es el de una sugerencia sin cambios.</summary>
     public const string CargadoPorElAbogado = "cargado por el abogado";
@@ -77,11 +81,12 @@ public static class SugerenciasDeValoresOficiales
         tabla is null ? SinTabla : $"Valores oficiales del programa: {tabla.Version}.";
 
     /// <summary>
-    /// Aviso cuando el abogado usó el haber mínimo de un mes y después cambió la fecha de solicitud a otro. No se
-    /// cambia solo: el valor cargado es suyo. Null si no corresponde avisar.
+    /// Aviso cuando el abogado usó el haber mínimo de un mes y después cambió la fecha de solicitud a otro, sin tocar el
+    /// importe. No se cambia solo: el valor cargado es suyo. Null si no corresponde avisar (no usó la sugerencia, la
+    /// cambió a mano o el mes coincide).
     /// </summary>
-    public static string? AvisoDeOtroMes(DateOnly? mesUsado, DateOnly solicitud) =>
-        mesUsado is { } usado && !MismoMes(usado, solicitud)
+    public static string? AvisoDeOtroMes(SugerenciaDeValor? usada, DateOnly? mesUsado, decimal? cargado, DateOnly solicitud) =>
+        usada is { Importe: { } importe } && importe == cargado && mesUsado is { } usado && !MismoMes(usado, solicitud)
             ? $"El haber mínimo cargado es el de {Mes(usado.Year, usado.Month)}; la solicitud es de {Mes(solicitud.Year, solicitud.Month)}."
             : null;
 
@@ -104,6 +109,13 @@ public static class SugerenciasDeValoresOficiales
         if (tabla is null)
         {
             return new SugerenciaDeValor(SinTabla, null, null);
+        }
+
+        // Mientras se tipea una fecha, el año pasa por valores como 0002 o 0202: se avisa en vez de buscar, porque
+        // una excepción al dibujar cortaría la sesión del abogado.
+        if (anio < FechasAdmitidas.Minima.Year || anio > FechasAdmitidas.Maxima.Year)
+        {
+            return new SugerenciaDeValor(FueraDeRango, null, null);
         }
 
         var busqueda = tabla.Buscar(anio, mes);

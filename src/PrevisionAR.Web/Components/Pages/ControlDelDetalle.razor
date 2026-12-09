@@ -68,8 +68,7 @@
                 </ul>
             }
             <div role="status">
-                @if (SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado is null ? null : (DateOnly?)_mesDelHaberMinimoUsado, _detalle.FechaDeSolicitud) is { } avisoDeMes
-                     && _detalle.HaberMinimo == _haberMinimoUsado?.Importe)
+                @if (SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, _detalle.HaberMinimo, _detalle.FechaDeSolicitud) is { } avisoDeMes)
                 {
                     <p class="aviso">@avisoDeMes</p>
                 }
@@ -240,6 +239,10 @@
                 Haber mínimo: @Importe(control.Detalle.HaberMinimo)
                 <OrigenDelValor Cita="@control.CitaDelHaberMinimo" />
             </p>
+            @if (control.AvisoDelHaberMinimo is { } avisoDelHaberMinimo)
+            {
+                <p class="aviso">@avisoDelHaberMinimo</p>
+            }
         </section>
 
         @if (control.Resultado.FueraDeAlcance)
@@ -423,7 +426,7 @@
     // ADR 0023: valores oficiales que el abogado aceptó con "Usar". Sirven para citar la norma en el informe y para
     // avisar si después cambió la fecha; nunca se cargan solos.
     private SugerenciaDeValor? _haberMinimoUsado;
-    private DateOnly _mesDelHaberMinimoUsado;
+    private DateOnly? _mesDelHaberMinimoUsado;
     private DateOnly? _fechaDeCese;
     private DateOnly? _otroMesDelTope;
     private SugerenciaDeValor? _topeUsado;
@@ -607,7 +610,8 @@
         try
         {
             var detalle = _detalle.ADetalle();
-            _control = new ControlHecho(detalle, Control.Controlar(detalle), SugerenciasDeValoresOficiales.CitaDelImporte(detalle.HaberMinimo, _haberMinimoUsado));
+            _control = new ControlHecho(detalle, Control.Controlar(detalle), SugerenciasDeValoresOficiales.CitaDelImporte(detalle.HaberMinimo, _haberMinimoUsado),
+                SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, detalle.HaberMinimo, detalle.FechaDeSolicitud));
             Registro.ControlHecho(_control.Resultado.FueraDeAlcance ? "fuera de alcance" : "calculado");
         }
         catch (DetalleDelBeneficioInvalidoException ex)
@@ -624,5 +628,5 @@
     private async Task Imprimir() => await JS.InvokeVoidAsync("print");
 
     /// <summary>Datos con que se controló y su resultado: el informe no cambia si después se editan los campos.</summary>
-    private sealed record ControlHecho(DetalleDelBeneficio Detalle, ResultadoControlDelDetalle Resultado, string? CitaDelHaberMinimo);
+    private sealed record ControlHecho(DetalleDelBeneficio Detalle, ResultadoControlDelDetalle Resultado, string? CitaDelHaberMinimo, string? AvisoDelHaberMinimo);
 }

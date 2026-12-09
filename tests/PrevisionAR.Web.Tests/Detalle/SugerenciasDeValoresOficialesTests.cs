@@ -100,22 +100,87 @@ public class SugerenciasDeValoresOficialesTests
         Assert.Equal("Valores oficiales del programa: hasta 03/2030 (Res. ficticia 3/2030).", SugerenciasDeValoresOficiales.Version(Tabla));
     }
 
+    private static readonly SugerenciaDeValor HaberMinimoDeFebrero =
+        SugerenciasDeValoresOficiales.HaberMinimo(Tabla, new DateOnly(2030, 2, 1))!;
+
     [Fact]
     public void AvisoDeOtroMes_FechaCambiadaAOtroMes_Avisa()
     {
-        var aviso = SugerenciasDeValoresOficiales.AvisoDeOtroMes(new DateOnly(2030, 2, 1), new DateOnly(2030, 3, 5));
+        var aviso = SugerenciasDeValoresOficiales.AvisoDeOtroMes(HaberMinimoDeFebrero, new DateOnly(2030, 2, 1), 1100m, new DateOnly(2030, 3, 5));
 
         Assert.Equal("El haber mínimo cargado es el de 02/2030; la solicitud es de 03/2030.", aviso);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void AvisoDeOtroMes_MismoMesONoUsado_NoAvisa(bool usado)
+    [Fact]
+    public void AvisoDeOtroMes_MismoMes_NoAvisa()
     {
-        DateOnly? mesUsado = usado ? new DateOnly(2030, 3, 1) : null;
+        Assert.Null(SugerenciasDeValoresOficiales.AvisoDeOtroMes(HaberMinimoDeFebrero, new DateOnly(2030, 2, 1), 1100m, new DateOnly(2030, 2, 28)));
+    }
 
-        Assert.Null(SugerenciasDeValoresOficiales.AvisoDeOtroMes(mesUsado, new DateOnly(2030, 3, 31)));
+    [Fact]
+    public void AvisoDeOtroMes_NoUsoLaSugerencia_NoAvisa()
+    {
+        Assert.Null(SugerenciasDeValoresOficiales.AvisoDeOtroMes(null, null, 1100m, new DateOnly(2030, 3, 5)));
+    }
+
+    [Fact]
+    public void AvisoDeOtroMes_ImporteCambiadoAMano_NoAvisa()
+    {
+        Assert.Null(SugerenciasDeValoresOficiales.AvisoDeOtroMes(HaberMinimoDeFebrero, new DateOnly(2030, 2, 1), 1234m, new DateOnly(2030, 3, 5)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1899)]
+    [InlineData(2101)]
+    public void Sugerencias_AnioFueraDeRango_AvisanSinLanzar(int anio)
+    {
+        var fecha = new DateOnly(anio, 1, 1);
+
+        var tope = Assert.Single(SugerenciasDeValoresOficiales.Tope(Tabla, fecha, null));
+        Assert.Equal(SugerenciasDeValoresOficiales.FueraDeRango, tope.Texto);
+        Assert.False(SugerenciasDeValoresOficiales.TopeDeOtroMes(Tabla, anio, 1).TieneValor);
+        var cese = SugerenciasDeValoresOficiales.Tope(Tabla, new DateOnly(2030, 1, 1), fecha);
+        Assert.Equal(SugerenciasDeValoresOficiales.FueraDeRango, cese[1].Texto);
+    }
+
+    [Fact]
+    public void HaberMinimo_Anio2101_AvisaSinLanzar()
+    {
+        Assert.Equal(SugerenciasDeValoresOficiales.FueraDeRango, SugerenciasDeValoresOficiales.HaberMinimo(Tabla, new DateOnly(2101, 1, 1))!.Texto);
+    }
+
+    [Fact]
+    public void HaberMinimo_Justo1DeMarzo2009_Sugiere()
+    {
+        var sugerencia = SugerenciasDeValoresOficiales.HaberMinimo(Tabla, new DateOnly(2009, 3, 1));
+
+        Assert.NotNull(sugerencia);
+        Assert.False(sugerencia.TieneValor); // la tabla ficticia empieza en 2030: viene con motivo
+    }
+
+    [Fact]
+    public void TopeYOtroMes_SinTabla_DicenQueNoSePudoCargar()
+    {
+        Assert.Equal(SugerenciasDeValoresOficiales.SinTabla, Assert.Single(SugerenciasDeValoresOficiales.Tope(null, new DateOnly(2030, 1, 1), null)).Texto);
+        Assert.Equal(SugerenciasDeValoresOficiales.SinTabla, SugerenciasDeValoresOficiales.TopeDeOtroMes(null, 2030, 1).Texto);
+    }
+
+    [Fact]
+    public void Tope_SolicitudFueraDeLaTablaYCeseAdentro_ElCeseTieneValor()
+    {
+        var sugerencias = SugerenciasDeValoresOficiales.Tope(Tabla, new DateOnly(2030, 5, 1), new DateOnly(2030, 2, 28));
+
+        Assert.False(sugerencias[0].TieneValor);
+        Assert.Equal(33000m, sugerencias[1].Importe);
+    }
+
+    [Fact]
+    public void CitaDelImporte_SugerenciaSinImporte_CargadoPorElAbogado()
+    {
+        var sinValor = SugerenciasDeValoresOficiales.HaberMinimo(Tabla, new DateOnly(2030, 6, 1));
+
+        Assert.Equal("cargado por el abogado", SugerenciasDeValoresOficiales.CitaDelImporte(1100m, sinValor));
     }
 
     [Fact]
