@@ -148,6 +148,7 @@ public class CargaDeValoresOficialesTests
     [InlineData("http://www.boletinoficial.gob.ar/x")]
     [InlineData("https://www.diario-ficticio.com.ar/jubilaciones")]
     [InlineData("https://boletinoficial.gob.ar.ficticio.com/x")]
+    [InlineData("https://boletinoficial.gob.ar@ficticio.com/x")]
     [InlineData("")]
     public void Leer_FuenteNoOficial_SeRechaza(string fuente)
     {
@@ -155,6 +156,14 @@ public class CargaDeValoresOficialesTests
 
         Assert.Null(cargados.Tabla);
         Assert.Contains(cargados.Problemas, p => p.Contains("la fuente tiene que ser", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Leer_ImporteNegativo_LoRechazaElMotor()
+    {
+        var cargados = Cargar(Titulos, $"2030-01;1.5;-100;700;50;30;1100;Res. ficticia;{FuenteFicticia}");
+
+        Assert.Equal("El mes 01/2030 tiene un importe cero o negativo.", Assert.Single(cargados.Problemas));
     }
 
     [Fact]
@@ -174,6 +183,7 @@ public class CargaDeValoresOficialesTests
             $"2030-02;1.5;100;y;50;30;1100;Res. ficticia;{FuenteFicticia}");
 
         Assert.Equal(2, cargados.Problemas.Count);
+        Assert.Contains(cargados.Problemas, p => p.StartsWith("Línea 2:", StringComparison.Ordinal));
         Assert.Contains(cargados.Problemas, p => p.StartsWith("Línea 3:", StringComparison.Ordinal));
     }
 

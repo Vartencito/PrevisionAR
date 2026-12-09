@@ -21,8 +21,8 @@ public static partial class MensajesDelRegistro
     [LoggerMessage(3, LogLevel.Information, "Valores oficiales cargados: {Version}.")]
     public static partial void ValoresOficialesListos(this ILogger registro, string version);
 
-    [LoggerMessage(4, LogLevel.Warning, "No se pudieron cargar los valores oficiales ({Cantidad} problemas). El primero: {Problema}")]
-    public static partial void ValoresOficialesConProblemas(this ILogger registro, int cantidad, string problema);
+    [LoggerMessage(4, LogLevel.Warning, "No se pudieron cargar los valores oficiales ({Cantidad} problemas). La pantalla no sugiere valores.")]
+    public static partial void ValoresOficialesConProblemas(this ILogger registro, int cantidad);
 
     // Actualizaciones (10-19)
 

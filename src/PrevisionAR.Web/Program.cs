@@ -146,7 +146,7 @@ if (valoresOficiales.Tabla is { } tablaDeValores)
 }
 else
 {
-    registroDelPrograma.ValoresOficialesConProblemas(valoresOficiales.Problemas.Count, valoresOficiales.Problemas[0]);
+    registroDelPrograma.ValoresOficialesConProblemas(valoresOficiales.Problemas.Count);
 }
 
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador

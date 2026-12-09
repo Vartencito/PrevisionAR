@@ -67,6 +67,11 @@ public sealed class TablaDeValoresMensuales
             throw new ArgumentOutOfRangeException(nameof(mes), mes, "El mes va de 1 a 12.");
         }
 
+        if (anio < AnioMinimo || anio > AnioMaximo)
+        {
+            throw new ArgumentOutOfRangeException(nameof(anio), anio, $"El año va de {AnioMinimo} a {AnioMaximo}.");
+        }
+
         var buscado = Indice(anio, mes);
         var pedido = ValoresDelMes.FormatoDeMes(anio, mes);
         if (buscado > Indice(UltimoMes))

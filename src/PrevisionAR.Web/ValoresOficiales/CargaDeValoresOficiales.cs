@@ -20,8 +20,9 @@ public sealed record ValoresOficialesCargados(TablaDeValoresMensuales? Tabla, IR
 /// pueda borrar o tocar).
 /// </summary>
 /// <remarks>
-/// El formato es de máquina, no regional: <c>;</c> como separador, mes <c>aaaa-mm</c> e importes con punto decimal y sin
-/// separador de miles. Junta todos los problemas, línea por línea, antes de armar la tabla.
+/// El formato es de máquina, no regional: <c>;</c> como separador (el lector también tolera <c>,</c>), mes <c>aaaa-mm</c>
+/// e importes con punto decimal y sin separador de miles. Junta los problemas de lectura, línea por línea, antes de armar
+/// la tabla; los de dominio (huecos, importes en cero, mínimo mayor que máximo) los informa el motor, de a uno y con el mes.
 /// </remarks>
 public static partial class CargaDeValoresOficiales
 {

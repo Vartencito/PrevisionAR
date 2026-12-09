@@ -4,7 +4,7 @@ namespace PrevisionAR.Motor.Tests.ValoresOficiales;
 
 /// <summary>
 /// Tests de la ficha R010 (valores mensuales de movilidad) con una tabla ficticia de 01/2030 a 03/2030.
-/// Los casos con datos reales (1 a 4) y el control de la movilidad (Criterio 7) están en
+/// Los casos con datos reales y el control de la movilidad están en
 /// PrevisionAR.Web.Tests/ValoresOficiales, porque los datos viven en la Web.
 /// </summary>
 public class TablaDeValoresMensualesTests
@@ -198,10 +198,13 @@ public class TablaDeValoresMensualesTests
         Assert.Equal("hasta 03/2030 (Res. ficticia 3/2030)", TablaFicticia().Version);
     }
 
-    [Fact]
-    public void Buscar_MesFueraDeRango_LanzaArgumentOutOfRange()
+    [Theory]
+    [InlineData(2030, 13)]
+    [InlineData(2101, 1)]
+    [InlineData(int.MaxValue, 1)]
+    public void Buscar_MesOAnioFueraDeRango_LanzaArgumentOutOfRange(int anio, int mes)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => TablaFicticia().Buscar(2030, 13));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TablaFicticia().Buscar(anio, mes));
     }
 
     [Fact]
