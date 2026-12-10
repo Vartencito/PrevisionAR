@@ -9,6 +9,7 @@ namespace PrevisionAR.Web.Tests.Arquitectura;
 /// ADR 0018: la única excepción de red en Reportes/ es ClienteDelBuzonDeReportes.cs, que envía al buzón.
 /// ADR 0020: Registro/ solo declara los mensajes del registro de actividad; el archivo lo escribe Guardado/.
 /// ADR 0017: Chat/ arma el contexto del asistente sin disco, red, Blazor ni la base (recibe los casos ya leídos).
+/// ADR 0023: ValoresOficiales/ pasa el archivo embebido de valores mensuales a la tabla del motor, sin disco ni casos.
 /// ADR 0022: Planillas/ arma y escribe las planillas de exportación en memoria (sin disco, red, Blazor ni la base).
 /// </summary>
 public class CodigoPuroDeLaWebTests
@@ -74,6 +75,15 @@ public class CodigoPuroDeLaWebTests
     [InlineData("Planillas", "HttpClient")]
     [InlineData("Planillas", "Process")]
     [InlineData("Planillas", "BaseDeCasos")]
+    [InlineData("ValoresOficiales", "File.")]
+    [InlineData("ValoresOficiales", "Directory.")]
+    [InlineData("ValoresOficiales", "IJSRuntime")]
+    [InlineData("ValoresOficiales", "Microsoft.AspNetCore")]
+    [InlineData("ValoresOficiales", "Sqlite")]
+    [InlineData("ValoresOficiales", "HttpClient")]
+    [InlineData("ValoresOficiales", "Process")]
+    [InlineData("ValoresOficiales", "BaseDeCasos")]
+    [InlineData("ValoresOficiales", "PrevisionAR.Web.Casos")]
     public void CodigoPuroDeLaWeb_PatronProhibido_NoAparece(string carpeta, string prohibido)
     {
         var archivos = Directory.GetFiles(Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web", carpeta), "*.cs");
@@ -137,6 +147,24 @@ public class CodigoPuroDeLaWebTests
         var encontrados = prohibidos.Where(p => texto.Contains(p, StringComparison.Ordinal)).ToList();
 
         Assert.True(encontrados.Count == 0, $"{archivo} usa {string.Join(", ", encontrados)}");
+    }
+
+    /// <summary>ADR 0023: los datos oficiales se cargan en un solo lugar obvio, ValoresOficiales/.</summary>
+    [Fact]
+    public void RecursoEmbebido_FueraDeValoresOficiales_NoSeLee()
+    {
+        var web = Path.Combine(RaizDelRepositorio(), "src", "PrevisionAR.Web");
+        var valores = Path.Combine(web, "ValoresOficiales") + Path.DirectorySeparatorChar;
+        var infracciones = Directory.EnumerateFiles(web, "*.*", SearchOption.AllDirectories)
+            .Where(a => a.EndsWith(".cs", StringComparison.Ordinal) || a.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !a.StartsWith(valores, StringComparison.Ordinal))
+            .Where(a => File.ReadAllText(a).Contains("GetManifestResourceStream", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.True(infracciones.Count == 0, $"Recurso embebido fuera de ValoresOficiales/: {string.Join(", ", infracciones)}");
     }
 
     [Fact]

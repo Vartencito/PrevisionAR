@@ -61,6 +61,11 @@ Las fechas suponen 10 h por semana y **no incluyen esperas del abogado**: si una
 2. Al terminar, `/cierre-de-sesion`: commits con "Closes #N", CI en verde, estado regenerado y resumen de lo que le toca al responsable.
 3. Tareas nuevas que aparezcan → issue nuevo con versión y tamaño.
 
+**Valores oficiales de cada mes (ADR 0023, la IA sola):**
+1. Cuando ANSES publica la resolución de movilidad del mes (suele salir a fin del mes anterior), se abre el issue "Valores oficiales MM/AAAA".
+2. El agente `investigador-previsional` agrega una fila a `src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv` desde la fuente oficial, con norma y link, y la suma a `docs/conocimiento/valores-oficiales-mensuales.md`.
+3. Con el CI en verde (validación y control de la movilidad, ficha R010), el `revisor-de-codigo` compara la fila con la resolución. Después se publica una versión de parche y la actualización automática la lleva a los abogados.
+
 **Repaso semanal (15 minutos, el responsable con la IA):**
 1. Leer el estado: ¿qué se cerró?, ¿qué está bloqueado?
 2. Reordenar prioridades si cambió algo (por ejemplo, después de hablar con abogados).

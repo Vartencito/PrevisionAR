@@ -64,4 +64,28 @@ public class ReglasDeArquitecturaTests
     }
 
     public static TheoryData<OrigenDelServicio> OrigenesDelServicio() => [.. Enum.GetValues<OrigenDelServicio>()];
+
+    [Fact]
+    public void Motor_Csproj_NoIncluyeArchivosDeDatos()
+    {
+        // ADR 0023: los datos oficiales viven en la Web y llegan al motor como parámetro (regla 3).
+        var csproj = File.ReadAllText(Repositorio.Ruta("src", "PrevisionAR.Motor", "PrevisionAR.Motor.csproj"));
+
+        Assert.DoesNotContain("EmbeddedResource", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("<Content", csproj, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReglasDelHaber_NoUsanLaTablaDeValoresMensuales()
+    {
+        // ADR 0023: en esta entrega los valores mensuales son solo sugerencias de la pantalla; R007 y R009 reciben el
+        // importe que confirmó el abogado. Cuando una regla los use para calcular (R005), se cambia este test a propósito,
+        // con su ficha.
+        var usos = Repositorio.ArchivosCs("src", "PrevisionAR.Motor", "Haber")
+            .Where(archivo => File.ReadAllText(archivo).Contains("TablaDeValoresMensuales", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Empty(usos);
+    }
 }

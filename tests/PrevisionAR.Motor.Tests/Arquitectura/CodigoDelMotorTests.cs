@@ -23,6 +23,8 @@ public class CodigoDelMotorTests
         { @"\b(System\.Text\.Json|JsonSerializer)\b", "La serialización de casos va en la Web (PrevisionAR.Web/Casos)." },
         // ADR 0012: la base de casos es un detalle de la Web (PrevisionAR.Web/Guardado), no del dominio.
         { @"\b(Sqlite|System\.Data)\b", "El acceso a datos va en la Web (PrevisionAR.Web/Guardado)." },
+        // ADR 0023: los datos oficiales los carga la Web (ValoresOficiales/) y se pasan armados; el motor no lee recursos.
+        { @"\b(GetManifestResourceStream|Assembly\.)", "Los datos oficiales los carga la Web y se pasan como TablaDeValoresMensuales." },
     };
 
     [Theory]
