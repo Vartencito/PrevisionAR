@@ -72,7 +72,7 @@ public sealed class SerieDeIndices
             return new BusquedaDeIndice(null,
                 $"El índice de {pedido} todavía no está en esta versión del programa " +
                 $"(tiene hasta {UltimoMes.MesYAnio}, {UltimaDisposicion.Norma}). " +
-                "Busque si hay una actualización o cargue el índice de la disposición nueva.");
+                "Busque si hay una actualización, cargue el índice de la disposición nueva o use los importes actualizados del PRPA.");
         }
 
         if (buscado < Numero(PrimerMes))
@@ -96,9 +96,7 @@ public sealed class SerieDeIndices
         ValidarArgumentos(anioDevengado, mesDevengado);
         if (Numero(anioDevengado, mesDevengado) > Numero(anioDeAdquisicion, mesDeAdquisicion))
         {
-            return new BusquedaDeCoeficiente(null, null, null,
-                $"{ValoresDelMes.FormatoDeMes(anioDevengado, mesDevengado)} es posterior al mes del índice " +
-                $"({ValoresDelMes.FormatoDeMes(anioDeAdquisicion, mesDeAdquisicion)}): revise la carga.");
+            return new BusquedaDeCoeficiente(null, null, null, PosteriorAlMesDelIndice(anioDeAdquisicion, mesDeAdquisicion, anioDevengado, mesDevengado));
         }
 
         var adquisicion = Buscar(anioDeAdquisicion, mesDeAdquisicion);
@@ -107,18 +105,26 @@ public sealed class SerieDeIndices
             return new BusquedaDeCoeficiente(null, null, null, adquisicion.Motivo);
         }
 
-        return CoeficienteConIndice(indiceDeAdquisicion, anioDevengado, mesDevengado);
+        return CoeficienteConIndice(indiceDeAdquisicion, anioDeAdquisicion, mesDeAdquisicion, anioDevengado, mesDevengado);
     }
 
     /// <summary>
     /// Igual que <see cref="CoeficienteDe"/>, con el índice del mes de adquisición que cargó el abogado porque la serie
-    /// todavía no lo tiene (criterio 4).
+    /// todavía no lo tiene (criterio 4). Lo tipea el abogado: un índice cero o negativo no lanza, devuelve el motivo.
     /// </summary>
-    public BusquedaDeCoeficiente CoeficienteConIndice(decimal indiceDeAdquisicion, int anioDevengado, int mesDevengado)
+    public BusquedaDeCoeficiente CoeficienteConIndice(
+        decimal indiceDeAdquisicion, int anioDeAdquisicion, int mesDeAdquisicion, int anioDevengado, int mesDevengado)
     {
+        ValidarArgumentos(anioDeAdquisicion, mesDeAdquisicion);
+        ValidarArgumentos(anioDevengado, mesDevengado);
         if (indiceDeAdquisicion <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(indiceDeAdquisicion), indiceDeAdquisicion, "El índice tiene que ser mayor que cero.");
+            return new BusquedaDeCoeficiente(null, null, null, "El índice tiene que ser mayor que cero.");
+        }
+
+        if (Numero(anioDevengado, mesDevengado) > Numero(anioDeAdquisicion, mesDeAdquisicion))
+        {
+            return new BusquedaDeCoeficiente(null, null, null, PosteriorAlMesDelIndice(anioDeAdquisicion, mesDeAdquisicion, anioDevengado, mesDevengado));
         }
 
         var delMes = Buscar(anioDevengado, mesDevengado);
@@ -132,14 +138,29 @@ public sealed class SerieDeIndices
 
     /// <summary>
     /// Disposición que alcanza a un cese en esa fecha, según su art. 1 (criterio 10). No decide si la cesación es el
-    /// cese o la solicitud (pregunta R009-9): la pantalla muestra las dos.
+    /// cese o la solicitud (pregunta R009-9): la pantalla muestra las dos. Antes de la primera, o desde que empieza el
+    /// trimestre siguiente a la última (disposición que esta versión todavía no tiene), devuelve <c>null</c>.
     /// </summary>
-    public DisposicionDeIndices? DisposicionParaCese(DateOnly fechaDeCese) =>
-        _disposiciones.LastOrDefault(d => d.CesesDesde <= fechaDeCese);
+    public DisposicionDeIndices? DisposicionParaCese(DateOnly fechaDeCese)
+    {
+        // Las disposiciones rigen desde el último día del mes: la siguiente, el último día del mes tres meses después.
+        var siguiente = UltimoDiaDelMes(UltimaDisposicion.CesesDesde.AddMonths(3));
+        return fechaDeCese >= siguiente ? null : _disposiciones.LastOrDefault(d => d.CesesDesde <= fechaDeCese);
+    }
 
-    /// <summary>Disposición que alcanza a una solicitud en esa fecha, según su art. 1 (criterio 10).</summary>
-    public DisposicionDeIndices? DisposicionParaSolicitud(DateOnly fechaDeSolicitud) =>
-        _disposiciones.LastOrDefault(d => d.SolicitudesDesde <= fechaDeSolicitud);
+    /// <summary>Disposición que alcanza a una solicitud en esa fecha, según su art. 1 (criterio 10); <c>null</c> como en el cese.</summary>
+    public DisposicionDeIndices? DisposicionParaSolicitud(DateOnly fechaDeSolicitud)
+    {
+        var siguiente = UltimaDisposicion.SolicitudesDesde.AddMonths(3);
+        return fechaDeSolicitud >= siguiente ? null : _disposiciones.LastOrDefault(d => d.SolicitudesDesde <= fechaDeSolicitud);
+    }
+
+    private static DateOnly UltimoDiaDelMes(DateOnly fecha) =>
+        new(fecha.Year, fecha.Month, DateTime.DaysInMonth(fecha.Year, fecha.Month));
+
+    private static string PosteriorAlMesDelIndice(int anioDeAdquisicion, int mesDeAdquisicion, int anioDevengado, int mesDevengado) =>
+        $"{ValoresDelMes.FormatoDeMes(anioDevengado, mesDevengado)} es posterior al mes del índice " +
+        $"({ValoresDelMes.FormatoDeMes(anioDeAdquisicion, mesDeAdquisicion)}): revise la carga.";
 
     private static int Numero(int anio, int mes) => (anio * 12) + (mes - 1);
 
@@ -183,7 +204,7 @@ public sealed class SerieDeIndices
         if (diferencia < 0)
         {
             throw new SerieDeIndicesInvalidaException(
-                $"El mes {actual.MesYAnio} está después de {anterior.MesYAnio}: los meses tienen que ir en orden.");
+                $"El mes {actual.MesYAnio} aparece después de {anterior.MesYAnio} en el archivo: los meses tienen que ir en orden.");
         }
 
         if (diferencia > 1)
@@ -210,6 +231,11 @@ public sealed class SerieDeIndices
                 throw new SerieDeIndicesInvalidaException($"La disposición {i + 1} no tiene norma.");
             }
 
+            if (string.IsNullOrWhiteSpace(disposicion.Anexo))
+            {
+                throw new SerieDeIndicesInvalidaException($"La {disposicion.Norma} no tiene el código de su anexo.");
+            }
+
             if (string.IsNullOrWhiteSpace(disposicion.Fuente))
             {
                 throw new SerieDeIndicesInvalidaException($"La {disposicion.Norma} no tiene fuente.");
@@ -225,6 +251,14 @@ public sealed class SerieDeIndices
             {
                 throw new SerieDeIndicesInvalidaException(
                     $"La {disposicion.Norma} tiene que regir después de la {disposiciones[i - 1].Norma}: van en orden.");
+            }
+
+            // Cada disposición agrega un trimestre a la serie (ADR 0024, decisión 4: tramos seguidos, sin superponerse).
+            if (i > 0 && Numero(disposicion.UltimoAnio, disposicion.UltimoMes) !=
+                         Numero(disposiciones[i - 1].UltimoAnio, disposiciones[i - 1].UltimoMes) + 3)
+            {
+                throw new SerieDeIndicesInvalidaException(
+                    $"La {disposicion.Norma} tiene que publicar tres meses más que la {disposiciones[i - 1].Norma}.");
             }
         }
 

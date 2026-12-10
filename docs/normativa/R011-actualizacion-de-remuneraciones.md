@@ -1,11 +1,11 @@
 # R011 — Actualización de las remuneraciones con el índice oficial
 
-- **Estado:** Borrador revisado (ADR 0010), 2026-12-09. Sin implementar (plan del ADR 0024, PR 1 a 4).
+- **Estado:** Borrador revisado (ADR 0010), 2026-12-09. En curso: hechos la serie (`Motor/ValoresOficiales/SerieDeIndices`) y sus datos (`Web/ValoresOficiales/indices-de-actualizacion.csv` y `disposiciones-de-indices.csv`, PR 1 y 2 del ADR 0024); faltan la regla de actualización mes a mes y la pantalla. Del formato del ADR se dejó afuera `primer_mes` (cada disposición agrega un trimestre y se controla así); `boletin_oficial` es informativa.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120), que recibe las actualizadas que produce esta regla. R010 (valores mensuales), para el tope.
 - **Decisión de arquitectura:** ADR 0024 (aceptado el 2026-12-09).
 - **Investigación y fuentes:** `docs/conocimiento/indices-de-actualizacion.md` (consulta 2026-12-09).
-- **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`, sección R009 (R009-9 mes de adquisición, R009-10 decimales).
+- **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`, sección R009 (R009-9 mes de adquisición, R009-10 decimales, R009-11 índice de 09 a 11/2019 en CD-001, R009-12 decimales impresos del trimestre dic-2026).
 - **Issue:** [#33](https://github.com/Vartencito/PrevisionAR/issues/33).
 
 ## Para qué sirve

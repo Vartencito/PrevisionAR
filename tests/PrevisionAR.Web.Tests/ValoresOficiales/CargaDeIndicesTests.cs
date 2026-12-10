@@ -115,10 +115,10 @@ public class SerieRealDeIndicesTests
     }
 
     [Fact]
-    public void DelPrograma_DesdeMarzo2021_EsTrimestralYNoBaja()
+    public void DelPrograma_DesdeMarzo2018_EsTrimestralYNoBaja()
     {
-        // Ley 27.609: un valor por trimestre (mar, jun, sep, dic) que se repite tres meses; RIPTE no decreciente.
-        var desde = Serie.Indices.ToList().FindIndex(i => i.Anio == 2021 && i.Mes == 3);
+        // Desde 03/2018 un valor por trimestre (mar, jun, sep, dic) que se repite tres meses y nunca baja.
+        var desde = Serie.Indices.ToList().FindIndex(i => i.Anio == 2018 && i.Mes == 3);
         var meses = Serie.Indices.Skip(desde).ToList();
         for (var i = 0; i < meses.Count; i++)
         {
@@ -131,6 +131,50 @@ public class SerieRealDeIndicesTests
                 Assert.True(meses[i].Indice >= meses[i - 1].Indice, $"{meses[i].MesYAnio} baja respecto del mes anterior.");
             }
         }
+    }
+
+    [Theory]
+    [InlineData(2015, 12, "1717.80670789686")]
+    [InlineData(2016, 3, "1981.49003755903")]
+    [InlineData(2018, 3, "3101.17731299125")]
+    [InlineData(2019, 9, "4797.33581624207")]
+    [InlineData(2024, 6, "87081.5366537338")]
+    [InlineData(2025, 9, "181130.087713268")]
+    [InlineData(2025, 12, "191456.015558325")]
+    public void DelPrograma_ValoresDeControl_IgualesAlAnexoImpreso(int anio, int mes, string indice)
+    {
+        // Anexo de la Disp. SSSS 15/2026 (IF-2026-104938317-APN-DNPSS#MCH), 09/12/2026: 2016 a 2019 mirados en la imagen
+        // (página 16); el resto, en la capa de texto, que coincidió con el archivo en las 686 filas.
+        Assert.Equal(decimal.Parse(indice, System.Globalization.CultureInfo.InvariantCulture), Serie.Buscar(anio, mes).Indice);
+    }
+
+    [Fact]
+    public void DelPrograma_FechasDeBorde_DisposicionQueCorresponde()
+    {
+        // 29/02/2024 (bisiesto): primera disposición cargada. Después de la 15/2026, la siguiente todavía no está.
+        Assert.Null(Serie.DisposicionParaCese(new DateOnly(2024, 2, 28)));
+        Assert.Equal("Res. Secretaría de Trabajo 117/2024", Serie.DisposicionParaCese(new DateOnly(2024, 2, 29))!.Norma);
+        Assert.Equal("Disp. SSSS 15/2026", Serie.DisposicionParaCese(new DateOnly(2027, 2, 27))!.Norma);
+        Assert.Null(Serie.DisposicionParaCese(new DateOnly(2027, 2, 28)));
+        Assert.Null(Serie.DisposicionParaSolicitud(new DateOnly(2027, 3, 1)));
+    }
+
+    [Fact]
+    public void CoeficienteDe_Los120MesesDeCd001_117IgualesAlPrpaYLos3De2019Distintos()
+    {
+        // Caso 13 de la ficha R011: índice de 12/2025 y truncado a 4 decimales (preguntas R009-9 y R009-10).
+        var distintos = new List<string>();
+        foreach (var (anio, mes, original, prpa) in PrevisionAR.Tests.Compartido.PrpaCd001.Meses)
+        {
+            var coeficiente = Serie.CoeficienteDe(2025, 12, anio, mes).Coeficiente!.Value;
+            if (Math.Truncate(original * coeficiente * 10_000m) / 10_000m != prpa)
+            {
+                distintos.Add($"{mes:00}/{anio}");
+            }
+        }
+
+        Assert.Equal(120, PrevisionAR.Tests.Compartido.PrpaCd001.Meses.Length);
+        Assert.Equal(["09/2019", "10/2019", "11/2019"], distintos);
     }
 
     [Fact]

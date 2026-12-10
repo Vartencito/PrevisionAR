@@ -62,7 +62,7 @@ public class SerieDeIndicesTests
         Assert.Null(busqueda.Coeficiente);
         Assert.Equal(
             "El índice de 10/2030 todavía no está en esta versión del programa (tiene hasta 09/2030, Disp. ficticia 1/2030). " +
-            "Busque si hay una actualización o cargue el índice de la disposición nueva.",
+            "Busque si hay una actualización, cargue el índice de la disposición nueva o use los importes actualizados del PRPA.",
             busqueda.Motivo);
     }
 
@@ -70,7 +70,7 @@ public class SerieDeIndicesTests
     [Fact]
     public void CoeficienteConIndice_IndiceCargadoPorElAbogado_LoUsa()
     {
-        var busqueda = SerieFicticia().CoeficienteConIndice(140m, 2030, 1);
+        var busqueda = SerieFicticia().CoeficienteConIndice(140m, 2030, 10, 2030, 1);
 
         Assert.Equal(1.4m, busqueda.Coeficiente);
         Assert.Equal(140m, busqueda.IndiceDeAdquisicion);
@@ -79,9 +79,22 @@ public class SerieDeIndicesTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void CoeficienteConIndice_IndiceCeroONegativo_Lanza(int indice)
+    public void CoeficienteConIndice_IndiceCeroONegativo_DevuelveElMotivo(int indice)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => SerieFicticia().CoeficienteConIndice(indice, 2030, 1));
+        var busqueda = SerieFicticia().CoeficienteConIndice(indice, 2030, 10, 2030, 1);
+
+        Assert.Null(busqueda.Coeficiente);
+        Assert.Equal("El índice tiene que ser mayor que cero.", busqueda.Motivo);
+    }
+
+    // Criterio 6
+    [Fact]
+    public void CoeficienteConIndice_MesDevengadoDespuesDelMesDelIndice_EsErrorDeCarga()
+    {
+        var busqueda = SerieFicticia().CoeficienteConIndice(140m, 2030, 10, 2030, 11);
+
+        Assert.Equal("11/2030 es posterior al mes del índice (10/2030): revise la carga.", busqueda.Motivo);
+        Assert.Equal("R011", busqueda.Regla);
     }
 
     // Caso 6 (Criterio 5)
@@ -194,6 +207,35 @@ public class SerieDeIndicesTests
         Assert.Null(serie.DisposicionParaCese(new DateOnly(2030, 1, 1)));
     }
 
+    // Criterio 10
+    [Fact]
+    public void DisposicionPara_FechaDelTrimestreSiguienteALaUltima_NoDevuelveNinguna()
+    {
+        // La siguiente a la "1/2030" regiría para ceses desde el 30/09/2030 y solicitudes desde el 01/10/2030.
+        var serie = SerieFicticia();
+
+        Assert.Equal(Disposicion1, serie.DisposicionParaCese(new DateOnly(2030, 9, 29)));
+        Assert.Null(serie.DisposicionParaCese(new DateOnly(2030, 9, 30)));
+        Assert.Equal(Disposicion1, serie.DisposicionParaSolicitud(new DateOnly(2030, 9, 30)));
+        Assert.Null(serie.DisposicionParaSolicitud(new DateOnly(2030, 10, 1)));
+    }
+
+    // Criterio 9
+    [Fact]
+    public void Constructor_DisposicionQueNoAgregaUnTrimestre_Lanza()
+    {
+        var error = Assert.Throws<SerieDeIndicesInvalidaException>(() =>
+            new SerieDeIndices(IndicesFicticios(), [Disposicion0 with { UltimoMes = 5 }, Disposicion1]));
+        Assert.Contains("tres meses más", error.Message, StringComparison.Ordinal);
+    }
+
+    // Criterio 9
+    [Fact]
+    public void Constructor_DisposicionSinAnexo_Lanza()
+    {
+        Assert.Throws<SerieDeIndicesInvalidaException>(() => new SerieDeIndices(IndicesFicticios(), [Disposicion0, Disposicion1 with { Anexo = "" }]));
+    }
+
     // Caso 12 (Criterio 11)
     [Fact]
     public void Busquedas_CualquierResultado_LlevanR011()
@@ -204,6 +246,8 @@ public class SerieDeIndicesTests
         Assert.Equal("R011", serie.Buscar(2031, 1).Regla);
         Assert.Equal("R011", serie.CoeficienteDe(2030, 7, 2030, 1).Regla);
         Assert.Equal("R011", serie.CoeficienteDe(2030, 4, 2030, 5).Regla);
+        Assert.Equal("R011", serie.CoeficienteDe(2030, 7, 2029, 12).Regla);
+        Assert.Equal("R011", serie.CoeficienteConIndice(140m, 2030, 10, 2030, 1).Regla);
     }
 
     [Fact]
