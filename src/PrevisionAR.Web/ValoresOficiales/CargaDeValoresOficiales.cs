@@ -152,14 +152,14 @@ public static partial class CargaDeValoresOficiales
             movilidad, haberMinimo, haberMaximo, pbu, baseMinima, baseMaxima, norma, fuente);
     }
 
-    private static bool EsFuenteOficial(string fuente) =>
+    internal static bool EsFuenteOficial(string fuente) =>
         Uri.TryCreate(fuente, UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttps
         && DominiosOficiales.Any(dominio =>
             uri.Host.Equals(dominio, StringComparison.OrdinalIgnoreCase)
             || uri.Host.EndsWith("." + dominio, StringComparison.OrdinalIgnoreCase));
 
-    private static int IndiceDe(IReadOnlyList<string> titulos, string columna)
+    internal static int IndiceDe(IReadOnlyList<string> titulos, string columna)
     {
         for (var i = 0; i < titulos.Count; i++)
         {
@@ -173,5 +173,5 @@ public static partial class CargaDeValoresOficiales
     }
 
     [GeneratedRegex(@"^(?<anio>\d{4})-(?<mes>\d{2})$")]
-    private static partial Regex MesDelArchivo();
+    internal static partial Regex MesDelArchivo();
 }

@@ -22,4 +22,7 @@ public static class Reglas
 
     /// <summary>R010 — Valores mensuales de movilidad (haber mínimo, máximo, PBU y bases imponibles).</summary>
     public const string ValoresMensuales = "R010";
+
+    /// <summary>R011 — Actualización de las remuneraciones con el índice oficial.</summary>
+    public const string ActualizacionDeRemuneraciones = "R011";
 }
