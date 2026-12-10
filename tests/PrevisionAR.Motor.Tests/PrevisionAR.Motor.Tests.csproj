@@ -12,6 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Datos del caso dorado CD-001, compartidos por los tests del motor y de la Web. -->
+    <Compile Include="..\Compartido\PrpaCd001.cs" Link="Compartido\PrpaCd001.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 

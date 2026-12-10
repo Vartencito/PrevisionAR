@@ -93,7 +93,7 @@ public static class CatalogoDeFichas
             "Ley 24.241, art. 25: el promedio no incluye el aguinaldo (SAC)",
             "Decreto 679/95, reglamentación del art. 24: los 10 años son 120 meses con remuneraciones",
             "Ley 26.417, art. 2 (según Ley 27.609, art. 4): actualización de las remuneraciones con el índice trimestral",
-            "Res. SSS 6/2009, art. 14: la remuneración actualizada no supera la base imponible máxima vigente al cese",
+            "Res. SSS 3/2021, art. 4, ap. 4: la remuneración actualizada no supera la base imponible máxima vigente a la cesación",
         ],
         [
             "Se trunca solo el promedio, no cada mes (pregunta R009-1)",
@@ -112,9 +112,22 @@ public static class CatalogoDeFichas
         ],
         []);
 
+    public static readonly FichaNormativa ActualizacionDeRemuneraciones = new(
+        Reglas.ActualizacionDeRemuneraciones,
+        "Actualización de las remuneraciones con el índice oficial",
+        [
+            "Ley 26.417, art. 2 (según Ley 27.609, art. 4): actualización trimestral de las remuneraciones",
+            "Res. SSS 3/2021, art. 4, ap. 3: coeficiente = índice del mes de adquisición ÷ índice del mes devengado",
+            "Disposición trimestral de la Subsecretaría de Seguridad Social: la serie de índices de su anexo (la cita va con cada cálculo)",
+        ],
+        [
+            "Qué mes es el de adquisición (cese o solicitud) lo elige el abogado (pregunta R009-9)",
+            "Cómo se cortan los decimales de cada actualizada lo elige el abogado (pregunta R009-10)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

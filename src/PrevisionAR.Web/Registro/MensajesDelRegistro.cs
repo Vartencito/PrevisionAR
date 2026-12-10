@@ -24,6 +24,13 @@ public static partial class MensajesDelRegistro
     [LoggerMessage(4, LogLevel.Warning, "No se pudieron cargar los valores oficiales ({Cantidad} problemas). La pantalla no sugiere valores.")]
     public static partial void ValoresOficialesConProblemas(this ILogger registro, int cantidad);
 
+    // Índices de actualización (ADR 0024): versión de la serie o cuántos problemas tiene el archivo.
+    [LoggerMessage(5, LogLevel.Information, "Índices de actualización cargados: {Version}.")]
+    public static partial void IndicesListos(this ILogger registro, string version);
+
+    [LoggerMessage(6, LogLevel.Warning, "No se pudieron cargar los índices de actualización ({Cantidad} problemas). El programa no calcula coeficientes.")]
+    public static partial void IndicesConProblemas(this ILogger registro, int cantidad);
+
     // Actualizaciones (10-19)
 
     [LoggerMessage(10, LogLevel.Information, "Actualizaciones: {Estado}. {Detalle}")]

@@ -134,6 +134,10 @@ if (esLaUnicaCopia)
 var valoresOficiales = CargaDeValoresOficiales.DelPrograma();
 builder.Services.AddSingleton(valoresOficiales);
 
+// Serie de índices de actualización de remuneraciones (ficha R011, ADR 0024), embebida en el programa.
+var indices = CargaDeIndices.DelPrograma();
+builder.Services.AddSingleton(indices);
+
 var app = builder.Build();
 
 // La primera línea de cada sesión: con qué versión y en qué modo corre. Sin rutas ni nombres de la PC.
@@ -147,6 +151,15 @@ if (valoresOficiales.Tabla is { } tablaDeValores)
 else
 {
     registroDelPrograma.ValoresOficialesConProblemas(valoresOficiales.Problemas.Count);
+}
+
+if (indices.Serie is { } serieDeIndices)
+{
+    registroDelPrograma.IndicesListos(serieDeIndices.Version);
+}
+else
+{
+    registroDelPrograma.IndicesConProblemas(indices.Problemas.Count);
 }
 
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador

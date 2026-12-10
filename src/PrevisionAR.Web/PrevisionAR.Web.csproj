@@ -16,6 +16,8 @@
   <ItemGroup>
     <!-- Valores mensuales de ANSES (ficha R010, ADR 0023): viajan dentro del programa, no como archivo suelto en la PC. -->
     <EmbeddedResource Include="ValoresOficiales/valores-mensuales.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.valores-mensuales.csv" />
+    <EmbeddedResource Include="ValoresOficiales/indices-de-actualizacion.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.indices-de-actualizacion.csv" />
+    <EmbeddedResource Include="ValoresOficiales/disposiciones-de-indices.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.disposiciones-de-indices.csv" />
   </ItemGroup>
 
   <PropertyGroup>

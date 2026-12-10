@@ -1,11 +1,11 @@
 # R011 — Actualización de las remuneraciones con el índice oficial
 
-- **Estado:** Borrador revisado (ADR 0010), 2026-12-09. Sin implementar (plan del ADR 0024, PR 1 a 4).
+- **Estado:** Borrador revisado (ADR 0010), 2026-12-09. En curso: hechos la serie (`Motor/ValoresOficiales/SerieDeIndices`) y sus datos (`Web/ValoresOficiales/indices-de-actualizacion.csv` y `disposiciones-de-indices.csv`, PR 1 y 2 del ADR 0024); faltan la regla de actualización mes a mes y la pantalla. Del formato del ADR se dejó afuera `primer_mes` (cada disposición agrega un trimestre y se controla así); `boletin_oficial` es informativa.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120), que recibe las actualizadas que produce esta regla. R010 (valores mensuales), para el tope.
 - **Decisión de arquitectura:** ADR 0024 (aceptado el 2026-12-09).
 - **Investigación y fuentes:** `docs/conocimiento/indices-de-actualizacion.md` (consulta 2026-12-09).
-- **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`, sección R009 (R009-9 mes de adquisición, R009-10 decimales).
+- **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`, sección R009 (R009-9 mes de adquisición, R009-10 decimales, R009-11 índice de 09 a 11/2019 en CD-001, R009-12 decimales impresos del trimestre dic-2026).
 - **Issue:** [#33](https://github.com/Vartencito/PrevisionAR/issues/33).
 
 ## Para qué sirve
@@ -93,7 +93,7 @@ Casos 1 a 10 con una serie **ficticia** (año 2030, no es un dato oficial): 01 a
 | 10 | Serie sin 05/2030; con 02/2030 repetido; con 03/2030 = 0 | No se arma; el problema nombra el mes | 9 |
 | 11 | Cese 30/06/2030; solicitud 30/06/2030; solicitud 01/07/2030; cese 01/01/2030 | Disp. ficticia 1/2030; Disp. ficticia 0/2030; Disp. ficticia 1/2030; ninguna | 10 |
 | 12 | Cualquier resultado de los casos 1 a 11 | Código R011 | 11 |
-| 13 | **CD-001** (caso dorado, anonimizado, `CasoDoradoCd001Tests`): las 120 remuneraciones originales, mes del índice 12/2025 (índice 191.456,015558325, Disp. SSSS 15/2026), truncar a 4 | Las 120 actualizadas iguales a las del PRPA (a confirmar al cargar la serie completa, PR 2 del ADR 0024) | 1, 2 |
+| 13 | **CD-001** (caso dorado, anonimizado, `CasoDoradoCd001Tests`): las 120 remuneraciones originales, mes del índice 12/2025 (índice 191.456,015558325, Disp. SSSS 15/2026), truncar a 4 | 117 de las 120 actualizadas iguales a las del PRPA (confirmado con la serie completa el 2026-12-09: 117 de 120; los 3 de 09 a 11/2019 difieren, pregunta R009-11) | 1, 2 |
 
 ## Convenciones propuestas (A VALIDAR)
 
