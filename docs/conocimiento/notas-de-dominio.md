@@ -70,6 +70,14 @@ Contexto para las próximas fichas. Las fuentes y los links están en `preguntas
 - **Edad y 29 de febrero:** el Código Civil y Comercial, art. 6, cuenta los plazos de años de fecha a fecha. Si no hay día equivalente, el plazo vence el último día del mes (28/02). Falta confirmar si se aplica a la edad jubilatoria.
 - **Cómputo por hijos (art. 22 bis):** vigente al 26/11/2026, sin modificaciones encontradas. Sirve solo para el mínimo de servicios de la PBU, no para el haber. ANSES lo tramita como "Reconocimiento de aportes por tareas de cuidado".
 
+## Valores mensuales de ANSES (relevados el 2026-12-09)
+
+Tabla completa, con resolución, fecha del B.O. y link por mes, en `valores-oficiales-mensuales.md` (julio 2024 a diciembre 2026).
+
+- Desde julio 2024 (Decreto 274/2024), ANSES saca **una resolución por mes**. Esa resolución fija la movilidad, el haber mínimo y el máximo, las bases imponibles mínima y máxima del art. 9 (para el devengado del mismo mes) y la PBU. Sale en el B.O. entre fines del mes anterior y el día 1.
+- Los importes publicados se encadenan: cada valor es el del mes anterior por (1 + movilidad), y cierra al centavo redondeando. Sirve para controlar transcripciones; cómo calcula ANSES no está dicho en la norma.
+- Dos resoluciones traen importes sin centavos (211/2025 y 338/2025), y una tiene un error en letras (66/2025). Se toman tal como están publicadas.
+
 ## Temas que vendrán (no son del MVP)
 
 - **Autónomos y monotributo:** reglas distintas según la época del aporte (1998-2000, 2000-2010, desde 2010). Algunos períodos de monotributo no suman a la PAP. Hay jurisprudencia que excluye el monotributo cuando perjudica el haber.

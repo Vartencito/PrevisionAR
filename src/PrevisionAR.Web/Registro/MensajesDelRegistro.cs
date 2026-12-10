@@ -17,6 +17,13 @@ public static partial class MensajesDelRegistro
     [LoggerMessage(2, LogLevel.Information, "Cierre del programa.")]
     public static partial void Cierre(this ILogger registro);
 
+    // Valores oficiales (ADR 0023): versión de los datos del programa o el problema del archivo, sin datos de casos.
+    [LoggerMessage(3, LogLevel.Information, "Valores oficiales cargados: {Version}.")]
+    public static partial void ValoresOficialesListos(this ILogger registro, string version);
+
+    [LoggerMessage(4, LogLevel.Warning, "No se pudieron cargar los valores oficiales ({Cantidad} problemas). La pantalla no sugiere valores.")]
+    public static partial void ValoresOficialesConProblemas(this ILogger registro, int cantidad);
+
     // Actualizaciones (10-19)
 
     [LoggerMessage(10, LogLevel.Information, "Actualizaciones: {Estado}. {Detalle}")]

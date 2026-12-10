@@ -8,6 +8,7 @@
 @inject IJSRuntime JS
 @inject ILogger<ControlDelDetalle> Registro
 @inject PrevisionAR.Web.Guardado.ConfiguracionDeLectura ConfiguracionDeLectura
+@inject PrevisionAR.Web.ValoresOficiales.ValoresOficialesCargados ValoresOficiales
 @implements IDisposable
 
 <PageTitle>Previsión AR — Control del detalle del beneficio</PageTitle>
@@ -27,6 +28,7 @@
             Fecha de solicitud:
             <input type="date" @bind="_detalle.FechaDeSolicitud" />
         </label>
+        <p class="nota">@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)</p>
     </section>
 
     <section>
@@ -56,8 +58,22 @@
         <p>
             <label>PC liquidada: <input type="number" step="0.01" @bind="_detalle.PcLiquidada" /></label>
             <label>PAP liquidada: <input type="number" step="0.01" @bind="_detalle.PapLiquidada" /></label>
-            <label>Haber mínimo a la solicitud (opcional): <input type="number" step="0.01" @bind="_detalle.HaberMinimo" /></label>
         </p>
+        <div class="campo-con-sugerencia">
+            <label>Haber mínimo a la solicitud (opcional): <input type="number" step="0.01" @bind="_detalle.HaberMinimo" /></label>
+            @if (SugerenciasDeValoresOficiales.HaberMinimo(ValoresOficiales.Tabla, _detalle.FechaDeSolicitud) is { } haberMinimo)
+            {
+                <ul class="sugerencias" aria-label="Valor oficial del haber mínimo">
+                    <FilaDeSugerencia Sugerencia="haberMinimo" Campo="haber mínimo" AlUsar="() => UsarHaberMinimo(haberMinimo)" />
+                </ul>
+            }
+            <div role="status">
+                @if (SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, _detalle.HaberMinimo, _detalle.FechaDeSolicitud) is { } avisoDeMes)
+                {
+                    <p class="aviso">@avisoDeMes</p>
+                }
+            </div>
+        </div>
         <p class="nota">Sin el haber mínimo no se controla el tope de la PC en haberes mínimos (Res. SSS 6/2009, art. 14).</p>
     </section>
 
@@ -109,7 +125,35 @@
         </p>
         <textarea rows="8" class="texto-importar" aria-label="Remuneraciones del PRPA" @bind="_remuneracionesPegadas" @bind:after="OlvidarPromedio"></textarea>
         <p>
-            <label>Tope: base imponible máxima vigente al cese (opcional): <input type="number" step="0.01" @bind="_tope" @bind:after="OlvidarPromedio" /></label>
+        </p>
+        <div class="campo-con-sugerencia">
+            <label>Fecha de cese (solo para sugerir el tope): <input type="date" @bind="_fechaDeCese" /></label>
+        </div>
+        <div class="campo-con-sugerencia">
+            <label>Tope: base imponible máxima (opcional): <input type="number" step="0.01" @bind="_tope" @bind:after="OlvidarPromedio" /></label>
+            <ul class="sugerencias" aria-label="Valores oficiales de la base imponible máxima">
+                @foreach (var tope in SugerenciasDeValoresOficiales.Tope(ValoresOficiales.Tabla, _detalle.FechaDeSolicitud, _fechaDeCese))
+                {
+                    <FilaDeSugerencia Sugerencia="tope" Campo="tope" AlUsar="() => UsarTope(tope)" />
+                }
+                @{ var otroMes = _otroMesDelTope is { } elegido ? SugerenciasDeValoresOficiales.TopeDeOtroMes(ValoresOficiales.Tabla, elegido.Year, elegido.Month) : null; }
+                <li>
+                    <label>Otro mes: <input type="month" @bind="_otroMesDelTope" /></label>
+                    @if (otroMes is not null)
+                    {
+                        <span aria-hidden="true">→</span>
+                        <span>@otroMes.Texto</span>
+                        @if (otroMes.TieneValor)
+                        {
+                            <button type="button" aria-label="@($"Usar {FormatoDeTexto.Pesos(otroMes.Importe!.Value)} como tope")" @onclick="() => UsarTope(otroMes)">Usar</button>
+                        }
+                    }
+                </li>
+            </ul>
+            <p class="nota">@SugerenciasDeValoresOficiales.AvisoMesDelTope</p>
+            <p class="nota">@SugerenciasDeValoresOficiales.AvisoCentavosDelTope</p>
+        </div>
+        <p>
             <label>Sumatoria de remuneraciones de rel. dep. del detalle (opcional): <input type="number" step="0.0001" @bind="_sumatoria" @bind:after="OlvidarPromedio" /></label>
         </p>
         <button type="button" @onclick="CalcularPromedio">Calcular el promedio</button>
@@ -193,7 +237,12 @@
                 PC liquidada: @Importe(control.Detalle.PcLiquidada) ·
                 PAP liquidada: @Importe(control.Detalle.PapLiquidada) ·
                 Haber mínimo: @Importe(control.Detalle.HaberMinimo)
+                <OrigenDelValor Cita="@control.CitaDelHaberMinimo" />
             </p>
+            @if (control.AvisoDelHaberMinimo is { } avisoDelHaberMinimo)
+            {
+                <p class="aviso">@avisoDelHaberMinimo</p>
+            }
         </section>
 
         @if (control.Resultado.FueraDeAlcance)
@@ -277,6 +326,10 @@
                 @(" · " + (calculo.ComparacionConAnses ?? "Cargue el \"Haber Rel. Dep.\" para compararlo."))
             }
         </p>
+        @if (_topeDelCalculo is { } topeDelCalculo)
+        {
+            <p>Tope: @FormatoDeTexto.Pesos(topeDelCalculo) <OrigenDelValor Cita="@_citaDelTope" /></p>
+        }
         @if (calculo.ComparacionDeSuma is { } comparacionDeSuma)
         {
             <p class="@(calculo.DiferenciaDeSuma == 0m ? "resultado-ok" : "resultado-diferencia")">
@@ -369,6 +422,30 @@
     private CancellationTokenSource _cancelacionDeLectura = new();
     private LectorDePaginasEscaneadas? _lector;
     private PreferenciaDeLectura _preferenciaDeLectura = PreferenciaDeLectura.PorDefecto;
+
+    // ADR 0023: valores oficiales que el abogado aceptó con "Usar". Sirven para citar la norma en el informe y para
+    // avisar si después cambió la fecha; nunca se cargan solos.
+    private SugerenciaDeValor? _haberMinimoUsado;
+    private DateOnly? _mesDelHaberMinimoUsado;
+    private DateOnly? _fechaDeCese;
+    private DateOnly? _otroMesDelTope;
+    private SugerenciaDeValor? _topeUsado;
+    private decimal? _topeDelCalculo;
+    private string? _citaDelTope;
+
+    private void UsarHaberMinimo(SugerenciaDeValor sugerencia)
+    {
+        _detalle.HaberMinimo = sugerencia.Importe;
+        _haberMinimoUsado = sugerencia;
+        _mesDelHaberMinimoUsado = _detalle.FechaDeSolicitud;
+    }
+
+    private void UsarTope(SugerenciaDeValor sugerencia)
+    {
+        _tope = sugerencia.Importe;
+        _topeUsado = sugerencia;
+        OlvidarPromedio();
+    }
 
     protected override void OnInitialized() => _preferenciaDeLectura = ConfiguracionDeLectura.Leer().Preferencia;
 
@@ -494,6 +571,8 @@
         _promedio = _noLeidas.Count > 0
             ? null
             : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia, SumatoriaAnses = _sumatoria });
+        _topeDelCalculo = _tope;
+        _citaDelTope = SugerenciasDeValoresOficiales.CitaDelImporte(_tope, _topeUsado);
         Registro.PromedioCalculado(_cantidadLeida, _noLeidas.Count, _promedio?.Problemas.Count ?? 0, ResumenDelPromedio());
     }
 
@@ -531,7 +610,8 @@
         try
         {
             var detalle = _detalle.ADetalle();
-            _control = new ControlHecho(detalle, Control.Controlar(detalle));
+            _control = new ControlHecho(detalle, Control.Controlar(detalle), SugerenciasDeValoresOficiales.CitaDelImporte(detalle.HaberMinimo, _haberMinimoUsado),
+                SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, detalle.HaberMinimo, detalle.FechaDeSolicitud));
             Registro.ControlHecho(_control.Resultado.FueraDeAlcance ? "fuera de alcance" : "calculado");
         }
         catch (DetalleDelBeneficioInvalidoException ex)
@@ -548,5 +628,5 @@
     private async Task Imprimir() => await JS.InvokeVoidAsync("print");
 
     /// <summary>Datos con que se controló y su resultado: el informe no cambia si después se editan los campos.</summary>
-    private sealed record ControlHecho(DetalleDelBeneficio Detalle, ResultadoControlDelDetalle Resultado);
+    private sealed record ControlHecho(DetalleDelBeneficio Detalle, ResultadoControlDelDetalle Resultado, string? CitaDelHaberMinimo, string? AvisoDelHaberMinimo);
 }

@@ -102,9 +102,19 @@ public static class CatalogoDeFichas
             "Con menos de 120 meses no se calcula (preguntas R005-P4 y P-45)",
         ]);
 
+    public static readonly FichaNormativa ValoresMensuales = new(
+        Reglas.ValoresMensuales,
+        "Valores mensuales de movilidad (haber mínimo, máximo, PBU y bases imponibles)",
+        [
+            "Ley 24.241, art. 32 (según Decreto 274/2024): movilidad mensual según el IPC",
+            "Ley 24.241, arts. 9, 20 y 125: bases imponibles, PBU y haber mínimo, ajustados por la movilidad",
+            "Resolución mensual de ANSES de cada mes: importes tal como los publica (la cita va con cada valor)",
+        ],
+        []);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>
