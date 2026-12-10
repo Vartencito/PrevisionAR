@@ -37,7 +37,7 @@
 | Disposiciones SSSS anteriores (misma serie trimestral) | 5/2026 (B.O. 11/05/2026, ceses desde 31/05/2026); 2/2025 (B.O. 05/02/2025); 25/2024 (B.O. 11/11/2024) | — | [5/2026](https://www.argentina.gob.ar/normativa/nacional/norma-425643/texto) · [2/2025](https://www.boletinoficial.gob.ar/detalleAviso/primera/320670/1) · [25/2024](https://www.boletinoficial.gob.ar/detalleAviso/primera/316856/1) |
 | Resolución ANSES 304/2026 (B.O. 28/10/2026), arts. 1 a 4 | Movilidad de noviembre 2026: 1,93%. Haber mínimo $ 444.158,46; haber máximo $ 2.988.765,82; base imponible mínima $ 149.592,45 y máxima $ 4.861.685,38; **PBU $ 203.182,22** | — | [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto) |
 
-**Pendiente de verificar en fuente oficial:** un medio privado informa una **Disposición SSSS 15/2026** (B.O. 03/11/2026) con el índice para ceses desde el 30/11/2026 o solicitudes desde el 01/12/2026 ([Comercio y Justicia](https://comercioyjusticia.info/leyes-y-comentarios/oficializan-nuevo-indice-combinado-de-actualizacion-para-jubilaciones-y-haberes-que-rige-desde-diciembre-de-2026/)). No se encontró en argentina.gob.ar ni en el Boletín Oficial al 26/11/2026; no se usa hasta confirmarla.
+**Disposición SSSS 15/2026** (B.O. 03/11/2026), para ceses desde el 30/11/2026 o solicitudes desde el 01/12/2026: **verificada** el 2026-12-09 en el [Boletín Oficial](https://www.boletinoficial.gob.ar/detalleAviso/primera/349983/20261103) y en [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-431952/texto). La serie y su uso están en R011 y en `docs/conocimiento/indices-de-actualizacion.md`.
 
 ## Vigencia
 

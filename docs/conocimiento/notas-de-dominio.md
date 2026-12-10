@@ -78,6 +78,16 @@ Tabla completa, con resolución, fecha del B.O. y link por mes, en `valores-ofic
 - Los importes publicados se encadenan: cada valor es el del mes anterior por (1 + movilidad), y cierra al centavo redondeando. Sirve para controlar transcripciones; cómo calcula ANSES no está dicho en la norma.
 - Dos resoluciones traen importes sin centavos (211/2025 y 338/2025), y una tiene un error en letras (66/2025). Se toman tal como están publicadas.
 
+## Índices de actualización de remuneraciones (relevados el 2026-12-09)
+
+Detalle, lista de disposiciones 2024-2026 con links y prueba contra CD-001 en `indices-de-actualizacion.md`.
+
+- La Subsecretaría de Seguridad Social publica una **disposición por trimestre**. Rige para ceses desde el último día de febrero, mayo, agosto o noviembre, o solicitudes desde el día 1 siguiente. La última al 09/12/2026 es la **15/2026** (B.O. 03/11/2026), ya verificada en fuente oficial.
+- El anexo es un **nivel de índice** (base diciembre 2001 = 100), no un coeficiente. Trae la serie completa desde 1950: anual hasta 1969 y mensual desde 1970. Coeficiente = índice del mes de adquisición del derecho ÷ índice del mes devengado (Res. SSS 3/2021, art. 4, ap. 3).
+- El tope sobre la remuneración actualizada está hoy en la Res. SSS 3/2021, art. 4, ap. 4. El art. 14 de la Res. SSS 6/2009, que cita BlueCorp, fue dejado sin efecto.
+- La única fuente oficial descargable encontrada es el **PDF del anexo** en argentina.gob.ar. No hay Excel ni CSV oficial. La capa de texto del PDF trae valores repetidos y distintos de lo impreso.
+- En CD-001, remuneración × índice de diciembre 2025/enero 2026 ÷ índice del mes da el importe actualizado del PRPA, **truncado a 4 decimales** (5 meses probados a mano).
+
 ## Temas que vendrán (no son del MVP)
 
 - **Autónomos y monotributo:** reglas distintas según la época del aporte (1998-2000, 2000-2010, desde 2010). Algunos períodos de monotributo no suman a la PAP. Hay jurisprudencia que excluye el monotributo cuando perjudica el haber.

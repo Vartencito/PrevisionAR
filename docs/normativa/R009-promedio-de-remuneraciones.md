@@ -21,7 +21,7 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 | Ley 24.241, art. 25 | El promedio **no incluye el aguinaldo (SAC)** ni lo que supere el tope del art. 9 |
 | Decreto 679/95, reglamentación art. 24 | Los 10 años son **120 meses con remuneraciones** |
 | Ley 26.417, art. 2 (según Ley 27.609, art. 4) | Las remuneraciones se actualizan con un índice que se publica trimestralmente (Disposiciones SSSS) |
-| Res. SSS 6/2009, art. 14 | La remuneración actualizada no puede superar la base imponible máxima vigente al cese |
+| Res. SSS 3/2021, art. 4, ap. 4 | La remuneración actualizada no puede superar la base imponible máxima del art. 9 vigente a la cesación, salvo lo devengado antes del 01/02/1994. (Hasta el 2026-12-09 esta ficha citaba el art. 14 de la Res. SSS 6/2009, que derogó el art. 5 de la Res. SSS 3/2021: `docs/conocimiento/indices-de-actualizacion.md`) |
 
 **Caso dorado CD-001** (desde el 2026-12-06, test `CasoDoradoCd001Tests`): con las 120 remuneraciones del PRPA y el tope por mes, el promedio coincide al centavo con ANSES.
 
@@ -88,6 +88,13 @@ Datos ficticios, armados para cada criterio.
 | 10 | 120 meses con remuneración 1.000,00 e importe actualizado 1.234,5678 | Promedio 1.234,56; coeficiente deducido 1,2345678 (la pantalla lo muestra con 6 decimales: 1,234568) | 9 |
 | 11 | Caso 1 con sumatoria de ANSES 180.000,00 | Diferencia de la suma 0 | 10 |
 | 12 | Caso 1 con sumatoria de ANSES 179.000,00 | Diferencia de la suma +1.000,00 | 10 |
+
+## Cambios aprobados para implementar (ADR 0024, PR 4)
+
+Aprobados con el ADR 0024 el 2026-12-09; entran como criterios numerados cuando se implementen, con sus tests:
+- Cada actualizada lleva su **origen** (R011): serie oficial con la disposición, índice o coeficiente cargado por el abogado, o PRPA tal cual. El detalle lo muestra.
+- **Sin tope** para los meses devengados antes del 01/02/1994 (Res. SSS 3/2021, art. 4, ap. 4).
+- Las actualizadas pueden venir de R011 (calculadas con la serie) en lugar del PRPA; el PRPA queda como columna de control.
 
 ## Convenciones propuestas (A VALIDAR)
 
