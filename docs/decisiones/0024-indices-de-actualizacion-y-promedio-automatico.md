@@ -1,13 +1,40 @@
 # 0024 — Índices de actualización de remuneraciones y promedio automático
 
-- **Estado:** Propuesta (arquitecto de software, 2026-12-09). Toca arquitectura central (datos oficiales que entran
-  al cálculo y posible conexión nueva): necesita el sí del responsable.
+- **Estado:** **Aceptada** por el responsable el 2026-12-09 (las 7 decisiones de abajo), con los ajustes de la
+  sección "Ajustes del responsable al aprobar". Propuesta del arquitecto de software del mismo día.
 - **Fecha:** 2026-12-09
 - **Relacionados:** issue #33 · fichas R009 (promedio de las 120), R010 (valores mensuales), R005 (haber inicial) ·
   ADR 0011 (lo de afuera lo acepta el abogado), ADR 0015 (actualizaciones automáticas), ADR 0019 (lectura del PRPA),
   ADR 0023 (valores oficiales por mes; esta propuesta **reemplaza** su sección "Índices trimestrales") ·
   investigación `docs/conocimiento/indices-de-actualizacion.md` · preguntas R009-2, R009-6, R009-9, R009-10
 - **Modifica:** `docs/arquitectura.md` (fila "Series oficiales que se publican seguido")
+
+## Ajustes del responsable al aprobar (2026-12-09)
+
+1. **Prioridad: leer el PRPA completo y exacto.** Lo que más trabajo ahorra es que el programa saque las 120
+   remuneraciones del PRPA bien, rápido y sin tipear, y que el abogado pueda editar todo. Con eso, la serie de índices
+   y las fórmulas, el programa tiene que llegar al mismo haber que ANSES (PBU, PC y PAP) y después poder reajustarlo
+   con un índice elegido. El plan de PR de abajo se reordena así (ver "Plan en PR chicos").
+2. **La serie sirve también para controlar la lectura.** Cada renglón del PRPA trae el importe original y el
+   actualizado. Con la serie cargada, el programa comprueba renglón por renglón que
+   `actualizado = original × coeficiente` (con el corte de decimales elegido). Un dígito mal leído rompe esa
+   igualdad y el renglón queda marcado, con la corrección probable si hay una sola que cierra. Así la lectura deja de
+   depender de que el lector acierte todo: el programa sabe qué renglones están bien.
+3. **Carga automática de valores nuevos, que se pueda prender y apagar.** La IA carga los valores apenas se publican.
+   Se cumple sin que la app de los abogados descargue nada (decisión 1 aprobada):
+   - Un flujo programado del repositorio (GitHub Actions, semanal) busca disposiciones y resoluciones nuevas y, si hay,
+     abre un PR con las filas nuevas. El PR pasa por los controles del CI y la revisión delegada, y sale una versión
+     de parche que la actualización automática (ADR 0015) reparte.
+   - **Interruptor:** una variable del repositorio que el responsable prende o apaga. El abogado ya tiene el suyo:
+     "Actualizaciones automáticas" en Configuración.
+   - **Fuente de los números:** la página de Jorge Vega que usa un previsionalista consultado
+     (`jorgevega.com.ar`, con los valores como texto) sirve para **tomar** los números rápido. Cada número se
+     **controla** contra el anexo oficial (argentina.gob.ar o B.O.) antes de entrar: si no coincide, el PR no se
+     abre solo y queda un issue para revisar (regla 1: el dato vale por la fuente oficial, no por la secundaria).
+4. **Informe como el de BlueCorp.** La pantalla y el resumen impreso del cálculo se parecen lo más posible al anexo de
+   BlueCorp: datos del caso, cálculo de PBU, PC y PAP con sus fórmulas, y la tabla mes a mes (remuneración,
+   coeficiente, actualizada, tope, computada) con el promedio de las 120. Se toma el formato de presentación, no textos
+   ni marcas del programa comercial.
 
 ## Contexto
 
@@ -334,11 +361,15 @@ día (`arquitectura.md`, `roadmap-tecnico.md`, `CLAUDE.md`, `guia-de-uso.md`).
 | # | Qué | Tamaño |
 |---|-----|--------|
 | 0 | Ficha R011 y enmienda de R009 (sin código). Revisión delegada | S |
-| 1 | Tipos del motor (`SerieDeIndices`, `DisposicionDeIndices`), `CargaDeIndices`, carga en `Program.cs`, tests con datos ficticios y tests de arquitectura. Archivos reales todavía vacíos o con pocas filas | S |
-| 2 | **Datos:** serie completa 1970-01 a 02/2027 transcripta de lo impreso de la 15/2026, comparación fila por fila con la 5/2026 (condición de la decisión 2), tabla de las 12 disposiciones, controles de CI y test de CD-001 con los 120 meses | M |
-| 3 | Regla R011 (`ActualizacionDeRemuneraciones`) y cambios de R009 (origen, cita, sin tope antes de 02/1994). Casos de la ficha. Sin cambios visibles | M |
-| 4 | Pantalla: parámetros con sugerencias, tabla mes a mes con columna PRPA y diferencia, ajustes por mes, índice manual, informe. Diseño previo con `disenador-ux-ui` | M |
-| 5 | Rutina trimestral en `docs/plan-del-proyecto.md` (como la mensual de R010) y primera ejecución real con la próxima disposición (febrero 2027) | S |
+| 1 | Tipos del motor (`SerieDeIndices`, `DisposicionDeIndices`), `CargaDeIndices`, carga en `Program.cs`, tests con datos ficticios y tests de arquitectura | S |
+| 2 | **Datos:** serie completa 1970-01 a 02/2027 de lo impreso de la 15/2026, comparación con la 5/2026 (condición de la decisión 2), tabla de las 12 disposiciones, controles de CI y test de CD-001 con los 120 meses | M |
+| 3 | **Lectura verificada del PRPA** (ajuste 2): control renglón por renglón con la serie, corrección probable de un dígito, meses que faltan, suma contra la sumatoria; medición con un PRPA real fuera del repo | M |
+| 4 | Regla R011 (`ActualizacionDeRemuneraciones`) y cambios de R009 (origen, cita, sin tope antes de 02/1994) | M |
+| 5 | Pantalla tipo anexo de BlueCorp: parámetros, tabla mes a mes editable con columna PRPA y diferencia, índice manual. Diseño previo con `disenador-ux-ui` | M |
+| 6 | Ficha R005 con criterios (PBU, PC, PAP y los descuentos que muestre el caso) contra CD-001, y su regla | M-L |
+| 7 | Informe impreso estilo BlueCorp (ajuste 4) | M |
+| 8 | Flujo programado de carga automática con interruptor (ajuste 3) y rutina en `docs/plan-del-proyecto.md` | M |
+| 9 | Reajuste del haber con un índice elegido (ficha propia) | a definir |
 
 Después, si los abogados lo piden: comparar variantes lado a lado (las combinaciones de parámetros con su promedio
 contra ANSES), simultaneidad, guardar los ajustes en el caso.
@@ -355,6 +386,8 @@ contra ANSES), simultaneidad, guardar los ajustes en el caso.
 - La Web sigue con dos clases con red.
 
 ## Qué tiene que decidir el responsable
+
+**Decidido el 2026-12-09: las 7 aprobadas tal como se recomiendan**, con los ajustes de arriba.
 
 1. **Carga de índices:** ¿la IA carga cada disposición trimestral y sale una versión de parche (opción A), en lugar de
    que el programa descargue el PDF (B) o consulte el B.O. (C)? *Recomendado: sí. B y C suman una conexión nueva y la
