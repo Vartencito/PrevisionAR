@@ -1,7 +1,7 @@
 # 0023 — Valores oficiales por mes (haber mínimo, máximo, PBU y bases imponibles)
 
 - **Estado:** Aceptada (responsable, 2026-12-09: aprobó las seis recomendaciones). Propuesta por el arquitecto de software.
-  PR 1 (ficha, datos y carga) implementado; PR 2 (sugerencias en la pantalla) pendiente
+  PR 1 (ficha, datos y carga) y PR 2 (sugerencias en la pantalla) implementados
 - **Fecha:** 2026-12-09
 - **Relacionados:** issue #33 · fichas R005 (haber inicial), R007 (control del detalle), R009 (promedio de las 120
   remuneraciones) · ADR 0006 (arquitectura por disparadores), ADR 0010 (revisiones delegadas), ADR 0011 (lo que viene
