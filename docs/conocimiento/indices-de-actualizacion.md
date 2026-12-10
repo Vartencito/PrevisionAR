@@ -166,7 +166,43 @@ El responsable pasó el cálculo que hizo BlueCorp (v26.11.0511) para el mismo b
 - **Anexo de la Disp. 29/2025:** no se abrió. El B.O. no dejó bajar el PDF y no se encontró la norma en argentina.gob.ar. Hay una copia en un sitio privado (Microjuris), que no se usó. Los índices de la prueba salen de los anexos oficiales de la 5/2026 y la 15/2026, que traen la serie completa. Se supone, sin comprobar, que la 29/2025 trae los mismos valores hasta noviembre 2025 y el mismo de diciembre 2025. La coincidencia con el PRPA lo hace probable.
 - **Anexos de 2024 y 2025 (excepto lo anterior):** no se abrieron. Solo se verificaron el número, la fecha, el alcance y el código del anexo.
 - **Etiqueta "dic-2027" en el anexo de la 15/2026:** la fila que sigue a nov-2026 dice "dic-2027", y después vienen ene-2027 y feb-2027. Por el orden de la tabla parece diciembre 2026, pero es lo que dice el documento oficial.
-- **Comparación de filas entre disposiciones:** solo se compararon 6 filas entre la 5/2026 y la 15/2026. No se comprobó que toda la serie sea idéntica.
+- **Comparación de filas entre disposiciones:** ampliada a las 700 filas comunes de la 5/2026 y la 15/2026 en la sección "Serie completa (verificación del 09/12/2026)", más abajo.
 - **Componentes del índice:** la ley habla de un índice combinado (Ley 27.260 + RIPTE) y el Anexo I de la Res. SSS 3/2021 describe solo el RIPTE trimestral no decreciente. No se buscó si otra norma completó la metodología.
 - **Cuentas de la prueba:** hechas a mano con unos 12 dígitos. Alcanzan para el cuarto decimal en los 5 meses, pero conviene repetirlas con el programa (decimal de C#) sobre los 120 meses antes de usarlas en una ficha.
 - **Decreto 104/2021:** citado por todas las disposiciones; no se abrió su texto en esta consulta.
+
+## Serie completa (verificación del 09/12/2026)
+
+Trabajo para el PR de datos del ADR 0024 (decisión 2 y ajuste 3). Fuentes abiertas el 09/12/2026: los anexos oficiales de la [Disp. 15/2026](https://www.argentina.gob.ar/normativa/431952_disp15-1_pdf/archivo) y la [Disp. 5/2026](https://www.argentina.gob.ar/normativa/425643_disp5_pdf/archivo), leídos en la imagen de cada página (lo impreso) y en la capa de texto, y la página de [jorgevega.com.ar](https://jorgevega.com.ar/laboral/699-jubilaciones-bases-imponibles-actualizacion-diciembre-2026.html).
+
+**Qué publica jorgevega.com.ar.** Copia la tabla del anexo de la **Disp. 10/2026** (B.O. 12/08/2026), que nombra arriba. Es el mismo **índice acumulado** del anexo, no coeficientes: base dic-2001 = 100. Tiene las mismas columnas (Período, Índice) y los mismos 25 decimales, con coma decimal y punto de miles. Va desde "Año 1950" (filas anuales hasta 1969) y sigue mes a mes de ene-1970 a **nov-2026**. Al 09/12/2026 le faltan los 3 meses de la 15/2026 (dic-2026 a feb-2027). No enlaza al anexo oficial ni a un Excel.
+
+**jorgevega contra lo impreso de la 15/2026** (ene-1970 a nov-2026, 683 filas; la página se leyó con la herramienta de lectura web, no byte por byte):
+- **680 filas coinciden** en todos los dígitos significativos.
+- **3 filas no coinciden: mar, abr y may-2022.** jorgevega dice 12.656,9444122226300; el anexo oficial (5/2026 y 15/2026, imagen y capa de texto) dice **12.656,9441222263**. Parece un error de tipeo en la página: un "4" de más y un dígito corrido.
+- **Lo resuelve CD-001**, que tiene esos meses. Para 03/2022, con el índice oficial la cuenta da …924,1414, igual que el PRPA. Con el de jorgevega daría unos 8 centavos menos (…924,06).
+- **Conclusión:** jorgevega sirve para encontrar rápido los números, pero **no** para cargarlos sin controlar. Confirma la regla del ajuste 3 del ADR 0024: cada número se controla contra el anexo oficial antes de entrar.
+
+**15/2026 contra 5/2026.** La 5/2026 tiene 700 filas (1950 a ago-2026) y la 15/2026 tiene 706. Se compararon las **700 filas comunes**, una por una, por lectura de las dos transcripciones (no con un programa de comparación). Coinciden las 700. Ninguna fila vieja cambió entre las dos disposiciones. Se cumple la condición de la decisión 2 del ADR 0024 (una sola serie), al menos entre estas dos.
+
+**Capa de texto contra lo impreso (15/2026).**
+- En las filas donde la capa de texto repite valores (jun-2018, sep-2018, 2020-2021, 2024-2026), el primer valor de cada fila es el impreso. Las copias extra (por ejemplo "3,244.91648…" en jun-2018) no se ven en la página.
+- En dic-2026, ene-2027 y feb-2027 lo impreso es **249.492,7662**, con 4 decimales. La capa de texto trae además 249.492,766182785.
+- La fila de diciembre 2026 dice "dic-2027" en la imagen y en la capa de texto.
+
+**Resultado (archivos de trabajo, fuera del repo):**
+- Serie de **686 meses**, de 1970-01 a 2027-02, tomada de lo impreso de la 15/2026. Los ceros finales se sacaron porque no agregan información.
+- Tabla de las 12 disposiciones con el último mes que agrega cada una. Solo se comprobó contra el anexo en la 5/2026 (ago-2026) y la 15/2026 (feb-2027). En las otras 10 sale del patrón trimestral de alcances, sin abrir su anexo.
+
+**CD-001 con la serie completa (corrido con el programa el 09/12/2026, `decimal` con precisión 50):**
+- **117 de 120 meses** coinciden al cuarto decimal con el PRPA **truncando a 4 decimales** (redondeando: 61 de 120; sin cortar: 0).
+- **Los 3 que no coinciden son un mismo trimestre: 09, 10 y 11/2019.** El PRPA da como si el índice de ese trimestre fuera **4.797,3356162…**; el anexo oficial de la 15/2026 dice **4.797,33581624207**, tanto en la capa de texto como en lo **impreso** (página 16, mirado en la imagen). Difieren en un dígito (…3356… contra …3358…). BlueCorp usa el valor publicado (su actualizada de 09/2019 es la misma que la del programa).
+- **Efecto:** el PRPA da 0,18, 0,14 y 0,18 pesos más en esos meses. 09 y 11/2019 quedan topeados igual; 10/2019 no (3.269.272,87), así que la suma del PRPA tiene 0,14 pesos más que la de la serie oficial. No alcanza a mover el promedio en centavos en CD-001.
+- **No se supone la causa** (pregunta R009-11): puede que el anexo de la 29/2025, que no se pudo abrir, trajera otro valor, o que ANSES use una tabla interna distinta de la publicada. El programa usa el valor oficial y muestra la diferencia con el PRPA en esos meses (control de lectura del ADR 0024).
+- La comparación de toda la serie contra la capa de texto del anexo de la 15/2026 se repitió **con un programa**: 684 de 686 filas idénticas; las otras 2 (ene-2019 y la fila rotulada "dic-2027") el programa no las pudo emparejar por cómo está armado el texto, y se controlaron a mano contra la imagen.
+
+**Queda sin verificar:**
+- El trimestre dic-2026 a feb-2027: se cargó lo impreso (…,7662). No hay un caso con ese mes de adquisición, y lo impreso tiene menos decimales que la capa de texto (riesgo ya anotado en el ADR 0024).
+- La etiqueta "dic-2027": se cargó como 2026-12 por su lugar en la tabla. Es una lectura del orden de las filas, no algo que diga el documento.
+- Los anexos de 2024 a 2025 y el de la 10/2026: no se abrieron. Su último mes sale del patrón de alcances.
+- Las filas anuales de 1950 a 1969: no se cargaron (ADR 0024).

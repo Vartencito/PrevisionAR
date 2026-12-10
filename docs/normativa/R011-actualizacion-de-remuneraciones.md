@@ -93,7 +93,7 @@ Casos 1 a 10 con una serie **ficticia** (año 2030, no es un dato oficial): 01 a
 | 10 | Serie sin 05/2030; con 02/2030 repetido; con 03/2030 = 0 | No se arma; el problema nombra el mes | 9 |
 | 11 | Cese 30/06/2030; solicitud 30/06/2030; solicitud 01/07/2030; cese 01/01/2030 | Disp. ficticia 1/2030; Disp. ficticia 0/2030; Disp. ficticia 1/2030; ninguna | 10 |
 | 12 | Cualquier resultado de los casos 1 a 11 | Código R011 | 11 |
-| 13 | **CD-001** (caso dorado, anonimizado, `CasoDoradoCd001Tests`): las 120 remuneraciones originales, mes del índice 12/2025 (índice 191.456,015558325, Disp. SSSS 15/2026), truncar a 4 | Las 120 actualizadas iguales a las del PRPA (a confirmar al cargar la serie completa, PR 2 del ADR 0024) | 1, 2 |
+| 13 | **CD-001** (caso dorado, anonimizado, `CasoDoradoCd001Tests`): las 120 remuneraciones originales, mes del índice 12/2025 (índice 191.456,015558325, Disp. SSSS 15/2026), truncar a 4 | 117 de las 120 actualizadas iguales a las del PRPA (confirmado con la serie completa el 2026-12-09: 117 de 120; los 3 de 09 a 11/2019 difieren, pregunta R009-11) | 1, 2 |
 
 ## Convenciones propuestas (A VALIDAR)
 

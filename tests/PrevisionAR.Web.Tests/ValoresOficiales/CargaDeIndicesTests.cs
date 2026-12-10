@@ -88,3 +88,83 @@ public class CargaDeIndicesTests
         Assert.Contains(cargados.Problemas, p => p.Contains("tienen que coincidir", StringComparison.Ordinal));
     }
 }
+
+/// <summary>
+/// La serie real del programa (Disp. SSSS 15/2026, ADR 0024): controles de forma y meses del caso dorado CD-001
+/// (anonimizado, `CasoDoradoCd001Tests` del motor). Los importes se copian de ese test.
+/// </summary>
+public class SerieRealDeIndicesTests
+{
+    private static readonly Lazy<IndicesCargados> DelPrograma = new(CargaDeIndices.DelPrograma);
+
+    private static PrevisionAR.Motor.ValoresOficiales.SerieDeIndices Serie => DelPrograma.Value.Serie!;
+
+    [Fact]
+    public void DelPrograma_ArchivosReales_CarganSinProblemas()
+    {
+        Assert.Empty(DelPrograma.Value.Problemas);
+        Assert.Equal("01/1970", Serie.PrimerMes.MesYAnio);
+        Assert.Equal("hasta 02/2027 (Disp. SSSS 15/2026)", Serie.Version);
+        Assert.Equal(686, Serie.Indices.Count);
+    }
+
+    [Fact]
+    public void DelPrograma_Diciembre2001_EsLaBase100()
+    {
+        Assert.Equal(100m, Serie.Buscar(2001, 12).Indice);
+    }
+
+    [Fact]
+    public void DelPrograma_DesdeMarzo2021_EsTrimestralYNoBaja()
+    {
+        // Ley 27.609: un valor por trimestre (mar, jun, sep, dic) que se repite tres meses; RIPTE no decreciente.
+        var desde = Serie.Indices.ToList().FindIndex(i => i.Anio == 2021 && i.Mes == 3);
+        var meses = Serie.Indices.Skip(desde).ToList();
+        for (var i = 0; i < meses.Count; i++)
+        {
+            if (i % 3 != 0)
+            {
+                Assert.Equal(meses[i - 1].Indice, meses[i].Indice);
+            }
+            else if (i > 0)
+            {
+                Assert.True(meses[i].Indice >= meses[i - 1].Indice, $"{meses[i].MesYAnio} baja respecto del mes anterior.");
+            }
+        }
+    }
+
+    [Fact]
+    public void DelPrograma_SolicitudDeCd001_LaAlcanzaLaDisposicion29De2025()
+    {
+        Assert.Equal("Disp. SSSS 29/2025", Serie.DisposicionParaSolicitud(new DateOnly(2026, 1, 5))!.Norma);
+        Assert.Equal("Disp. SSSS 19/2025", Serie.DisposicionParaCese(new DateOnly(2025, 11, 29))!.Norma);
+        Assert.Equal("Disp. SSSS 29/2025", Serie.DisposicionParaCese(new DateOnly(2025, 11, 30))!.Norma);
+    }
+
+    [Theory]
+    [InlineData(2015, 12, "32212.12", "3590161.8730")]
+    [InlineData(2016, 1, "33055.99", "3684214.3569")]
+    [InlineData(2022, 3, "231971.07", "3508924.1414")]
+    [InlineData(2023, 12, "1004803.08", "4140490.8126")]
+    [InlineData(2024, 6, "2260700.16", "4970337.7046")]
+    [InlineData(2025, 9, "3184030.05", "3365546.3566")]
+    public void CoeficienteDe_MesesDeCd001_TruncandoA4IgualaAlPrpa(int anio, int mes, string original, string prpa)
+    {
+        // Índice de 12/2025 (el que usó ANSES en CD-001, pregunta R009-9); truncado a 4 decimales (pregunta R009-10).
+        var coeficiente = Serie.CoeficienteDe(2025, 12, anio, mes).Coeficiente!.Value;
+        var actualizada = decimal.Parse(original, System.Globalization.CultureInfo.InvariantCulture) * coeficiente;
+
+        Assert.Equal(decimal.Parse(prpa, System.Globalization.CultureInfo.InvariantCulture), Math.Truncate(actualizada * 10_000m) / 10_000m);
+    }
+
+    [Fact]
+    public void CoeficienteDe_Septiembre2019DeCd001_DifiereDelPrpa()
+    {
+        // En 09 a 11/2019 el PRPA de CD-001 no coincide con el índice publicado (4.797,33581624207, igual en el anexo
+        // impreso de la 15/2026): da como si ANSES hubiera usado 4.797,3356162… Ver indices-de-actualizacion.md.
+        var coeficiente = Serie.CoeficienteDe(2025, 12, 2019, 9).Coeficiente!.Value;
+
+        Assert.Equal(4219324.5635m, Math.Truncate(105724.11m * coeficiente * 10_000m) / 10_000m);
+        Assert.NotEqual(4219324.7394m, Math.Truncate(105724.11m * coeficiente * 10_000m) / 10_000m);
+    }
+}
