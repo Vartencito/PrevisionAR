@@ -45,7 +45,7 @@ Previsión AR es un programa **gratuito y libre** que corre en su computadora co
 - **Guarda sus casos** en la PC, con papelera, búsqueda y copia de seguridad.
 - **Asistente de IA (opcional):** un chat que explica el informe y responde preguntas sobre sus casos guardados, con un modelo de IA que corre en su PC. No calcula ni decide.
 
-**Lo que todavía no hace:** moratorias, cómputo por hijos, PUAM y PEA, cálculo de regímenes especiales, cálculo completo del haber inicial (PBU y actualización de remuneraciones con los índices oficiales), exportar a Excel, reajustes y retroactivos.
+**Lo que todavía no hace:** moratorias, cómputo por hijos, PUAM y PEA, cálculo de regímenes especiales, cálculo completo del haber inicial (PBU y actualización de remuneraciones con los índices oficiales), el Excel del cálculo del haber para presentar, reajustes y retroactivos.
 
 Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la resolución de ANSES. Las reglas están en revisión con previsionalistas. Cada criterio no confirmado figura en el informe.
 
