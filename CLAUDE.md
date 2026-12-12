@@ -179,4 +179,5 @@ Los comandos `/nueva-ficha`, `/implementar-ficha` y `/procesar-respuestas` detal
    programa de referencia → reajuste con el índice que elija el abogado, diferencias e intereses.
 
 Fuera por ahora: moratorias y regímenes especiales. Todo criterio judicial (índice del reajuste, topes liberados) lo
-elige el abogado: el programa lo ofrece con su fuente.
+elige el abogado: el programa lo ofrece con su fuente. Única excepción (ADR 0025, 12/12/2026): al leer un PRPA se
+precargan los criterios del informe de referencia, a la vista y marcados como precargados, para que todo salga calculado.

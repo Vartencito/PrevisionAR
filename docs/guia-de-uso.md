@@ -196,14 +196,14 @@ Suponga que ANSES otorgó el beneficio y el "detalle del beneficio" dice lo que 
    - Marque **Sí** en la zona austral (si no marca nada, el programa lo pide: no lo supone).
    - **Calcular hasta el mes:** noviembre 2026. Toque **Calcular el haber**.
    - El haber de 01/2026 tiene que dar **$ 3.290.635,18** y el renglón de 11/2026 **4.184.272,15 (tope)**. Las marcas "A validar" son criterios que todavía confirma un previsionalista.
-6. **Reajuste con los índices que elija** (debajo del haber, versión de prueba): actualiza las mismas 120 remuneraciones del promedio con la cadena de índices que usted arme (RIPTE, ISBIC o movilidad de ANSES) y compara el promedio con el de ANSES. El programa no elige ni recomienda índices. Para probarlo:
+6. **Reajuste con los índices que elija** (debajo del haber, versión de prueba): actualiza las mismas 120 remuneraciones del promedio con la cadena de índices que usted arme (RIPTE, ISBIC o movilidad de ANSES) y compara el promedio con el de ANSES. El programa no recomienda índices; al leer un PRPA precarga la cadena del informe de referencia (ADR 0025). Para probarlo:
    - Primero lea el PRPA (o pegue los 120 meses) y toque **Calcular el promedio** en la sección del promedio.
    - **Mes de adquisición:** toque **Usar** al lado de "Mes de la solicitud" o elija otro.
    - **Cadena:** en el tramo 1 elija una serie y el mes hasta el que se usa; con **Agregar un tramo** sume las siguientes (por ejemplo: ISBIC hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta la adquisición). El último tramo termina solo en el mes de adquisición.
    - Elija el **corte de decimales** y si se aplica el **tope**, y toque **Calcular el reajuste**.
    - Verá el promedio con la cadena elegida, el de ANSES y la diferencia, y el cuadro de los 120 meses con el coeficiente y los tramos de cada uno. Si la movilidad pasa por 03/2020 (aumento con suma fija), esos meses quedan "Sin coeficiente" y el promedio no se calcula: está consultado con el previsionalista.
 7. **Haber reclamado y diferencias** (aparece debajo del reajuste, versión de prueba): compara mes a mes el haber que debió cobrar (con el promedio reajustado) con el que cobró (el cuadro del paso 5) y suma el capital. No calcula intereses ni aguinaldo. Necesita el control del paso 4, el cuadro mes a mes del paso 5 y el reajuste del paso 6. Para probarlo:
-   - **Haber máximo en el haber reclamado:** elija aplicarlo, no aplicarlo o aplicarlo solo si la quita no supera el 15 % (criterio judicial: el programa no elige).
+   - **Haber máximo en el haber reclamado:** elija aplicarlo, no aplicarlo o aplicarlo solo si la quita no supera el 15 %, o el primer mes no y desde el segundo con el 15 % (como el informe de referencia; criterio judicial: el programa no lo recomienda, y es el precargado al leer un PRPA).
    - **Primer mes proporcional:** Sí o No. La nota dice cuántos días pagaría (mes de 30 días, a validar).
    - **Obra social sobre la diferencia:** escriba el porcentaje (por ejemplo, `6`) o déjelo vacío.
    - Toque **Calcular las diferencias**. Con el caso del paso 5, el reajuste del ejemplo del paso 6 (sin cortar, sin tope), "No aplicarlo", proporcional Sí y obra social 6, el renglón 01/2026 da **A pagar + 325.624,71 (26/30)**, obra social **− 19.537,48** y neto **+ 306.087,23** (el informe de referencia dice 306.087,30: usa un promedio 8 centavos mayor y redondea en vez de truncar). Con "solo si la quita no supera el 15 %" todos los meses dan 0, porque la quita es del 10,25 %.
@@ -355,8 +355,13 @@ Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del
 **La forma más rápida: abra el PRPA y listo.** En **Probar el promedio de dependencia con las 120 remuneraciones**, toque
 **Abrir el PDF del PRPA** y elíjalo (con texto o escaneado). El programa lee las 120 remuneraciones y, además, la fecha
 de solicitud (la fecha inicial de pago), el tiempo tomado, el Haber Rel. Dep. y el de autónomos, la liquidación mensual
-(PBU, PC, PAP y zona austral) y el tope que aplicó ANSES. Con eso **calcula solo** el promedio, el control de la PC y la
-PAP y el haber al pago del primer mes, y deja listos **Exportar el cálculo a Excel** y **Exportar el cálculo a CSV**.
+(PBU, PC, PAP y zona austral) y el tope que aplicó ANSES. Con eso **calcula solo**, en unos segundos, el promedio, el
+control de la PC y la PAP, el haber al pago mes a mes, el reajuste, las diferencias y los intereses, con la hoja de
+resumen y sus anexos, y deja listos **Exportar el cálculo a Excel** y **Exportar el cálculo a CSV** (una hoja por cuadro).
+Para el reajuste, las diferencias y los intereses usa los **criterios precargados** del informe de referencia (ISBIC de
+personal no calificado hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta la solicitud, sin tope; primer mes
+proporcional y sin el haber máximo, y desde el segundo el criterio del 15 %; obra social 6 %; tasa pasiva del BCRA hasta
+el último día cargado). Un aviso lo dice en pantalla: son criterios del abogado, cámbielos si su caso usa otros.
 Cada dato leído tiene su aviso: **revíselos contra el PDF**; si corrige algo, toque el botón de calcular de esa parte.
 Si en **Configuración** eligió un modelo de visión que no se puede usar (por ejemplo, Ollama cerrado), el programa lee
 con el lector de Windows y se lo dice. Los pasos que siguen son para cargar o corregir a mano.

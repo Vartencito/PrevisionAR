@@ -15,6 +15,12 @@ public enum CriterioDelHaberMaximo
 
     /// <summary>Aplicarlo solo si la quita no supera el 15 % (criterio judicial, A VALIDAR, REA-4).</summary>
     AplicarSiLaQuitaNoSupera15,
+
+    /// <summary>
+    /// El primer mes sin tope y, desde el segundo, el criterio del 15 %: lo que hizo el informe de referencia en CD-001.
+    /// No se encontró norma que explique el primer mes (A VALIDAR, REA-17). Es el criterio precargado (ADR 0025).
+    /// </summary>
+    AplicarSiLaQuitaNoSupera15DesdeElSegundoMes,
 }
 
 /// <summary>Un mes a comparar: los tres haberes antes de obra social (R012 y R013).</summary>
@@ -77,12 +83,12 @@ public static class DiferenciasDeHaberes
         ArgumentNullException.ThrowIfNull(datos.Meses);
         Validar(datos);
 
-        var meses = datos.Meses.Select((m, i) => Comparar(m, i == 0 ? DiasDelPrimerMes(m, datos.SolicitudParaElProporcional) : null, datos)).ToList();
+        var meses = datos.Meses.Select((m, i) => Comparar(m, i == 0 ? DiasDelPrimerMes(m, datos.SolicitudParaElProporcional) : null, i == 0, datos)).ToList();
         var hayNegativos = meses.Any(m => m.Diferencia < 0m);
         return new ResultadoDeDiferencias(meses, datos.Criterio, meses.Sum(m => m.Neto), hayNegativos, AValidar(datos, hayNegativos));
     }
 
-    private static DiferenciaDelMes Comparar(MesAComparar m, int? dias, DatosDeDiferencias datos)
+    private static DiferenciaDelMes Comparar(MesAComparar m, int? dias, bool esElPrimero, DatosDeDiferencias datos)
     {
         var quita = m.ReclamadoSinTope == 0m ? 0m : (m.ReclamadoSinTope - m.ReclamadoConTope) / m.ReclamadoSinTope * 100m;
         var topeAplicado = datos.Criterio switch
@@ -90,6 +96,7 @@ public static class DiferenciasDeHaberes
             CriterioDelHaberMaximo.Aplicar => true,
             CriterioDelHaberMaximo.NoAplicar => false,
             CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15 => quita <= QuitaAdmitida,
+            CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes => !esElPrimero && quita <= QuitaAdmitida,
             _ => throw new UnreachableException($"Criterio del haber máximo sin tratar: {datos.Criterio}."),
         };
         var reclamado = topeAplicado ? m.ReclamadoConTope : m.ReclamadoSinTope;
@@ -118,7 +125,12 @@ public static class DiferenciasDeHaberes
             lista.Add("Sin el haber máximo, la zona austral va sobre todo el haber, como el informe de referencia (ficha R012, pregunta REA-4).");
         }
 
-        if (datos.Criterio == CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15)
+        if (datos.Criterio == CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes)
+        {
+            lista.Add("Primer mes sin el haber máximo y, desde el segundo, el criterio del 15 %, como el informe de referencia; no se encontró norma para el primer mes (pregunta REA-17).");
+        }
+
+        if (datos.Criterio is CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15 or CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes)
         {
             lista.Add("Criterio del 15 %: la quita se mide sobre el haber reclamado sin tope, con zona austral y antes de obra social (pregunta REA-4).");
         }

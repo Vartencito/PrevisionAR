@@ -3,6 +3,7 @@
 @using PrevisionAR.Web.Detalle
 @using PrevisionAR.Web.ValoresOficiales
 @inject SeriesParaReajusteCargadas Series
+@inject TasasDeInteresCargadas Tasas
 
 @* Ficha R014 (diseño: docs/conocimiento/diseno-pantalla-del-reajuste.md). Solo traslada lo elegido por el abogado al
    motor y muestra lo que devuelve: no elige índices, tramos, corte ni tope. *@
@@ -11,13 +12,18 @@
         <h2 id="titulo-reajuste">Reajuste con los índices que elija (opcional, ficha R014)</h2>
         <p class="aviso">
             Versión de prueba, pendiente de validar por un previsionalista. Qué índice usar en cada período es criterio del
-            abogado según la jurisprudencia que invoque: el programa no lo elige ni lo recomienda. Toma las 120 remuneraciones
+            abogado según la jurisprudencia que invoque: el programa no lo recomienda. Al leer un PRPA se precarga la cadena del
+            informe de referencia (ADR 0025), que usted cambia si su caso usa otra. Toma las 120 remuneraciones
             del PRPA leídas en el promedio de arriba, las actualiza con la cadena que usted arme y compara el promedio con el de
             ANSES. Usar datos ficticios.
         </p>
         @if (Meses.Count == 0)
         {
             <p class="nota">@ReajusteDelPromedio.FaltanLasRemuneraciones</p>
+        }
+        @if (_precargado && CriteriosPrecargados.SonLosDelReajuste(_datos, FechaDeSolicitud))
+        {
+            <p class="aviso" role="status">@CriteriosPrecargados.AvisoDelReajuste</p>
         }
         @foreach (var problema in Series.Problemas)
         {
@@ -28,7 +34,7 @@
             <legend>Mes de adquisición</legend>
             <p>
                 <label>Mes de adquisición del derecho (hasta él se actualiza):
-                    <input type="month" @bind="_datos.MesDeAdquisicion" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                    <input type="month" @bind="_datos.MesDeAdquisicion" @bind:format="yyyy-MM" @bind:after="CambioDelAbogado" />
                 </label>
             </p>
             <ul class="sugerencias" aria-label="Mes sugerido">
@@ -52,7 +58,7 @@
                 <div class="tramo-de-la-cadena" role="group" aria-label="@($"Tramo {numero}")" @key="tramo">
                     <span class="numero-de-tramo">Tramo @numero</span>
                     <label>Serie:
-                        <select @bind="tramo.Serie" @bind:after="Olvidar" @ref="_selects[tramo]">
+                        <select @bind="tramo.Serie" @bind:after="CambioDelAbogado" @ref="_selects[tramo]">
                             <option value="">Elegir la serie…</option>
                             @foreach (var serie in Series.Series.OrderBy(s => s.Nombre, StringComparer.Ordinal))
                             {
@@ -67,7 +73,7 @@
                     else
                     {
                         <label>Hasta el mes (inclusive):
-                            <input type="month" @bind="tramo.UltimoMes" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                            <input type="month" @bind="tramo.UltimoMes" @bind:format="yyyy-MM" @bind:after="CambioDelAbogado" />
                         </label>
                     }
                     @if (_datos.Tramos.Count > 1)
@@ -248,6 +254,7 @@
     </article>
 
     <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" VersionDelReajuste="_versionDelReajuste"
+                    CalcularConLaLectura="_lecturaParaLasDiferencias"
                     Anexo="@AnexoDeLasDiferencias" AlCambiarLaParte="AlCambiarLasDiferencias" />
 }
 
@@ -281,6 +288,17 @@
     [Parameter] public EventCallback<ParteDelResumen?> AlCambiarLaParte { get; set; }
     [Parameter] public EventCallback<ParteDelResumen?> AlCambiarLasDiferencias { get; set; }
 
+    /// <summary>
+    /// Número de lectura del PRPA (o null). Cada lectura nueva carga los criterios precargados (ADR 0025) y calcula el
+    /// reajuste, las diferencias y los intereses en cuanto están los datos de arriba.
+    /// </summary>
+    [Parameter] public int? PrecargarConLaLectura { get; set; }
+
+    private int? _ultimaLectura;
+    private bool _precargaPendiente;
+    private bool _precargado;
+    private int? _lecturaParaLasDiferencias;
+
     private readonly DatosDelReajusteEnEdicion _datos = new();
 
     // Las elecciones de "Haber reclamado y diferencias" viven acá: ese bloque se rearma cada vez que se recalcula el reajuste.
@@ -306,22 +324,42 @@
     // Un nuevo promedio arriba (u otro tope) cambia las remuneraciones: el reajuste anterior ya no corresponde.
     protected override async Task OnParametersSetAsync()
     {
+        if (PrecargarConLaLectura is { } lectura && lectura != _ultimaLectura)
+        {
+            _ultimaLectura = lectura;
+            _precargaPendiente = true;
+        }
+
         if (!ReferenceEquals(PromedioConIndicesDeAnses, _promedioDeArriba) || Tope != _topeDeArriba)
         {
             _promedioDeArriba = PromedioConIndicesDeAnses;
             _topeDeArriba = Tope;
             await Olvidar();
         }
+
+        // Primero se olvida lo anterior y después se precarga y calcula, con el promedio del PRPA recién leído.
+        if (_precargaPendiente && Meses.Count > 0)
+        {
+            _precargaPendiente = false;
+            CriteriosPrecargados.CargarReajuste(_datos, FechaDeSolicitud);
+            CriteriosPrecargados.CargarDiferencias(_eleccionesDeDiferencias, Tasas);
+            _precargado = true;
+            _lecturaParaLasDiferencias = _ultimaLectura;
+            await Calcular();
+            _enfocarInforme = false;
+        }
     }
 
     private Task UsarMesDeLaSolicitud()
     {
+        _precargaPendiente = false;
         _datos.MesDeAdquisicion = new DateOnly(FechaDeSolicitud.Year, FechaDeSolicitud.Month, 1);
         return Olvidar();
     }
 
     private Task Agregar()
     {
+        _precargaPendiente = false;
         var nuevo = new TramoDeLaCadenaEnEdicion();
         _datos.Tramos.Add(nuevo);
         _enfocarTramo = nuevo;
@@ -330,6 +368,7 @@
 
     private Task Quitar(TramoDeLaCadenaEnEdicion tramo)
     {
+        _precargaPendiente = false;
         _datos.Tramos.Remove(tramo);
         _selects.Remove(tramo);
         _enfocar = _botonAgregar;
@@ -338,12 +377,14 @@
 
     private Task ElegirCorte(CorteDeDecimales corte)
     {
+        _precargaPendiente = false;
         _datos.Corte = corte;
         return Olvidar();
     }
 
     private Task ElegirTope(bool aplicar)
     {
+        _precargaPendiente = false;
         _datos.AplicarTope = aplicar;
         return Olvidar();
     }
@@ -364,6 +405,13 @@
             await AlCambiarLasDiferencias.InvokeAsync(null);
         await AlCambiarLaParte.InvokeAsync(_resultado.Reajuste is null ? null
             : ResumenDelCaso.DelReajuste(_resultado, TextoDeLaCadena(_calculado), Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant(), TextoDelTope(_calculado)));
+    }
+
+    // Lo que toca el abogado manda: una precarga que esperaba (porque el promedio no había salido) ya no se aplica.
+    private Task CambioDelAbogado()
+    {
+        _precargaPendiente = false;
+        return Olvidar();
     }
 
     private async Task Olvidar()

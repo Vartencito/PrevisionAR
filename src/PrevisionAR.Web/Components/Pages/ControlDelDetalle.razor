@@ -422,6 +422,7 @@
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
           Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
           Detalle="_control?.Detalle" HaberPercibido="_haberPercibido"
+          PrecargarConLaLectura="_haberLeido?.Lectura"
           Anexo="@NumeroDe(BloqueDelResumen.Reajuste)" AnexoDeLasDiferencias="@NumeroDe(BloqueDelResumen.Diferencias)"
           AlCambiarLaParte="parte => _parteDelReajuste = parte" AlCambiarLasDiferencias="parte => _parteDeLasDiferencias = parte" />
 
@@ -626,6 +627,8 @@
     {
         _tope = null;
         _topeUsado = null;
+        // El haber del PRPA anterior no puede llegar a las diferencias del nuevo: se espera el que calcule el bloque.
+        _haberPercibido = null;
         _sumatoria = null;
         _control = null;
         _error = null;
