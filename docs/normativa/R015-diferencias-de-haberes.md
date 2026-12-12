@@ -1,6 +1,6 @@
 # R015 — Diferencias de haberes: haber reclamado contra haber percibido, mes a mes (capital)
 
-- **Estado:** Borrador (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/DiferenciasDeHaberes.cs`) con los 10 casos.
+- **Estado:** Borrador (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/DiferenciasDeHaberes.cs`) con los 11 casos.
 - **En pantalla:** bloque "Haber reclamado y diferencias" debajo del reajuste en Control del detalle (`Components/Pages/HaberReclamado.razor`, armado en `Detalle/DiferenciasDelReajuste.cs`; diseño en `docs/conocimiento/diseno-diferencias-del-reajuste.md`). Con CD-001 cargado de punta a punta, el neto de 01/2026 da [dato privado].
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R014 (promedio reajustado), R007 (PC y PAP con ese promedio), R012 (haber al pago, con o sin el haber
@@ -76,6 +76,8 @@ Para cada mes del cuadro, desde el primer mes hasta el último:
    - *No aplicar el haber máximo:* el reclamado sin tope.
    - *Aplicarlo solo si la quita no supera el 15 %:* con tope si la quita es **menor o igual** al 15 %; si no, sin tope
      (A VALIDAR, REA-4: sobre qué haber se mide).
+   - *El primer mes sin tope y desde el segundo el criterio del 15 %:* lo que hizo el informe de referencia en CD-001
+     (A VALIDAR, REA-17: no se encontró norma para el primer mes). Es el criterio precargado al leer un PRPA (ADR 0025).
 5. **Diferencia** = reclamado − percibido.
 6. **Proporcional del primer mes** (si el abogado lo pide y el primer mes es el de la solicitud): diferencia ×
    días ÷ 30, con días = 31 − día de la solicitud, entre 0 y 30 (mes de 30 días, como el informe de referencia:
@@ -98,7 +100,8 @@ capital y se avisa: puede pasar si el índice elegido creció menos que el de AN
 5. Dado un porcentaje de obra social, cuando se calcula, entonces se descuenta de cada diferencia positiva y no de las negativas.
 6. Dados varios meses, cuando se calcula, entonces el capital es la suma de los netos y se avisa si algún mes da negativo.
 7. Dado un importe negativo, un año fuera del rango admitido, un reclamado con tope mayor que el sin tope, un porcentaje fuera de 0 a 100 %, meses repetidos o desordenados, o ningún mes, cuando se calcula, entonces se rechaza con un mensaje claro.
-8. Cada resultado indica la regla R015, el criterio elegido y los puntos A VALIDAR.
+8. Dado el criterio "primer mes sin tope y desde el segundo el 15 %", cuando se calcula, entonces el primer mes usa el reclamado sin tope y los demás siguen el criterio del 15 %.
+9. Cada resultado indica la regla R015, el criterio elegido y los puntos A VALIDAR.
 
 ## Casos de prueba
 
@@ -113,6 +116,7 @@ capital y se avisa: puede pasar si el índice elegido creció menos que el de AN
 | 7 | Dos meses: (a) percibido 1.000.000, reclamado 900.000; (b) percibido 1.000.000, reclamado 1.100.000. Obra social 6 % | (a) Diferencia **−100.000**, sin obra social, neto −100.000. (b) Diferencia 100.000, obra social 6.000, neto 94.000. Capital **−6.000** y aviso de mes negativo | Criterios 5 y 6 (A VALIDAR, REA-18) |
 | 8 | Diferencia 100.000,01 × 26/30 = 86.666,6753… y obra social 6 % de 86.666,67 = 5.200,0002 | Proporcional **86.666,67**; obra social **5.200,00**; neto **81.466,67** | Truncado a centavos (A VALIDAR, P-35) |
 | 10 | (a) Diferencia de −300.000 con proporcional, solicitud del 05/01/2030, obra social 6 %. (b) Obra social 0 %. (c) Solicitud del 29/02/2028, diferencia 300.000 | (a) −300.000 × 26/30 = **−260.000**, sin obra social. (b) Obra social **0**. (c) 31 − 29 = **2 días**: 300.000 × 2/30 = **20.000** (mes de 30 también en febrero, A VALIDAR, REA-17) | Bordes de los criterios 4 y 5 |
+| 11 | Criterio "primer mes sin tope y desde el segundo el 15 %". (a) Tres meses 01, 02 y 03/2030 con percibido 2.000.000 y con tope 2.000.000; sin tope 2.200.000 (quita 9,09 %) en 01 y 02, y 2.500.000 (quita 20 %) en 03. (b) Un solo mes, 01/2030, como el 01 de (a) | (a) 01/2030: sin tope, diferencia **200.000**. 02/2030: con tope, diferencia **0**. 03/2030: quita mayor al 15 %, sin tope, diferencia **500.000**. Capital **700.000**. (b) Sin tope, diferencia **200.000** | Criterio 8 (A VALIDAR, REA-17; así quedan los meses del informe "Diferencias" de CD-001) |
 | 9 | Percibido −1; con tope mayor que sin tope; obra social 1,5 (150 %) o −1 %; año 0; meses 02/2030 y 01/2030 (desordenados) o 01/2030 dos veces; lista vacía | Se rechaza con un mensaje claro | Criterio 7 |
 
 ## Convenciones propuestas (A VALIDAR)

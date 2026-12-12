@@ -20,6 +20,12 @@ public sealed class DatosDeLasDiferenciasEnEdicion
     /// <summary>Fecha de cierre de la liquidación de intereses (R016).</summary>
     public DateOnly? FechaDeCierre { get; set; }
 
+    /// <summary>
+    /// Lectura del PRPA con la que ya se calculó solo (ADR 0025). Vive acá, y no en el bloque, porque el bloque se rearma
+    /// con cada reajuste: así un recálculo del abogado no vuelve a disparar el cálculo automático.
+    /// </summary>
+    public int? LecturaCalculada { get; set; }
+
     public DatosDeLasDiferenciasEnEdicion Copia() => (DatosDeLasDiferenciasEnEdicion)MemberwiseClone();
 }
 
