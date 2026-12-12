@@ -1,18 +1,18 @@
 # Estado del proyecto
 
-Generado el 06/12/2026 con `herramientas/estado_del_proyecto.py` a partir de GitHub. No editar a mano.
+Generado el 12/12/2026 con `herramientas/estado_del_proyecto.py` a partir de GitHub. No editar a mano.
 
 ## Avance por versión
 
 | Versión | Tareas hechas | Horas hechas / total | Avance | Fecha objetivo | Pronóstico |
 | --- | --- | --- | --- | --- | --- |
 | v0.0 Base | 7/7 | 34 / 34 h | 100% | — | Terminada |
-| v0.1 MVP: cómputo, requisitos e informe | 9/15 | 28 / 48 h | 58% | 28/12/2026 | ~20/12/2026 |
-| v0.2 ¿A qué puede acceder? | 3/12 | 6 / 50 h | 12% | 25/01/2027 | ~24/01/2027 |
-| v0.3 Haber inicial | 3/9 | 24 / 60 h | 40% | 22/02/2027 | ~14/02/2027 |
-| v0.4 Distribución y beta | 4/5 | 24 / 28 h | 86% | 08/03/2027 | ~21/02/2027 |
+| v0.1 MVP: cómputo, requisitos e informe | 9/15 | 28 / 48 h | 58% | 28/12/2026 | ~26/12/2026 |
+| v0.2 ¿A qué puede acceder? | 3/12 | 6 / 50 h | 12% | 25/01/2027 | ~30/01/2027 |
+| v0.3 Haber inicial | 6/10 | 40 / 62 h | 65% | 22/02/2027 | ~13/02/2027 |
+| v0.4 Distribución y beta | 4/5 | 24 / 28 h | 86% | 08/03/2027 | ~20/02/2027 |
 
-**Total:** 116 de 220 horas estimadas (53%). Quedan ~104 horas, unas **11 semanas** a 10 h por semana, sin contar las esperas del abogado.
+**Total:** 132 de 222 horas estimadas (59%). Quedan ~90 horas, unas **9 semanas** a 10 h por semana, sin contar las esperas del abogado.
 
 ## Qué hacer ahora (v0.1 MVP: cómputo, requisitos e informe)
 
