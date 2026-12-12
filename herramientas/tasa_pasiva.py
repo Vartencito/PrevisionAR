@@ -2,7 +2,7 @@
 
 Lee docs/conocimiento/series-para-reajuste/tasa-pasiva-bcra.csv, pide a la API del BCRA (variable 43) desde el último
 día cargado y controla, antes de agregar nada:
-- que el último día cargado tenga en la API el mismo valor (si no, el BCRA corrigió la serie: se revisa a mano);
+- que los últimos 30 días cargados tengan en la API el mismo valor (si no, el BCRA corrigió la serie: se revisa a mano);
 - que los días nuevos sean corridos, sin huecos ni repetidos;
 - que el porcentaje acumulado no baje de un día al otro (la tasa pasiva nunca fue negativa).
 Si algo no cierra, no escribe nada y lo informa. Imprime un JSON con lo encontrado (lo usa valores-oficiales.yml).
@@ -24,6 +24,7 @@ CSV = RAIZ / "docs" / "conocimiento" / "series-para-reajuste" / "tasa-pasiva-bcr
 API = "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43?desde={desde}&hasta={hasta}&limit=1000&offset={offset}"
 AGENTE = "PrevisionAR/1.0"
 ENCABEZADO = "fecha;valor"
+DIAS_DE_CONTROL = 30
 
 
 def leer_serie(texto: str) -> list[tuple[dt.date, str]]:
@@ -57,8 +58,9 @@ def dias_nuevos(serie: list[tuple[dt.date, str]], api: dict[dt.date, float]) -> 
     problemas = []
     if ultimo_dia not in api:
         problemas.append(f"La API no trae el {ultimo_dia:%d/%m/%Y}, último día cargado: no se puede empalmar.")
-    elif float(ultimo_valor) != api[ultimo_dia]:
-        problemas.append(f"El {ultimo_dia:%d/%m/%Y} vale {ultimo_valor} en el CSV y {como_texto(api[ultimo_dia])} en la API: el BCRA lo corrigió.")
+    for dia, valor in serie:
+        if dia in api and float(valor) != api[dia]:
+            problemas.append(f"El {dia:%d/%m/%Y} vale {valor} en el CSV y {como_texto(api[dia])} en la API: el BCRA lo corrigió.")
     nuevos = sorted((d, v) for d, v in api.items() if d > ultimo_dia)
     anterior_dia, anterior_valor = ultimo_dia, float(ultimo_valor)
     for dia, valor in nuevos:
@@ -111,8 +113,10 @@ def main() -> int:
 
     serie = leer_serie(CSV.read_text(encoding="utf-8"))
     hoy = dt.date.today()
-    # La API rechaza un "desde" posterior a hoy, y el BCRA publica un par de días por delante.
-    nuevos, problemas = dias_nuevos(serie, pedir(min(serie[-1][0], hoy), hoy + dt.timedelta(days=15)))
+    # La API rechaza un "desde" posterior a hoy (el BCRA publica un par de días por delante). Se piden también los
+    # últimos 30 días cargados para ver si el BCRA corrigió alguno.
+    desde = min(serie[-1][0], hoy) - dt.timedelta(days=DIAS_DE_CONTROL)
+    nuevos, problemas = dias_nuevos(serie, pedir(desde, hoy + dt.timedelta(days=15)))
     if nuevos and args.escribir:
         with CSV.open("a", encoding="utf-8", newline="\n") as archivo:
             for dia, valor in nuevos:

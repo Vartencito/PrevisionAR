@@ -13,7 +13,7 @@ import tasa_pasiva as t  # noqa: E402
 
 D = dt.date
 SERIE = t.leer_serie("fecha;valor\n2026-12-13;28281.3184\n2026-12-14;28294.1941\n")
-# Respuesta real de la API del 10 al 14/12/2026 (v4.0), más dos días ficticios para probar los controles.
+# Recorte de una respuesta real de la API (v4.0): el 13 y el 14/12/2026.
 RESPUESTA = json.loads('{"status":200,"metadata":{"resultset":{"count":5,"offset":0,"limit":1000}},"results":[{"idVariable":43,'
                        '"detalle":[{"fecha":"2026-12-14","valor":28294.19410000000},{"fecha":"2026-12-13","valor":28281.31840000000}]}]}')
 
@@ -35,6 +35,11 @@ class TasaPasiva(unittest.TestCase):
         nuevos, problemas = t.dias_nuevos(SERIE, {D(2026, 12, 14): 28294.2, D(2026, 12, 15): 28307.0})
         self.assertEqual([], nuevos)
         self.assertIn("lo corrigió", problemas[0])
+
+    def test_correccion_de_un_dia_anterior_no_carga_nada(self):
+        nuevos, problemas = t.dias_nuevos(SERIE, {D(2026, 12, 13): 28281.0, D(2026, 12, 14): 28294.1941, D(2026, 12, 15): 28307.0})
+        self.assertEqual([], nuevos)
+        self.assertIn("El 13/12/2026 vale", problemas[0])
 
     def test_hueco_no_carga_nada(self):
         nuevos, problemas = t.dias_nuevos(SERIE, {D(2026, 12, 14): 28294.1941, D(2026, 12, 16): 28320.0})

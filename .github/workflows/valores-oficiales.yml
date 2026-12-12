@@ -34,6 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Sin el token en .git/config: los pasos que leen la web no lo alcanzan. Para el push se usa gh auth setup-git.
+          persist-credentials: false
 
       - name: Pruebas del lector del Boletín
         run: python3 -m unittest discover -s herramientas/pruebas
@@ -119,6 +122,7 @@ jobs:
           if ! git ls-remote --exit-code --heads origin "$RAMA" > /dev/null; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            gh auth setup-git
             git switch -c "$RAMA"
             git add src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv
             git commit -m "Agrega los valores oficiales de $meses ($normas)"
@@ -151,6 +155,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Sin el token en .git/config: los pasos que leen la web no lo alcanzan. Para el push se usa gh auth setup-git.
+          persist-credentials: false
 
       - name: Pruebas del lector de la tasa
         run: python3 -m unittest discover -s herramientas/pruebas
@@ -216,6 +223,7 @@ jobs:
           if ! git ls-remote --exit-code --heads origin "$RAMA" > /dev/null; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            gh auth setup-git
             git switch -c "$RAMA"
             git add docs/conocimiento/series-para-reajuste/tasa-pasiva-bcra.csv
             git commit -m "Agrega la tasa pasiva del BCRA hasta el $hasta"
@@ -230,3 +238,13 @@ jobs:
           } > cuerpo.md
           gh pr create --title "Tasa pasiva del BCRA hasta el $hasta" --body-file cuerpo.md --base main --head "$RAMA"
           gh workflow run ci.yml --ref "$RAMA"
+
+      - name: Avisar si el flujo de la tasa falló
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Tasa pasiva del BCRA: el flujo automático falló"
+          if [ -z "$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$titulo" --body "Falló la corrida ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Revisar el registro; mientras tanto, correr herramientas/tasa_pasiva.py a mano (README de docs/conocimiento/series-para-reajuste)."
+          fi
