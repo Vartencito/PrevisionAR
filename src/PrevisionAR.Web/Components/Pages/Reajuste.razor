@@ -247,7 +247,7 @@
         </footer>
     </article>
 
-    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" />
+    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" />
 }
 
 @code {
@@ -273,6 +273,9 @@
     [Parameter] public HaberAlPagoCalculado? HaberPercibido { get; set; }
 
     private readonly DatosDelReajusteEnEdicion _datos = new();
+
+    // Las elecciones de "Haber reclamado y diferencias" viven acá: ese bloque se rearma cada vez que se recalcula el reajuste.
+    private readonly DatosDeLasDiferenciasEnEdicion _eleccionesDeDiferencias = new();
     private readonly Dictionary<TramoDeLaCadenaEnEdicion, ElementReference> _selects = [];
     private ElementReference _botonAgregar;
     private ElementReference _tituloDelInforme;
