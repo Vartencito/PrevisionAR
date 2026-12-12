@@ -1,6 +1,6 @@
-# Series para el reajuste: RIPTE e ISBIC
+# Series para el reajuste: RIPTE, ISBIC y movilidad 2009-2024
 
-Transcripción de dos series oficiales que usan los informes de reajuste (ver `../informes-de-referencia-reajuste.md` y
+La movilidad 03/2009 a 06/2024 está en su propia sección, al final. Transcripción de dos series oficiales que usan los informes de reajuste (ver `../informes-de-referencia-reajuste.md` y
 `../fuentes-para-reajuste.md`, secciones 1 y 2). Hecha el 12/12/2026 por el investigador previsional.
 
 Esto **no es una ficha** ni decide qué índice corresponde a cada caso: eso es criterio judicial y lo elige el abogado
@@ -103,3 +103,73 @@ Además de la muestra del investigador, se comparó **cada mes** de los dos CSV 
 
 Con esto se cumple el doble control del ADR 0024 para cargar las series en el programa cuando la ficha del reajuste
 lo pida. Qué serie y qué tramo usar sigue siendo criterio del abogado (REA-1, REA-2 y REA-8).
+
+## movilidad-2009-2024.csv
+
+Transcripción hecha el 12/12/2026 por el investigador previsional.
+
+- **Qué es:** el porcentaje de movilidad de los haberes de la Ley 24.241 (art. 32) de cada aumento, de 03/2009 a
+  06/2024 inclusive. Desde 07/2024 la movilidad es mensual y ya está en R010 (`valores-mensuales.csv`).
+- **Columnas:** `mes;porcentaje;norma;link`. Una fila por mes, **184 filas** (03/2009 a 06/2024, sin huecos).
+  - `porcentaje`: fracción con punto decimal, con los mismos decimales que la norma (11,69 % → `0.1169`; 5 % → `0.05`).
+  - Meses sin aumento: `0` y norma `sin aumento`.
+  - 03/2020: `porcentaje` **vacío**, porque el aumento no es un porcentaje único (ver abajo).
+  - `norma`: número, artículo y fecha del Boletín Oficial. `link`: la página oficial que se abrió para leer el valor.
+- **Cómo se armó:** para cada aumento se abrió el texto de la norma en argentina.gob.ar/normativa (InfoLEG), en el
+  Boletín Oficial o en la biblioteca de ARCA, y se copió el porcentaje del artículo que lo fija (escrito en letras y
+  números; se controló que coincidieran). Los buscadores y sitios privados se usaron solo para encontrar el número de
+  la norma. Varios valores que se recordaban de memoria o de sitios privados resultaron **mal**: 09/2012 es 11,42 %
+  (no 11,31 %), 03/2017 es 12,96 %, 09/2017 es 13,32 % y 12/2019 es 8,74 % (no 8,51 %).
+- **Quién fija el porcentaje, por época:**
+  - 03/2009 a 09/2017 (Ley 26.417, semestral, marzo y septiembre): resolución de ANSES.
+  - 03/2018 a 12/2019 (Ley 27.426, trimestral): resolución de la Secretaría de Seguridad Social (primero del MTEySS y,
+    desde 12/2018, del Ministerio de Salud y Desarrollo Social; por eso hay dos "Res. SSS 2/2018" distintas).
+  - 2020 (fórmula suspendida por la Ley 27.541): decretos del Poder Ejecutivo.
+  - 03/2021 a 03/2024 (Ley 27.609, trimestral): resolución de ANSES.
+  - 04/2024 a 06/2024: DNU 274/2024 (transición) y resoluciones de ANSES.
+- **Ojo con 2017:** ANSES dictó dos resoluciones gemelas por aumento: una para asignaciones familiares (Ley 27.160,
+  Res. 33-E/2017 y 175-E/2017) y otra para jubilaciones (art. 32 Ley 24.241, Res. 34-E/2017 y 176-E/2017). Se citan
+  las de jubilaciones. El porcentaje es el mismo.
+
+### Meses dudosos (los decide el abogado)
+
+- **03/2020, Decreto 163/2020, art. 1:** 2,3 % sobre el haber de febrero 2020 **más** una suma fija de $ 1.500. El
+  decreto no fija tramos: es la misma regla para todos, pero el aumento efectivo en porcentaje cambia según el haber.
+  El haber mínimo y el máximo se actualizan con el mismo 2,3 % más $ 1.500 (art. 4). No se convirtió a un porcentaje.
+  Cómo tratarlo en un reajuste (solo el 2,3 %, el porcentaje efectivo de cada haber, u otro) es criterio judicial.
+- **04/2024, DNU 274/2024, art. 4, inc. 1:** 12,5 % extraordinario sobre el haber de marzo y, sobre ese resultado, un
+  adelanto de la movilidad de junio. Ninguna norma oficial abierta publica el adelanto solo: las Res. ANSES 186/2024 y
+  188/2024 dicen que **en conjunto** fue 27,40 %. Se cargó `0.2740`. (Las notas de prensa hablan de 13,24 % de
+  adelanto; 1,125 × 1,1324 da 1,2740, pero ese 13,24 % no se encontró en norma.)
+- **05/2024:** adelanto de 11,01 % (DNU 274/2024, art. 4, inc. 2). El valor sale de los considerandos de la Res. ANSES
+  97/2024 y 186/2024, no de un artículo.
+- **06/2024, Res. ANSES 186/2024:** el art. 1 fija la movilidad de junio por la Ley 27.609 en **41,48 %**, y el art. 2
+  fija el incremento de junio por el DNU 274/2024 en **8,83 %**. El DNU (art. 5) dice que los aumentos de abril y mayo
+  son a cuenta del de junio y que se descuentan los puntos ya cobrados. El art. 3 de la resolución dice que el ajuste
+  depende de la fecha de adquisición del derecho de cada persona. Se cargó `0.0883` (el aumento del mes para quien
+  cobró abril y mayo), pero para altas recientes puede ser otro. Lo confirma el abogado.
+- **Bonos y refuerzos (2019 a 2024):** hubo sumas fijas mensuales por decreto que no se relevaron (por ejemplo, de
+  12/2019 en adelante). En esta serie esos meses figuran con `0`, porque el CSV registra la movilidad del haber. Si el
+  abogado necesita los bonos, se relevan aparte; no se mezclan con los porcentajes.
+
+### Control contra el informe de referencia de CD-001
+
+El informe da coeficiente 12/2015 = 108,672633 con la cadena ISBIC → movilidad → RIPTE. Con los 12 aumentos de esta
+serie de 03/2016 a 12/2019 (multiplicados) y el RIPTE de 01/2026 dividido el de 12/2019 (`ripte.csv`), la cuenta a
+mano da **108,67265**: coincide hasta el cuarto decimal. Con el RIPTE de 12/2025 da 107,83, que no coincide. Esto
+confirma los 12 porcentajes de 2016-2019, y es un dato para REA-13 (dónde empalman los tramos). Es una cuenta de
+control, no una convención de cálculo: cómo arma la cadena el programa lo decide la ficha R014 con el abogado.
+
+La diferencia en el sexto decimal sale del RIPTE de 12/2019: el PDF oficial actual dice 49.574,33 y, con 49.574,34, la
+regla R014 da **108,672633**, exacto el informe. El informe usó una publicación anterior con un centavo más. Está como
+caso 12 de la ficha R014, con las dos cifras.
+
+### Fuentes oficiales (todas consultadas el 12/12/2026)
+
+El link de cada aumento está en la columna `link`. Normas marco:
+
+- Ley 26.417 (movilidad semestral desde 03/2009): [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/LEY_C_026417_2008_10_01).
+- DNU 274/2024: [Boletín Oficial, 25/03/2024](https://www.boletinoficial.gob.ar/detalleAviso/primera/305089/20240325).
+- Res. ANSES 62/2024 (haber mínimo de abril 2024, menciona el 12,5 % pero no el adelanto): [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-397818/texto).
+- Res. ANSES 36/2023, 220/2023 y 260/2022 citan, respectivamente, las Res. 27/2023, 216/2023 y 256/2022: sirvieron
+  para identificar el número y se controlaron con el texto propio de cada una.

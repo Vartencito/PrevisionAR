@@ -1,8 +1,7 @@
 # R014 — Reajuste: remuneraciones actualizadas con una cadena de índices elegida por el abogado
 
-- **Estado:** Borrador (ADR 0010), 2026-12-12. La regla está en el motor (`Haber/ReajusteConCadenaDeIndices.cs`) con los
-  casos 1 a 11. Falta el caso 12: la movilidad de 03/2009 a 06/2024 no está cargada (REA-6), y sin ella no se puede
-  reproducir el informe de referencia de CD-001. Cuando el caso 12 tenga su test, el estado pasa a "implementada".
+- **Estado:** Borrador (ADR 0010), implementada en el motor (`Haber/ReajusteConCadenaDeIndices.cs`) el 2026-12-12, con
+  los 12 casos. Convenciones A VALIDAR (REA-13), aunque el caso 12 las respalda.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120, que recibe las actualizadas de esta regla), R007 (PC y PAP), R012 y R013
   (haber al pago y movilidad del haber reajustado).
@@ -87,13 +86,13 @@ a 04/2030; C = porcentajes 0; 0,10; 0,10; 0,10 de 01 a 04/2030; D = porcentajes 
 | 9 | Cadena vacía; A hasta 03/2030 y B hasta 02/2030; A hasta 02/2030 y B hasta 02/2030; último tramo hasta 03/2030 con adquisición 04/2030 | Se rechazan con un mensaje claro | 6 |
 | 10 | Cadena: A hasta 04/2030, adquisición 04/2030. Mes 05/2030 | No se actualiza: "posterior al mes de adquisición" | 7 |
 | 11 | Caso 2 | Regla R014; el mes dice "A 01/2030 a 02/2030; B 02/2030 a 04/2030" (el texto del empalme depende de REA-13) | 8 |
-| 12 | **CD-001** con la cadena del informe "Haber Reajustado" (ISBIC hasta 02/2009, movilidad hasta 12/2019, RIPTE hasta 12/2025) | Coeficiente de 12/2015 = 108,672633, como el informe. **Pendiente:** falta la movilidad 03/2009 a 06/2024 (REA-6) | 2, 3 |
+| 12 | **CD-001** con la cadena del informe "Haber Reajustado": ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026 (mes de adquisición). Series de `series-para-reajuste/` | Coeficiente de 12/2015 = **108,672655** con el RIPTE 12/2019 del PDF oficial actual (49.574,33). Con 49.574,34 da **108,672633**, exacto el informe: el informe usó una publicación anterior del RIPTE con un centavo más | 2, 3 |
 
 ## Convenciones propuestas (A VALIDAR)
 
 - **Empalme y mes base de los porcentajes** (REA-13): el tramo siguiente arranca en el último mes del anterior, y la
   movilidad vale 100 el mes anterior a su primer aumento (así el tramo de movilidad que empieza en 03/2009 tiene dato en
-  02/2009, donde termina el ISBIC). Se confirma con el caso 12 cuando esté la movilidad.
+  02/2009, donde termina el ISBIC). El caso 12 las respalda: con ellas se llega al coeficiente del informe de referencia (falta la confirmación del abogado).
 - La columna del ISBIC (calificado o no calificado) la elige el abogado (REA-1); no hay valor por defecto.
 - RIPTE en pesos o como índice (REA-8) da el mismo cociente; lo que importa es usar el dato publicado más reciente. El
   PDF oficial no marca valores provisorios (`series-para-reajuste/README.md`).

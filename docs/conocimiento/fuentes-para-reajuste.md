@@ -48,7 +48,7 @@ Todas las páginas citadas se abrieron el 12/12/2026. Donde dice "sin verificar"
   - Ley 27.609: nueva fórmula desde 2021.
   - DNU 274/2024: movilidad mensual por IPC desde 07/2024 (ya en R010).
 - **Resumen oficial de las fórmulas:** documento de trabajo del Observatorio de la Seguridad Social de ANSES sobre la ley de movilidad (diciembre 2020). Trae las fórmulas, no la tabla de porcentajes.
-- **Tabla de porcentajes:** **no se encontró una tabla oficial completa** de 03/2009 a 06/2024. Cada aumento sale en una resolución (de la SSS o de ANSES, según la época) en el Boletín Oficial; **no se relevaron una por una**, así que acá no se listan porcentajes.
+- **Tabla de porcentajes:** **no se encontró una tabla oficial completa** de 03/2009 a 06/2024. Cada aumento sale en una resolución (de la SSS o de ANSES, según la época) o en un decreto (2020). **Actualización 12/12/2026:** se relevaron una por una en `series-para-reajuste/movilidad-2009-2024.csv`, con la norma y el link de cada aumento y los meses dudosos explicados en `series-para-reajuste/README.md`.
 - **Fuentes oficiales que podrían tenerla (sin verificar):**
   - El Boletín Estadístico de la Seguridad Social (BESS) es trimestral y viene en Excel: [página](https://www.argentina.gob.ar/trabajo/seguridadsocial/bess), por ejemplo `estadisticas_de_seguridad_social_indicadores_09-2026.xlsx`, de 16 hojas. No se pudo leer el contenido.
   - Los "Indicadores monetarios de la seguridad social" (IMSS) salen en un PDF mensual desde 03/2021: [página](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss). El de 11/2026 trae movilidad 1,93 %, haber mínimo $ 444.158, PBU $ 203.182, bases $ 149.592 / $ 4.861.685, SMVM $ 398.800 y el RIPTE.
