@@ -13,7 +13,7 @@ public class LecturaDelPrpaTests
         "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000",
         "2016 01.02.2016 29.02.2016 1 PESOS 100000,000000 1250000,5000",
         "2016 01.04.2016 30.04.2016 1 PESOS 100000,000000 1250000,5000",
-        "2016 01.05.2016 31.05.2016 1 PESOS 1OOOOO,OOOOOO 125OOOO,5OOO",
+        "2016 01.05.2016 31.05.2016 1 PESOS 1#0000,000000 12#0000,5000",
         "Sumatoria de Remuneraciones $ 3.750.001,5000",
         "Haber Rel. Dep.",
         "1.250.000,50",
@@ -38,7 +38,7 @@ public class LecturaDelPrpaTests
 
         var noLeidas = RemuneracionesPegadas.Leer(datos.Remuneraciones).NoLeidas;
         Assert.Single(noLeidas);
-        Assert.Contains("1OOOOO", noLeidas[0]);
+        Assert.Contains("1#0000", noLeidas[0]);
     }
 
     [Fact]
@@ -48,6 +48,38 @@ public class LecturaDelPrpaTests
 
         // Marzo no está entre enero y abril. Mayo quedó mal leído: aparece en el cuadro para corregir, no como faltante.
         Assert.Equal(["03/2016"], datos.MesesQueFaltan);
+    }
+
+    [Fact]
+    public void Extraer_LetraOEnLugarDeCero_LaCorrige()
+    {
+        var datos = LecturaDelPrpa.Extraer(["2016 01.05.2016 31.05.2016 1 PESOS 1OOOOO,OOOOOO 125OOOO,5OOO"]);
+
+        Assert.Equal(1, datos.MesesLeidos);
+        Assert.Equal("2016 01.05.2016 31.05.2016 1 PESOS 100000,000000 1250000,5000", datos.Remuneraciones);
+    }
+
+    [Fact]
+    public void Extraer_SumatoriaSeparadaDeSuRotulo_LaEncuentraSiCierraConElHaber()
+    {
+        // Así lo devolvió el lector de fotos: el rótulo con el haber y la sumatoria en otro renglón.
+        var datos = LecturaDelPrpa.Extraer(
+        [
+            "Haber Rel. Dep : 1.000,00",
+            "Sumatoria de    1000,00    Haber Autonomos :    0,00",
+            "- Autonomos    120000,9900    Periodo Dde : 12-2015",
+            "DETALLE DE REMUNERACIONES",
+        ]);
+
+        Assert.Equal(120_000.99m, datos.Sumatoria);
+    }
+
+    [Fact]
+    public void Extraer_ImporteDeCuatroDecimalesQueNoCierraConElHaber_NoLoTomaComoSumatoria()
+    {
+        var datos = LecturaDelPrpa.Extraer(["Haber Rel. Dep : 1.000,00", "Otro    999999,0000", "DETALLE DE REMUNERACIONES"]);
+
+        Assert.Null(datos.Sumatoria);
     }
 
     [Fact]

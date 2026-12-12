@@ -9,6 +9,7 @@
 @inject ILogger<ControlDelDetalle> Registro
 @inject PrevisionAR.Web.Guardado.ConfiguracionDeLectura ConfiguracionDeLectura
 @inject PrevisionAR.Web.ValoresOficiales.ValoresOficialesCargados ValoresOficiales
+@inject PrevisionAR.Web.ValoresOficiales.IndicesCargados Indices
 @implements IDisposable
 
 <PageTitle>Previsión AR — Control del detalle del beneficio</PageTitle>
@@ -530,7 +531,7 @@
 
     private void UsarLoLeido(DocumentoLeido documento)
     {
-        var datos = LecturaDelPrpa.Extraer(documento.Lineas);
+        var datos = LecturaDelPrpa.Extraer(documento.Lineas, Indices.Serie);
         _lecturaDelPdf.AddRange(documento.Problemas);
         if (datos.MesesLeidos == 0 && datos.Remuneraciones.Length == 0)
         {
@@ -545,6 +546,9 @@
         {
             _lecturaDelPdf.Add($"Faltan en el cuadro: {string.Join(", ", datos.MesesQueFaltan)}. Agréguelos copiando la línea del PDF.");
         }
+
+        // ADR 0024: cada renglón controlado con la serie de índices; lo completado o lo que no cierra se avisa con el mes.
+        _lecturaDelPdf.AddRange(datos.Avisos);
 
         if (datos.HaberRelDep is { } haber)
         {

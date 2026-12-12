@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using PrevisionAR.Motor.ValoresOficiales;
 
 namespace PrevisionAR.Web.Detalle;
 
@@ -8,27 +9,141 @@ namespace PrevisionAR.Web.Detalle;
 /// <param name="MesesQueFaltan">Meses (MM/AAAA) que no aparecen entre el primero y el último leído.</param>
 /// <param name="HaberRelDep">"Haber Rel. Dep.", si se encontró.</param>
 /// <param name="Sumatoria">"Sumatoria de Remuneraciones", si se encontró.</param>
-public sealed record DatosDelPrpa(string Remuneraciones, int MesesLeidos, IReadOnlyList<string> MesesQueFaltan, decimal? HaberRelDep, decimal? Sumatoria);
+/// <param name="Control">Control de los renglones con la serie de índices (ADR 0024), si había renglones.</param>
+/// <param name="Avisos">Lo que el abogado tiene que mirar: el control, los arreglos de renglones no verificados y la suma.</param>
+public sealed record DatosDelPrpa(
+    string Remuneraciones,
+    int MesesLeidos,
+    IReadOnlyList<string> MesesQueFaltan,
+    decimal? HaberRelDep,
+    decimal? Sumatoria,
+    ControlDeLaLecturaHecho? Control = null,
+    IReadOnlyList<string>? Avisos = null)
+{
+    public IReadOnlyList<string> Avisos { get; init; } = Avisos ?? [];
+}
 
 /// <summary>
 /// Separa, del texto del PRPA (copiado del PDF o leído de sus fotos), los renglones de remuneraciones y los importes
 /// con rótulo. Solo encuentra datos: el abogado los ve en los campos y los corrige antes de calcular (ADR 0019).
+/// Los renglones se leen con tolerancia a los errores del lector (<see cref="RenglonesDelPrpa"/>) y, si hay serie de
+/// índices, se controlan uno por uno (<see cref="ControlDeLaLectura"/>, ADR 0024).
 /// </summary>
 public static partial class LecturaDelPrpa
 {
-    public static DatosDelPrpa Extraer(IEnumerable<string> lineas)
+    public static DatosDelPrpa Extraer(IEnumerable<string> lineas, SerieDeIndices? serie = null)
     {
         ArgumentNullException.ThrowIfNull(lineas);
         var todas = lineas.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-        var remuneraciones = todas.Where(RemuneracionesPegadas.EsLineaDelPrpa).ToList();
-        var texto = string.Join('\n', remuneraciones);
-        var meses = RemuneracionesPegadas.Leer(texto).Meses;
+        var renglones = RenglonesDelPrpa.Leer(todas);
+        var control = renglones.Count > 0 ? ControlDeLaLectura.Controlar(renglones, serie) : null;
+        var finales = control?.Renglones.Select(c => c.Renglon).ToList() ?? [];
+        var completos = finales.Where(r => r.Original is not null && r.Actualizado is not null).ToList();
+
+        // Al cuadro va cada renglón completo en el formato normal. El que quedó sin un importe va con una marca delante,
+        // para que el cuadro no lo lea a medias y aparezca entre las líneas a corregir.
+        var cuadro = finales.Select(r => r is { Original: { } original, Actualizado: { } actualizado }
+            ? RenglonesDelPrpa.LineaNormal(r.Anio, r.Mes, original, actualizado)
+            : $"Falta un importe en {r.MesYAnio}: {r.Texto}").ToList();
+
+        // Las líneas que parecen del PRPA pero no se entendieron tampoco se pierden: van tal cual, para corregirlas.
+        var entendidas = finales.Select(r => r.Texto).ToHashSet(StringComparer.Ordinal);
+        cuadro.AddRange(todas.Where(l => RenglonesDelPrpa.PareceRenglon(l) && !entendidas.Contains(l)));
+
+        var haber = ImporteConRotulo(todas, HaberRelDep());
+        var sumatoria = ImporteConRotulo(todas, Sumatoria()) ?? SumatoriaSinRotulo(todas, haber);
+        var avisos = new List<string>(control?.Avisos ?? []);
+        avisos.AddRange(control?.Renglones
+            .Where(c => c.Estado != EstadoDelRenglon.Verificado && c.Renglon.Arreglos.Count > 0)
+            .Select(c => $"{c.Renglon.MesYAnio}, leído con arreglos (revíselo contra el PDF): {string.Join("; ", c.Renglon.Arreglos)}.") ?? []);
+        if (ControlDeLaSuma(completos, sumatoria) is { } suma)
+        {
+            avisos.Add(suma);
+        }
+
         return new DatosDelPrpa(
-            texto,
-            meses.Count,
-            MesesQueFaltan(meses.Select(m => (m.Anio, m.Mes))),
-            ImporteConRotulo(todas, HaberRelDep()),
-            ImporteConRotulo(todas, Sumatoria()));
+            string.Join('\n', cuadro),
+            completos.Count,
+            MesesQueFaltan(finales.Select(r => (r.Anio, r.Mes))),
+            haber,
+            sumatoria,
+            control,
+            avisos);
+    }
+
+    // Control barato y fuerte: la "Sumatoria de Remuneraciones" es la suma de los actualizados, con los que pasan el tope
+    // limitados al tope (R009). Se busca el tope, en centavos, con el que la suma da exacta; si no hay ninguno, algo se
+    // leyó mal o falta un mes. El tope encontrado solo se informa: no se usa para calcular (pregunta R009-6).
+    private static string? ControlDeLaSuma(List<RenglonDelPrpa> completos, decimal? sumatoria)
+    {
+        if (sumatoria is not { } objetivo || completos.Count == 0)
+        {
+            return null;
+        }
+
+        var cultura = CultureInfo.GetCultureInfo("es-AR");
+        var importes = completos.Select(r => r.Actualizado!.Value).Order().ToList();
+        if (Centavos(importes.Sum()) == Centavos(objetivo))
+        {
+            return $"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}).";
+        }
+
+        if (TopeQueCierra(importes, objetivo) is { } tope)
+        {
+            return $"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}) " +
+                   $"si los que pasan {tope.ToString("N2", cultura)} se toman por ese importe: es el tope que aplicó ANSES.";
+        }
+
+        return $"La suma de los {importes.Count} importes actualizados no da la Sumatoria de Remuneraciones del PRPA " +
+               $"({objetivo.ToString("N4", cultura)}) con ningún tope: falta un mes o hay un importe mal leído.";
+    }
+
+    // El PRPA imprime la sumatoria cortada en centavos ("445.559.612,6400" para una suma de …612,6447).
+    private static decimal Centavos(decimal importe) => Math.Truncate(importe * 100m) / 100m;
+
+    // Con los importes ordenados, prueba cada tramo: si el tope queda entre importes[k-1] e importes[k], la suma es la de
+    // los k primeros más el tope por los que quedan.
+    private static decimal? TopeQueCierra(List<decimal> ordenados, decimal objetivo)
+    {
+        var acumulado = 0m;
+        for (var k = 0; k < ordenados.Count; k++)
+        {
+            var restantes = ordenados.Count - k;
+            var desde = k == 0 ? 0m : ordenados[k - 1];
+            var aproximado = Centavos((objetivo - acumulado) / restantes);
+            foreach (var tope in new[] { aproximado, aproximado + 0.01m })
+            {
+                if (tope >= desde && tope < ordenados[k] && Centavos(acumulado + (tope * restantes)) == Centavos(objetivo))
+                {
+                    return tope;
+                }
+            }
+
+            acumulado += ordenados[k];
+        }
+
+        return null;
+    }
+
+    // El lector de fotos a veces separa el rótulo "Sumatoria de Remuneraciones" de su importe. Se acepta el único importe
+    // con 4 decimales del encabezado (antes del detalle de remuneraciones) cuyo ÷ 120, truncado, da el Haber Rel. Dep.
+    // Es la relación que imprime el propio PRPA (promedio de 120 meses, ficha R009); acá solo sirve para reconocer el
+    // número, no para calcular nada.
+    private static decimal? SumatoriaSinRotulo(List<string> lineas, decimal? haber)
+    {
+        if (haber is null)
+        {
+            return null;
+        }
+
+        var candidatos = lineas
+            .TakeWhile(l => !l.Contains("DETALLE DE REMUNERACIONES", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(l => ImporteConCuatroDecimales().Matches(l).Select(m => RemuneracionesPegadas.Importe(m.Value)))
+            .OfType<decimal>()
+            .Where(s => Math.Truncate(s / 120m * 100m) / 100m == haber)
+            .Distinct()
+            .ToList();
+        return candidatos.Count == 1 ? candidatos[0] : null;
     }
 
     private static List<string> MesesQueFaltan(IEnumerable<(int Anio, int Mes)> leidos)
@@ -87,6 +202,9 @@ public static partial class LecturaDelPrpa
 
     [GeneratedRegex(@"Sumatoria\s+de\s+Remuneraciones", RegexOptions.IgnoreCase)]
     private static partial Regex Sumatoria();
+
+    [GeneratedRegex(@"(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d{4,}),\d{4}(?![\d,])")]
+    private static partial Regex ImporteConCuatroDecimales();
 
     [GeneratedRegex(@"(?<![\d.,])\d{1,3}(?:\.?\d{3})*,\d{2,4}(?![\d,])")]
     private static partial Regex ImporteConDecimales();
