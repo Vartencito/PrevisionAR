@@ -196,6 +196,12 @@ Suponga que ANSES otorgó el beneficio y el "detalle del beneficio" dice lo que 
    - Marque **Sí** en la zona austral (si no marca nada, el programa lo pide: no lo supone).
    - **Calcular hasta el mes:** noviembre 2026. Toque **Calcular el haber**.
    - El haber de 01/2026 tiene que dar **$ 3.290.635,18** y el renglón de 11/2026 **4.184.272,15 (tope)**. Las marcas "A validar" son criterios que todavía confirma un previsionalista.
+6. **Reajuste con los índices que elija** (debajo del haber, versión de prueba): actualiza las mismas 120 remuneraciones del promedio con la cadena de índices que usted arme (RIPTE, ISBIC o movilidad de ANSES) y compara el promedio con el de ANSES. El programa no elige ni recomienda índices. Para probarlo:
+   - Primero lea el PRPA (o pegue los 120 meses) y toque **Calcular el promedio** en la sección del promedio.
+   - **Mes de adquisición:** toque **Usar** al lado de "Mes de la solicitud" o elija otro.
+   - **Cadena:** en el tramo 1 elija una serie y el mes hasta el que se usa; con **Agregar un tramo** sume las siguientes (por ejemplo: ISBIC hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta la adquisición). El último tramo termina solo en el mes de adquisición.
+   - Elija el **corte de decimales** y si se aplica el **tope**, y toque **Calcular el reajuste**.
+   - Verá el promedio con la cadena elegida, el de ANSES y la diferencia, y el cuadro de los 120 meses con el coeficiente y los tramos de cada uno. Si la movilidad pasa por 03/2020 (aumento con suma fija), esos meses quedan "Sin coeficiente" y el promedio no se calcula: está consultado con el previsionalista.
 
 ### Parte 3: leer un PDF (opcional)
 

@@ -18,6 +18,10 @@
     <EmbeddedResource Include="ValoresOficiales/valores-mensuales.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.valores-mensuales.csv" />
     <EmbeddedResource Include="ValoresOficiales/indices-de-actualizacion.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.indices-de-actualizacion.csv" />
     <EmbeddedResource Include="ValoresOficiales/disposiciones-de-indices.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.disposiciones-de-indices.csv" />
+    <!-- Series del reajuste (ficha R014): se embeben desde docs, donde están con su fuente y su doble control. -->
+    <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/ripte.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.ripte.csv" />
+    <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/isbic.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.isbic.csv" />
+    <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/movilidad-2009-2024.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.movilidad-2009-2024.csv" />
   </ItemGroup>
 
   <PropertyGroup>

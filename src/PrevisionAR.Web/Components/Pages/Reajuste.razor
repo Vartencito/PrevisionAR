@@ -1,0 +1,384 @@
+@using PrevisionAR.Motor
+@using PrevisionAR.Motor.Haber
+@using PrevisionAR.Web.Detalle
+@using PrevisionAR.Web.ValoresOficiales
+@inject SeriesParaReajusteCargadas Series
+
+@* Ficha R014 (diseño: docs/conocimiento/diseno-pantalla-del-reajuste.md). Solo traslada lo elegido por el abogado al
+   motor y muestra lo que devuelve: no elige índices, tramos, corte ni tope. *@
+<div class="solo-pantalla">
+    <section id="reajuste" aria-labelledby="titulo-reajuste">
+        <h2 id="titulo-reajuste">Reajuste con los índices que elija (opcional, ficha R014)</h2>
+        <p class="aviso">
+            Versión de prueba, pendiente de validar por un previsionalista. Qué índice usar en cada período es criterio del
+            abogado según la jurisprudencia que invoque: el programa no lo elige ni lo recomienda. Toma las 120 remuneraciones
+            del PRPA leídas en el promedio de arriba, las actualiza con la cadena que usted arme y compara el promedio con el de
+            ANSES. Usar datos ficticios.
+        </p>
+        @if (Meses.Count == 0)
+        {
+            <p class="nota">@ReajusteDelPromedio.FaltanLasRemuneraciones</p>
+        }
+        @foreach (var problema in Series.Problemas)
+        {
+            <p class="error" role="status">@problema</p>
+        }
+
+        <fieldset>
+            <legend>Mes de adquisición</legend>
+            <p>
+                <label>Mes de adquisición del derecho (hasta él se actualiza):
+                    <input type="month" @bind="_datos.MesDeAdquisicion" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                </label>
+            </p>
+            <ul class="sugerencias" aria-label="Mes sugerido">
+                <li><span>Mes de la solicitud: @FechaDeSolicitud.ToString("MM/yyyy")</span>
+                    <button type="button" aria-label="@($"Usar {FechaDeSolicitud:MM/yyyy} como mes de adquisición")" @onclick="UsarMesDeLaSolicitud">Usar</button></li>
+            </ul>
+            <p class="nota">El último tramo de la cadena termina en este mes. Los meses posteriores no se actualizan.</p>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-cadena">
+            <legend>Cadena de índices</legend>
+            <p class="nota" id="nota-cadena">
+                Arme los tramos en orden, del más antiguo al más reciente. Cada tramo usa una serie hasta el mes que indique; el
+                siguiente arranca en ese mismo mes. El último termina en el mes de adquisición.
+            </p>
+            @for (var i = 0; i < _datos.Tramos.Count; i++)
+            {
+                var numero = i + 1;
+                var tramo = _datos.Tramos[i];
+                var esElUltimo = i == _datos.Tramos.Count - 1;
+                <div class="tramo-de-la-cadena" role="group" aria-label="@($"Tramo {numero}")" @key="tramo">
+                    <span class="numero-de-tramo">Tramo @numero</span>
+                    <label>Serie:
+                        <select @bind="tramo.Serie" @bind:after="Olvidar" @ref="_selects[tramo]">
+                            <option value="">Elegir la serie…</option>
+                            @foreach (var serie in Series.Series.OrderBy(s => s.Nombre, StringComparer.Ordinal))
+                            {
+                                <option value="@serie.Nombre">@serie.Nombre</option>
+                            }
+                        </select>
+                    </label>
+                    @if (esElUltimo)
+                    {
+                        <span>Hasta el mes de adquisición (@(_datos.MesDeAdquisicion?.ToString("MM/yyyy") ?? "todavía no elegido"))</span>
+                    }
+                    else
+                    {
+                        <label>Hasta el mes (inclusive):
+                            <input type="month" @bind="tramo.UltimoMes" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                        </label>
+                    }
+                    @if (_datos.Tramos.Count > 1)
+                    {
+                        <button type="button" aria-label="@($"Quitar el tramo {numero}")" @onclick="() => Quitar(tramo)">Quitar</button>
+                    }
+                </div>
+            }
+            <p><button type="button" @onclick="Agregar" @ref="_botonAgregar">Agregar un tramo</button></p>
+
+            <table class="tabla">
+                <caption>Series que trae esta versión</caption>
+                <thead>
+                    <tr><th scope="col">Serie</th><th scope="col">Desde</th><th scope="col">Hasta</th><th scope="col">Fuente</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var serie in Series.Series)
+                    {
+                        <tr>
+                            <th scope="row">@serie.Nombre</th>
+                            <td>@serie.Desde@(serie.Serie.SonPorcentajes ? " (base 100 el mes anterior)" : "")</td>
+                            <td>@serie.Hasta</td>
+                            <td><a href="@serie.Link" target="_blank" rel="noopener">@serie.Fuente</a>@(serie.Aviso is { } aviso ? ". " + aviso : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-corte">
+            <legend>Corte de decimales de cada actualizada</legend>
+            @foreach (var (corte, texto) in Cortes)
+            {
+                <label><input type="radio" name="corte-reajuste" checked="@(_datos.Corte == corte)" @onchange="() => ElegirCorte(corte)" /> @texto</label>
+            }
+            <p class="nota" id="nota-corte">El coeficiente nunca se redondea; el corte se aplica a remuneración × coeficiente. Elija el mismo que use en el escrito.</p>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-tope">
+            <legend>¿Se aplica el tope a las actualizadas?</legend>
+            <label><input type="radio" name="tope-reajuste" checked="@(_datos.AplicarTope == true)" @onchange="() => ElegirTope(true)" /> Sí</label>
+            <label><input type="radio" name="tope-reajuste" checked="@(_datos.AplicarTope == false)" @onchange="() => ElegirTope(false)" /> No</label>
+            <p class="nota" id="nota-tope">
+                @if (Tope is { } tope)
+                {
+                    <text>El tope es la base imponible máxima cargada en la sección del promedio de arriba (hoy: @FormatoDeTexto.Pesos(tope)@(CitaDelTope is { } cita ? " — " + cita : "")).</text>
+                }
+                else
+                {
+                    <text>Todavía no cargó el tope en la sección del promedio de arriba.</text>
+                }
+            </p>
+        </fieldset>
+
+        <p><button type="button" class="principal" @onclick="Calcular">Calcular el reajuste</button></p>
+        @foreach (var error in _resultado?.Errores ?? [])
+        {
+            <p class="error" role="alert">@error</p>
+        }
+    </section>
+</div>
+
+@if (_resultado is { Reajuste: { } reajuste } r)
+{
+    var sinCoeficiente = r.SinCoeficiente;
+    var detalleAjustado = r.Promedio?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
+    var detalleAnses = PromedioConIndicesDeAnses?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
+    <article class="informe" aria-labelledby="titulo-informe-reajuste">
+        <header>
+            <h2 id="titulo-informe-reajuste" tabindex="-1" @ref="_tituloDelInforme">Reajuste de las 120 remuneraciones</h2>
+            <p>
+                Ficha @reajuste.Regla · Mes de adquisición @_calculado!.MesDeAdquisicion!.Value.ToString("MM/yyyy") ·
+                Corte: @Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant() ·
+                Tope: @(_calculado.AplicarTope == true ? $"sí ({FormatoDeTexto.Pesos(Tope!.Value)}{(CitaDelTope is { } c ? " — " + c : "")})" : "no")
+            </p>
+        </header>
+
+        <section>
+            <h3>Cadena elegida por el abogado</h3>
+            <ol>
+                @for (var i = 0; i < _calculado.Tramos.Count; i++)
+                {
+                    var tramo = _calculado.Tramos[i];
+                    var esElUltimo = i == _calculado.Tramos.Count - 1;
+                    var fin = esElUltimo ? _calculado.MesDeAdquisicion : tramo.UltimoMes;
+                    <li>
+                        @tramo.Serie, @(i == 0 ? "hasta" : $"de {_calculado.Tramos[i - 1].UltimoMes!.Value:MM/yyyy} a") @fin!.Value.ToString("MM/yyyy")@(esElUltimo ? " (mes de adquisición)" : "")
+                    </li>
+                }
+            </ol>
+        </section>
+
+        <div class="aviso" role="status">
+            <ul>
+                @foreach (var aviso in _avisos)
+                {
+                    <li>@aviso</li>
+                }
+            </ul>
+        </div>
+
+        @if (sinCoeficiente.Count > 0)
+        {
+            <div class="error" role="alert">
+                <p><strong>@(sinCoeficiente.Count == 1 ? "1 mes no tiene coeficiente" : $"{sinCoeficiente.Count} meses no tienen coeficiente"). No se calcula el promedio reajustado.</strong></p>
+                <p>Vea el motivo de cada uno en la tabla (columna "Tramos usados"). Cambie la cadena o espere la respuesta del previsionalista.</p>
+            </div>
+        }
+
+        <section>
+            <h3>Promedio reajustado y promedio de ANSES</h3>
+            <table class="tabla cuadro-del-mes">
+                <caption>Promedio de las 120 actualizadas</caption>
+                <tbody>
+                    <tr><th scope="row">Promedio con la cadena elegida</th><td class="numero">@(r.Promedio?.Promedio is { } p ? FormatoDeTexto.Pesos(p) : "No se calcula")</td></tr>
+                    <tr><th scope="row">Promedio con los índices de ANSES (sección del promedio, R009, @(Tope is null ? "sin tope" : "con tope"))</th><td class="numero">@(r.PromedioAnses is { } a ? FormatoDeTexto.Pesos(a) : "Todavía no calculado")</td></tr>
+                    <tr class="total"><th scope="row">Diferencia</th><td class="numero">@Diferencia(r)</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h3>Mes a mes</h3>
+            <table class="tabla cuadro-mensual">
+                <caption>Remuneraciones actualizadas con la cadena elegida y con los índices de ANSES. Importes en pesos.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Mes</th>
+                        <th scope="col">Remuneración</th>
+                        <th scope="col">Coeficiente reajustado</th>
+                        <th scope="col">Actualizada reajustada</th>
+                        <th scope="col">Actualizada de ANSES</th>
+                        <th scope="col">Tramos usados</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var mes in reajuste.Meses)
+                    {
+                        var ajustado = detalleAjustado.GetValueOrDefault((mes.Anio, mes.Mes));
+                        var anses = detalleAnses.GetValueOrDefault((mes.Anio, mes.Mes));
+                        <tr class="@(mes.Motivo is null ? null : "sin-coeficiente")">
+                            <th scope="row">@mes.MesYAnio</th>
+                            <td class="numero">@mes.Remuneracion.ToString("#,0.00##########", Argentino)</td>
+                            <td class="numero">@(mes.Coeficiente is { } k ? k.ToString("#,0.000000", Argentino) : "—")</td>
+                            <td class="numero">@(ajustado is not null ? Computada(ajustado) : mes.Actualizada is { } act ? act.ToString("#,0.0000", Argentino) : "—")</td>
+                            <td class="numero">@(anses is not null ? Computada(anses) : "—")</td>
+                            <td class="tramos-usados">
+                                @if (mes.Motivo is { } motivo)
+                                {
+                                    <span class="error">Sin coeficiente:</span>@(" " + motivo)
+                                }
+                                else
+                                {
+                                    @mes.Tramos
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="nota">El coeficiente se muestra con 6 decimales, pero el cálculo usa todos.</p>
+        </section>
+
+        <section class="a-validar">
+            <h3>Criterios todavía no confirmados por un previsionalista</h3>
+            <p>El cálculo usa estas convenciones propuestas. Si alguna no coincide con el criterio que se invoque, el resultado puede cambiar.</p>
+            <ul>
+                @foreach (var punto in CatalogoDeFichas.ReajusteConCadenaDeIndices.PuntosAValidar)
+                {
+                    <li>@CatalogoDeFichas.ReajusteConCadenaDeIndices.Codigo: @punto</li>
+                }
+            </ul>
+        </section>
+
+        <footer>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional.</p>
+        </footer>
+    </article>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Argentino = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+
+    private static readonly (CorteDeDecimales Corte, string Texto)[] Cortes =
+        [(CorteDeDecimales.SinCortar, "Sin cortar"), (CorteDeDecimales.TruncarA4, "Truncar a 4 decimales"), (CorteDeDecimales.RedondearA4, "Redondear a 4 decimales")];
+
+    [Parameter, EditorRequired] public DateOnly FechaDeSolicitud { get; set; }
+
+    /// <summary>El promedio de la sección de arriba (R009): de ahí salen las 120 remuneraciones y la comparación con ANSES.</summary>
+    [Parameter] public ResultadoDelPromedio? PromedioConIndicesDeAnses { get; set; }
+
+    /// <summary>Tope cargado en la sección del promedio y su cita (o null).</summary>
+    [Parameter] public decimal? Tope { get; set; }
+    [Parameter] public string? CitaDelTope { get; set; }
+
+    /// <summary>Avisa a la página que hay un informe del reajuste, para mostrar el botón de imprimir.</summary>
+    [Parameter] public EventCallback<bool> AlCambiarElResultado { get; set; }
+
+    private readonly DatosDelReajusteEnEdicion _datos = new();
+    private readonly Dictionary<TramoDeLaCadenaEnEdicion, ElementReference> _selects = [];
+    private ElementReference _botonAgregar;
+    private ElementReference _tituloDelInforme;
+    private ReajusteCalculado? _resultado;
+    private CopiaDeLosDatos? _calculado;
+    private IReadOnlyList<string> _avisos = [];
+    private ElementReference? _enfocar;
+    private bool _enfocarInforme;
+    private TramoDeLaCadenaEnEdicion? _enfocarTramo;
+    private ResultadoDelPromedio? _promedioDeArriba;
+    private decimal? _topeDeArriba;
+
+    private IReadOnlyList<RemuneracionMensual> Meses => PromedioConIndicesDeAnses?.Detalle.Select(d => d.Mes).ToList() ?? [];
+
+    /// <summary>Lo elegido al calcular, para que el informe no cambie si después se tocan los campos.</summary>
+    private sealed record CopiaDeLosDatos(DateOnly? MesDeAdquisicion, CorteDeDecimales? Corte, bool? AplicarTope, IReadOnlyList<TramoDeLaCadenaEnEdicion> Tramos);
+
+    // Un nuevo promedio arriba (u otro tope) cambia las remuneraciones: el reajuste anterior ya no corresponde.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(PromedioConIndicesDeAnses, _promedioDeArriba) || Tope != _topeDeArriba)
+        {
+            _promedioDeArriba = PromedioConIndicesDeAnses;
+            _topeDeArriba = Tope;
+            await Olvidar();
+        }
+    }
+
+    private Task UsarMesDeLaSolicitud()
+    {
+        _datos.MesDeAdquisicion = new DateOnly(FechaDeSolicitud.Year, FechaDeSolicitud.Month, 1);
+        return Olvidar();
+    }
+
+    private Task Agregar()
+    {
+        var nuevo = new TramoDeLaCadenaEnEdicion();
+        _datos.Tramos.Add(nuevo);
+        _enfocarTramo = nuevo;
+        return Olvidar();
+    }
+
+    private Task Quitar(TramoDeLaCadenaEnEdicion tramo)
+    {
+        _datos.Tramos.Remove(tramo);
+        _selects.Remove(tramo);
+        _enfocar = _botonAgregar;
+        return Olvidar();
+    }
+
+    private Task ElegirCorte(CorteDeDecimales corte)
+    {
+        _datos.Corte = corte;
+        return Olvidar();
+    }
+
+    private Task ElegirTope(bool aplicar)
+    {
+        _datos.AplicarTope = aplicar;
+        return Olvidar();
+    }
+
+    private async Task Calcular()
+    {
+        _resultado = ReajusteDelPromedio.Calcular(_datos, Meses, Tope, PromedioConIndicesDeAnses?.Promedio, Series);
+        _avisos = ReajusteDelPromedio.Avisos(_datos, Meses);
+        _calculado = new CopiaDeLosDatos(_datos.MesDeAdquisicion, _datos.Corte, _datos.AplicarTope,
+            _datos.Tramos.Select(t => new TramoDeLaCadenaEnEdicion { Serie = t.Serie, UltimoMes = t.UltimoMes }).ToList());
+        // El título del informe todavía no existe: se enfoca después de dibujarlo.
+        _enfocarInforme = _resultado.Reajuste is not null;
+        await AlCambiarElResultado.InvokeAsync(_resultado.Reajuste is not null);
+    }
+
+    private async Task Olvidar()
+    {
+        if (_resultado is null)
+            return;
+        _resultado = null;
+        _calculado = null;
+        await AlCambiarElResultado.InvokeAsync(false);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_enfocarTramo is { } tramo && _selects.TryGetValue(tramo, out var select))
+        {
+            _enfocarTramo = null;
+            await select.FocusAsync();
+        }
+
+        if (_enfocarInforme)
+        {
+            _enfocarInforme = false;
+            await _tituloDelInforme.FocusAsync();
+        }
+
+        if (_enfocar is { } elemento)
+        {
+            _enfocar = null;
+            await elemento.FocusAsync();
+        }
+    }
+
+    private static string Computada(MesActualizado mes) =>
+        mes.Computada.ToString("#,0.0000", Argentino) + (mes.TopeAplicado ? " (tope)" : "");
+
+    private static string Diferencia(ReajusteCalculado r)
+    {
+        if (r.Diferencia is not { } d)
+            return "No se calcula";
+        var signo = d > 0m ? "+ " : d < 0m ? "− " : "";
+        var porcentaje = r.DiferenciaPorcentual is { } p ? $" ({signo}{Math.Abs(p).ToString("0.00", Argentino)} %)" : "";
+        return $"{signo}{FormatoDeTexto.Pesos(Math.Abs(d))}{porcentaje}";
+    }
+}
