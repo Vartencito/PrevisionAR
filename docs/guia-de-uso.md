@@ -189,6 +189,13 @@ Suponga que ANSES otorgó el beneficio y el "detalle del beneficio" dice lo que 
 
    Los 9 años y 4 meses cuentan como 9 años porque una fracción de 4 meses no llega a "más de 6 meses". Los 22 años y 5 meses cuentan como 22 por lo mismo. En **Cómo se calculó** está cada paso con su norma, y avisa que el tope de la PC no se controló porque falta el haber mínimo.
 4. **Promedio de las 120 remuneraciones:** para probarlo hace falta un PRPA real (o sus 120 líneas). Siga los pasos de la sección 12 con un PRPA suyo: el programa nunca lo guarda ni lo sube.
+5. **Haber al pago y movilidad** (al final de la página, versión de prueba): calcula el haber que se cobra el primer mes (haber mínimo, zona austral y haber máximo) y lo lleva mes a mes con los aumentos de ANSES. Para probarlo con un caso ficticio:
+   - Cambie la **Fecha de solicitud** a `05/01/2026` y, en **Primer mes**, toque **Usar** al lado de "Mes de la solicitud".
+   - Toque **Usar** en la PBU, el haber mínimo y el haber máximo de 01/2026.
+   - **PC del primer mes:** `835424,29`. **PAP del primer mes:** `1726543,54`.
+   - Marque **Sí** en la zona austral (si no marca nada, el programa lo pide: no lo supone).
+   - **Calcular hasta el mes:** noviembre 2026. Toque **Calcular el haber**.
+   - El haber de 01/2026 tiene que dar **$ 3.290.635,18** y el renglón de 11/2026 **4.184.272,15 (tope)**. Las marcas "A validar" son criterios que todavía confirma un previsionalista.
 
 ### Parte 3: leer un PDF (opcional)
 
