@@ -158,7 +158,7 @@ public sealed class SerieDeIndices
     private static DateOnly UltimoDiaDelMes(DateOnly fecha) =>
         new(fecha.Year, fecha.Month, DateTime.DaysInMonth(fecha.Year, fecha.Month));
 
-    private static string PosteriorAlMesDelIndice(int anioDeAdquisicion, int mesDeAdquisicion, int anioDevengado, int mesDevengado) =>
+    internal static string PosteriorAlMesDelIndice(int anioDeAdquisicion, int mesDeAdquisicion, int anioDevengado, int mesDevengado) =>
         $"{ValoresDelMes.FormatoDeMes(anioDevengado, mesDevengado)} es posterior al mes del índice " +
         $"({ValoresDelMes.FormatoDeMes(anioDeAdquisicion, mesDeAdquisicion)}): revise la carga.";
 

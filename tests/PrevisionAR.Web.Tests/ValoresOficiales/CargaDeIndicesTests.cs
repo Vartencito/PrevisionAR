@@ -1,3 +1,4 @@
+using PrevisionAR.Motor.Haber;
 using System.Text;
 using PrevisionAR.Web.ValoresOficiales;
 
@@ -175,6 +176,22 @@ public class SerieRealDeIndicesTests
 
         Assert.Equal(120, PrevisionAR.Tests.Compartido.PrpaCd001.Meses.Length);
         Assert.Equal(["09/2019", "10/2019", "11/2019"], distintos);
+    }
+
+    [Fact]
+    public void Actualizar_Los120MesesDeCd001ConLaRegla_117IgualesAlPrpa()
+    {
+        // Caso 13 de la ficha R011, con la regla completa: índice de 12/2025, truncar a 4 decimales y el PRPA para comparar.
+        var renglones = PrevisionAR.Tests.Compartido.PrpaCd001.Meses
+            .Select(m => new RemuneracionAActualizar(m.Anio, m.Mes, m.Original, ActualizadoDelPrpa: m.Actualizado))
+            .ToList();
+
+        var r = ActualizacionDeRemuneraciones.Calcular(
+            new(2025, 12, CorteDeDecimales.TruncarA4, renglones), Serie);
+
+        Assert.Null(r.Motivo);
+        Assert.Equal(["09/2019", "10/2019", "11/2019"], r.Meses.Where(m => m.DiferenciaConPrpa != 0m).Select(m => m.MesYAnio));
+        Assert.All(r.Meses, m => Assert.Equal("serie oficial (Disp. SSSS 15/2026)", m.Fuente));
     }
 
     [Fact]
