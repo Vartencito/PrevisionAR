@@ -19,9 +19,6 @@ public static class InteresesDelReajuste
             return (null, "Elija la tasa de interés.");
         if (fechaDeCierre is not { } cierre)
             return (null, "Escriba la fecha de cierre de la liquidación o use la sugerida.");
-        if (cierre < tasa.Desde || cierre > tasa.Hasta)
-            return (null, $"La fecha de cierre tiene que estar entre el {tasa.Desde:dd/MM/yyyy} y el {tasa.Hasta:dd/MM/yyyy} (días que trae la serie).");
-
         try
         {
             var meses = diferencias.Diferencias.Meses.Select(m => new NetoDelMes(m.Anio, m.Mes, m.Neto)).ToList();

@@ -68,9 +68,9 @@ Serie ficticia: 31/01/2030 = 100; 28/02/2030 = 110; 31/03/2030 = 120 (los demás
 | 2 | Netos de 01/2030 = 100.000 y 02/2030 = 50.000; cierre 31/03/2030 | 01/2030: 10.000. 02/2030: 220 ÷ 210 − 1 = 4,7619047… → **4,7619 %**; 50.000 × 0,047619 = **2.380,95**. Capital 150.000; intereses 12.380,95; total **162.380,95** | Criterios 2 y 5 |
 | 3 | Netos de 01/2030 = −10.000 y 03/2030 = 100.000 (último día = cierre); cierre 31/03/2030 | 01/2030: **0**, "neto negativo". 03/2030: **0**, "todavía no se debía". Total = capital = **90.000** | Criterio 3 (A VALIDAR, REA-18) |
 | 4 | (a) Neto de 01/2030 = 100.000; cierre 15/03/2030 (sin valor en la serie). (b) Neto de 12/2029 = 100.000; cierre 31/03/2030 (falta el 31/12/2029) | Sin intereses: "no tiene el valor del 15/03/2030" o "del 31/12/2029"; total de intereses sin calcular | Criterio 4 |
-| 7 | Neto de 02/2028 = 100.000 (bisiesto); serie con 29/02/2028 = 50 y 31/03/2028 = 65; cierre 31/03/2028 | Día inicial **29/02/2028**; 165 ÷ 150 − 1 = **10 %**; intereses **10.000** | Enunciado 1 |
 | 5 | **CD-001**: neto de 01/2026 = 306.087,30 (informe "Diferencias"); cierre 31/10/2026; serie oficial | Día inicial 31/01/2026 = 24.057,1468; cierre = 27.671,4021; tasa **14,9614 %**; 306.087,30 × 0,149614 = 45.794,945 → intereses **45.794,95** (redondeado); total **351.882,25**, igual al informe | Informe "Diferencias" de CD-001 |
 | 6 | Serie con un valor −100; meses 02/2030 y 01/2030; sin meses | Se rechaza con un mensaje claro | Criterio 6 |
+| 7 | Neto de 02/2028 = 100.000 (bisiesto); serie con 29/02/2028 = 50 y 31/03/2028 = 65; cierre 31/03/2028 | Día inicial **29/02/2028**; 165 ÷ 150 − 1 = **10 %**; intereses **10.000** | Enunciado 1 |
 
 ## Convenciones propuestas (A VALIDAR)
 

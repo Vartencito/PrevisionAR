@@ -58,7 +58,7 @@ public static class InteresesDelRetroactivo
         var meses = datos.Meses.Select(m => DelMes(m, datos)).ToList();
         var faltaAlguno = meses.Any(m => m.Intereses is null);
         return new ResultadoDeIntereses(meses, datos.Tasa.Nombre, datos.FechaDeCierre, meses.Sum(m => m.Neto),
-            faltaAlguno ? null : meses.Sum(m => m.Intereses!.Value), AValidar(meses));
+            faltaAlguno ? null : meses.Sum(m => m.Intereses!.Value), AValidar(meses, datos.FechaDeCierre));
     }
 
     private static InteresesDelMes DelMes(NetoDelMes m, DatosDeIntereses datos)
@@ -97,14 +97,14 @@ public static class InteresesDelRetroactivo
     /// </summary>
     private static decimal RedondearACentavos(decimal importe) => Math.Round(importe, 2, MidpointRounding.AwayFromZero);
 
-    private static List<string> AValidar(List<InteresesDelMes> meses)
+    private static List<string> AValidar(List<InteresesDelMes> meses, DateOnly fechaDeCierre)
     {
         var lista = new List<string>
         {
             "Cada mes gana intereses desde el mes siguiente al devengado (día anterior: el último del mes), como el informe de referencia (pregunta REA-5).",
             "La tasa se trunca a 4 decimales en % y los intereses se redondean a centavos, como el informe de referencia.",
         };
-        if (meses.Any(m => m.Neto <= 0m && m.Motivo?.Contains("REA-18", StringComparison.Ordinal) == true))
+        if (meses.Any(m => m.Neto <= 0m && m.DiaInicial < fechaDeCierre))
         {
             lista.Add("Los meses con neto negativo o cero no ganan intereses (pregunta REA-18).");
         }
