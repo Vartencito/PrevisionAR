@@ -202,7 +202,7 @@
     }
 </div>
 
-<HojaDeResumen Anexos="Anexos" FechaDeSolicitud="_detalle.FechaDeSolicitud" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)" />
+<HojaDeResumen Anexos="Anexos" FechaDeSolicitud="FechaDelResumen" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)" />
 
 @if (_control is { } control)
 {
@@ -441,6 +441,9 @@
         _parteDeLasDiferencias,
     ]);
 
+    // La fecha con que se controló, no la del campo: si el abogado la cambia después, el resumen sigue diciendo la del cálculo.
+    private DateOnly FechaDelResumen => _control?.Detalle.FechaDeSolicitud ?? _detalle.FechaDeSolicitud;
+
     private string? NumeroDe(string bloque) => Anexos.FirstOrDefault(a => a.Parte.Bloque == bloque)?.Numero;
 
     private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
@@ -672,7 +675,7 @@
     // se descarga: el programa no lo guarda.
     private async Task ExportarAExcel()
     {
-        var planilla = PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(CalculoEnPlanilla.Armar(Anexos, _detalle.FechaDeSolicitud, PrevisionAR.Web.Casos.VersionDeLaApp.Actual));
+        var planilla = PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(CalculoEnPlanilla.Armar(Anexos, FechaDelResumen, PrevisionAR.Web.Casos.VersionDeLaApp.Actual, SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)));
         try
         {
             using var flujo = new MemoryStream(planilla);

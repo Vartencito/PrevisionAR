@@ -12,28 +12,34 @@ public static class CalculoEnPlanilla
     public static string NombreSugerido(DateOnly hoy) => $"calculo-{hoy:yyyy-MM-dd}.xlsx";
 
     /// <summary>Hoja "Resumen": los parámetros y las frases de la hoja de resumen, con su anexo.</summary>
-    public static HojaDePlanilla Resumen(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version)
+    /// <param name="valoresOficiales">Versión de la tabla de ANSES, el mismo texto que la hoja impresa (trazabilidad).</param>
+    public static HojaDePlanilla Resumen(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version, string valoresOficiales)
     {
         ArgumentNullException.ThrowIfNull(anexos);
         List<IReadOnlyList<Celda>> filas =
         [
             [Celda.Texto("Dato"), Celda.Texto("Fecha de solicitud"), Celda.Fecha(solicitud)],
             [Celda.Texto("Dato"), Celda.Texto("Previsión AR"), Celda.Texto(version)],
+            [Celda.Texto("Dato"), Celda.Texto("Valores oficiales"), Celda.Texto(valoresOficiales)],
         ];
         foreach (var a in anexos)
         {
             filas.Add([Celda.Texto("Anexo " + a.Numero), Celda.Texto(a.Parte.Titulo), Celda.Texto("Fichas " + string.Join(" y ", a.Parte.Fichas))]);
             filas.AddRange(a.Parte.Parametros.Select(p => (IReadOnlyList<Celda>)[Celda.Texto("Parámetro"), Celda.Texto(p.Nombre), Celda.Texto(p.Valor)]));
             filas.AddRange(a.Frases.Select(f => (IReadOnlyList<Celda>)[Celda.Texto("Resultado"), Celda.Texto(f)]));
+            filas.Add([Celda.Texto("A validar"), Celda.Texto($"Criterios todavía no confirmados por un previsionalista (anexo {a.Numero})"), Celda.Entero(a.Parte.CriteriosAValidar)]);
         }
+
+        if (ResumenDelCaso.NoCalculado(anexos) is { } falta)
+            filas.Add([Celda.Texto("Nota"), Celda.Texto(falta)]);
 
         filas.Add([Celda.Texto("Aviso"), Celda.Texto("Versión de prueba con criterios a validar. Herramienta de apoyo: no reemplaza el criterio profesional.")]);
         return new HojaDePlanilla("Resumen", ["Tipo", "Concepto", "Valor"], filas);
     }
 
     /// <summary>El libro entero: la hoja "Resumen" y los cuadros de cada anexo, en el mismo orden.</summary>
-    public static Planilla Armar(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version) =>
-        new([Resumen(anexos, solicitud, version), .. anexos.SelectMany(a => a.Parte.Hojas)]);
+    public static Planilla Armar(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version, string valoresOficiales) =>
+        new([Resumen(anexos, solicitud, version, valoresOficiales), .. anexos.SelectMany(a => a.Parte.Hojas)]);
 
     /// <summary>PC y PAP recalculadas contra las liquidadas (R007).</summary>
     public static HojaDePlanilla Control(ResultadoControlDelDetalle r)
@@ -52,7 +58,7 @@ public static class CalculoEnPlanilla
     public static HojaDePlanilla Remuneraciones(ResultadoDelPromedio r)
     {
         ArgumentNullException.ThrowIfNull(r);
-        return new HojaDePlanilla("Promedio ANSES", ["Mes", "Remuneración", "Coeficiente", "Actualizada", "Entra en el promedio", "Tope aplicado"],
+        return new HojaDePlanilla("Promedio ANSES", ["Mes", "Remuneración", "Coeficiente", "Actualizada", "Computada (entra en el promedio)", "Tope aplicado"],
             r.Detalle.Select(m => (IReadOnlyList<Celda>)
             [
                 Celda.Texto(m.Mes.MesYAnio), Celda.Numero(m.Mes.Remuneracion), Celda.Numero(m.Mes.Coeficiente),

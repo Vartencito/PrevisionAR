@@ -28,7 +28,7 @@ public class CalculoEnPlanillaTests
             [new MesActualizado(new RemuneracionMensual(2015, 12, 32_212.12m, 111.45m), 3_590_161.873m, 3_590_161.873m, false)], [], []);
         var anexos = ResumenDelCaso.Numerar([ResumenDelCaso.DeLasDiferencias(diferencias, intereses), ResumenDelCaso.DelPromedio(promedio, null)]);
 
-        var planilla = CalculoEnPlanilla.Armar(anexos, new DateOnly(2026, 1, 5), "0.5.0");
+        var planilla = CalculoEnPlanilla.Armar(anexos, new DateOnly(2026, 1, 5), "0.5.0", "Valores oficiales del programa: hasta 12/2026.");
 
         Assert.Equal(["Resumen", "Promedio ANSES", "Diferencias", "Intereses"], planilla.Hojas.Select(h => h.Nombre));
         // Con todos los decimales, no redondeado como en pantalla.
@@ -37,7 +37,53 @@ public class CalculoEnPlanillaTests
         Assert.Equal(Celda.Numero(45_794.95m), planilla.Hojas[3].Filas[^2][6]);
         Assert.Equal(Celda.Numero(351_882.25m), planilla.Hojas[3].Filas[^1][1]);
         Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("Resultado") && ((CeldaDeTexto)f[1]).Valor.StartsWith("Los intereses al 31/10/2026 son $ 45.794,95", StringComparison.Ordinal));
+        Assert.Contains(planilla.Hojas[0].Filas, f => f[1] == Celda.Texto("Valores oficiales") && f[2] == Celda.Texto("Valores oficiales del programa: hasta 12/2026."));
+        Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("A validar") && f[2] == Celda.Entero(anexos[1].Parte.CriteriosAValidar));
+        Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("Nota") && f[1] == Celda.Texto("No calculado en este informe: control del detalle, haber al pago, reajuste."));
         Assert.NotEmpty(EscritorDeXlsx.Escribir(planilla));
+    }
+
+    [Fact]
+    public void Control_ConPcYPap_UnaFilaPorPrestacion()
+    {
+        var pc = new PrestacionRecalculada("PC", 0, 15, 15, 3_712_996.77m, 835_424.27m, null, 835_424.27m, 835_424.27m, false);
+        var pap = new PrestacionRecalculada("PAP", 0, 31, 31, 3_712_996.77m, 1_726_543.49m, null, 1_726_543.49m, null, false);
+
+        var hoja = CalculoEnPlanilla.Control(new ResultadoControlDelDetalle(false, null, pc, pap, []));
+
+        Assert.Equal([Celda.Texto("PC"), Celda.Entero(15), Celda.Numero(3_712_996.77m), Celda.Numero(835_424.27m), Celda.Numero(835_424.27m), Celda.Numero(0m)], hoja.Filas[0]);
+        Assert.Equal(Celda.Vacia, hoja.Filas[1][4]);
+        Assert.Equal(Celda.Vacia, hoja.Filas[1][5]);
+    }
+
+    [Fact]
+    public void Movilidad_UnaFilaPorMesConElHaberDelMotor()
+    {
+        var valores = new PrevisionAR.Motor.ValoresOficiales.ValoresDelMes(2026, 1, 2.5m, 349_299.32m, 2_350_453.70m, 159_788.50m, 1m, 2m, "Norma ficticia", "https://ejemplo");
+        var haber = new ResultadoDelHaberMensual(2_721_756.26m, 0m, 940_181.48m, 3_290_635.18m, 371_302.56m, 3_290_635.18m, []);
+        var movilidad = new ResultadoDeMovilidad([new MesDeMovilidad(1m, 835_424.27m, 1_726_543.49m, valores, haber)], null, "ficticia");
+
+        var fila = CalculoEnPlanilla.Movilidad(movilidad).Filas.Single();
+
+        Assert.Equal(Celda.Texto("01/2026"), fila[0]);
+        Assert.Equal(Celda.Numero(2.5m), fila[1]);
+        Assert.Equal(Celda.Numero(371_302.56m), fila[8]);
+        Assert.Equal(Celda.Numero(3_290_635.18m), fila[9]);
+    }
+
+    [Fact]
+    public void Reajuste_ConYSinMeses_TerminaConElPromedio()
+    {
+        var conMeses = new ReajusteCalculado(new ResultadoDeReajuste(
+            [new RemuneracionReajustada(2015, 12, 32_212.12m, 108.672633m, 3_500_000.123m, "RIPTE 12/2015 a 01/2026", null),
+             new RemuneracionReajustada(2016, 1, 1m, null, null, null, "Sin coeficiente")]), new ResultadoDelPromedio(3_563_822.07m, null, [], [], []), null, []);
+
+        var hoja = CalculoEnPlanilla.Reajuste(conMeses);
+
+        Assert.Equal(Celda.Numero(108.672633m), hoja.Filas[0][2]);
+        Assert.Equal(Celda.Texto("Sin coeficiente"), hoja.Filas[1][5]);
+        Assert.Equal([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(3_563_822.07m)], hoja.Filas[^1]);
+        Assert.Single(CalculoEnPlanilla.Reajuste(ReajusteCalculado.ConErrores("x")).Filas);
     }
 
     [Fact]
