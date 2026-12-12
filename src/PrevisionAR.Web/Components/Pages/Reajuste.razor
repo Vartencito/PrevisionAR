@@ -137,7 +137,7 @@
     var detalleAnses = PromedioConIndicesDeAnses?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
     <article class="informe" aria-labelledby="titulo-informe-reajuste">
         <header>
-            <h2 id="titulo-informe-reajuste" tabindex="-1" @ref="_tituloDelInforme">Reajuste de las 120 remuneraciones</h2>
+            <h2 id="titulo-informe-reajuste" tabindex="-1" @ref="_tituloDelInforme">@(Anexo is null ? "" : $"Anexo {Anexo} – ")Reajuste de las 120 remuneraciones</h2>
             <p>
                 Ficha @reajuste.Regla · Mes de adquisición @_calculado!.MesDeAdquisicion!.Value.ToString("MM/yyyy") ·
                 Corte: @Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant() ·
@@ -247,7 +247,8 @@
         </footer>
     </article>
 
-    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" />
+    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias"
+                    Anexo="@AnexoDeLasDiferencias" AlCambiarLaParte="AlCambiarLasDiferencias" />
 }
 
 @code {
@@ -272,7 +273,18 @@
     [Parameter] public DetalleDelBeneficio? Detalle { get; set; }
     [Parameter] public HaberAlPagoCalculado? HaberPercibido { get; set; }
 
+    /// <summary>Números de anexo en el informe impreso (hoja de resumen); null si no se numeran.</summary>
+    [Parameter] public string? Anexo { get; set; }
+    [Parameter] public string? AnexoDeLasDiferencias { get; set; }
+
+    /// <summary>Lo que este informe y el de diferencias aportan a la hoja de resumen (null si no están calculados).</summary>
+    [Parameter] public EventCallback<ParteDelResumen?> AlCambiarLaParte { get; set; }
+    [Parameter] public EventCallback<ParteDelResumen?> AlCambiarLasDiferencias { get; set; }
+
     private readonly DatosDelReajusteEnEdicion _datos = new();
+
+    // Las elecciones de "Haber reclamado y diferencias" viven acá: ese bloque se rearma cada vez que se recalcula el reajuste.
+    private readonly DatosDeLasDiferenciasEnEdicion _eleccionesDeDiferencias = new();
     private readonly Dictionary<TramoDeLaCadenaEnEdicion, ElementReference> _selects = [];
     private ElementReference _botonAgregar;
     private ElementReference _tituloDelInforme;
@@ -344,6 +356,10 @@
         // El título del informe todavía no existe: se enfoca después de dibujarlo.
         _enfocarInforme = _resultado.Reajuste is not null;
         await AlCambiarElResultado.InvokeAsync(_resultado.Reajuste is not null);
+        // El bloque de diferencias se rearma con el reajuste nuevo: lo calculado antes ya no vale.
+        await AlCambiarLasDiferencias.InvokeAsync(null);
+        await AlCambiarLaParte.InvokeAsync(_resultado.Reajuste is null ? null
+            : ResumenDelCaso.DelReajuste(_resultado, TextoDeLaCadena(_calculado), Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant(), TextoDelTope(_calculado)));
     }
 
     private async Task Olvidar()
@@ -353,6 +369,8 @@
         _resultado = null;
         _calculado = null;
         await AlCambiarElResultado.InvokeAsync(false);
+        await AlCambiarLaParte.InvokeAsync(null);
+        await AlCambiarLasDiferencias.InvokeAsync(null);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -375,6 +393,18 @@
             await elemento.FocusAsync();
         }
     }
+
+    // Mismos textos que el encabezado y la lista "Cadena elegida por el abogado" del informe.
+    private static string TextoDeLaCadena(CopiaDeLosDatos c) => string.Join("; ", c.Tramos.Select((tramo, i) =>
+    {
+        var esElUltimo = i == c.Tramos.Count - 1;
+        var fin = esElUltimo ? c.MesDeAdquisicion : tramo.UltimoMes;
+        var desde = i == 0 ? "hasta" : $"de {c.Tramos[i - 1].UltimoMes!.Value:MM/yyyy} a";
+        return $"{tramo.Serie} {desde} {fin!.Value:MM/yyyy}{(esElUltimo ? " (mes de adquisición)" : "")}";
+    }));
+
+    private string TextoDelTope(CopiaDeLosDatos c) =>
+        c.AplicarTope == true ? $"sí ({FormatoDeTexto.Pesos(Tope!.Value)}{(CitaDelTope is { } cita ? " — " + cita : "")})" : "no (tope liberado)";
 
     private static string Computada(MesActualizado mes) =>
         mes.Computada.ToString("#,0.0000", Argentino) + (mes.TopeAplicado ? " (tope)" : "");

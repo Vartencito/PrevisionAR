@@ -198,11 +198,13 @@
     }
 </div>
 
+<HojaDeResumen Anexos="Anexos" FechaDeSolicitud="_detalle.FechaDeSolicitud" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)" />
+
 @if (_control is { } control)
 {
     <article class="informe">
         <header>
-            <h2>Control del detalle del beneficio</h2>
+            <h2>@ConAnexo("control del detalle")Control del detalle del beneficio</h2>
             <p>Solicitud del @Formato.Fecha(control.Detalle.FechaDeSolicitud) · Ficha @control.Resultado.Regla</p>
         </header>
 
@@ -316,7 +318,7 @@
 {
     <article class="informe">
         <header>
-            <h2>Promedio de las 120 remuneraciones actualizadas</h2>
+            <h2>@ConAnexo("promedio")Promedio de las 120 remuneraciones actualizadas</h2>
             <p>Ficha @calculo.Regla</p>
         </header>
 
@@ -408,16 +410,36 @@
 <HaberAlPagoYMovilidad FechaDeSolicitud="_detalle.FechaDeSolicitud"
                       PcCalculada="@(_control?.Resultado.Pc?.Calculada)" PapCalculada="@(_control?.Resultado.Pap?.Calculada)"
                       PcLiquidada="_detalle.PcLiquidada" PapLiquidada="_detalle.PapLiquidada"
-                      AlCambiarElResultado="hay => _hayHaber = hay" AlCalcularElHaber="haber => _haberPercibido = haber" />
+                      AlCambiarElResultado="hay => _hayHaber = hay" AlCalcularElHaber="haber => _haberPercibido = haber"
+                      Anexo="@NumeroDe("haber al pago")" />
 
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
           Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
-          Detalle="_control?.Detalle" HaberPercibido="_haberPercibido" />
+          Detalle="_control?.Detalle" HaberPercibido="_haberPercibido"
+          Anexo="@NumeroDe("reajuste")" AnexoDeLasDiferencias="@NumeroDe("diferencias")"
+          AlCambiarLaParte="parte => _parteDelReajuste = parte" AlCambiarLasDiferencias="parte => _parteDeLasDiferencias = parte" />
 
 @code {
     private bool _hayHaber;
     private bool _hayReajuste;
     private HaberAlPagoCalculado? _haberPercibido;
+    private ParteDelResumen? _parteDelReajuste;
+    private ParteDelResumen? _parteDeLasDiferencias;
+
+    // Hoja de resumen: los informes presentes, numerados como anexos. Los dos primeros se arman acá; el resto llega de
+    // sus componentes. La hoja y los títulos usan el mismo número, así que no se pueden contradecir.
+    private IReadOnlyList<AnexoDelResumen> Anexos => ResumenDelCaso.Numerar(
+    [
+        _control is { } c ? ResumenDelCaso.DelControl(c.Resultado) : null,
+        _promedio?.Promedio is not null ? ResumenDelCaso.DelPromedio(_promedio, _topeDelCalculo is { } t ? FormatoDeTexto.Pesos(t) + (_citaDelTope is { } cita ? " — " + cita : "") : null) : null,
+        _haberPercibido is { } h ? ResumenDelCaso.DelHaber(h) : null,
+        _parteDelReajuste,
+        _parteDeLasDiferencias,
+    ]);
+
+    private string? NumeroDe(string bloque) => Anexos.FirstOrDefault(a => a.Parte.Bloque == bloque)?.Numero;
+
+    private string ConAnexo(string bloque) => NumeroDe(bloque) is { } n ? $"Anexo {n} – " : "";
     private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
     private ControlHecho? _control;
     private string? _error;

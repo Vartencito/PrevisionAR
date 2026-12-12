@@ -1242,3 +1242,36 @@ span.error::before {
         font-size: 8.5pt;
     }
 }
+
+/* Hoja de resumen del caso (docs/conocimiento/diseno-hoja-de-resumen.md). */
+.frases-del-resumen li {
+    margin-bottom: .5em;
+}
+
+.referencia-del-caso {
+    font-weight: 600;
+}
+
+.solo-impresion {
+    display: none;
+}
+
+@media print {
+    .solo-impresion {
+        display: block;
+    }
+
+    /* Una carilla y, después, cada anexo en hoja nueva para que se encuentre por su título. */
+    .hoja-de-resumen {
+        break-inside: avoid;
+        break-after: page;
+    }
+
+    .informe:not(.hoja-de-resumen) {
+        break-before: page;
+    }
+
+    .hoja-de-resumen .cuadro-del-mes {
+        font-size: 10pt;
+    }
+}

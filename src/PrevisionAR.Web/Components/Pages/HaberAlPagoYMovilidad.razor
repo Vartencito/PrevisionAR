@@ -122,7 +122,7 @@
     var h = r.PrimerMes;
     <article class="informe" aria-labelledby="titulo-informe-haber">
         <header>
-            <h2 id="titulo-informe-haber" tabindex="-1" @ref="_tituloDelInforme">Haber al pago y movilidad</h2>
+            <h2 id="titulo-informe-haber" tabindex="-1" @ref="_tituloDelInforme">@(Anexo is null ? "" : $"Anexo {Anexo} – ")Haber al pago y movilidad</h2>
             <p>Primer mes @r.Datos.PrimerMes!.Value.ToString("MM/yyyy") · Zona austral: @(r.Datos.ZonaAustral == true ? "sí" : "no") · Fichas @h.Regla@(r.Movilidad is { } m0 ? $" y {m0.Regla}" : "") · @SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)</p>
         </header>
 
@@ -256,6 +256,9 @@
 
     /// <summary>Entrega el resultado (o null) a la página: es el haber percibido de las diferencias (R015).</summary>
     [Parameter] public EventCallback<HaberAlPagoCalculado?> AlCalcularElHaber { get; set; }
+
+    /// <summary>Número de anexo en el informe impreso (hoja de resumen); null si no se numera.</summary>
+    [Parameter] public string? Anexo { get; set; }
 
     private readonly DatosDelHaberEnEdicion _datos = new();
     private HaberAlPagoCalculado? _resultado;
