@@ -137,7 +137,7 @@
     var detalleAnses = PromedioConIndicesDeAnses?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
     <article class="informe" aria-labelledby="titulo-informe-reajuste">
         <header>
-            <h2 id="titulo-informe-reajuste" tabindex="-1" @ref="_tituloDelInforme">@(Anexo is null ? "" : $"Anexo {Anexo} – ")Reajuste de las 120 remuneraciones</h2>
+            <h2 id="titulo-informe-reajuste" tabindex="-1" @ref="_tituloDelInforme">@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Reajuste, Anexo)</h2>
             <p>
                 Ficha @reajuste.Regla · Mes de adquisición @_calculado!.MesDeAdquisicion!.Value.ToString("MM/yyyy") ·
                 Corte: @Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant() ·
@@ -247,7 +247,7 @@
         </footer>
     </article>
 
-    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias"
+    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" VersionDelReajuste="_versionDelReajuste"
                     Anexo="@AnexoDeLasDiferencias" AlCambiarLaParte="AlCambiarLasDiferencias" />
 }
 
@@ -285,6 +285,7 @@
 
     // Las elecciones de "Haber reclamado y diferencias" viven acá: ese bloque se rearma cada vez que se recalcula el reajuste.
     private readonly DatosDeLasDiferenciasEnEdicion _eleccionesDeDiferencias = new();
+    private int _versionDelReajuste;
     private readonly Dictionary<TramoDeLaCadenaEnEdicion, ElementReference> _selects = [];
     private ElementReference _botonAgregar;
     private ElementReference _tituloDelInforme;
@@ -356,8 +357,11 @@
         // El título del informe todavía no existe: se enfoca después de dibujarlo.
         _enfocarInforme = _resultado.Reajuste is not null;
         await AlCambiarElResultado.InvokeAsync(_resultado.Reajuste is not null);
-        // El bloque de diferencias se rearma con el reajuste nuevo: lo calculado antes ya no vale.
-        await AlCambiarLasDiferencias.InvokeAsync(null);
+        // Cada cálculo es una versión nueva: el bloque de diferencias borra lo suyo aunque el promedio dé igual, y avisa
+        // a la hoja él mismo. Si el reajuste no salió, ese bloque no se dibuja y no puede avisar: se avisa desde acá.
+        _versionDelReajuste++;
+        if (_resultado.Reajuste is null)
+            await AlCambiarLasDiferencias.InvokeAsync(null);
         await AlCambiarLaParte.InvokeAsync(_resultado.Reajuste is null ? null
             : ResumenDelCaso.DelReajuste(_resultado, TextoDeLaCadena(_calculado), Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant(), TextoDelTope(_calculado)));
     }
@@ -370,6 +374,7 @@
         _calculado = null;
         await AlCambiarElResultado.InvokeAsync(false);
         await AlCambiarLaParte.InvokeAsync(null);
+        // Sin reajuste el bloque de diferencias deja de dibujarse y no puede avisar: se avisa desde acá.
         await AlCambiarLasDiferencias.InvokeAsync(null);
     }
 

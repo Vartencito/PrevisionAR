@@ -4,6 +4,37 @@ using PrevisionAR.Motor.Haber;
 
 namespace PrevisionAR.Web.Detalle;
 
+/// <summary>
+/// Los cinco informes de "Control del detalle", en el orden de la página. La página, los componentes y la hoja usan
+/// estas constantes: un nombre mal escrito no compila, en vez de dejar un título sin número de anexo.
+/// </summary>
+public static class BloqueDelResumen
+{
+    public const string Control = "control del detalle";
+    public const string Promedio = "promedio";
+    public const string HaberAlPago = "haber al pago";
+    public const string Reajuste = "reajuste";
+    public const string Diferencias = "diferencias";
+
+    public static readonly IReadOnlyList<string> EnOrden = [Control, Promedio, HaberAlPago, Reajuste, Diferencias];
+
+    private static readonly Dictionary<string, string> Titulos = new()
+    {
+        [Control] = "Control del detalle del beneficio",
+        [Promedio] = "Promedio de las 120 remuneraciones actualizadas",
+        [HaberAlPago] = "Haber al pago y movilidad",
+        [Reajuste] = "Reajuste de las 120 remuneraciones",
+        [Diferencias] = "Haber reclamado y diferencias",
+    };
+
+    /// <summary>Título del informe; la única fuente (lo usan los títulos de la página y la hoja de resumen).</summary>
+    public static string TituloDe(string bloque) =>
+        Titulos.TryGetValue(bloque, out var titulo) ? titulo : throw new ArgumentException($"Bloque desconocido: {bloque}.", nameof(bloque));
+
+    /// <summary>"Anexo IV – Reajuste de las 120 remuneraciones", o solo el título si no lleva número.</summary>
+    public static string TituloConAnexo(string bloque, string? numero) => (numero is null ? "" : $"Anexo {numero} – ") + TituloDe(bloque);
+}
+
 /// <summary>Un parámetro elegido por el abogado, como lo muestra el encabezado de su anexo.</summary>
 public sealed record ParametroDelResumen(string Nombre, string Valor);
 
@@ -12,11 +43,13 @@ public sealed record ParametroDelResumen(string Nombre, string Valor);
 /// donde va el número del anexo, que se conoce recién al juntar todos.
 /// </summary>
 /// <param name="Bloque">Nombre corto en minúscula, para "No calculado en este informe: …".</param>
-/// <param name="Titulo">Título del informe, sin el "Anexo N –".</param>
 /// <param name="Fichas">Códigos de las fichas del informe (para contar los criterios a validar).</param>
 public sealed record ParteDelResumen(
-    string Bloque, string Titulo, IReadOnlyList<string> Fichas, IReadOnlyList<ParametroDelResumen> Parametros, IReadOnlyList<string> Frases)
+    string Bloque, IReadOnlyList<string> Fichas, IReadOnlyList<ParametroDelResumen> Parametros, IReadOnlyList<string> Frases)
 {
+    /// <summary>Título del informe, sin el "Anexo N –".</summary>
+    public string Titulo => BloqueDelResumen.TituloDe(Bloque);
+
     /// <summary>Puntos a validar de sus fichas, según el catálogo (la misma fuente que los informes).</summary>
     public int CriteriosAValidar => Fichas.Sum(f => CatalogoDeFichas.Obtener(f).PuntosAValidar.Count);
 }
@@ -24,7 +57,7 @@ public sealed record ParteDelResumen(
 /// <summary>Un informe presente, con su número de anexo y las frases ya citadas.</summary>
 public sealed record AnexoDelResumen(string Numero, ParteDelResumen Parte, IReadOnlyList<string> Frases)
 {
-    public string Titulo => $"Anexo {Numero} – {Parte.Titulo}";
+    public string Titulo => BloqueDelResumen.TituloConAnexo(Parte.Bloque, Numero);
 }
 
 /// <summary>
@@ -36,7 +69,7 @@ public static class ResumenDelCaso
     public const string MarcaDelAnexo = "{anexo}";
 
     /// <summary>Orden de los informes en la página y en el impreso.</summary>
-    public static readonly IReadOnlyList<string> Bloques = ["control del detalle", "promedio", "haber al pago", "reajuste", "diferencias"];
+    public static IReadOnlyList<string> Bloques => BloqueDelResumen.EnOrden;
 
     private static readonly CultureInfo Argentino = CultureInfo.GetCultureInfo("es-AR");
 
@@ -68,7 +101,7 @@ public static class ResumenDelCaso
 
     private static int OrdenDe(string bloque)
     {
-        var orden = Bloques.ToList().IndexOf(bloque);
+        var orden = BloqueDelResumen.EnOrden.ToList().IndexOf(bloque);
         return orden >= 0 ? orden : throw new ArgumentException($"Bloque desconocido: {bloque}.", nameof(bloque));
     }
 
@@ -83,18 +116,19 @@ public static class ResumenDelCaso
             var liquidadas = pc.Liquidada is { } pcl && pap.Liquidada is { } papl ? $"; ANSES liquidó {Pesos(pcl)} y {Pesos(papl)}" : "";
             frases.Add($"La PC calculada es {Pesos(pc.Calculada)} y la PAP calculada {Pesos(pap.Calculada)}{liquidadas}. (Anexo {MarcaDelAnexo})");
         }
-        else if (r.MotivoFueraDeAlcance is { } motivo)
+        else
         {
-            frases.Add($"La PC y la PAP no se controlaron: {motivo} (Anexo {MarcaDelAnexo})");
+            frases.Add($"La PC y la PAP no se controlaron{(r.MotivoFueraDeAlcance is { } motivo ? ": " + motivo : ".")} (Anexo {MarcaDelAnexo})");
         }
 
-        return new ParteDelResumen("control del detalle", "Control del detalle del beneficio", [Reglas.ControlDelDetalle], [], frases);
+        return new ParteDelResumen(BloqueDelResumen.Control, [Reglas.ControlDelDetalle], [], frases);
     }
 
     /// <param name="tope">Tope a la remuneración actualizada usado, con su cita; null si no se aplicó.</param>
     public static ParteDelResumen DelPromedio(ResultadoDelPromedio r, string? tope)
     {
         ArgumentNullException.ThrowIfNull(r);
+        // La página solo lo llama con promedio; "sin calcular" queda por si otra pantalla lo usa sin él.
         var frase = r.Promedio is not { } promedio
             ? $"El promedio de las 120 remuneraciones con el índice de ANSES: sin calcular. (Anexo {MarcaDelAnexo})"
             : $"El promedio de las 120 remuneraciones con el índice de ANSES es {Pesos(promedio)}" + r.Diferencia switch
@@ -103,7 +137,7 @@ public static class ResumenDelCaso
                 0m => ", y coincide con el del detalle de ANSES",
                 { } d => $", {Pesos(Math.Abs(d))} {(d > 0m ? "más" : "menos")} que el del detalle de ANSES",
             } + $". (Anexo {MarcaDelAnexo}, Mes por mes)";
-        return new ParteDelResumen("promedio", "Promedio de las 120 remuneraciones actualizadas",
+        return new ParteDelResumen(BloqueDelResumen.Promedio,
             [Reglas.PromedioDeRemuneraciones, Reglas.ActualizacionDeRemuneraciones],
             [new("Tope a la remuneración actualizada (promedio de ANSES)", tope ?? "sin tope")], [frase]);
     }
@@ -114,7 +148,7 @@ public static class ResumenDelCaso
         var primer = h.PrimerMes;
         var tope = primer.DescuentoTopeMaximo > 0m ? $"; el haber máximo descuenta {Pesos(primer.DescuentoTopeMaximo)}" : "";
         var frase = $"El haber al pago del primer mes ({h.Datos.PrimerMes:MM/yyyy}) es {Pesos(primer.HaberAntesDeObraSocial)}, antes de obra social{tope}. (Anexo {MarcaDelAnexo}, Haber al pago del primer mes)";
-        return new ParteDelResumen("haber al pago", "Haber al pago y movilidad", [Reglas.HaberMensual, Reglas.MovilidadDelHaber],
+        return new ParteDelResumen(BloqueDelResumen.HaberAlPago, [Reglas.HaberMensual, Reglas.MovilidadDelHaber],
             [new("Zona austral", h.Datos.ZonaAustral == true ? "sí" : "no")], [frase]);
     }
 
@@ -140,7 +174,7 @@ public static class ResumenDelCaso
             frase = $"Con los índices elegidos, el promedio reajustado es {Pesos(promedio)}{comparacion}. (Anexo {MarcaDelAnexo}, Promedio reajustado)";
         }
 
-        return new ParteDelResumen("reajuste", "Reajuste de las 120 remuneraciones", [Reglas.ReajusteConCadenaDeIndices],
+        return new ParteDelResumen(BloqueDelResumen.Reajuste, [Reglas.ReajusteConCadenaDeIndices],
             [new("Índices del reajuste", cadena), new("Corte de decimales", corte), new("Tope a las actualizadas del reajuste", tope)], [frase]);
     }
 
@@ -172,7 +206,7 @@ public static class ResumenDelCaso
             fichas.Add(Reglas.InteresesDelRetroactivo);
         }
 
-        return new ParteDelResumen("diferencias", "Haber reclamado y diferencias", fichas, parametros, frases);
+        return new ParteDelResumen(BloqueDelResumen.Diferencias, fichas, parametros, frases);
     }
 
     public static string TextoDelCriterio(CriterioDelHaberMaximo? criterio) => criterio switch

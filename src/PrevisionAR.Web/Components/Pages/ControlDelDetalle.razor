@@ -204,7 +204,7 @@
 {
     <article class="informe">
         <header>
-            <h2>@ConAnexo("control del detalle")Control del detalle del beneficio</h2>
+            <h2>@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Control, NumeroDe(BloqueDelResumen.Control))</h2>
             <p>Solicitud del @Formato.Fecha(control.Detalle.FechaDeSolicitud) · Ficha @control.Resultado.Regla</p>
         </header>
 
@@ -318,7 +318,7 @@
 {
     <article class="informe">
         <header>
-            <h2>@ConAnexo("promedio")Promedio de las 120 remuneraciones actualizadas</h2>
+            <h2>@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Promedio, NumeroDe(BloqueDelResumen.Promedio))</h2>
             <p>Ficha @calculo.Regla</p>
         </header>
 
@@ -411,12 +411,12 @@
                       PcCalculada="@(_control?.Resultado.Pc?.Calculada)" PapCalculada="@(_control?.Resultado.Pap?.Calculada)"
                       PcLiquidada="_detalle.PcLiquidada" PapLiquidada="_detalle.PapLiquidada"
                       AlCambiarElResultado="hay => _hayHaber = hay" AlCalcularElHaber="haber => _haberPercibido = haber"
-                      Anexo="@NumeroDe("haber al pago")" />
+                      Anexo="@NumeroDe(BloqueDelResumen.HaberAlPago)" />
 
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
           Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
           Detalle="_control?.Detalle" HaberPercibido="_haberPercibido"
-          Anexo="@NumeroDe("reajuste")" AnexoDeLasDiferencias="@NumeroDe("diferencias")"
+          Anexo="@NumeroDe(BloqueDelResumen.Reajuste)" AnexoDeLasDiferencias="@NumeroDe(BloqueDelResumen.Diferencias)"
           AlCambiarLaParte="parte => _parteDelReajuste = parte" AlCambiarLasDiferencias="parte => _parteDeLasDiferencias = parte" />
 
 @code {
@@ -439,7 +439,6 @@
 
     private string? NumeroDe(string bloque) => Anexos.FirstOrDefault(a => a.Parte.Bloque == bloque)?.Numero;
 
-    private string ConAnexo(string bloque) => NumeroDe(bloque) is { } n ? $"Anexo {n} – " : "";
     private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
     private ControlHecho? _control;
     private string? _error;

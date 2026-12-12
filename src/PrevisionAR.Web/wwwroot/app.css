@@ -1267,7 +1267,8 @@ span.error::before {
         break-after: page;
     }
 
-    .informe:not(.hoja-de-resumen) {
+    /* Solo los informes que siguen a la hoja (Control del detalle): los de otras pantallas no cambian. */
+    .hoja-de-resumen ~ .informe {
         break-before: page;
     }
 

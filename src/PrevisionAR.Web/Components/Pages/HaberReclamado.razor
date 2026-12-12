@@ -63,7 +63,7 @@
     var negativos = meses.Count(m => m.Diferencia < 0m);
     <article class="informe" aria-labelledby="titulo-informe-diferencias">
         <header>
-            <h2 id="titulo-informe-diferencias" tabindex="-1" @ref="_tituloDelInforme">@(Anexo is null ? "" : $"Anexo {Anexo} – ")Haber reclamado y diferencias</h2>
+            <h2 id="titulo-informe-diferencias" tabindex="-1" @ref="_tituloDelInforme">@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Diferencias, Anexo)</h2>
             <p>@Encabezado(r)@(_intereses is { } encabezado ? $" · Intereses: tasa pasiva BCRA al {encabezado.FechaDeCierre:dd/MM/yyyy}" : "")</p>
         </header>
 
@@ -306,6 +306,9 @@
     /// <summary>Número de anexo en el informe impreso (hoja de resumen); null si no se numera.</summary>
     [Parameter] public string? Anexo { get; set; }
 
+    /// <summary>Sube cada vez que se recalcula el reajuste: borra las diferencias aunque el promedio haya dado igual.</summary>
+    [Parameter] public int VersionDelReajuste { get; set; }
+
     /// <summary>Lo que este informe aporta a la hoja de resumen (null si no hay diferencias calculadas).</summary>
     [Parameter] public EventCallback<ParteDelResumen?> AlCambiarLaParte { get; set; }
 
@@ -314,7 +317,7 @@
     private string? _error;
     private ElementReference _tituloDelInforme;
     private bool _enfocarInforme;
-    private (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?) _deArriba;
+    private (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?, int) _deArriba;
 
     private ResultadoDeIntereses? _intereses;
     private string? _errorDeIntereses;
@@ -326,7 +329,7 @@
     // Un nuevo cálculo arriba cambia el reclamado o el percibido: el resultado anterior ya no corresponde.
     protected override void OnParametersSet()
     {
-        var deArriba = (PromedioReajustado, Detalle, Percibido);
+        var deArriba = (PromedioReajustado, Detalle, Percibido, VersionDelReajuste);
         if (deArriba != _deArriba)
         {
             _deArriba = deArriba;

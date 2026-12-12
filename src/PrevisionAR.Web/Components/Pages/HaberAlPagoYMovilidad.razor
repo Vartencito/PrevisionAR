@@ -122,7 +122,7 @@
     var h = r.PrimerMes;
     <article class="informe" aria-labelledby="titulo-informe-haber">
         <header>
-            <h2 id="titulo-informe-haber" tabindex="-1" @ref="_tituloDelInforme">@(Anexo is null ? "" : $"Anexo {Anexo} – ")Haber al pago y movilidad</h2>
+            <h2 id="titulo-informe-haber" tabindex="-1" @ref="_tituloDelInforme">@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.HaberAlPago, Anexo)</h2>
             <p>Primer mes @r.Datos.PrimerMes!.Value.ToString("MM/yyyy") · Zona austral: @(r.Datos.ZonaAustral == true ? "sí" : "no") · Fichas @h.Regla@(r.Movilidad is { } m0 ? $" y {m0.Regla}" : "") · @SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)</p>
         </header>
 
