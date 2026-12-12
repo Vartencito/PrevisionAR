@@ -4,6 +4,8 @@
 @using PrevisionAR.Web.ValoresOficiales
 @inject SeriesParaReajusteCargadas Series
 @inject TasasDeInteresCargadas Tasas
+@inject MemoriaDeLaPantalla Memoria
+@implements IDisposable
 
 @* Ficha R014 (diseño: docs/conocimiento/diseno-pantalla-del-reajuste.md). Solo traslada lo elegido por el abogado al
    motor y muestra lo que devuelve: no elige índices, tramos, corte ni tope. *@
@@ -299,10 +301,10 @@
     private bool _precargado;
     private int? _lecturaParaLasDiferencias;
 
-    private readonly DatosDelReajusteEnEdicion _datos = new();
+    private DatosDelReajusteEnEdicion _datos = new();
 
     // Las elecciones de "Haber reclamado y diferencias" viven acá: ese bloque se rearma cada vez que se recalcula el reajuste.
-    private readonly DatosDeLasDiferenciasEnEdicion _eleccionesDeDiferencias = new();
+    private DatosDeLasDiferenciasEnEdicion _eleccionesDeDiferencias = new();
     private int _versionDelReajuste;
     private readonly Dictionary<TramoDeLaCadenaEnEdicion, ElementReference> _selects = [];
     private ElementReference _botonAgregar;
@@ -320,6 +322,24 @@
 
     /// <summary>Lo elegido al calcular, para que el informe no cambie si después se tocan los campos.</summary>
     private sealed record CopiaDeLosDatos(DateOnly? MesDeAdquisicion, CorteDeDecimales? Corte, bool? AplicarTope, IReadOnlyList<TramoDeLaCadenaEnEdicion> Tramos);
+
+    // Estado del bloque para volver de otra pestaña sin perderlo (MemoriaDeLaPantalla).
+    private sealed record EstadoDelReajuste(int? UltimaLectura, bool PrecargaPendiente, bool Precargado, int? LecturaParaLasDiferencias,
+        DatosDelReajusteEnEdicion Datos, DatosDeLasDiferenciasEnEdicion Elecciones, int Version, ReajusteCalculado? Resultado,
+        CopiaDeLosDatos? Calculado, IReadOnlyList<string> Avisos, ResultadoDelPromedio? PromedioDeArriba, decimal? TopeDeArriba);
+
+    protected override void OnInitialized()
+    {
+        if (Memoria.Recuperar<EstadoDelReajuste>() is { } e)
+        {
+            (_ultimaLectura, _precargaPendiente, _precargado, _lecturaParaLasDiferencias) = (e.UltimaLectura, e.PrecargaPendiente, e.Precargado, e.LecturaParaLasDiferencias);
+            (_datos, _eleccionesDeDiferencias, _versionDelReajuste, _resultado, _calculado, _avisos, _promedioDeArriba, _topeDeArriba) =
+                (e.Datos, e.Elecciones, e.Version, e.Resultado, e.Calculado, e.Avisos, e.PromedioDeArriba, e.TopeDeArriba);
+        }
+    }
+
+    public void Dispose() => Memoria.Guardar(new EstadoDelReajuste(_ultimaLectura, _precargaPendiente, _precargado, _lecturaParaLasDiferencias,
+        _datos, _eleccionesDeDiferencias, _versionDelReajuste, _resultado, _calculado, _avisos, _promedioDeArriba, _topeDeArriba));
 
     // Un nuevo promedio arriba (u otro tope) cambia las remuneraciones: el reajuste anterior ya no corresponde.
     protected override async Task OnParametersSetAsync()

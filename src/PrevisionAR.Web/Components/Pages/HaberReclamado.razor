@@ -4,6 +4,8 @@
 @using PrevisionAR.Web.ValoresOficiales
 @inject ValoresOficialesCargados ValoresOficiales
 @inject TasasDeInteresCargadas Tasas
+@inject MemoriaDeLaPantalla Memoria
+@implements IDisposable
 
 @* Ficha R015 (diseño: docs/conocimiento/diseno-diferencias-del-reajuste.md). Solo traslada lo elegido por el abogado al
    motor y muestra lo que devuelve: no elige el criterio del haber máximo, el proporcional ni la obra social. *@
@@ -337,6 +339,24 @@
     private bool _enfocarIntereses;
 
     private string? FaltaDeArriba => DiferenciasDelReajuste.FaltaDeArriba(Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla);
+
+    // Estado del bloque para volver de otra pestaña sin perderlo (MemoriaDeLaPantalla). Este bloque también se rearma
+    // con cada reajuste: lo que recupera se borra solo si lo de arriba cambió (_deArriba), como siempre.
+    private sealed record EstadoDeLasDiferencias(DiferenciasCalculadas? Resultado, string? Error, ResultadoDeIntereses? Intereses,
+        string? ErrorDeIntereses, (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?, int) DeArriba,
+        (DiferenciasCalculadas?, ResultadoDeIntereses?) ParteAvisada);
+
+    protected override void OnInitialized()
+    {
+        if (Memoria.Recuperar<EstadoDeLasDiferencias>() is { } e)
+        {
+            (_resultado, _error, _intereses, _errorDeIntereses, _deArriba, _parteAvisada) =
+                (e.Resultado, e.Error, e.Intereses, e.ErrorDeIntereses, e.DeArriba, e.ParteAvisada);
+        }
+    }
+
+    public void Dispose() =>
+        Memoria.Guardar(new EstadoDeLasDiferencias(_resultado, _error, _intereses, _errorDeIntereses, _deArriba, _parteAvisada));
 
     // Un nuevo cálculo arriba cambia el reclamado o el percibido: el resultado anterior ya no corresponde.
     protected override void OnParametersSet()
