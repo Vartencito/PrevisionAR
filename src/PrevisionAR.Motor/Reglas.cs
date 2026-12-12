@@ -34,4 +34,7 @@ public static class Reglas
 
     /// <summary>R014 — Reajuste: remuneraciones actualizadas con una cadena de índices elegida por el abogado.</summary>
     public const string ReajusteConCadenaDeIndices = "R014";
+
+    /// <summary>R015 — Diferencias de haberes: haber reclamado contra haber percibido, mes a mes (capital).</summary>
+    public const string DiferenciasDeHaberes = "R015";
 }

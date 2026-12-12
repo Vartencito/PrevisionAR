@@ -129,4 +129,24 @@ public class MovilidadDelHaberTests
         Assert.Equal("hasta 03/2030 (Res. ficticia 3/2030)", r.VersionDeLaTabla);
         Assert.Equal("Res. ficticia 2/2030", r.Meses[1].Valores.Norma);
     }
+
+    private static readonly decimal[] DescuentosConMaximoBajo = [300_000m, 380_000m, 468_000m];
+    private static readonly decimal[] SinDescuentos = [0m, 0m, 0m];
+
+    [Theory]
+    [InlineData(true, 500_000, 500_000, 500_000)]
+    [InlineData(false, 800_000, 880_000, 968_000)]
+    public void Calcular_ConOSinElHaberMaximo_UsaR012ConEsaEleccion(bool aplicarHaberMaximo, int enero, int febrero, int marzo)
+    {
+        // Caso 8 (Criterio 9): la tabla del caso 1 con máximo 500.000.
+        var conMaximoBajo = new TablaDeValoresMensuales(
+            [Mes(1, 0m, 100_000m) with { HaberMaximo = 500_000m }, Mes(2, 10m, 110_000m) with { HaberMaximo = 500_000m },
+             Mes(3, 10m, 121_000m) with { HaberMaximo = 500_000m }]);
+        var datos = new DatosDeMovilidad(300_000m, 400_000m, 2030, 1, 2030, 3, ZonaAustral: false) { AplicarHaberMaximo = aplicarHaberMaximo };
+
+        var r = MovilidadDelHaber.Calcular(datos, conMaximoBajo);
+
+        Assert.Equal(new decimal[] { enero, febrero, marzo }, r.Meses.Select(m => m.Haber.HaberAntesDeObraSocial));
+        Assert.Equal(aplicarHaberMaximo ? DescuentosConMaximoBajo : SinDescuentos, r.Meses.Select(m => m.Haber.DescuentoTopeMaximo));
+    }
 }
