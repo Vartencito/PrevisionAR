@@ -61,10 +61,12 @@ Las fechas suponen 10 h por semana y **no incluyen esperas del abogado**: si una
 2. Al terminar, `/cierre-de-sesion`: commits con "Closes #N", CI en verde, estado regenerado y resumen de lo que le toca al responsable.
 3. Tareas nuevas que aparezcan → issue nuevo con versión y tamaño.
 
-**Valores oficiales de cada mes (ADR 0023, la IA sola):**
-1. Cuando ANSES publica la resolución de movilidad del mes (suele salir a fin del mes anterior), se abre el issue "Valores oficiales MM/AAAA".
-2. El agente `investigador-previsional` agrega una fila a `src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv` desde la fuente oficial, con norma y link, y la suma a `docs/conocimiento/valores-oficiales-mensuales.md`.
-3. Con el CI en verde (validación y control de la movilidad, ficha R010), el `revisor-de-codigo` compara la fila con la resolución. Después se publica una versión de parche y la actualización automática la lleva a los abogados.
+**Valores oficiales de cada mes (ADR 0023 y 0024, automático con la IA de respaldo):**
+1. Con el interruptor prendido (variable del repositorio `CARGA_AUTOMATICA_DE_VALORES` = `si`, y una sola vez la opción de GitHub Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"), el flujo **Valores oficiales** (`.github/workflows/valores-oficiales.yml`) lee el Boletín Oficial los lunes y jueves. Si encuentra la resolución de ANSES del mes siguiente y todos los controles cierran (números = letras, cada importe sigue a la movilidad, tests de la Web en verde), abre un PR con la fila nueva y dispara el CI.
+2. La IA revisa ese PR contra la resolución (ADR 0010), lo mergea y suma la fila a `docs/conocimiento/valores-oficiales-mensuales.md`. Después se publica una versión de parche y la actualización automática la lleva a los abogados.
+3. Si algo no cierra (números distintos de las letras, un importe que no sigue a la movilidad, el mes ya empezó y no apareció la resolución, o el Boletín no responde), el flujo abre el issue "Valores oficiales: la carga automática necesita revisión" y no carga lo que no cerró. Si el flujo falla, abre "Valores oficiales: el flujo automático falló": el agente `investigador-previsional` carga la fila a mano desde la fuente oficial, como antes.
+4. Si sale una disposición nueva de índices de la Subsecretaría de Seguridad Social, el flujo abre el issue "Índices de actualización: Disp. SSSS N/AAAA" y se sigue la rutina trimestral del ADR 0024 (se transcribe lo impreso del anexo).
+5. Con el interruptor apagado, todo esto lo hace la IA a mano, igual que antes.
 
 **Repaso semanal (15 minutos, el responsable con la IA):**
 1. Leer el estado: ¿qué se cerró?, ¿qué está bloqueado?

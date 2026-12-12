@@ -22,7 +22,7 @@ Cada mes ANSES publica una resolución con los importes que cambian por la movil
 ## Vigencia
 
 - Desde 07/2024 (primera resolución con movilidad mensual) hasta la última resolución cargada. Los meses anteriores se suman con el mismo formato si un abogado los necesita.
-- Se agrega **una fila por mes** cuando ANSES publica la resolución (rutina mensual, ADR 0023, decisión 4).
+- Se agrega **una fila por mes** cuando ANSES publica la resolución (rutina mensual, ADR 0023, decisión 4). Desde el 12/12/2026 la fila la puede proponer sola el flujo **Valores oficiales** (ADR 0024, PR 8), que la lee del Boletín Oficial y la controla; ver `docs/plan-del-proyecto.md`.
 
 ## Modificaciones
 

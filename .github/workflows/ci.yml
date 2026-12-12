@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Lo dispara el flujo "Valores oficiales" sobre la rama de su PR: los PR que abre el token de GitHub no disparan
+  # pull_request, pero sí workflow_dispatch (ADR 0024, PR 8).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +21,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      - name: Pruebas del lector del Boletín Oficial (herramientas, sin red)
+        run: python3 -m unittest discover -s herramientas/pruebas
 
       - name: Restaurar paquetes
         run: dotnet restore

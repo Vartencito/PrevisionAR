@@ -368,7 +368,7 @@ día (`arquitectura.md`, `roadmap-tecnico.md`, `CLAUDE.md`, `guia-de-uso.md`).
 | 5 | Pantalla tipo anexo de BlueCorp: parámetros, tabla mes a mes editable con columna PRPA y diferencia, índice manual. Diseño previo con `disenador-ux-ui` | M |
 | 6 | Ficha R005 con criterios (PBU, PC, PAP y los descuentos que muestre el caso) contra CD-001, y su regla. **En curso:** la PC y la PAP ya las calcula R007; el paso siguiente quedó en la ficha nueva **R012** (haber mínimo, zona austral y haber máximo), que da 3.290.635,18 en CD-001 igual que ANSES. Falta la obra social (REA-10). Movilidad mes a mes: ficha **R013**, igual al informe de referencia de CD-001 en los 11 meses de 2026. Pantalla "Haber al pago y movilidad" en Control del detalle (diseño en `docs/conocimiento/diseno-pantalla-del-haber.md`) | M-L |
 | 7 | Informe impreso estilo BlueCorp (ajuste 4) | M |
-| 8 | Flujo programado de carga automática con interruptor (ajuste 3) y rutina en `docs/plan-del-proyecto.md` | M |
+| 8 | Flujo programado de carga automática con interruptor (ajuste 3) y rutina en `docs/plan-del-proyecto.md`. **Hecho** (12/12/2026): `herramientas/valores_oficiales.py` lee la resolución mensual de ANSES directo del Boletín Oficial (sin la página secundaria: números contra letras y contra la movilidad del mes anterior) y abre el PR; las disposiciones de índices abren un issue porque su anexo es un PDF y se carga lo impreso | M |
 | 9 | Reajuste del haber con un índice elegido (ficha propia) | a definir |
 
 Después, si los abogados lo piden: comparar variantes lado a lado (las combinaciones de parámetros con su promedio

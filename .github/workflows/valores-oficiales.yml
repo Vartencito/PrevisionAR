@@ -1,0 +1,145 @@
+# Carga automática de valores oficiales nuevos (ADR 0024, decisión 3 y PR 8).
+#
+# Dos veces por semana lee el Boletín Oficial:
+# - Resolución mensual de ANSES (R010): si la encuentra y todos los controles cierran (números = letras y cada importe
+#   sigue a la movilidad), abre un PR con la fila nueva del CSV. El PR pasa por el CI y la revisión de siempre; al
+#   mergearlo, la versión siguiente la reparte la actualización automática (ADR 0015).
+# - Disposición nueva de la Subsecretaría de Seguridad Social (índices, R011): abre un issue para transcribir el anexo.
+# - Si algo no cierra: abre un issue y no carga nada (regla 1: el dato vale por la fuente oficial).
+#
+# INTERRUPTOR: variable del repositorio CARGA_AUTOMATICA_DE_VALORES. Con "si" corre; con cualquier otro valor (o sin
+# la variable) no hace nada. Se cambia en GitHub → Settings → Secrets and variables → Actions → Variables.
+# Para que pueda abrir el PR hace falta además, una vez: Settings → Actions → General → "Allow GitHub Actions to create
+# and approve pull requests". El token (GH_TOKEN) se da solo a los pasos que usan gh, no al que lee la web.
+name: Valores oficiales
+
+on:
+  schedule:
+    - cron: '0 12 * * 1,4'   # lunes y jueves, 9:00 de Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency: valores-oficiales
+
+jobs:
+  buscar:
+    if: vars.CARGA_AUTOMATICA_DE_VALORES == 'si'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pruebas del lector del Boletín
+        run: python3 -m unittest discover -s herramientas/pruebas
+
+      - name: Buscar valores nuevos en el Boletín Oficial
+        run: |
+          python3 herramientas/valores_oficiales.py --escribir > resultado.json
+          cat resultado.json
+
+      - name: Avisar los problemas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(jq '.problemas | length' resultado.json)" -gt 0 ]; then
+            titulo="Valores oficiales: la carga automática necesita revisión"
+            if [ -z "$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[].number')" ]; then
+              {
+                echo "El flujo **Valores oficiales** leyó el Boletín Oficial y algo no cerró. Lo que no cerró no se cargó."
+                echo
+                jq -r '.problemas[] | "- " + .' resultado.json
+                echo
+                echo "Revisar contra la resolución y cargar a mano si corresponde (rutina de R010)."
+              } > cuerpo.md
+              gh issue create --title "$titulo" --body-file cuerpo.md
+            fi
+          fi
+
+      - name: Avisar disposiciones nuevas de índices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -c '.disposiciones_nuevas[]' resultado.json | while read -r d; do
+            norma=$(echo "$d" | jq -r .norma)
+            titulo="Índices de actualización: $norma"
+            if [ -z "$(gh issue list --state all --search "in:title \"$norma\"" --json number --jq '.[].number')" ]; then
+              {
+                echo "Salió en el Boletín Oficial del $(echo "$d" | jq -r .fecha): $(echo "$d" | jq -r .fuente)"
+                echo
+                echo "Transcribir lo impreso del anexo y agregar la disposición (rutina trimestral del ADR 0024, ficha R011)."
+              } > cuerpo.md
+              gh issue create --title "$titulo" --body-file cuerpo.md
+            fi
+          done
+
+      - name: ¿Hay filas nuevas sin PR?
+        id: nuevas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv; then
+            echo "Sin valores nuevos."
+            echo "abrir=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rama="valores-oficiales/$(jq -r '.filas_nuevas[-1].mes' resultado.json)"
+          echo "rama=$rama" >> "$GITHUB_OUTPUT"
+          if [ -n "$(gh pr list --head "$rama" --state all --json number --jq '.[].number')" ]; then
+            echo "Ya hay un PR para $rama: no se repite."
+            echo "abrir=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "abrir=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.nuevas.outputs.abrir == 'si'
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Controlar el CSV con los tests de la Web
+        if: steps.nuevas.outputs.abrir == 'si'
+        # Los tests de la Web controlan el CSV completo (R010, criterio 7) antes de proponer nada.
+        run: dotnet test --configuration Release
+
+      - name: Abrir el PR con las filas nuevas
+        if: steps.nuevas.outputs.abrir == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMA: ${{ steps.nuevas.outputs.rama }}
+        run: |
+          meses=$(jq -r '[.filas_nuevas[].mes] | join(", ")' resultado.json)
+          normas=$(jq -r '[.filas_nuevas[].norma] | join(", ")' resultado.json)
+          # Si una corrida anterior subió la rama pero no pudo abrir el PR, se reusa la rama.
+          if ! git ls-remote --exit-code --heads origin "$RAMA" > /dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$RAMA"
+            git add src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv
+            git commit -m "Agrega los valores oficiales de $meses ($normas)"
+            git push -u origin "$RAMA"
+          fi
+          {
+            echo "Carga automática (ADR 0024, PR 8) de **$meses**, leída del Boletín Oficial:"
+            echo
+            jq -r '.filas_nuevas[] | "- \(.mes): movilidad \(.movilidad) %, haber mínimo \(.haber_minimo), máximo \(.haber_maximo), PBU \(.pbu), bases \(.base_imponible_minima) y \(.base_imponible_maxima) — [\(.norma)](\(.fuente))"' resultado.json
+            echo
+            echo "Controles que pasaron: cada importe en números coincide con el escrito en letras; cada importe es el del mes anterior por la movilidad (2 centavos de margen); tests de la Web en verde."
+            echo
+            echo "Falta: revisión delegada contra la resolución (ADR 0010) y merge."
+          } > cuerpo.md
+          gh pr create --title "Valores oficiales de $meses ($normas)" --body-file cuerpo.md --base main --head "$RAMA"
+          gh workflow run ci.yml --ref "$RAMA"
+
+      - name: Avisar si el flujo falló
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Valores oficiales: el flujo automático falló"
+          if [ -z "$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$titulo" --body "Falló la corrida ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Revisar el registro; mientras tanto, cargar los valores a mano (rutina de R010)."
+          fi

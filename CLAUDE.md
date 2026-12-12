@@ -91,8 +91,10 @@ instalador/
 herramientas/
   estado_del_proyecto.py     Genera docs/estado-del-proyecto.md desde GitHub
   generar_icono.py           Genera icono.ico, favicon.ico e icono-256.png desde wwwroot/icono.svg
+  valores_oficiales.py       Lee del Boletín Oficial los valores mensuales nuevos de ANSES (lo usa valores-oficiales.yml; pruebas en pruebas/)
 .github/
   workflows/ci.yml           Compila y corre tests en cada push y PR
+  workflows/valores-oficiales.yml  Carga automática de valores oficiales, con interruptor (ADR 0024, PR 8)
   workflows/release.yml      Arma zip + instalador al subir una etiqueta v* (ADR 0009 y 0013); en PRs del instalador solo arma y prueba
   dependabot.yml             Actualizaciones mensuales de dependencias
 ```
