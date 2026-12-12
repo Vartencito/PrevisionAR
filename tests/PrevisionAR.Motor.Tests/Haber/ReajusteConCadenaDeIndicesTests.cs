@@ -3,8 +3,8 @@ using PrevisionAR.Motor.Haber;
 namespace PrevisionAR.Motor.Tests.Haber;
 
 /// <summary>
-/// Reajuste con una cadena de índices (ficha R014), con las series ficticias de la ficha. El caso 12 (CD-001) espera la
-/// movilidad 2009-2024 (REA-6).
+/// Reajuste con una cadena de índices (ficha R014), con las series ficticias de la ficha y el caso 12 de CD-001 con datos
+/// oficiales (docs/conocimiento/series-para-reajuste/).
 /// </summary>
 public class ReajusteConCadenaDeIndicesTests
 {
@@ -219,5 +219,48 @@ public class ReajusteConCadenaDeIndicesTests
 
         Assert.NotNull(meses[0].Motivo);
         Assert.Equal(1m, meses[1].Coeficiente);
+    }
+
+    /// <summary>
+    /// Movilidad 01/2016 a 12/2019 de movilidad-2009-2024.csv (Res. ANSES 28/2016, 298/2016, 34-E/2017, 176-E/2017 y
+    /// Res. SSS 2-E/2018, 6/2018, 10/2018, 2/2018, 4/2019, 8/2019, 12/2019, 27/2019). Para 12/2015 alcanza desde 01/2016:
+    /// la base 100 queda en 12/2015 y los meses anteriores no cambian el cociente.
+    /// </summary>
+    private static readonly SerieParaReajuste Movilidad2016a2019 = new(
+        "Movilidad",
+        new Dictionary<(int, int), decimal>
+        {
+            [(2016, 3)] = 0.1535m, [(2016, 9)] = 0.1416m, [(2017, 3)] = 0.1296m, [(2017, 9)] = 0.1332m,
+            [(2018, 3)] = 0.0571m, [(2018, 6)] = 0.0569m, [(2018, 9)] = 0.0668m, [(2018, 12)] = 0.0778m,
+            [(2019, 3)] = 0.1183m, [(2019, 6)] = 0.1074m, [(2019, 9)] = 0.1222m, [(2019, 12)] = 0.0874m,
+        }.Concat(Enumerable.Range(0, 48)
+                .Select(i => (2016 + i / 12, i % 12 + 1))
+                .Where(m => m is not ((2016, 3) or (2016, 9) or (2017, 3) or (2017, 9) or (2018, 3) or (2018, 6) or (2018, 9)
+                    or (2018, 12) or (2019, 3) or (2019, 6) or (2019, 9) or (2019, 12)))
+                .Select(m => KeyValuePair.Create(m, 0m)))
+            .ToDictionary(),
+        SonPorcentajes: true);
+
+    [Theory]
+    [InlineData("49574.33", "108.672655")] // RIPTE 12/2019 del PDF oficial de septiembre de 2026
+    [InlineData("49574.34", "108.672633")] // el mismo mes con un centavo más: da exacto el informe de referencia
+    public void Calcular_Cd001_CoeficienteDe122015ComoElInformeDeReferencia(string ripte122019, string esperado)
+    {
+        // Caso 12 (Criterios 2 y 3): ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026 (adquisición).
+        // El ISBIC no interviene en 12/2015: va vacío. RIPTE 01/2026 = 1.646.344,54 (ripte.csv).
+        var invariante = System.Globalization.CultureInfo.InvariantCulture;
+        var isbic = new SerieParaReajuste("ISBIC", new Dictionary<(int, int), decimal>());
+        var ripte = new SerieParaReajuste("RIPTE", new Dictionary<(int, int), decimal>
+        {
+            [(2019, 12)] = decimal.Parse(ripte122019, invariante),
+            [(2026, 1)] = 1_646_344.54m,
+        });
+
+        var mes = Assert.Single(ReajusteConCadenaDeIndices.Calcular(new DatosDeReajuste(
+            2026, 1, CorteDeDecimales.SinCortar, [new(isbic, 2009, 2), new(Movilidad2016a2019, 2019, 12), new(ripte, 2026, 1)],
+            [new RemuneracionAReajustar(2015, 12, 1m)])).Meses);
+
+        Assert.Equal(decimal.Parse(esperado, invariante), Math.Round(mes.Coeficiente!.Value, 6, MidpointRounding.AwayFromZero));
+        Assert.Equal("Movilidad 12/2015 a 12/2019; RIPTE 12/2019 a 01/2026", mes.Tramos);
     }
 }
