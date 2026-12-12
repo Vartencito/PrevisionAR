@@ -137,6 +137,7 @@ builder.Services.AddSingleton(valoresOficiales);
 // Serie de índices de actualización de remuneraciones (ficha R011, ADR 0024), embebida en el programa.
 var indices = CargaDeIndices.DelPrograma();
 builder.Services.AddSingleton(indices);
+builder.Services.AddSingleton(CargaDeSeriesParaReajuste.DelPrograma(valoresOficiales.Tabla));
 
 var app = builder.Build();
 
