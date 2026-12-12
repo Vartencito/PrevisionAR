@@ -65,5 +65,8 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R007 — Control del detalle del beneficio: recalcular PC y PAP (implementada, con pantalla propia; revisada según el ADR 0010; falta validar con previsionalista)
 - [ ] R008 — Aviso de posible régimen diferencial o especial (implementada; revisada según el ADR 0010; falta validar con previsionalista)
 - [ ] R009 — Promedio de las 120 remuneraciones actualizadas, para probar el cálculo de ANSES (implementada, en la pantalla "Control del detalle del beneficio"; revisada según el ADR 0010; falta validar con previsionalista)
+- [ ] R010 — Valores mensuales de ANSES: movilidad, haber mínimo y máximo, PBU y bases imponibles (datos 07/2024 a 12/2026 en el programa; revisada según el ADR 0010)
+- [ ] R011 — Actualización de las remuneraciones con el índice oficial (serie y lectura verificada del PRPA hechas; falta la regla mes a mes)
+- [ ] R012 — Haber mensual al pago: mínimo, zona austral y haber máximo (implementada en el motor; la obra social espera la pregunta REA-10)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.

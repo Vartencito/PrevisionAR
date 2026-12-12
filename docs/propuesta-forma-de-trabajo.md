@@ -107,3 +107,35 @@ Lo que **no** conviene que hagas: revisar código línea por línea (para eso es
 3. Los comandos `/inicio-de-sesion` y `/cierre-de-sesion` (ya creados en `.claude/commands/`; si no los querés, se borran).
 
 Con tu "sí", la IA actualiza `CLAUDE.md`, `docs/plan-del-proyecto.md` y unifica las preguntas en un solo archivo.
+
+## 7. Revisión de la forma de trabajar con IA (12/12/2026)
+
+Pedido del responsable: revisar agentes, comandos y reglas para trabajar con más eficiencia, calidad y sencillez.
+
+**Lo que funciona y se queda igual:** los cuatro agentes (el revisor encontró problemas graves reales en los PR #117 y
+#119), la regla "sin ficha no hay código", las cuatro capas de tests y el flujo de PR con merge de la IA (ADR 0010).
+La IA del producto (`PrevisionAR.Asistente`, ADR 0014, 0017 y 0019) tampoco necesita cambios.
+
+**Cambios hechos (sin riesgo, solo texto):**
+
+- `/implementar-ficha`: rama propia y PR con squash merge (como se trabaja desde el ADR 0010), y el avance ya no se
+  escribe en `CLAUDE.md`, que decía lo contrario.
+- `revisor-de-codigo`: revisa también los datos mal leídos que el programa acepta sin avisar (el error más caro de la
+  lectura del PRPA) y la lista de fichas de `docs/vision.md`.
+- `investigador-previsional`: direcciones de InfoLEG y del Boletín Oficial que funcionan, y la regla de confirmar en la
+  fuente oficial todo número tomado de un programa comercial o un blog.
+- Comando nuevo `/verificar-con-pdf-real`: el procedimiento para medir el programa con un PDF real sin que nada entre
+  al repo. Hasta ahora estaba solo en la memoria de la IA.
+- `docs/vision.md`: faltaban R010, R011 y R012 en la lista de fichas.
+
+**Para decidir (sección "Requiere aprobación"):** ver la sección 8.
+
+## 8. Decisiones pendientes de la revisión del 12/12/2026
+
+1. **Alcance del MVP en `CLAUDE.md`.** Dice "fuera del MVP: cálculo del haber, OCR/IA, base de datos, reajustes", pero
+   el programa ya tiene base de casos, OCR, asistente y el haber en curso, por tu prioridad del 09/12. Una sesión nueva
+   lee eso y duda. Propuesta: reemplazar el bloque por "Alcance actual: lo de `docs/estado-del-proyecto.md` y el plan del
+   ADR 0024 (PRPA → haber como ANSES → informe → reajuste)". Toca alcance: necesita tu "sí".
+2. **Modelo de los agentes.** En esta semana se llegó al límite de uso. El revisor y el diseñador podrían correr en un
+   modelo más barato (Sonnet) y dejar el modelo mayor para la sesión principal y el investigador. Pro: rinde más el
+   límite semanal. Contra: el revisor podría encontrar menos. Propuesta: probar Sonnet en el revisor durante dos semanas.
