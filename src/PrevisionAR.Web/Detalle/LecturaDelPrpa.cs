@@ -21,6 +21,15 @@ public sealed record DatosDelPrpa(
     IReadOnlyList<string>? Avisos = null)
 {
     public IReadOnlyList<string> Avisos { get; init; } = Avisos ?? [];
+
+    /// <summary>Fecha inicial de pago, tiempo tomado, Haber Autónomos y liquidación mensual (<see cref="EncabezadoDelPrpa"/>).</summary>
+    public EncabezadoLeido? Encabezado { get; init; }
+
+    /// <summary>
+    /// El tope con el que la suma de los 120 actualizados da la "Sumatoria de Remuneraciones" impresa: el que aplicó
+    /// ANSES (puede no ser la base publicada, pregunta R009-6). Null si la suma da sin tope o no da con ninguno.
+    /// </summary>
+    public decimal? TopeDeAnses { get; init; }
 }
 
 /// <summary>
@@ -56,7 +65,8 @@ public static partial class LecturaDelPrpa
         avisos.AddRange(control?.Renglones
             .Where(c => c.Estado != EstadoDelRenglon.Verificado && c.Renglon.Arreglos.Count > 0)
             .Select(c => $"{c.Renglon.MesYAnio}, leído con arreglos (revíselo contra el PDF): {string.Join("; ", c.Renglon.Arreglos)}.") ?? []);
-        if (ControlDeLaSuma(completos, sumatoria) is { } suma)
+        var (suma, tope) = ControlDeLaSuma(completos, sumatoria);
+        if (suma is not null)
         {
             avisos.Add(suma);
         }
@@ -68,34 +78,39 @@ public static partial class LecturaDelPrpa
             haber,
             sumatoria,
             control,
-            avisos);
+            avisos)
+        {
+            Encabezado = EncabezadoDelPrpa.Extraer(todas),
+            TopeDeAnses = tope,
+        };
     }
 
     // Control barato y fuerte: la "Sumatoria de Remuneraciones" es la suma de los actualizados, con los que pasan el tope
     // limitados al tope (R009). Se busca el tope, en centavos, con el que la suma da exacta; si no hay ninguno, algo se
-    // leyó mal o falta un mes. El tope encontrado solo se informa: no se usa para calcular (pregunta R009-6).
-    private static string? ControlDeLaSuma(List<RenglonDelPrpa> completos, decimal? sumatoria)
+    // leyó mal o falta un mes. El tope encontrado se devuelve para completar el campo del tope (el abogado lo puede
+    // cambiar por la base publicada; pregunta R009-6).
+    private static (string? Aviso, decimal? Tope) ControlDeLaSuma(List<RenglonDelPrpa> completos, decimal? sumatoria)
     {
         if (sumatoria is not { } objetivo || completos.Count == 0)
         {
-            return null;
+            return (null, null);
         }
 
         var cultura = CultureInfo.GetCultureInfo("es-AR");
         var importes = completos.Select(r => r.Actualizado!.Value).Order().ToList();
         if (Centavos(importes.Sum()) == Centavos(objetivo))
         {
-            return $"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}).";
+            return ($"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}).", null);
         }
 
         if (TopeQueCierra(importes, objetivo) is { } tope)
         {
-            return $"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}) " +
-                   $"si los que pasan {tope.ToString("N2", cultura)} se toman por ese importe: es el tope que aplicó ANSES.";
+            return ($"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}) " +
+                    $"si los que pasan {tope.ToString("N2", cultura)} se toman por ese importe: es el tope que aplicó ANSES.", tope);
         }
 
-        return $"La suma de los {importes.Count} importes actualizados no da la Sumatoria de Remuneraciones del PRPA " +
-               $"({objetivo.ToString("N4", cultura)}) con ningún tope: falta un mes o hay un importe mal leído.";
+        return ($"La suma de los {importes.Count} importes actualizados no da la Sumatoria de Remuneraciones del PRPA " +
+               $"({objetivo.ToString("N4", cultura)}) con ningún tope: falta un mes o hay un importe mal leído.", null);
     }
 
     // El PRPA imprime la sumatoria cortada en centavos ("445.559.612,6400" para una suma de …612,6447).

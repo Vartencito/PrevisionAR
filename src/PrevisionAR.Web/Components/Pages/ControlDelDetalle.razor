@@ -100,7 +100,8 @@
             {
                 <text>El programa lee el PDF en esta PC (las páginas escaneadas, con el @_preferenciaDeLectura.Descripcion), completa los meses,</text>
             }
-            el Haber Rel. Dep. y la sumatoria, y calcula el promedio. Revise siempre lo leído contra el PDF: el lector
+            la fecha de solicitud, el tiempo tomado, los haberes, la liquidación y el tope, y calcula el promedio, el control
+            y el haber al pago. Revise siempre lo leído contra el PDF: el lector
             puede equivocarse o no leer algún renglón. @(_preferenciaDeLectura.UsaInternet ? "El PDF no se guarda." : "El PDF no se guarda ni sale de la PC.")
         </p>
         @if (_avanceDeLectura is not null)
@@ -193,6 +194,7 @@
         @if (Anexos.Count > 0)
         {
             <button type="button" @onclick="ExportarAExcel">Exportar el cálculo a Excel</button>
+            <button type="button" @onclick="ExportarACsv">Exportar el cálculo a CSV</button>
         }
     </section>
 
@@ -415,7 +417,7 @@
                       PcCalculada="@(_control?.Resultado.Pc?.Calculada)" PapCalculada="@(_control?.Resultado.Pap?.Calculada)"
                       PcLiquidada="_detalle.PcLiquidada" PapLiquidada="_detalle.PapLiquidada"
                       AlCambiarElResultado="hay => _hayHaber = hay" AlCalcularElHaber="haber => _haberPercibido = haber"
-                      Anexo="@NumeroDe(BloqueDelResumen.HaberAlPago)" />
+                      Anexo="@NumeroDe(BloqueDelResumen.HaberAlPago)" LeidoDelPrpa="_haberLeido" />
 
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
           Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
@@ -463,6 +465,7 @@
     private CancellationTokenSource _cancelacionDeLectura = new();
     private LectorDePaginasEscaneadas? _lector;
     private PreferenciaDeLectura _preferenciaDeLectura = PreferenciaDeLectura.PorDefecto;
+    private HaberLeidoDelPrpa? _haberLeido;
 
     // ADR 0023: valores oficiales que el abogado aceptó con "Usar". Sirven para citar la norma en el informe y para
     // avisar si después cambió la fecha; nunca se cargan solos.
@@ -602,7 +605,82 @@
             _lecturaDelPdf.Add($"Sumatoria de remuneraciones leída: {ConTodasLasCifras(sumatoria)}. Revísela.");
         }
 
+        if (datos.TopeDeAnses is { } tope)
+        {
+            _tope = tope;
+            // Como una sugerencia aceptada: el informe cita de dónde salió mientras el abogado no lo cambie.
+            _topeUsado = new SugerenciaDeValor("Tope que aplicó ANSES", tope, "tope que aplicó ANSES según la sumatoria del PRPA (pregunta R009-6)");
+            _lecturaDelPdf.Add($"Tope: se cargó el que aplicó ANSES según su propia sumatoria ({FormatoDeTexto.Pesos(tope)}). Puede cambiarlo por la base publicada (pregunta R009-6).");
+        }
+
+        CompletarConElEncabezado(datos.Encabezado);
         CalcularPromedio();
+        Controlar();
+        _haberLeido = new HaberLeidoDelPrpa(_intentosDeApertura, datos.Encabezado?.Liquidacion?.TieneZonaAustral);
+    }
+
+    // Pedido del responsable (12/12/2026): con el PRPA alcanza. Lo que trae además de los 120 meses va a los mismos campos
+    // que el abogado completaría a mano, cada dato con su aviso para revisarlo contra el PDF (ADR 0019, ajuste).
+    private void CompletarConElEncabezado(EncabezadoLeido? encabezado)
+    {
+        if (encabezado is null)
+        {
+            return;
+        }
+
+        if (encabezado.FechaInicialDePago is { } fecha)
+        {
+            _detalle.FechaDeSolicitud = fecha;
+            _lecturaDelPdf.Add($"Fecha de solicitud: se tomó la fecha inicial de pago del PRPA ({fecha:dd/MM/yyyy}), que en general es la de la solicitud. Revísela.");
+        }
+
+        if (!encabezado.HastaJunio1994.EstaVacio || !encabezado.DesdeJulio1994.EstaVacio)
+        {
+            Copiar(encabezado.HastaJunio1994, _detalle.HastaJunio1994);
+            Copiar(encabezado.DesdeJulio1994, _detalle.DesdeJulio1994);
+            _lecturaDelPdf.Add("Tiempo tomado para el cálculo: leído del PRPA. Revíselo en la tabla de arriba.");
+        }
+        else
+        {
+            _lecturaDelPdf.Add("No se encontró el tiempo tomado para el cálculo: cárguelo en la tabla de arriba.");
+        }
+
+        // "Haber Autónomos: 0,00" quiere decir que no hay aportes autónomos: el campo queda vacío, como lo dejaría el abogado.
+        _detalle.PromedioAutonomos = encabezado.HaberAutonomos is > 0m ? encabezado.HaberAutonomos : null;
+
+        if (SugerenciasDeValoresOficiales.HaberMinimo(ValoresOficiales.Tabla, _detalle.FechaDeSolicitud) is { } haberMinimo)
+        {
+            UsarHaberMinimo(haberMinimo);
+        }
+
+        if (encabezado.Liquidacion is not { } liquidacion)
+        {
+            _lecturaDelPdf.Add("No se encontró la liquidación mensual: cargue la PC y la PAP liquidadas a mano.");
+            return;
+        }
+
+        _detalle.PcLiquidada = liquidacion.Pc;
+        _detalle.PapLiquidada = liquidacion.Pap;
+        _lecturaDelPdf.Add($"Liquidación mensual leída: PBU {Importe(liquidacion.Pbu)}, PC {Importe(liquidacion.Pc)}, PAP {Importe(liquidacion.Pap)}, " +
+                           $"zona austral {(liquidacion.TieneZonaAustral ? Importe(liquidacion.ZonaAustral) : "no")}, total {Importe(liquidacion.Total)}.");
+        if (liquidacion.Completado is { } completado)
+        {
+            _lecturaDelPdf.Add($"La {completado} de la liquidación no se leyó entera: se completó con el total que imprime el PRPA. Revísela contra el PDF.");
+        }
+        else if (!liquidacion.CierraConElTotal)
+        {
+            _lecturaDelPdf.Add("Los importes de la liquidación mensual no suman el total impreso: revíselos contra el PDF.");
+        }
+    }
+
+    private static void Copiar(TiempoLeido leido, TramoEnEdicion tramo)
+    {
+        tramo.DependenciaAnios = leido.DependenciaAnios;
+        tramo.DependenciaMeses = leido.DependenciaMeses;
+        tramo.AutonomosAnios = leido.AutonomosAnios;
+        tramo.AutonomosMeses = leido.AutonomosMeses;
+        tramo.SimultaneosAnios = leido.SimultaneosAnios;
+        tramo.SimultaneosMeses = leido.SimultaneosMeses;
     }
 
     // R009: el promedio de ANSES es el "Haber Rel. Dep." que ya se cargó arriba; la Web solo traslada los datos.
@@ -673,15 +751,27 @@
 
     // Issue #87: el mismo cálculo que se imprime, con todos los decimales, en un .xlsx (ADR 0022). Se arma en memoria y
     // se descarga: el programa no lo guarda.
-    private async Task ExportarAExcel()
+    private Task ExportarAExcel() => Descargar(
+        PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(ArmarPlanilla()),
+        CalculoEnPlanilla.NombreSugerido(DateOnly.FromDateTime(DateTime.Today)),
+        PrevisionAR.Web.Planillas.EscritorDeXlsx.TipoDeContenido);
+
+    // El mismo contenido que el Excel, todas las hojas seguidas en un CSV (punto y coma, coma decimal, ADR 0022).
+    private Task ExportarACsv() => Descargar(
+        PrevisionAR.Web.Planillas.EscritorDeCsv.ABytes(PrevisionAR.Web.Planillas.EscritorDeCsv.EscribirSeguidas(ArmarPlanilla().Hojas)),
+        CalculoEnPlanilla.NombreSugeridoCsv(DateOnly.FromDateTime(DateTime.Today)),
+        "text/csv");
+
+    private PrevisionAR.Web.Planillas.Planilla ArmarPlanilla() =>
+        CalculoEnPlanilla.Armar(Anexos, FechaDelResumen, PrevisionAR.Web.Casos.VersionDeLaApp.Actual, SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla));
+
+    private async Task Descargar(byte[] contenido, string nombre, string tipo)
     {
-        var planilla = PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(CalculoEnPlanilla.Armar(Anexos, FechaDelResumen, PrevisionAR.Web.Casos.VersionDeLaApp.Actual, SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)));
         try
         {
-            using var flujo = new MemoryStream(planilla);
+            using var flujo = new MemoryStream(contenido);
             using var referencia = new DotNetStreamReference(flujo);
-            await JS.InvokeVoidAsync("descargarArchivo", CalculoEnPlanilla.NombreSugerido(DateOnly.FromDateTime(DateTime.Today)), referencia,
-                PrevisionAR.Web.Planillas.EscritorDeXlsx.TipoDeContenido);
+            await JS.InvokeVoidAsync("descargarArchivo", nombre, referencia, tipo);
         }
         catch (JSException)
         {

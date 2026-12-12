@@ -209,7 +209,7 @@ Suponga que ANSES otorgó el beneficio y el "detalle del beneficio" dice lo que 
    - Toque **Calcular las diferencias**. Con el caso del paso 5, el reajuste del ejemplo del paso 6 (sin cortar, sin tope), "No aplicarlo", proporcional Sí y obra social 6, el renglón 01/2026 da **A pagar + 325.624,71 (26/30)**, obra social **− 19.537,48** y neto **+ 306.087,23** (el informe de referencia dice 306.087,30: usa un promedio 8 centavos mayor y redondea en vez de truncar). Con "solo si la quita no supera el 15 %" todos los meses dan 0, porque la quita es del 10,25 %.
 8. **Intereses del retroactivo** (dentro del informe de diferencias, debajo de la tabla): elija la **tasa** (hoy, la tasa pasiva promedio del BCRA del Comunicado 14290; qué tasa corresponde lo fija la sentencia) y la **fecha de cierre** de la liquidación (o toque **Usar** para el último día que trae el programa), y toque **Calcular los intereses**. Cada mes gana intereses desde el mes siguiente al devengado hasta el cierre; los meses que vencen después del cierre quedan en 0. Con el ejemplo del paso 7 y cierre 31/10/2026, el renglón 01/2026 da **14,9614 %** y **45.794,93** (el informe de referencia, 45.794,95 sobre su neto de 306.087,30). Si quiere el capital solo hasta el cierre, ponga ese mes como "Calcular hasta el mes" en el paso 5.
 9. **Resumen del caso e informe impreso:** arriba de los informes aparece el **Resumen del caso**: los parámetros que eligió y una frase por resultado, cada una con el anexo de donde sale el número ("Anexo IV – Reajuste…"). Solo numera los informes que calculó. Puede escribir una carátula o referencia para el papel (no se guarda). Toque **Imprimir informe o guardar como PDF**: el resumen sale en la primera hoja y cada anexo empieza en hoja nueva. Si recalcula el reajuste, las diferencias se borran pero lo que eligió (haber máximo, proporcional, obra social, tasa y cierre) queda marcado: toque de nuevo **Calcular las diferencias**.
-10. **Exportar el cálculo a Excel:** el botón **Exportar el cálculo a Excel** (al lado de "Imprimir") descarga `calculo-AAAA-MM-DD.xlsx` con una hoja "Resumen" (los mismos parámetros y frases de la hoja de resumen) y una hoja por cada cuadro calculado: control de PC y PAP, las 120 remuneraciones con su coeficiente, haber y movilidad, reajuste, diferencias e intereses. Los importes van con **todos los decimales** que usó el programa, como números que Excel puede sumar. El programa no guarda el archivo: queda donde lo descargue. La historia laboral del caso se exporta desde **Mis casos** (planilla de casos y períodos).
+10. **Exportar el cálculo a Excel o a CSV:** el botón **Exportar el cálculo a Excel** (al lado de "Imprimir") descarga `calculo-AAAA-MM-DD.xlsx` con una hoja "Resumen" (los mismos parámetros y frases de la hoja de resumen) y una hoja por cada cuadro calculado: control de PC y PAP, las 120 remuneraciones con su coeficiente, haber y movilidad, reajuste, diferencias e intereses. Los importes van con **todos los decimales** que usó el programa, como números que Excel puede sumar. El programa no guarda el archivo: queda donde lo descargue. **Exportar el cálculo a CSV** descarga `calculo-AAAA-MM-DD.csv` con las mismas hojas, una debajo de la otra (punto y coma y coma decimal, para Excel en español). La historia laboral del caso se exporta desde **Mis casos** (planilla de casos y períodos).
 
 ### Parte 3: leer un PDF (opcional)
 
@@ -351,6 +351,15 @@ Toque **Agregar N casos a Mis casos**. Cada uno entra como caso **nuevo**: ning�
 ## 12. Controlar el detalle del beneficio
 
 Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del "detalle del beneficio" de ANSES.
+
+**La forma más rápida: abra el PRPA y listo.** En **Probar el promedio de dependencia con las 120 remuneraciones**, toque
+**Abrir el PDF del PRPA** y elíjalo (con texto o escaneado). El programa lee las 120 remuneraciones y, además, la fecha
+de solicitud (la fecha inicial de pago), el tiempo tomado, el Haber Rel. Dep. y el de autónomos, la liquidación mensual
+(PBU, PC, PAP y zona austral) y el tope que aplicó ANSES. Con eso **calcula solo** el promedio, el control de la PC y la
+PAP y el haber al pago del primer mes, y deja listos **Exportar el cálculo a Excel** y **Exportar el cálculo a CSV**.
+Cada dato leído tiene su aviso: **revíselos contra el PDF**; si corrige algo, toque el botón de calcular de esa parte.
+Si en **Configuración** eligió un modelo de visión que no se puede usar (por ejemplo, Ollama cerrado), el programa lee
+con el lector de Windows y se lo dice. Los pasos que siguen son para cargar o corregir a mano.
 
 1. En el menú, toque **Control del detalle del beneficio**.
 2. Copie del detalle:

@@ -163,6 +163,10 @@ Por construcción no hay huecos en el medio, así que esos son los únicos dos c
 **Recomendación: B, con un mismo patrón en los dos campos.** El campo sigue siendo editable; si el abogado lo cambia
 después de "Usar", el valor es suyo.
 
+**Ajuste del 12/12/2026 (pedido del responsable, ADR 0019):** al leer un PRPA, el bloque "Haber al pago y movilidad"
+carga solo la PBU, el haber mínimo y el haber máximo del mes de la solicitud, y el control carga el haber mínimo. Es la
+única excepción: cada importe queda en su campo con la misma cita que si se hubiera tocado "Usar", y el abogado lo cambia.
+
 **R007 — haber mínimo.** Junto al campo, si hay fecha de solicitud desde el 01/03/2009 (antes no hay tope que
 controlar, `ControlDelDetalle.InicioTopePc`):
 > Haber mínimo de 11/2026: $ 444.158,46 (Res. ANSES 304/2026). [Usar]
