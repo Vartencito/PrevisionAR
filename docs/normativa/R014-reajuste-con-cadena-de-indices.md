@@ -2,6 +2,9 @@
 
 - **Estado:** Borrador (ADR 0010), implementada en el motor (`Haber/ReajusteConCadenaDeIndices.cs`) el 2026-12-12, con
   los 12 casos. Convenciones A VALIDAR (REA-13), aunque el caso 12 las respalda.
+- **En pantalla:** sección "Reajuste" de Control del detalle (`Components/Pages/Reajuste.razor`), con las series
+  embebidas desde `docs/conocimiento/series-para-reajuste/`. Con CD-001 y la cadena del informe da el promedio sin tope
+  3.563.822,07 con corte "sin cortar" e ISBIC no calificado (el informe: 3.563.822,15; la diferencia sale del centavo del RIPTE 12/2019, caso 12).
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120, que recibe las actualizadas de esta regla), R007 (PC y PAP), R012 y R013
   (haber al pago y movilidad del haber reajustado).
@@ -23,12 +26,12 @@ de cada mes, para comparar el promedio reajustado con el de ANSES.
 |-----|--------|
 | Actualización de remuneraciones para el haber inicial | Ley 24.241, art. 24 inc. a) (texto Ley 26.417, art. 12) — [InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm) |
 | Qué índice corresponde a cada tramo | **Criterio judicial** (fallos citados en `fuentes-para-reajuste.md`, sección 8): lo elige el abogado, el programa no lo decide |
-| Series | RIPTE e ISBIC: PDF oficiales (`series-para-reajuste/README.md`). Movilidad: R010 desde 07/2024; antes, pendiente (REA-6) |
+| Series | RIPTE e ISBIC: PDF oficiales (`series-para-reajuste/README.md`). Movilidad: normas de cada aumento 03/2009-06/2024 (`series-para-reajuste/movilidad-2009-2024.csv`, con doble control) y R010 desde 07/2024 |
 
 ## Vigencia
 
 - Sirve para cualquier mes devengado que cubran las series de la cadena: ISBIC desde 01/1988 hasta 09/2016, RIPTE desde
-  07/1994 y la movilidad desde que esté cargada (R010 desde 07/2024; antes, REA-6). Fuera de eso, el mes queda sin
+  07/1994 y la movilidad desde 03/2009 (base 100 en 02/2009) hasta 02/2020, porque 03/2020 no tiene porcentaje (REA-14). Fuera de eso, el mes queda sin
   coeficiente (criterio 5).
 
 ## Excepciones (fuera de esta ficha)

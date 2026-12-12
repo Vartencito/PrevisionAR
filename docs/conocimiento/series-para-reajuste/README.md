@@ -173,3 +173,58 @@ El link de cada aumento está en la columna `link`. Normas marco:
 - Res. ANSES 62/2024 (haber mínimo de abril 2024, menciona el 12,5 % pero no el adelanto): [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-397818/texto).
 - Res. ANSES 36/2023, 220/2023 y 260/2022 citan, respectivamente, las Res. 27/2023, 216/2023 y 256/2022: sirvieron
   para identificar el número y se controlaron con el texto propio de cada una.
+
+## Doble control de la movilidad (12/12/2026)
+
+Hecho por otro investigador, sobre `movilidad-2009-2024.csv` tal como quedó en el commit e6fe25b.
+
+**Método.**
+
+1. **Segunda tabla independiente.** No se encontró una tabla oficial completa en formato legible: los "Indicadores
+   monetarios de la seguridad social" de la Secretaría de Seguridad Social
+   (<https://www.argentina.gob.ar/trabajo/seguridadsocial/imss>) solo muestran el último mes en la página, y sus PDF
+   no se pudieron leer con las herramientas disponibles. Se usó como fuente **secundaria** el cuadro de la Liga del
+   Consorcista, que lista cada aumento de 2009 a 2025 con su norma marco:
+   <https://ligadelconsorcista.org/noticia/cuadro-comparativo-anual-aumentos-en-jubilaciones-pensiones> (consultado el
+   12/12/2026). Ese cuadro no rotula el mes de cada aumento entre 2009 y 2023: se asignaron en orden (marzo y
+   septiembre hasta 2017; marzo, junio, septiembre y diciembre desde 2018), que es la periodicidad de la Ley 26.417 y
+   de la Ley 27.426/27.609. Para 2024 sí trae abril, mayo y junio.
+2. **Comparación mes por mes** de los 184 meses. Los meses con `0` se controlaron contra esa periodicidad legal (no
+   hay aumentos fuera de los meses que fija cada ley, salvo los de 2024, que el cuadro informa por mes).
+3. **Cada diferencia**, contra el texto oficial de la norma.
+4. **Muestra al azar contra la norma oficial** (abriendo el link de la columna `link`).
+
+**Resultado de la comparación.** 183 de 184 meses coinciden con la tabla secundaria, incluidos los tres meses
+dudosos de 2024 (27,40 %, 11,01 % y 8,83 %) y 03/2020 (la tabla también lo informa como 2,3 % más $ 1.500, sin
+porcentaje único). **Una diferencia:**
+
+- **09/2011:** el CSV dice 16,82 %; la tabla secundaria, 16,32 %. La Res. ANSES 448/2011, art. 4
+  ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-185517/texto)), dice "DIECISEIS CON OCHENTA Y DOS
+  CENTESIMOS POR CIENTO (16,82%)". **El CSV está bien; no se cambió.** La propia tabla secundaria lo confirma: su total
+  de 2011 (34,15 %) es la suma 17,33 + 16,82, así que el 16,32 es una errata de tipeo.
+
+**Muestra contra la norma oficial (13 aumentos, todos coinciden con el CSV, en letras y números):**
+
+| Mes | Norma y artículo | Valor en la norma |
+|---|---|---|
+| 09/2010 | Res. ANSES 651/2010, art. 4 | 16,90 % |
+| 09/2011 | Res. ANSES 448/2011, art. 4 | 16,82 % |
+| 03/2013 | Res. ANSES 30/2013, art. 4 | 15,18 % |
+| 03/2014 | Res. ANSES 27/2014, art. 4 | 11,31 % |
+| 09/2015 | Res. ANSES 396/2015, art. 4 | 12,49 % |
+| 03/2016 | Res. ANSES 28/2016, art. 4 | 15,35 % |
+| 06/2018 | Res. SSS 6/2018, art. 1 | 5,69 % |
+| 06/2019 | Res. SSS 8/2019, art. 1 | 10,74 % |
+| 09/2020 | Decreto 692/2020, art. 1 | 7,50 % |
+| 12/2021 | Res. ANSES 243/2021, art. 1 | 12,11 % |
+| 06/2022 | Res. ANSES 128/2022, art. 1 | 15,00 % |
+| 09/2023 | Res. ANSES 186/2023, art. 1 | 23,29 % |
+| 03/2024 | Res. ANSES 38/2024, art. 1 | 27,18 % |
+
+Además se releyó la Res. ANSES 186/2024: art. 1 (41,48 %) y art. 2 (8,83 %) y, en los considerandos, el 27,40 % de
+abril en conjunto y el 11,01 % de mayo, como dice el CSV. Todas las páginas se consultaron el 12/12/2026 en el link
+de la columna `link`.
+
+**Conclusión.** No se cambió ningún valor del CSV. Con esto se cumple el doble control del ADR 0024 para la serie de
+movilidad. Siguen abiertos, porque son criterio del abogado y no de transcripción, los meses dudosos de arriba
+(03/2020, 04/2024, 05/2024 y 06/2024).

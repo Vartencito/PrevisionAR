@@ -1200,3 +1200,32 @@ span.error::before {
         background: none;
     }
 }
+
+/* Reajuste (R014): un tramo de la cadena en una línea; baja de renglón si no entra. */
+.tramo-de-la-cadena {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--e-2) var(--e-4);
+    padding: var(--e-3) 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.tramo-de-la-cadena .numero-de-tramo {
+    min-width: 5rem;
+    font-weight: 650;
+    color: var(--titulo);
+}
+
+/* El texto de tramos es largo: que corte renglón en vez de ensanchar la tabla. */
+.tabla td.tramos-usados {
+    white-space: normal;
+    min-width: 18ch;
+    max-width: 40ch;
+}
+
+/* Fila sin coeficiente: fondo de error además del texto "Sin coeficiente:". */
+.tabla tr.sin-coeficiente td,
+.tabla tr.sin-coeficiente th {
+    background: var(--error-fondo);
+}
