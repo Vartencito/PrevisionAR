@@ -1,0 +1,80 @@
+@using PrevisionAR.Web.Detalle
+
+@* Hoja de resumen del caso (diseño: docs/conocimiento/diseno-hoja-de-resumen.md). Solo repite lo que ya calcularon los
+   anexos, con la cita de cada uno: no calcula nada. La referencia del caso no se guarda en ningún lado. *@
+@if (Anexos.Count > 0)
+{
+    <article class="informe hoja-de-resumen" aria-labelledby="titulo-resumen">
+        <header>
+            <h2 id="titulo-resumen">Resumen del caso</h2>
+            <p>Solicitud del @FechaDeSolicitud.ToString("dd/MM/yyyy") · Previsión AR versión @Version · @ValoresOficiales</p>
+        </header>
+        <p class="aviso">Versión de prueba con criterios a validar. Herramienta de apoyo: no reemplaza el criterio profesional.</p>
+
+        <div class="solo-pantalla">
+            <p>
+                <label>Carátula o referencia (opcional, no se guarda):
+                    <input type="text" maxlength="120" @bind="_referencia" aria-describedby="nota-referencia" />
+                </label>
+            </p>
+            <p class="nota" id="nota-referencia">Solo para imprimir: no se guarda con el caso y se borra al salir de esta pantalla.</p>
+        </div>
+        <p class="referencia-del-caso solo-impresion">Referencia: @(string.IsNullOrWhiteSpace(_referencia) ? "______________________________" : _referencia)</p>
+
+        @if (Anexos.SelectMany(a => a.Parte.Parametros).ToList() is { Count: > 0 } parametros)
+        {
+            <section>
+                <h3>Parámetros elegidos por el abogado</h3>
+                <table class="tabla cuadro-del-mes">
+                    <tbody>
+                        @foreach (var p in parametros)
+                        {
+                            <tr><th scope="row">@p.Nombre</th><td>@p.Valor</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        <section>
+            <h3>Resultados</h3>
+            <ol class="frases-del-resumen">
+                @foreach (var frase in Anexos.SelectMany(a => a.Frases))
+                {
+                    <li>@frase</li>
+                }
+            </ol>
+            @if (ResumenDelCaso.NoCalculado(Anexos) is { } falta)
+            {
+                <p class="nota">@falta</p>
+            }
+        </section>
+
+        <section class="a-validar">
+            <h3>Criterios todavía no confirmados</h3>
+            <ul>
+                @foreach (var a in Anexos)
+                {
+                    <li>Anexo @a.Numero: @a.Parte.CriteriosAValidar @(a.Parte.CriteriosAValidar == 1 ? "criterio" : "criterios") a validar (@(a.Parte.Fichas.Count == 1 ? "ficha" : "fichas") @string.Join(" y ", a.Parte.Fichas)).</li>
+                }
+            </ul>
+        </section>
+
+        <footer>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional.</p>
+        </footer>
+    </article>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AnexoDelResumen> Anexos { get; set; } = [];
+    [Parameter, EditorRequired] public DateOnly FechaDeSolicitud { get; set; }
+
+    /// <summary>Texto de la versión de los valores oficiales, el mismo que muestran los anexos.</summary>
+    [Parameter, EditorRequired] public string ValoresOficiales { get; set; } = "";
+
+    private static readonly string Version = PrevisionAR.Web.Casos.VersionDeLaApp.Actual;
+
+    // Solo en memoria: se pierde al salir de la pantalla (no suma datos personales al programa).
+    private string? _referencia;
+}
