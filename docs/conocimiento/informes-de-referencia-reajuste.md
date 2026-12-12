@@ -96,20 +96,22 @@ Lo que el programa **ya tiene** (con fuente oficial y pruebas):
 
 - Índice de actualización de remuneraciones de ANSES, mensual desde 1970 (R011, `indices-de-actualizacion.csv`).
 - Movilidad, haber mínimo y máximo, PBU y bases imponibles por mes, desde 07/2024 (R010, `valores-mensuales.csv`).
+- Para el reajuste (R014), en `series-para-reajuste/`: movilidad de ANSES 03/2009–06/2024, RIPTE mensual e ISBIC.
+- Tasa pasiva del BCRA (Com. 14290), diaria desde 1991, con carga automática (R016, `tasa-pasiva-bcra.csv`).
 
-Lo que **falta** para reajuste y diferencias (fuentes en `fuentes-para-reajuste.md`):
+Lo que **falta** (fuentes en `fuentes-para-reajuste.md`; actualizado el 12/12/2026):
 
-| Dato | Para qué |
-|---|---|
-| Movilidad de ANSES desde 03/2009 (hoy solo desde 07/2024) | Tramo 2009–2019 del índice del reajuste y movilidad de haberes viejos |
-| RIPTE mensual | Tramo desde 2020 del índice del reajuste |
-| ISBIC / IPI del INDEC | Tramo hasta 02/2009 (remuneraciones antiguas, otros casos) |
-| MOPRE, PBU e índice de salarios del INDEC 1995–2006 | PBU reajustada ("Marinati") |
-| SMVM por mes | Mínimo del 82 % en el reclamado |
-| Tasa pasiva BCRA (Com. 14290), diaria | Intereses del retroactivo |
-| Haber mínimo y máximo, PBU y movilidad antes de 07/2024 | Casos con cese anterior |
+| Dato | Para qué | Espera |
+|---|---|---|
+| MOPRE, PBU e índice de salarios del INDEC 1995–2006 | PBU reajustada ("Marinati") | REA-3, REA-7 y REA-9 |
+| SMVM por mes | Mínimo del 82 % en el reclamado | Que un abogado lo pida |
+| Haber mínimo y máximo, PBU y bases antes de 07/2024 | Casos con cese anterior | Que un abogado lo pida (ficha R010, Vigencia) |
+| Movilidad de 03/2020 y 04–06/2024 | Filas dudosas de la serie de movilidad | REA-14 y REA-15 |
 
 ## Qué sigue (propuesta, en el orden del ADR 0024)
+
+**Estado al 12/12/2026:** los pasos 2 a 6 están programados (R012 a R016, hoja de resumen, Excel del cálculo y carga
+automática); el 1 (R005) espera las respuestas del abogado. Lo pendiente de cada uno está en `hoja-reunion-v0.5.md`.
 
 1. **R005 – Haber inicial (PBU, PC, PAP)** con zona austral, art. 9 inc. 3 y obra social como liquida ANSES. Objetivo:
    3.109.650,25 de CD-001 al centavo. Antes hay que contestar la pregunta de obra social.
