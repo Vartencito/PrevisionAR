@@ -31,4 +31,7 @@ public static class Reglas
 
     /// <summary>R013 — Movilidad mensual del haber.</summary>
     public const string MovilidadDelHaber = "R013";
+
+    /// <summary>R014 — Reajuste: remuneraciones actualizadas con una cadena de índices elegida por el abogado.</summary>
+    public const string ReajusteConCadenaDeIndices = "R014";
 }
