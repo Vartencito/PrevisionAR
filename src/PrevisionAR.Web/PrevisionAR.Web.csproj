@@ -22,6 +22,7 @@
     <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/ripte.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.ripte.csv" />
     <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/isbic.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.isbic.csv" />
     <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/movilidad-2009-2024.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.movilidad-2009-2024.csv" />
+    <EmbeddedResource Include="../../docs/conocimiento/series-para-reajuste/tasa-pasiva-bcra.csv" LogicalName="PrevisionAR.Web.ValoresOficiales.tasa-pasiva-bcra.csv" />
   </ItemGroup>
 
   <PropertyGroup>
