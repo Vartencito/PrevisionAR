@@ -1,6 +1,6 @@
 # R011 — Actualización de las remuneraciones con el índice oficial
 
-- **Estado:** Borrador revisado (ADR 0010), 2026-12-09. En curso: hechos la serie (`Motor/ValoresOficiales/SerieDeIndices`) y sus datos (`Web/ValoresOficiales/indices-de-actualizacion.csv` y `disposiciones-de-indices.csv`, PR 1 y 2 del ADR 0024); faltan la regla de actualización mes a mes y la pantalla. Del formato del ADR se dejó afuera `primer_mes` (cada disposición agrega un trimestre y se controla así); `boletin_oficial` es informativa.
+- **Estado:** Borrador revisado (ADR 0010), 2026-12-09 — **implementada** en el motor el 2026-12-12: la serie (`Motor/ValoresOficiales/SerieDeIndices`), sus datos (`Web/ValoresOficiales/indices-de-actualizacion.csv` y `disposiciones-de-indices.csv`, PR 1 y 2 del ADR 0024) y la regla mes a mes (`Motor/Haber/ActualizacionDeRemuneraciones`). Falta la pantalla. Del formato del ADR se dejó afuera `primer_mes` (cada disposición agrega un trimestre y se controla así); `boletin_oficial` es informativa.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120), que recibe las actualizadas que produce esta regla. R010 (valores mensuales), para el tope.
 - **Decisión de arquitectura:** ADR 0024 (aceptado el 2026-12-09).
@@ -52,9 +52,12 @@ El PRPA trae cada remuneración con su importe actualizado, pero no el coeficien
    nombre de la disposición. Si no lo carga, no hay coeficientes: nunca se usa el índice de otro mes.
 5. El abogado puede cargar el **coeficiente** de un mes; pisa el de la serie en ese mes.
 6. Si el renglón trae el **actualizado del PRPA**, se muestra la diferencia con el calculado. El abogado puede pedir
-   que se use el del PRPA en ese mes.
-7. Cada actualizada dice de dónde salió: serie oficial (con la disposición), índice cargado por el abogado, coeficiente
-   cargado por el abogado o PRPA tal cual.
+   que se use el del PRPA en ese mes (si es mayor que cero); esa opción gana sobre un coeficiente cargado en el mismo mes.
+7. Cada actualizada dice de dónde salió: serie oficial (con la disposición de cuyo anexo sale la serie, la última
+   cargada), índice cargado por el abogado, coeficiente cargado por el abogado o PRPA tal cual. Un índice o un
+   coeficiente cargado en cero o negativo, o un índice sin disposición, no se usa y se dice por qué. Un índice cargado para
+   un mes que la serie ya tiene no se usa (nunca pisa el oficial). Un mes o año imposible, en un renglón o en el mes
+   del índice, no se actualiza y se dice por qué.
 8. La serie sabe qué disposición alcanza a una fecha de cese y cuál a una fecha de solicitud, según el art. 1 de cada
    una. No decide cuál de las dos fechas usar.
 
