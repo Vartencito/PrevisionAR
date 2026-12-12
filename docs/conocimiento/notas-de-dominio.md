@@ -94,7 +94,7 @@ Detalle, links y tabla resumen en `fuentes-para-reajuste.md`. Las dudas están e
 
 - **RIPTE:** un PDF mensual de la Subsecretaría de Seguridad Social, desde 07/1994. La API de datos.gob.ar es una copia secundaria y tuvo un mes mal cargado (08/2026), así que hay que controlarla contra el PDF.
 - **ISBIC:** serie cerrada (01/1988 a 09/2016), en PDF oficial, con una columna para personal calificado y otra para no calificado.
-- **Movilidad 03/2009 a 06/2024:** no hay una tabla oficial completa. Hay que juntar una resolución por aumento.
+- **Movilidad 03/2009 a 06/2024:** no hay una tabla oficial completa. Se juntó una norma por aumento (12/12/2026) en `series-para-reajuste/movilidad-2009-2024.csv`, con link a cada una. Las fija ANSES (2009-2017 y 2021-2024), la Secretaría de Seguridad Social (2018-2019) o un decreto (2020). Dudosos: 03/2020 (2,3 % más $ 1.500 fijos), 04/2024 (27,40 % en conjunto: 12,5 % más un adelanto) y 06/2024 (8,83 % del DNU 274/2024 frente a 41,48 % de la Ley 27.609, a cuenta de los adelantos). Los bonos no se relevaron.
 - **Tasa pasiva BCRA (Com. 14290):** serie diaria acumulada desde 01/04/1991, en XLS y TXT públicos. El BCRA publica cómo calcular el interés entre dos fechas.
 - **Normas confirmadas:**
   - Zona austral: coeficiente 1,40 (Ley 19.485, art. 1, según el Decreto 1472/2008).
