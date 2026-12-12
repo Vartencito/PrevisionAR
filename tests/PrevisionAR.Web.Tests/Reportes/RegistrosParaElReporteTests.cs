@@ -49,6 +49,19 @@ public class RegistrosParaElReporteTests
     }
 
     [Fact]
+    public void Tapar_RutaEnUnRegistroLargo_LaTapaRenglonPorRenglon()
+    {
+        // Antes la expresión corría sobre el texto entero y un servidor lento pasaba el límite de 1 s.
+        var relleno = string.Join("\n", Enumerable.Repeat("renglón sin rutas " + new string('a', 200), 600));
+        var texto = relleno + "\nError en C:\\Users\\Juan Perez\\AppData\\x.db\n" + relleno;
+
+        var tapado = RegistrosParaElReporte.Tapar(texto);
+
+        Assert.DoesNotContain("Juan Perez", tapado, StringComparison.Ordinal);
+        Assert.Equal(texto.Split('\n').Length, tapado.Split('\n').Length);
+    }
+
+    [Fact]
     public void Preparar_LargoSinSaltosDeLinea_RecortaIgualAlMaximo()
     {
         var texto = new string('a', RegistrosParaElReporte.LargoMaximoPorArchivo + 10);
