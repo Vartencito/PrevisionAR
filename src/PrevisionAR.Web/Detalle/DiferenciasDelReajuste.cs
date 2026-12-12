@@ -14,12 +14,6 @@ public sealed class DatosDeLasDiferenciasEnEdicion
     /// <summary>Porcentaje de obra social sobre la diferencia, como lo escribe el abogado (6 = 6 %). Vacío: no se descuenta.</summary>
     public decimal? PorcentajeDeObraSocial { get; set; }
 
-    /// <summary>Tasa de interés elegida para los intereses (R016), por su nombre. Vacía: no se eligió.</summary>
-    public string? TasaDeInteres { get; set; }
-
-    /// <summary>Fecha de cierre de la liquidación de intereses (R016).</summary>
-    public DateOnly? FechaDeCierre { get; set; }
-
     public DatosDeLasDiferenciasEnEdicion Copia() => (DatosDeLasDiferenciasEnEdicion)MemberwiseClone();
 }
 

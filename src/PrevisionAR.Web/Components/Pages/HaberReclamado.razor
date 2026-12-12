@@ -157,7 +157,7 @@
                 }
                 <p>
                     <label>Tasa de interés:
-                        <select @bind="_datos.TasaDeInteres" @bind:after="OlvidarIntereses" aria-describedby="nota-tasa">
+                        <select @bind="_tasaElegida" @bind:after="OlvidarIntereses" aria-describedby="nota-tasa">
                             <option value="">Elegir la tasa…</option>
                             @foreach (var t in Tasas.Tasas)
                             {
@@ -166,7 +166,7 @@
                         </select>
                     </label>
                 </p>
-                @if (Tasas.Buscar(_datos.TasaDeInteres) is { } elegida)
+                @if (Tasas.Buscar(_tasaElegida) is { } elegida)
                 {
                     <p class="nota" id="nota-tasa">
                         Fuente: <a href="@elegida.Link" target="_blank" rel="noopener">@elegida.Fuente</a> (porcentaje acumulado diario). El programa tiene
@@ -175,9 +175,9 @@
                 }
                 <p>
                     <label>Fecha de cierre de la liquidación:
-                        <input type="date" @bind="_datos.FechaDeCierre" @bind:after="OlvidarIntereses" />
+                        <input type="date" @bind="_fechaDeCierre" @bind:after="OlvidarIntereses" />
                     </label>
-                    @if (Tasas.Buscar(_datos.TasaDeInteres) is { } conTasa)
+                    @if (Tasas.Buscar(_tasaElegida) is { } conTasa)
                     {
                         <button type="button" @onclick="() => UsarCierre(conTasa.Hasta)">Usar el @conTasa.Hasta.ToString("dd/MM/yyyy")</button>
                     }
@@ -295,19 +295,15 @@
     /// <summary>Haber percibido: el de "Haber al pago y movilidad", con su cuadro mes a mes.</summary>
     [Parameter] public HaberAlPagoCalculado? Percibido { get; set; }
 
-    /// <summary>
-    /// Lo que eligió el abogado. Lo guarda la sección de arriba para que no se pierda cuando este bloque se vuelve a
-    /// dibujar al recalcular el reajuste.
-    /// </summary>
-    [Parameter, EditorRequired] public DatosDeLasDiferenciasEnEdicion Elecciones { get; set; } = new();
-
-    private DatosDeLasDiferenciasEnEdicion _datos => Elecciones;
+    private readonly DatosDeLasDiferenciasEnEdicion _datos = new();
     private DiferenciasCalculadas? _resultado;
     private string? _error;
     private ElementReference _tituloDelInforme;
     private bool _enfocarInforme;
     private (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?) _deArriba;
 
+    private string? _tasaElegida;
+    private DateOnly? _fechaDeCierre;
     private ResultadoDeIntereses? _intereses;
     private string? _errorDeIntereses;
     private ElementReference _tituloDeIntereses;
@@ -364,13 +360,13 @@
 
     private void UsarCierre(DateOnly dia)
     {
-        _datos.FechaDeCierre = dia;
+        _fechaDeCierre = dia;
         OlvidarIntereses();
     }
 
     private void CalcularIntereses()
     {
-        (_intereses, _errorDeIntereses) = InteresesDelReajuste.Calcular(_resultado, _datos.TasaDeInteres, _datos.FechaDeCierre, Tasas);
+        (_intereses, _errorDeIntereses) = InteresesDelReajuste.Calcular(_resultado, _tasaElegida, _fechaDeCierre, Tasas);
         _enfocarIntereses = _intereses is not null;
     }
 

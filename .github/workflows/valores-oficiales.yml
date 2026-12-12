@@ -119,10 +119,10 @@ jobs:
           meses=$(jq -r '[.filas_nuevas[].mes] | join(", ")' resultado.json)
           normas=$(jq -r '[.filas_nuevas[].norma] | join(", ")' resultado.json)
           # Si una corrida anterior subió la rama pero no pudo abrir el PR, se reusa la rama.
+          gh auth setup-git
           if ! git ls-remote --exit-code --heads origin "$RAMA" > /dev/null; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            gh auth setup-git
             git switch -c "$RAMA"
             git add src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv
             git commit -m "Agrega los valores oficiales de $meses ($normas)"
@@ -220,10 +220,10 @@ jobs:
         run: |
           desde=$(jq -r .ultimo_cargado tasa.json)
           hasta=$(jq -r .hasta tasa.json)
+          gh auth setup-git
           if ! git ls-remote --exit-code --heads origin "$RAMA" > /dev/null; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            gh auth setup-git
             git switch -c "$RAMA"
             git add docs/conocimiento/series-para-reajuste/tasa-pasiva-bcra.csv
             git commit -m "Agrega la tasa pasiva del BCRA hasta el $hasta"
