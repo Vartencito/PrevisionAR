@@ -19,12 +19,17 @@ public static class CriteriosPrecargados
     /// <summary>Porcentaje de obra social sobre la diferencia del informe de referencia.</summary>
     public const decimal ObraSocial = 6m;
 
-    /// <summary>Lo que dice la pantalla mientras los criterios son los precargados.</summary>
-    public const string Aviso =
+    /// <summary>Lo que dice el reajuste mientras sus criterios son los precargados.</summary>
+    public const string AvisoDelReajuste =
         "Criterios precargados al leer el PRPA (los del informe de referencia, ADR 0025): ISBIC de personal no calificado " +
-        "hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta el mes de la solicitud; sin tope; primer mes " +
-        "proporcional y sin el haber máximo, y desde el segundo el criterio del 15 %; obra social 6 %; tasa pasiva del BCRA " +
-        "hasta el último día cargado. Son criterios del abogado: cámbielos si su caso usa otros y vuelva a calcular.";
+        "hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta el mes de la solicitud, sin cortar decimales y sin " +
+        "tope. Son criterios del abogado: cámbielos si su caso usa otros y vuelva a calcular.";
+
+    /// <summary>Lo que dicen las diferencias mientras sus criterios son los precargados.</summary>
+    public const string AvisoDeLasDiferencias =
+        "Criterios precargados al leer el PRPA (los del informe de referencia, ADR 0025): primer mes proporcional y sin el " +
+        "haber máximo, y desde el segundo el criterio del 15 %; obra social 6 %; intereses con la tasa pasiva del BCRA hasta " +
+        "el último día que trae el programa. Son criterios del abogado: cámbielos si su caso usa otros y vuelva a calcular.";
 
     /// <summary>Carga en <paramref name="datos"/> la cadena, el corte y el tope precargados para la solicitud dada.</summary>
     public static void CargarReajuste(DatosDelReajusteEnEdicion datos, DateOnly solicitud)
@@ -50,12 +55,15 @@ public static class CriteriosPrecargados
             && datos.Tramos.Select(t => (t.Serie, t.UltimoMes)).SequenceEqual(precargados.Tramos.Select(t => (t.Serie, t.UltimoMes)));
     }
 
-    /// <summary>Si el criterio del haber máximo, el proporcional y la obra social siguen siendo los precargados.</summary>
-    public static bool SonLosDeLasDiferencias(DatosDeLasDiferenciasEnEdicion datos)
+    /// <summary>Si el haber máximo, el proporcional, la obra social, la tasa y el cierre siguen siendo los precargados.</summary>
+    public static bool SonLosDeLasDiferencias(DatosDeLasDiferenciasEnEdicion datos, TasasDeInteresCargadas tasas)
     {
         ArgumentNullException.ThrowIfNull(datos);
-        return datos.Criterio == CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes
-            && datos.Proporcional == true && datos.PorcentajeDeObraSocial == ObraSocial;
+        var precargados = new DatosDeLasDiferenciasEnEdicion();
+        CargarDiferencias(precargados, tasas);
+        return datos.Criterio == precargados.Criterio && datos.Proporcional == precargados.Proporcional
+            && datos.PorcentajeDeObraSocial == precargados.PorcentajeDeObraSocial
+            && datos.TasaDeInteres == precargados.TasaDeInteres && datos.FechaDeCierre == precargados.FechaDeCierre;
     }
 
     /// <summary>Carga los criterios de las diferencias y los intereses. La fecha de cierre es el último día de la tasa.</summary>

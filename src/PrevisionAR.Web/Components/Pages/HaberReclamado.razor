@@ -19,9 +19,9 @@
         {
             <p class="nota">@falta</p>
         }
-        @if (_lecturaCalculada is not null && CriteriosPrecargados.SonLosDeLasDiferencias(_datos))
+        @if (_datos.LecturaCalculada is not null && CriteriosPrecargados.SonLosDeLasDiferencias(_datos, Tasas))
         {
-            <p class="aviso" role="status">@CriteriosPrecargados.Aviso</p>
+            <p class="aviso" role="status">@CriteriosPrecargados.AvisoDeLasDiferencias</p>
         }
 
         <fieldset aria-describedby="nota-haber-maximo">
@@ -297,7 +297,6 @@
     /// </summary>
     [Parameter] public int? CalcularConLaLectura { get; set; }
 
-    private int? _lecturaCalculada;
 
     /// <summary>Promedio reajustado de la sección de arriba (R014), o null si todavía no se calculó.</summary>
     [Parameter] public decimal? PromedioReajustado { get; set; }
@@ -352,9 +351,9 @@
         }
 
         // Después de una lectura del PRPA, calcula solo una vez, cuando ya llegó todo lo de arriba.
-        if (CalcularConLaLectura is { } lectura && lectura != _lecturaCalculada && FaltaDeArriba is null)
+        if (CalcularConLaLectura is { } lectura && lectura != _datos.LecturaCalculada && FaltaDeArriba is null)
         {
-            _lecturaCalculada = lectura;
+            _datos.LecturaCalculada = lectura;
             Calcular();
             if (_resultado is not null)
             {

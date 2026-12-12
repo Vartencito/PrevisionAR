@@ -169,7 +169,7 @@ public class DiferenciasDeHaberesTests
     [Fact]
     public void Calcular_ConCadaCriterioPedido_ListaLosPuntosAValidar()
     {
-        // Criterio 8
+        // Criterio 9
         var datos = new DatosDeDiferencias([Mes(1, 0m, 0m)], CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15)
         {
             SolicitudParaElProporcional = new DateOnly(2030, 1, 5),
@@ -227,7 +227,7 @@ public class DiferenciasDeHaberesTests
     [Fact]
     public void Calcular_NoAplicar_AvisaDeLaZonaAustralSinLimite()
     {
-        // Criterio 8
+        // Criterio 9
         var r = Calcular(CriterioDelHaberMaximo.NoAplicar, Mes(1, 0m, 0m));
 
         Assert.Contains(r.AValidar, a => a.Contains("REA-4", StringComparison.Ordinal));
@@ -244,20 +244,29 @@ public class DiferenciasDeHaberesTests
     }
 
     [Fact]
-    public void Calcular_QuinceDesdeElSegundoMes_PrimerMesSinTopeYDespuesConTope()
+    public void Calcular_QuinceDesdeElSegundoMes_PrimerMesSinTopeYDespuesElQuince()
     {
         // Caso 11 (Criterio 8)
         var datos = new DatosDeDiferencias(
-            [new MesAComparar(2030, 1, 2_000_000m, 2_200_000m, 2_000_000m), new MesAComparar(2030, 2, 2_000_000m, 2_200_000m, 2_000_000m)],
+            [new MesAComparar(2030, 1, 2_000_000m, 2_200_000m, 2_000_000m), new MesAComparar(2030, 2, 2_000_000m, 2_200_000m, 2_000_000m),
+             new MesAComparar(2030, 3, 2_000_000m, 2_500_000m, 2_000_000m)],
             CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes);
 
         var r = DiferenciasDeHaberes.Calcular(datos);
 
-        Assert.False(r.Meses[0].TopeAplicado);
-        Assert.Equal(200_000m, r.Meses[0].Diferencia);
-        Assert.True(r.Meses[1].TopeAplicado);
-        Assert.Equal(0m, r.Meses[1].Diferencia);
-        Assert.Equal(200_000m, r.Capital);
+        Assert.Equal([false, true, false], r.Meses.Select(m => m.TopeAplicado));
+        Assert.Equal([200_000m, 0m, 500_000m], r.Meses.Select(m => m.Diferencia));
+        Assert.Equal(700_000m, r.Capital);
         Assert.Contains(r.AValidar, a => a.Contains("REA-17", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Calcular_QuinceDesdeElSegundoMesConUnSoloMes_VaSinTope()
+    {
+        // Caso 11 (Criterio 8)
+        var datos = new DatosDeDiferencias([new MesAComparar(2030, 1, 2_000_000m, 2_200_000m, 2_000_000m)],
+            CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes);
+
+        Assert.Equal(200_000m, DiferenciasDeHaberes.Calcular(datos).Capital);
     }
 }

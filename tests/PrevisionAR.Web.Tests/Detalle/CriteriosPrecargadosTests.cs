@@ -10,7 +10,7 @@ public class CriteriosPrecargadosTests
     private static readonly DateOnly Solicitud = new(2026, 1, 5);
 
     [Fact]
-    public void CargarReajuste_DejaLaCadenaDelInformeDeReferencia()
+    public void CargarReajuste_DatosConOtraCadena_DejaLaDelInformeDeReferencia()
     {
         var datos = new DatosDelReajusteEnEdicion();
         datos.Tramos[0].Serie = "otra";
@@ -38,7 +38,7 @@ public class CriteriosPrecargadosTests
     }
 
     [Fact]
-    public void CargarDiferencias_DejaLosCriteriosDelInformeYElUltimoDiaDeLaTasa()
+    public void CargarDiferencias_DatosVacios_DejaLosDelInformeYElUltimoDiaDeLaTasa()
     {
         var tasas = CargaDeTasasDeInteres.DelPrograma();
         var datos = new DatosDeLasDiferenciasEnEdicion();
@@ -50,10 +50,13 @@ public class CriteriosPrecargadosTests
         Assert.Equal(6m, datos.PorcentajeDeObraSocial);
         Assert.Equal(CargaDeTasasDeInteres.TasaPasivaBcra, datos.TasaDeInteres);
         Assert.Equal(tasas.Buscar(CargaDeTasasDeInteres.TasaPasivaBcra)!.Hasta, datos.FechaDeCierre);
-        Assert.True(CriteriosPrecargados.SonLosDeLasDiferencias(datos));
+        Assert.True(CriteriosPrecargados.SonLosDeLasDiferencias(datos, tasas));
 
         datos.PorcentajeDeObraSocial = 3m;
-        Assert.False(CriteriosPrecargados.SonLosDeLasDiferencias(datos));
+        Assert.False(CriteriosPrecargados.SonLosDeLasDiferencias(datos, tasas));
+        datos.PorcentajeDeObraSocial = 6m;
+        datos.FechaDeCierre = new DateOnly(2026, 10, 31);
+        Assert.False(CriteriosPrecargados.SonLosDeLasDiferencias(datos, tasas));
     }
 
     [Fact]

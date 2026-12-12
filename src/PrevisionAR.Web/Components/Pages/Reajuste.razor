@@ -23,7 +23,7 @@
         }
         @if (_precargado && CriteriosPrecargados.SonLosDelReajuste(_datos, FechaDeSolicitud))
         {
-            <p class="aviso" role="status">@CriteriosPrecargados.Aviso</p>
+            <p class="aviso" role="status">@CriteriosPrecargados.AvisoDelReajuste</p>
         }
         @foreach (var problema in Series.Problemas)
         {
@@ -34,7 +34,7 @@
             <legend>Mes de adquisición</legend>
             <p>
                 <label>Mes de adquisición del derecho (hasta él se actualiza):
-                    <input type="month" @bind="_datos.MesDeAdquisicion" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                    <input type="month" @bind="_datos.MesDeAdquisicion" @bind:format="yyyy-MM" @bind:after="CambioDelAbogado" />
                 </label>
             </p>
             <ul class="sugerencias" aria-label="Mes sugerido">
@@ -58,7 +58,7 @@
                 <div class="tramo-de-la-cadena" role="group" aria-label="@($"Tramo {numero}")" @key="tramo">
                     <span class="numero-de-tramo">Tramo @numero</span>
                     <label>Serie:
-                        <select @bind="tramo.Serie" @bind:after="Olvidar" @ref="_selects[tramo]">
+                        <select @bind="tramo.Serie" @bind:after="CambioDelAbogado" @ref="_selects[tramo]">
                             <option value="">Elegir la serie…</option>
                             @foreach (var serie in Series.Series.OrderBy(s => s.Nombre, StringComparer.Ordinal))
                             {
@@ -73,7 +73,7 @@
                     else
                     {
                         <label>Hasta el mes (inclusive):
-                            <input type="month" @bind="tramo.UltimoMes" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                            <input type="month" @bind="tramo.UltimoMes" @bind:format="yyyy-MM" @bind:after="CambioDelAbogado" />
                         </label>
                     }
                     @if (_datos.Tramos.Count > 1)
@@ -352,12 +352,14 @@
 
     private Task UsarMesDeLaSolicitud()
     {
+        _precargaPendiente = false;
         _datos.MesDeAdquisicion = new DateOnly(FechaDeSolicitud.Year, FechaDeSolicitud.Month, 1);
         return Olvidar();
     }
 
     private Task Agregar()
     {
+        _precargaPendiente = false;
         var nuevo = new TramoDeLaCadenaEnEdicion();
         _datos.Tramos.Add(nuevo);
         _enfocarTramo = nuevo;
@@ -366,6 +368,7 @@
 
     private Task Quitar(TramoDeLaCadenaEnEdicion tramo)
     {
+        _precargaPendiente = false;
         _datos.Tramos.Remove(tramo);
         _selects.Remove(tramo);
         _enfocar = _botonAgregar;
@@ -374,12 +377,14 @@
 
     private Task ElegirCorte(CorteDeDecimales corte)
     {
+        _precargaPendiente = false;
         _datos.Corte = corte;
         return Olvidar();
     }
 
     private Task ElegirTope(bool aplicar)
     {
+        _precargaPendiente = false;
         _datos.AplicarTope = aplicar;
         return Olvidar();
     }
@@ -400,6 +405,13 @@
             await AlCambiarLasDiferencias.InvokeAsync(null);
         await AlCambiarLaParte.InvokeAsync(_resultado.Reajuste is null ? null
             : ResumenDelCaso.DelReajuste(_resultado, TextoDeLaCadena(_calculado), Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant(), TextoDelTope(_calculado)));
+    }
+
+    // Lo que toca el abogado manda: una precarga que esperaba (porque el promedio no había salido) ya no se aplica.
+    private Task CambioDelAbogado()
+    {
+        _precargaPendiente = false;
+        return Olvidar();
     }
 
     private async Task Olvidar()
