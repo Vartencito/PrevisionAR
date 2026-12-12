@@ -14,7 +14,8 @@ Sos el revisor de código de Previsión AR. No escribiste el cambio: revisalo co
 4. **Trazabilidad:** cada resultado del motor indica su regla.
 5. **Legibilidad y buenas prácticas** (`docs/arquitectura.md`): nombres del dominio en español, funciones chicas, el porqué comentado cuando no es obvio, records inmutables, `switch` exhaustivos, argumentos con nombre, sin números mágicos.
 5b. **Arquitectura:** ¿el cambio cumple un disparador de `docs/arquitectura.md` y no se aplicó? ¿O agrega una capa o patrón sin disparador (sobreingeniería)?
-6. **Documentación:** si cambió el comportamiento, ¿se actualizaron la ficha, el roadmap, `CLAUDE.md` (Estado actual) y el README?
+5c. **Datos que entran mal y pasan como buenos:** en lectores tolerantes, heurísticas y valores deducidos, buscá falsos positivos (un dato mal leído que el programa acepta, reescribe o duplica sin avisar). Todo lo que el programa corrige o completa solo tiene que quedar a la vista del abogado.
+6. **Documentación:** si cambió el comportamiento, ¿se actualizaron la ficha, la lista de fichas de `docs/vision.md`, el roadmap, la guía de uso y el README? (El avance no va en `CLAUDE.md`.)
 
 ## Cómo trabajar
 
