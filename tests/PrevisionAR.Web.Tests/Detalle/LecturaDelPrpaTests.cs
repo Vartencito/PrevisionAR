@@ -32,6 +32,30 @@ public class LecturaDelPrpaTests
     }
 
     [Fact]
+    public void Extraer_SumatoriaConTope_DevuelveElTopeQueAplicoAnses()
+    {
+        // Con tope 1.750.000: 1.000.000 + 1.750.000 + 1.750.000 = 4.500.000 (los dos últimos pasan el tope).
+        string[] texto =
+        [
+            "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1000000,0000",
+            "2016 01.02.2016 29.02.2016 1 PESOS 200000,000000 2000000,0000",
+            "2016 01.03.2016 31.03.2016 1 PESOS 250000,000000 2500000,0000",
+            "Sumatoria de Remuneraciones $ 4.500.000,0000",
+        ];
+
+        var datos = LecturaDelPrpa.Extraer(texto);
+
+        Assert.Equal(1_750_000m, datos.TopeDeAnses);
+        Assert.NotNull(datos.Encabezado);
+    }
+
+    [Fact]
+    public void Extraer_SumaSinTope_SinTopeDeAnses()
+    {
+        Assert.Null(LecturaDelPrpa.Extraer(Texto).TopeDeAnses);
+    }
+
+    [Fact]
     public void Extraer_RenglonMalLeido_LoDejaEnElCuadroParaCorregir()
     {
         var datos = LecturaDelPrpa.Extraer(Texto);

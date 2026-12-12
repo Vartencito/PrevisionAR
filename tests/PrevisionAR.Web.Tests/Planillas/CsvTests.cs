@@ -148,4 +148,18 @@ public class CsvTests
     {
         Assert.Equal(LectorDeCsv.MensajeGrande, LectorDeCsv.Leer(new byte[LectorDeCsv.TamanioMaximoEnBytes + 1]).Error);
     }
+
+    [Fact]
+    public void EscribirSeguidas_DosHojas_NombreColumnasYUnRenglonEnBlancoEntreEllas()
+    {
+        var hojas = new[]
+        {
+            new HojaDePlanilla("Primera", ["A", "B"], [[Celda.Texto("x"), Celda.Numero(1.5m)]]),
+            new HojaDePlanilla("Segunda", ["C"], [[Celda.Entero(2)]]),
+        };
+
+        var csv = EscritorDeCsv.EscribirSeguidas(hojas);
+
+        Assert.Equal("Primera\r\nA;B\r\nx;1,5\r\n\r\nSegunda\r\nC\r\n2\r\n", csv);
+    }
 }

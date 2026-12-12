@@ -11,6 +11,9 @@ public static class CalculoEnPlanilla
 {
     public static string NombreSugerido(DateOnly hoy) => $"calculo-{hoy:yyyy-MM-dd}.xlsx";
 
+    /// <summary>El mismo nombre, para el CSV (todas las hojas seguidas en un archivo).</summary>
+    public static string NombreSugeridoCsv(DateOnly hoy) => $"calculo-{hoy:yyyy-MM-dd}.csv";
+
     /// <summary>Hoja "Resumen": los parámetros y las frases de la hoja de resumen, con su anexo.</summary>
     /// <param name="valoresOficiales">Versión de la tabla de ANSES, el mismo texto que la hoja impresa (trazabilidad).</param>
     public static HojaDePlanilla Resumen(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version, string valoresOficiales)

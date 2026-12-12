@@ -260,6 +260,15 @@
     /// <summary>Número de anexo en el informe impreso (hoja de resumen); null si no se numera.</summary>
     [Parameter] public string? Anexo { get; set; }
 
+    /// <summary>
+    /// Cada PRPA leído trae un número nuevo: el bloque se completa solo (mes de la solicitud, valores oficiales de ese
+    /// mes, PC y PAP liquidadas, zona austral según la liquidación) y calcula. Pedido del responsable del 12/12/2026
+    /// (ADR 0019 y 0023, ajuste): todo queda en los campos para corregirlo, y la cita dice de dónde salió cada importe.
+    /// </summary>
+    [Parameter] public HaberLeidoDelPrpa? LeidoDelPrpa { get; set; }
+
+    private int _ultimaLectura;
+
     private readonly DatosDelHaberEnEdicion _datos = new();
     private HaberAlPagoCalculado? _resultado;
     private string? _error;
@@ -281,6 +290,36 @@
         {
             _importesDeArriba = actuales;
             await Olvidar();
+        }
+
+        if (LeidoDelPrpa is { } leido && leido.Lectura != _ultimaLectura)
+        {
+            _ultimaLectura = leido.Lectura;
+            await CompletarConLoLeido(leido);
+        }
+    }
+
+    private async Task CompletarConLoLeido(HaberLeidoDelPrpa leido)
+    {
+        var mes = new DateOnly(FechaDeSolicitud.Year, FechaDeSolicitud.Month, 1);
+        var tabla = ValoresOficiales.Tabla;
+        _datos.PrimerMes = mes;
+        _datos.Pbu = SugerenciasDeValoresOficiales.Pbu(tabla, mes.Year, mes.Month).Importe;
+        _datos.HaberMinimo = SugerenciasDeValoresOficiales.HaberMinimoDelMes(tabla, mes.Year, mes.Month).Importe;
+        _datos.HaberMaximo = SugerenciasDeValoresOficiales.HaberMaximo(tabla, mes.Year, mes.Month).Importe;
+        _datos.Pc = PcLiquidada ?? PcCalculada;
+        _datos.Pap = PapLiquidada ?? PapCalculada;
+        _datos.ZonaAustral = leido.ZonaAustral;
+        if (tabla is not null && new DateOnly(tabla.UltimoMes.Anio, tabla.UltimoMes.Mes, 1) is var ultimo && ultimo >= mes)
+        {
+            _datos.HastaElMes = ultimo;
+        }
+
+        await Olvidar();
+        if (_datos.Pbu is not null && _datos.Pc is not null && _datos.Pap is not null && _datos.ZonaAustral is not null && _datos.HastaElMes is not null)
+        {
+            await Calcular();
+            _enfocar = false; // lo calculó el programa al leer: no se mueve la pantalla al informe
         }
     }
 
@@ -339,9 +378,13 @@
         Citar("pbu", _datos.Pbu, SugerenciasDeValoresOficiales.Pbu(tabla, m.Year, m.Month));
         Citar("minimo", _datos.HaberMinimo, SugerenciasDeValoresOficiales.HaberMinimoDelMes(tabla, m.Year, m.Month));
         Citar("maximo", _datos.HaberMaximo, SugerenciasDeValoresOficiales.HaberMaximo(tabla, m.Year, m.Month));
-        Citar("pc", _datos.Pc, Importe("calculada por el programa", PcCalculada), Importe("liquidada por ANSES", PcLiquidada));
-        Citar("pap", _datos.Pap, Importe("calculada por el programa", PapCalculada), Importe("liquidada por ANSES", PapLiquidada));
+        Citar("pc", _datos.Pc, Importe("calculada por el programa", PcCalculada), Importe(Liquidada("PC"), PcLiquidada));
+        Citar("pap", _datos.Pap, Importe("calculada por el programa", PapCalculada), Importe(Liquidada("PAP"), PapLiquidada));
     }
+
+    // Si la lectura completó ese importe con el total del PRPA, no se cita como "liquidada por ANSES".
+    private string Liquidada(string prestacion) =>
+        LeidoDelPrpa?.Completado == prestacion ? HaberLeidoDelPrpa.CitaDelCompletado : "liquidada por ANSES";
 
     private void Citar(string clave, decimal? cargado, params SugerenciaDeValor[] sugerencias)
     {

@@ -368,6 +368,25 @@ En la **pantalla de carga** (historia laboral): si el PDF tiene páginas sin tex
 
 Límites de tamaño: un PDF de fotos pesa más que uno de Mi ANSES. Para documentos con imágenes, el máximo pasa a 30 MB y 30 páginas (se controla antes de abrirlo); cada imagen, hasta 10 MB.
 
+### Ajuste del 12/12/2026: el PRPA "a la primera"
+
+Pedido del responsable, después de probar la v0.5.0 con el PRPA de ejemplo: que alcance con subir el PRPA para tener
+las remuneraciones, la PC, la PBU y la PAP, listas para exportar. Lo que se agregó:
+
+- **B que no se puede usar → A.** Si eligió el modelo de visión y no se puede usar (Ollama cerrado, o un modelo que no
+  lee imágenes, como pasó con `llama3.2:3b`), se lee con el lector de Windows, que también es local, y se avisa
+  (`FabricaDeLectores.CrearParaLeer`). Con C no cambia nada: ahí rige su permiso.
+- **Encabezado y liquidación** (`Detalle/EncabezadoDelPrpa.cs`): fecha inicial de pago (va a la fecha de solicitud,
+  con aviso), tiempo tomado por tramo, Haber Autónomos (0,00 queda vacío) y la liquidación mensual (PBU, PC, PAP, zona
+  austral). Si un importe no se leyó entero y el resto cierra con el TOTAL impreso, se completa con el total y se avisa.
+- **Tope:** se carga el que aplicó ANSES según su propia sumatoria, citado así; el abogado lo puede cambiar por la base
+  publicada (pregunta R009-6).
+- **Calcula solo** el promedio, el control y el haber al pago del primer mes (con los valores oficiales de ese mes y la
+  zona austral de la liquidación: ajuste del ADR 0023). Todo queda en los campos para corregirlo.
+- **Exportar el cálculo a CSV**, además del Excel: las mismas hojas, seguidas en un archivo.
+
+Verificado con el PRPA de CD-001 (fuera del repo): 120 meses, promedio, PC, PAP y haber de 01/2026 iguales a ANSES.
+
 ## Decisión 7 — Tests de arquitectura
 
 | Test | Dónde | Qué protege |
