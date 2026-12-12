@@ -130,7 +130,10 @@ La IA del producto (`PrevisionAR.Asistente`, ADR 0014, 0017 y 0019) tampoco nece
 
 **Para decidir (sección "Requiere aprobación"):** ver la sección 8.
 
-## 8. Decisiones pendientes de la revisión del 12/12/2026
+## 8. Decisiones de la revisión del 12/12/2026
+
+**Aprobadas por el responsable el 12/12/2026** (las dos): alcance actualizado en `CLAUDE.md` y revisor en Sonnet a prueba hasta el 26/12/2026. Si en esas dos semanas el revisor deja pasar un problema que después aparece, se vuelve al modelo mayor.
+
 
 1. **Alcance del MVP en `CLAUDE.md`.** Dice "fuera del MVP: cálculo del haber, OCR/IA, base de datos, reajustes", pero
    el programa ya tiene base de casos, OCR, asistente y el haber en curso, por tu prioridad del 09/12. Una sesión nueva

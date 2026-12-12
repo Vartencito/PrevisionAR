@@ -167,11 +167,12 @@ Los comandos `/nueva-ficha`, `/implementar-ficha` y `/procesar-respuestas` detal
 
 **Avance y próximos pasos:** `docs/estado-del-proyecto.md` (no se repite acá para que no se desactualice).
 
-**Alcance del MVP: cómputo de servicios del régimen general.**
-1. Carga manual de historia laboral (períodos, empleador, desde/hasta, tipo, con o sin aportes)
-2. Cómputo de servicios (años, meses, días)
-3. Detección de superposiciones
-4. Verificación de requisitos básicos del régimen general (Ley 24.241), sin moratorias ni regímenes especiales
-5. Informe auditable
+**Alcance actual** (decidido por el responsable el 12/12/2026):
+1. Lo ya publicado: carga y cómputo de servicios, superposiciones, requisitos de la PBU, informe, base de casos,
+   lectura de PDF escaneados y asistente de IA (ver `docs/estado-del-proyecto.md`).
+2. **Prioridad del responsable** (09/12/2026, ADR 0024): leer exacto las 120 remuneraciones del PRPA → llegar al haber
+   que liquida ANSES (promedio, PBU, PC, PAP, haber al pago y movilidad) → pantalla e informe impreso al estilo del
+   programa de referencia → reajuste con el índice que elija el abogado, diferencias e intereses.
 
-Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, base de datos, reajustes, retroactivos.
+Fuera por ahora: moratorias y regímenes especiales. Todo criterio judicial (índice del reajuste, topes liberados) lo
+elige el abogado: el programa lo ofrece con su fuente.
