@@ -11,7 +11,11 @@ namespace PrevisionAR.Motor.Haber;
 /// <param name="AnioFinal">Año del último mes que se quiere calcular.</param>
 /// <param name="MesFinal">Último mes que se quiere calcular.</param>
 /// <param name="ZonaAustral">Si la persona reside en la zona austral (R012).</param>
-public sealed record DatosDeMovilidad(decimal Pc, decimal Pap, int AnioInicial, int MesInicial, int AnioFinal, int MesFinal, bool ZonaAustral);
+public sealed record DatosDeMovilidad(decimal Pc, decimal Pap, int AnioInicial, int MesInicial, int AnioFinal, int MesFinal, bool ZonaAustral)
+{
+    /// <summary>Si cada mes aplica el haber máximo (R012). Solo el haber reclamado de R015 puede ir sin él.</summary>
+    public bool AplicarHaberMaximo { get; init; } = true;
+}
 
 /// <summary>Un mes del cuadro de movilidad.</summary>
 /// <param name="Coeficiente">Coeficiente de movilidad acumulado desde el primer mes, sin redondear.</param>
@@ -70,7 +74,10 @@ public static class MovilidadDelHaber
 
             var pc = Redondear(datos.Pc * coeficiente);
             var pap = Redondear(datos.Pap * coeficiente);
-            var haber = HaberMensual.Calcular(new DatosDelHaberMensual(valores.Pbu, pc, pap, valores.HaberMinimo, valores.HaberMaximo, datos.ZonaAustral));
+            var haber = HaberMensual.Calcular(new DatosDelHaberMensual(valores.Pbu, pc, pap, valores.HaberMinimo, valores.HaberMaximo, datos.ZonaAustral)
+            {
+                AplicarHaberMaximo = datos.AplicarHaberMaximo,
+            });
             meses.Add(new MesDeMovilidad(coeficiente, pc, pap, valores, haber));
             (anio, mes) = mes == 12 ? (anio + 1, 1) : (anio, mes + 1);
         }

@@ -163,9 +163,22 @@ public static class CatalogoDeFichas
             "El tramo siguiente arranca en el último mes del anterior, y la movilidad vale 100 el mes anterior a su primer aumento (pregunta REA-13)",
         ]);
 
+    public static readonly FichaNormativa DiferenciasDeHaberes = new(
+        Reglas.DiferenciasDeHaberes,
+        "Diferencias de haberes: haber reclamado contra haber percibido, mes a mes (capital)",
+        [
+            "Ley 24.463, art. 9, inc. 3: haber máximo; si se aplica al reclamado es criterio judicial y lo elige el abogado",
+            "Decreto 679/95, reglamentación del art. 19 de la Ley 24.241: la PBU se devenga desde la solicitud",
+        ],
+        [
+            "Criterio del 15 % medido sobre el reclamado sin tope (pregunta REA-4)",
+            "Proporcional del primer mes con un mes de 30 días (pregunta REA-17)",
+            "Obra social como porcentaje parejo de la diferencia (pregunta REA-10) y meses negativos dentro del capital (pregunta REA-18)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

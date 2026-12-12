@@ -52,6 +52,7 @@ retroactivo y del reajuste.
 6. Dado un mes final anterior al inicial, PC o PAP negativas, un mes fuera de 1 a 12 o un año fuera del rango admitido, cuando se calcula, entonces se rechaza con un mensaje claro.
 7. El resultado indica la regla R013, la versión de la tabla y la resolución de cada mes.
 8. Dado un mes con movilidad negativa en la tabla, cuando se calcula, entonces se corta ahí y se avisa (art. 32: la movilidad no puede bajar el haber).
+9. Dado que el abogado eligió no aplicar el haber máximo (haber reclamado de R015), cuando se calcula, entonces cada mes usa R012 sin el haber máximo (R012, enunciado 7).
 
 ## Casos de prueba
 
@@ -64,6 +65,7 @@ retroactivo y del reajuste.
 | 5 | **CD-001** con la PC y la PAP del informe "Haber Caja" de referencia: PC 835.424,29 y PAP 1.726.543,54 en 01/2026, zona austral, hasta 11/2026, tabla del programa | PC y PAP iguales al informe: 03/2026 **883.979,82** y **1.826.891,63**; 06/2026 **964.621,52** y **1.993.551,15**; 11/2026 **1.062.300,26** y **2.195.420,54**. Haber antes de obra social = máximo × 1,40 todos los meses: 03/2026 **3.481.889,53**, 11/2026 **4.184.272,15** | Informe de referencia (ver `informes-de-referencia-reajuste.md`) |
 | 6 | Tabla ficticia 11/2030 a 02/2031 (movilidad 0, 10, 10, 10 %). (a) Desde 11/2030 hasta 02/2031. (b) Desde 12/2030 hasta 12/2030. (c) Desde 10/2030 hasta 12/2030 | (a) Cruza el año: 4 meses, coeficiente de 02/2031 = 1,331. (b) Un mes, coeficiente 1. (c) Ningún mes y el motivo dice desde qué mes tiene valores | Criterios 1, 2 y 5 |
 | 7 | Tabla ficticia con movilidad −1 % en el segundo mes | Devuelve el primer mes y avisa que la movilidad no puede bajar el haber | Criterio 8 |
+| 8 | Tabla del caso 1 con máximo 500.000. PC 300.000, PAP 400.000 desde 01/2030 hasta 03/2030, sin zona austral. (a) Con el haber máximo. (b) Sin el haber máximo | (a) Haber al pago 500.000 los tres meses (descuento 300.000; 380.000; 468.000). (b) **800.000; 880.000; 968.000**, sin descuento | Criterio 9 |
 
 ## Convenciones propuestas (A VALIDAR)
 

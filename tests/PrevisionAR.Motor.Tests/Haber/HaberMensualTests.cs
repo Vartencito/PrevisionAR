@@ -164,4 +164,35 @@ public class HaberMensualTests
         Assert.Contains(r.Explicacion, p => p.Contains("Ley 24.463, art. 9, inc. 3", StringComparison.Ordinal));
         Assert.Contains(r.Explicacion, p => p.Contains("REA-10", StringComparison.Ordinal));
     }
+
+    private static ResultadoDelHaberMensual CalcularSinMaximo(decimal pbu, decimal pc, decimal pap, bool zonaAustral,
+        decimal minimo = 300_000m, decimal maximo = 2_000_000m) =>
+        HaberMensual.Calcular(new DatosDelHaberMensual(pbu, pc, pap, minimo, maximo, zonaAustral) { AplicarHaberMaximo = false });
+
+    [Fact]
+    public void Calcular_SinElHaberMaximo_NoDescuentaYLaZonaAustralNoTieneLimite()
+    {
+        // Caso 12 (Criterio 8)
+        var conZona = CalcularSinMaximo(100_000m, 900_000m, 1_500_000m, zonaAustral: true);
+        var sinZona = CalcularSinMaximo(100_000m, 900_000m, 1_500_000m, zonaAustral: false);
+
+        Assert.Equal(1_000_000m, conZona.BonificacionZonaAustral);
+        Assert.Equal(2_800_000m, conZona.HaberMaximoAlPago);
+        Assert.Equal(0m, conZona.DescuentoTopeMaximo);
+        Assert.Equal(3_500_000m, conZona.HaberAntesDeObraSocial);
+        Assert.Contains(conZona.Explicacion, p => p.StartsWith("El abogado eligió no aplicar el haber máximo", StringComparison.Ordinal));
+        Assert.Equal(2_500_000m, sinZona.HaberAntesDeObraSocial);
+        Assert.Equal(0m, sinZona.DescuentoTopeMaximo);
+    }
+
+    [Fact]
+    public void Calcular_Cd001HaberReclamadoSinMaximo_DaElDelInformeConCentavosTruncados()
+    {
+        // Caso 13 (Criterio 8): el informe dice 3.666.356,09 porque redondea la PAP y la zona austral (P-35).
+        var r = CalcularSinMaximo(159_788.50m, 801_859.98m, 1_657_177.29m, zonaAustral: true, minimo: 349_299.32m, maximo: 2_350_453.70m);
+
+        Assert.Equal(2_618_825.77m, r.HaberPuro);
+        Assert.Equal(1_047_530.30m, r.BonificacionZonaAustral);
+        Assert.Equal(3_666_356.07m, r.HaberAntesDeObraSocial);
+    }
 }
