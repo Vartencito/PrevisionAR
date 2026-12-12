@@ -202,6 +202,11 @@ Suponga que ANSES otorgó el beneficio y el "detalle del beneficio" dice lo que 
    - **Cadena:** en el tramo 1 elija una serie y el mes hasta el que se usa; con **Agregar un tramo** sume las siguientes (por ejemplo: ISBIC hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta la adquisición). El último tramo termina solo en el mes de adquisición.
    - Elija el **corte de decimales** y si se aplica el **tope**, y toque **Calcular el reajuste**.
    - Verá el promedio con la cadena elegida, el de ANSES y la diferencia, y el cuadro de los 120 meses con el coeficiente y los tramos de cada uno. Si la movilidad pasa por 03/2020 (aumento con suma fija), esos meses quedan "Sin coeficiente" y el promedio no se calcula: está consultado con el previsionalista.
+7. **Haber reclamado y diferencias** (aparece debajo del reajuste, versión de prueba): compara mes a mes el haber que debió cobrar (con el promedio reajustado) con el que cobró (el cuadro del paso 5) y suma el capital. No calcula intereses ni aguinaldo. Necesita el control del paso 4, el cuadro mes a mes del paso 5 y el reajuste del paso 6. Para probarlo:
+   - **Haber máximo en el haber reclamado:** elija aplicarlo, no aplicarlo o aplicarlo solo si la quita no supera el 15 % (criterio judicial: el programa no elige).
+   - **Primer mes proporcional:** Sí o No. La nota dice cuántos días pagaría (mes de 30 días, a validar).
+   - **Obra social sobre la diferencia:** escriba el porcentaje (por ejemplo, `6`) o déjelo vacío.
+   - Toque **Calcular las diferencias**. Con el caso del paso 5, el reajuste del ejemplo del paso 6 (sin cortar, sin tope), "No aplicarlo", proporcional Sí y obra social 6, el renglón 01/2026 da **A pagar + [dato privado] (26/30)**, obra social **− [dato privado]** y neto **+ [dato privado]** (el informe de referencia dice [dato privado]: usa un promedio 8 centavos mayor y redondea en vez de truncar). Con "solo si la quita no supera el 15 %" todos los meses dan 0, porque la quita es del 10,25 %.
 
 ### Parte 3: leer un PDF (opcional)
 

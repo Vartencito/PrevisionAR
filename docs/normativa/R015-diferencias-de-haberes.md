@@ -1,6 +1,7 @@
 # R015 — Diferencias de haberes: haber reclamado contra haber percibido, mes a mes (capital)
 
-- **Estado:** Borrador (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/DiferenciasDeHaberes.cs`) con los 9 casos. Falta la pantalla.
+- **Estado:** Borrador (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/DiferenciasDeHaberes.cs`) con los 10 casos.
+- **En pantalla:** bloque "Haber reclamado y diferencias" debajo del reajuste en Control del detalle (`Components/Pages/HaberReclamado.razor`, armado en `Detalle/DiferenciasDelReajuste.cs`; diseño en `docs/conocimiento/diseno-diferencias-del-reajuste.md`). Con CD-001 cargado de punta a punta, el neto de 01/2026 da [dato privado].
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R014 (promedio reajustado), R007 (PC y PAP con ese promedio), R012 (haber al pago, con o sin el haber
   máximo) y R013 (movilidad de cada mes, del haber percibido y del reclamado).

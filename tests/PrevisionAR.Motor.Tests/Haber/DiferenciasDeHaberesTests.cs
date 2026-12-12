@@ -232,4 +232,14 @@ public class DiferenciasDeHaberesTests
 
         Assert.Contains(r.AValidar, a => a.Contains("REA-4", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(1, 30)]
+    [InlineData(5, 26)]
+    [InlineData(31, 0)]
+    public void DiasDelProporcional_SegunElDia_31MenosElDiaEntre0Y30(int dia, int dias)
+    {
+        // Criterio 4: la misma cuenta que usa la nota de la pantalla.
+        Assert.Equal(dias, DiferenciasDeHaberes.DiasDelProporcional(new DateOnly(2030, 1, dia)));
+    }
 }

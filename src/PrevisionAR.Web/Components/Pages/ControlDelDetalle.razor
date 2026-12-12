@@ -408,14 +408,16 @@
 <HaberAlPagoYMovilidad FechaDeSolicitud="_detalle.FechaDeSolicitud"
                       PcCalculada="@(_control?.Resultado.Pc?.Calculada)" PapCalculada="@(_control?.Resultado.Pap?.Calculada)"
                       PcLiquidada="_detalle.PcLiquidada" PapLiquidada="_detalle.PapLiquidada"
-                      AlCambiarElResultado="hay => _hayHaber = hay" />
+                      AlCambiarElResultado="hay => _hayHaber = hay" AlCalcularElHaber="haber => _haberPercibido = haber" />
 
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
-          Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay" />
+          Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
+          Detalle="_control?.Detalle" HaberPercibido="_haberPercibido" />
 
 @code {
     private bool _hayHaber;
     private bool _hayReajuste;
+    private HaberAlPagoCalculado? _haberPercibido;
     private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
     private ControlHecho? _control;
     private string? _error;

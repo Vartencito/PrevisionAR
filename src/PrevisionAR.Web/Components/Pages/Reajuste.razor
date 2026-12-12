@@ -246,6 +246,8 @@
             <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional.</p>
         </footer>
     </article>
+
+    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" />
 }
 
 @code {
@@ -265,6 +267,10 @@
 
     /// <summary>Avisa a la página que hay un informe del reajuste, para mostrar el botón de imprimir.</summary>
     [Parameter] public EventCallback<bool> AlCambiarElResultado { get; set; }
+
+    /// <summary>Detalle controlado (R007) y haber percibido (R012 y R013), para las diferencias (R015).</summary>
+    [Parameter] public DetalleDelBeneficio? Detalle { get; set; }
+    [Parameter] public HaberAlPagoCalculado? HaberPercibido { get; set; }
 
     private readonly DatosDelReajusteEnEdicion _datos = new();
     private readonly Dictionary<TramoDeLaCadenaEnEdicion, ElementReference> _selects = [];

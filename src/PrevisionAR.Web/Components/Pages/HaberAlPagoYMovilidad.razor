@@ -254,6 +254,9 @@
     /// <summary>Avisa a la página que hay un informe del haber, para mostrar el botón de imprimir.</summary>
     [Parameter] public EventCallback<bool> AlCambiarElResultado { get; set; }
 
+    /// <summary>Entrega el resultado (o null) a la página: es el haber percibido de las diferencias (R015).</summary>
+    [Parameter] public EventCallback<HaberAlPagoCalculado?> AlCalcularElHaber { get; set; }
+
     private readonly DatosDelHaberEnEdicion _datos = new();
     private HaberAlPagoCalculado? _resultado;
     private string? _error;
@@ -317,6 +320,7 @@
         ArmarCitas();
         _enfocar = resultado is not null;
         await AlCambiarElResultado.InvokeAsync(resultado is not null);
+        await AlCalcularElHaber.InvokeAsync(resultado);
     }
 
     // La cita sale de comparar el importe cargado con cada valor sugerido: si coincide, se cita; si no, lo cargó el abogado.
@@ -358,6 +362,7 @@
         _resultado = null;
         _error = null;
         await AlCambiarElResultado.InvokeAsync(false);
+        await AlCalcularElHaber.InvokeAsync(null);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
