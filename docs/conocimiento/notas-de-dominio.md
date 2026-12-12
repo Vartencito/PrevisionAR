@@ -88,6 +88,21 @@ Detalle, lista de disposiciones 2024-2026 con links y prueba contra CD-001 en `i
 - La única fuente oficial descargable encontrada es el **PDF del anexo** en argentina.gob.ar. No hay Excel ni CSV oficial. La capa de texto del PDF trae valores repetidos y distintos de lo impreso.
 - En CD-001, remuneración × índice de diciembre 2025/enero 2026 ÷ índice del mes da el importe actualizado del PRPA, **truncado a 4 decimales** (5 meses probados a mano).
 
+## Fuentes para el reajuste (relevadas el 2026-12-12)
+
+Detalle, links y tabla resumen en `fuentes-para-reajuste.md`. Las dudas están en `preguntas-previsionalista.md` (REA-1 a REA-11).
+
+- **RIPTE:** un PDF mensual de la Subsecretaría de Seguridad Social, desde 07/1994. La API de datos.gob.ar es una copia secundaria y tuvo un mes mal cargado (08/2026), así que hay que controlarla contra el PDF.
+- **ISBIC:** serie cerrada (01/1988 a 09/2016), en PDF oficial, con una columna para personal calificado y otra para no calificado.
+- **Movilidad 03/2009 a 06/2024:** no hay una tabla oficial completa. Hay que juntar una resolución por aumento.
+- **Tasa pasiva BCRA (Com. 14290):** serie diaria acumulada desde 01/04/1991, en XLS y TXT públicos. El BCRA publica cómo calcular el interés entre dos fechas.
+- **Normas confirmadas:**
+  - Zona austral: coeficiente 1,40 (Ley 19.485, art. 1, según el Decreto 1472/2008).
+  - Aporte al INSSJP: 3 % hasta el haber mínimo y 6 % sobre el excedente (Ley 19.032, art. 8, inc. a).
+  - Haber máximo: Ley 24.463, art. 9, inc. 3.
+- **Aguinaldo de los jubilados:** no se encontró una norma propia.
+- **Fallos identificados:** Elliff (2009), Blanco (2018) y Quiroga (2014). Actis Caporale y Villanustre se vieron solo en fuentes secundarias. Marinati no se encontró.
+
 ## Temas que vendrán (no son del MVP)
 
 - **Autónomos y monotributo:** reglas distintas según la época del aporte (1998-2000, 2000-2010, desde 2010). Algunos períodos de monotributo no suman a la PAP. Hay jurisprudencia que excluye el monotributo cuando perjudica el haber.

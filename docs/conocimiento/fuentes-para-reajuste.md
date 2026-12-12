@@ -1,0 +1,133 @@
+# Fuentes de datos para el reajuste de haberes
+
+Relevamiento del 12/12/2026 (investigador previsional). Objetivo: saber de dónde sale, en fuente oficial, cada dato externo que usan los informes de reajuste, retroactivo e intereses de un programa comercial. No es una ficha: no decide criterios ni fórmulas. Las dudas van a `preguntas-previsionalista.md`, sección "Reajuste (REA-n)".
+
+Ya relevado en otros archivos (no se repite acá): índices de actualización de remuneraciones de la SSS (`indices-de-actualizacion.md`, ADR 0024) y valores mensuales de ANSES desde 07/2024 (`valores-oficiales-mensuales.md`, ficha R010).
+
+Todas las páginas citadas se abrieron el 12/12/2026. Donde dice "sin verificar" es porque solo se vio un resumen o un fragmento, no el texto.
+
+## Tabla resumen
+
+| Dato | Fuente oficial | Formato | Desde | Frecuencia | ¿Automatizable? |
+|------|----------------|---------|-------|------------|-----------------|
+| RIPTE | Subsecretaría de Seguridad Social (Min. de Capital Humano) | PDF con capa de texto | 07/1994 | Mensual, hasta ~45 días después del mes | Parcial: el PDF no tiene nombre fijo. La API de datos.gob.ar es secundaria y tuvo un error (ver abajo) |
+| ISBIC (salarios básicos industria y construcción) | Ex MTEySS, Secretaría de Seguridad Social | PDF con capa de texto | 01/1988 | Serie cerrada (último dato 09/2016) | Sí, una sola vez (no cambia) |
+| Movilidad 03/2009 a 06/2024 | Resoluciones de ANSES / SSS por cada aumento | PDF/HTML en Boletín Oficial | 03/2009 | Semestral, luego trimestral | No: no se encontró una tabla oficial completa |
+| Movilidad desde 07/2024 | Resolución mensual de ANSES (ya en R010) | HTML en B.O. | 07/2024 | Mensual | Ya resuelto en el repo |
+| MOPRE | Decreto 833/97 y resoluciones conjuntas anuales | HTML/PDF | 1997 | Anual (de hecho quedó fijo en $80) | No hace falta: es un valor fijo |
+| PBU anterior a 03/2009 | Decretos de cada aumento | B.O. | 1994 | Irregular | Sin verificar |
+| Índice de salarios INDEC | INDEC | CSV, XLS | 10/2015 en la serie actual (base oct-2016) | Mensual | Sí (CSV público) |
+| Índice de salarios INDEC 2001-2015 | INDEC, sitio anterior | XLS | 10/2001 | Serie cerrada | Sin verificar (no se abrió el archivo) |
+| SMVM | Consejo Nacional del Empleo, la Productividad y el SMVM (resoluciones en B.O.) | HTML en B.O. | 1965 (serie de datos.gob.ar) | Cuando sale cada resolución | Parcial: la resolución es oficial; la serie CSV es secundaria y coincidió en lo controlado |
+| Tasa pasiva BCRA "uso de la Justicia" (Com. 14290) | BCRA | XLS por año, XLS histórico, TXT, PDF mensual | 01/04/1991 | Diaria (publicación mensual en Com. "B") | Sí: archivos públicos, sin registro |
+
+## 1. RIPTE
+
+- **Qué es y quién lo publica:** remuneración imponible promedio de los trabajadores estables. Lo publica la Subsecretaría de Seguridad Social. Página: [argentina.gob.ar/trabajo/seguridadsocial/ripte](https://www.argentina.gob.ar/trabajo/seguridadsocial/ripte).
+- **Archivo:** un PDF que se reemplaza cada mes. El abierto fue [ripte_septiembre_2026-mdch.pdf](https://www.argentina.gob.ar/sites/default/files/ripte_septiembre_2026-mdch.pdf): 11 páginas, con texto seleccionable. Trae por mes el monto en pesos, la variación, un índice base 07/1994 = 100 y un "índice no decreciente" de uso exclusivo para riesgos del trabajo (Res. ex MTEySS 467/2021).
+- **Rango:** desde 07/1994 ($ 874,87) hasta 09/2026 ($ 2.022.244,09).
+- **Metodología:** Res. SSS 2-E/2018, art. 5 y Anexo II ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/306850/texto), B.O. 15/02/2018).
+- **Descarga automática:** no hay login ni captcha, pero el nombre del PDF cambia cada mes y el link de la página estaba roto el día de la consulta. Se puede leer, pero hay que buscar el archivo nuevo a mano.
+- **Fuente secundaria:** la API de series de tiempo de datos.gob.ar, serie `158.1_REPTE_0_0_5` ([CSV](https://apis.datos.gob.ar/series/api/series/?ids=158.1_REPTE_0_0_5&format=csv)). Publicada por la Subsecretaría de Programación Macroeconómica, no por quien elabora el RIPTE. Coincidió con el PDF de 03 a 07/2026, pero **08/2026 figura con el valor de junio** (1.915.878,76 en vez de 1.982.518,19). No sirve sin control contra el PDF.
+
+## 2. ISBIC (salarios básicos de la industria y la construcción)
+
+- **Fuente:** página [argentina.gob.ar/trabajo/seguridadsocial/isbic](https://www.argentina.gob.ar/trabajo/seguridadsocial/isbic) y PDF [indice_isbic.pdf](https://www.argentina.gob.ar/sites/default/files/indice_isbic.pdf) (Secretaría de Seguridad Social, informe de septiembre 2016, 10 páginas con texto).
+- **Contenido:** mensual de 01/1988 a 09/2016, base 1988 = 100, dos columnas: personal **calificado** y **no calificado**. Datos definitivos hasta 08/2015 y provisorios de 09/2015 a 09/2016. Elaborado con datos de las direcciones de Programación Económica y de Negociación Colectiva.
+- **Algunos valores (no calificado):** 01/2009 1.207.779,6; 02/2009 1.213.938,4; 03/2009 1.218.476,5.
+- **En la misma página:** informe metodológico (`informe_isbic.pdf`) y anexos (`anexos_informe_isbic.pdf`).
+- **Serie anterior del INDEC:** "Salarios básicos de convenio de la industria y la construcción", en la biblioteca del INDEC (`biblioteca.indec.gob.ar/bases/minde/2mi354.pdf`). No se abrió.
+- **Automatizable:** sí, una sola vez, porque la serie está cerrada. Conviene cargarla con doble control, como los índices de la SSS (ADR 0024).
+
+## 3. Movilidad desde 03/2009
+
+- **Fórmulas por ley:**
+  - Ley 26.417 (B.O. 16/10/2008): el art. 6 sustituye el art. 32 de la Ley 24.241 (fórmula en el anexo) y el art. 15 fija el primer ajuste en marzo 2009. Ajuste semestral (marzo y septiembre). Texto en la [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/LEY_C_026417_2008_10_01).
+  - Ley 27.426: ajuste trimestral (70 % IPC + 30 % RIPTE).
+  - Ley 27.541 (diciembre 2019): suspendió la fórmula; en 2020 los aumentos salieron por decreto.
+  - Ley 27.609: nueva fórmula desde 2021.
+  - DNU 274/2024: movilidad mensual por IPC desde 07/2024 (ya en R010).
+- **Resumen oficial de las fórmulas:** documento de trabajo del Observatorio de la Seguridad Social de ANSES sobre la ley de movilidad (diciembre 2020). Trae las fórmulas, no la tabla de porcentajes.
+- **Tabla de porcentajes:** **no se encontró una tabla oficial completa** de 03/2009 a 06/2024. Cada aumento sale en una resolución (de la SSS o de ANSES, según la época) en el Boletín Oficial; **no se relevaron una por una**, así que acá no se listan porcentajes.
+- **Fuentes oficiales que podrían tenerla (sin verificar):**
+  - El Boletín Estadístico de la Seguridad Social (BESS) es trimestral y viene en Excel: [página](https://www.argentina.gob.ar/trabajo/seguridadsocial/bess), por ejemplo `estadisticas_de_seguridad_social_indicadores_09-2026.xlsx`, de 16 hojas. No se pudo leer el contenido.
+  - Los "Indicadores monetarios de la seguridad social" (IMSS) salen en un PDF mensual desde 03/2021: [página](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss). El de 11/2026 trae movilidad 1,93 %, haber mínimo $ 444.158, PBU $ 203.182, bases $ 149.592 / $ 4.861.685, SMVM $ 398.800 y el RIPTE.
+- **Fuente secundaria:** sitios privados como jorgevega.com.ar publican la tabla completa. Por ADR 0024, sirven solo para tomar números y controlarlos contra la resolución de cada aumento.
+
+## 4. MOPRE, PBU y salarios INDEC 2002-2006
+
+- **AMPO en el texto original de la Ley 24.241** ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/norma.htm)): la PBU valía 2,5 AMPO (art. 20), el art. 21 definía el AMPO y el art. 9 fijaba la base mínima en 3 AMPO.
+- **Decreto 833/97** (B.O. 29/08/1997, [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-45405/texto)): reemplaza el AMPO por el MOPRE (art. 1) y aplica el cambio a todas las referencias (art. 3). Dice que el valor se fija por año, pero **no trae el valor inicial**.
+- **MOPRE $ 80:** Res. Conjunta 99/1999 (MTySS) y 330/1999 (MEyOySP), art. 1, que fija $ 80 para 1999 (B.O. 22/03/1999). Texto leído en el [repositorio del Ministerio de Salud](https://e-legis-ar.msal.gov.ar/htdocs/legisalud/migration/pdf/2864.pdf). **No se encontraron** las resoluciones de los años siguientes que lo mantuvieron.
+- **Fin del MOPRE en las prestaciones:** la Ley 26.417, art. 13, reemplaza las referencias al MOPRE por una proporción del haber mínimo. El art. 4 fija la PBU en $ 326.
+- **No confundir:** el Decreto 404/2019 vincula el MOPRE al haber mínimo solo para las multas de riesgos del trabajo (Ley 24.557), no para la PBU.
+- **Valores de la PBU entre 1994 y 2009:** salieron por decretos de aumento. **Sin verificar** (no se relevaron).
+- **Índice de salarios del INDEC:**
+  - **Serie actual:** desde 10/2015, base octubre 2016 = 100. Archivos: [indice_salarios.csv](https://www.indec.gob.ar/ftp/cuadros/sociedad/indice_salarios.csv), [variacion_indice_salarios.csv](https://www.indec.gob.ar/ftp/cuadros/sociedad/variacion_indice_salarios.csv), [variaciones_salarios_10_26.xls](https://indec.gob.ar/ftp/cuadros/sociedad/variaciones_salarios_10_26.xls) y metadatos. Último informe abierto: agosto 2026, publicado el 21/10/2026.
+  - **Advertencia del INDEC:** los datos de 2007 a 2015 se toman con reservas por la emergencia estadística.
+  - **Serie 2001-2012** ("nivel general", la que usó el fallo Badaro para 2002-2006): según el sitio anterior del INDEC está en `sitioanterior.indec.gob.ar/ftp/cuadros/economia/serie_is_2012.xls`. **No se abrió.**
+
+## 5. Salario mínimo, vital y móvil (SMVM)
+
+- **Norma:** resoluciones del Consejo Nacional del Empleo, la Productividad y el SMVM, publicadas en el B.O. La última encontrada es la Res. 4/2026 (B.O. 02/09/2026, [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/429565/texto)). Su art. 1 fija los valores mensuales:
+
+  | Mes | SMVM |
+  |-----|------|
+  | 09/2026 | $ 383.800 |
+  | 10/2026 | $ 391.200 |
+  | 11/2026 | $ 398.800 |
+  | 12/2026 | $ 406.400 |
+  | 01/2027 | $ 414.200 |
+  | 02/2027 | $ 422.000 |
+  | 03/2027 | $ 429.600 |
+  | 04/2027 | $ 437.000 |
+
+  También fija el valor por hora.
+- **Serie histórica:** datos.gob.ar, serie `57.1_SMVMM_0_M_34` (mensual; hay variantes diaria y por hora), desde 1965. Coincidió con la Res. 4/2026 de 09/2026 a 04/2027. Es secundaria: para meses viejos hay que controlar contra cada resolución.
+- La ley que crea el Consejo (Ley 24.013) no se abrió.
+
+## 6. Tasa pasiva BCRA para uso de la Justicia (Comunicado 14290)
+
+- **Publicación mensual:** una Comunicación "B" con un anexo de valores diarios. Ejemplo: [Com. "B" 13239](https://www.bcra.gob.ar/archivos/Pdfs/Comytexord/B13239.pdf) del 01/10/2026. Trae la columna "Com. 14290 – Uso de la Justicia", base 01/04/1991, en porcentaje acumulado: 01/09/2026 = 26.863,9116; 30/09/2026 = 27.245,1710.
+- **Archivos de series:**
+  - [indAAAA.xls](https://www.bcra.gob.ar/archivos/pdfs/PublicacionesEstadisticas/ind2026.xls): un archivo por año.
+  - [diar_ind.xls](https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/diar_ind.xls): la serie histórica.
+  - [tas5_ser.txt](https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/tas5_ser.txt): texto plano.
+  - No piden login. El formato interno de los XLS no se pudo leer.
+- **Metodología:** [tasmet.pdf](https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/tasmet.pdf) (actualizado en marzo 2026).
+  - Cómo se arma la serie: capitaliza todos los días la tasa diaria equivalente a la tasa efectiva mensual ponderada de caja de ahorros y plazo fijo.
+  - Cómo calcula el interés el BCRA: recomienda tomar el valor del día hasta el que corre el interés (tm) y el del **día anterior** al inicio (t0). Interés = (100 + tm) ÷ (100 + t0) − 1.
+  - Ejemplo del propio documento: $ 100 del 01/09/2021 al 01/09/2022 dan $ 135,27.
+- **Texto del comunicado 14290:** [P14290.pdf](https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf). **No se abrió.**
+- **Series nuevas:** en el mismo documento figuran la TIM (Res. de Directorio 1/26) y una "tasa pasiva Ley 27.802, art. 55, inc. a" (Res. de Directorio 45/26). Qué tasa corresponde a cada juicio es criterio judicial (pregunta REA-5).
+- **El dato no es de ANSES:** la tasa la elige la sentencia. El BCRA solo publica la serie.
+
+## 7. Normas citadas en los informes
+
+| Tema | Norma y artículo | Link oficial | Estado |
+|------|------------------|--------------|--------|
+| Haber máximo de las prestaciones otorgadas después de la Ley 24.463 | Ley 24.463, art. 9, inc. 3 (texto del Decreto 1199/2004, art. 4): hasta que el Presupuesto cumpla el art. 17 de la Ley 24.241, el haber máximo no supera $ 3.100. La biblioteca vincula el Decreto 764/2006, art. 4, que lo aumentó desde 01/06/2006. El inc. 2 tiene una escala de deducciones para leyes anteriores. | [ARCA](https://biblioteca.afip.gob.ar/dcp/LEY_C_024463_1995_03_08) | ⚠️ El texto está; el valor del máximo en cada mes sale de las resoluciones de movilidad (desde 07/2024, en R010). Su relación con el criterio del 15 % es judicial (REA-4). |
+| Bonificación por zona austral 40 % | Ley 19.485, art. 1 (texto del Decreto 1472/2008, art. 15, B.O. 16/09/2008): coeficiente 1,40 para jubilaciones, pensiones y otras prestaciones de beneficiarios que viven en Río Negro, Neuquén, Chubut, Santa Cruz, La Pampa, Tierra del Fuego, Islas del Atlántico Sur y Carmen de Patagones. El texto original de 1972 decía 1,20. | [InfoLEG, texto actualizado](https://servicios.infoleg.gob.ar/infolegInternet/anexos/140000-144999/144653/texact.htm) · [original](https://www.argentina.gob.ar/normativa/nacional/norma-144653/texto) | ✅ |
+| Aporte al INSSJP (PAMI) de los jubilados | Ley 19.032, art. 8, inc. a) (texto de la Ley 25.615, art. 6): 3 % hasta el haber mínimo y 6 % sobre lo que lo excede, incluido el haber complementario. | [ARCA](https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13) | ✅ El texto lo dice. Sobre qué importe se aplica (con o sin zona austral, el retroactivo) no se investigó (REA-10). |
+| SAC (aguinaldo) proporcional | Ley 23.041, art. 1 (B.O. 04/01/1984): 50 % de la mayor remuneración del semestre. Decreto 1078/84, art. 1 y 2: proporcional al tiempo trabajado en el semestre. Las dos normas hablan de trabajadores; **no nombran a jubilados**. | [Ley 23.041](https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto) · [Decreto 1078/84](https://www.argentina.gob.ar/normativa/nacional/decreto-1078-1984-105143/texto) | ⚠️ No se encontró la norma que regula el haber anual complementario de las prestaciones ni su proporcional en el mes de alta (REA-11). La Ley 19.032 menciona el "haber complementario" solo para el aporte. |
+
+## 8. Fallos (solo identificación; los criterios los confirma el abogado)
+
+| Fallo | Tribunal y fecha | Qué resolvió (en palabras propias) | Fuente abierta |
+|-------|------------------|------------------------------------|----------------|
+| "Elliff, Alberto José c/ ANSeS s/ reajustes varios" (E.131.XLIV, Fallos 332:1914) | CSJN, 11/08/2009 | La Res. ANSeS 140/95 se excedió al limitar la actualización de las remuneraciones. Ordena actualizar con el índice de salarios básicos de la industria y la construcción (personal no calificado) hasta la adquisición del derecho, y la movilidad de Badaro hasta 12/2006. | Texto en un sitio privado (ejbombellisuarez.com.ar). **No se abrió el texto oficial de la CSJN**: el sitio sj.csjn.gov.ar no respondió. |
+| "Blanco, Lucio Orlando c/ ANSeS s/ reajustes varios" (CSS 42272/2012/CS1-CA1) | CSJN, 18/12/2018 | Confirma Elliff (ISBIC). Declara inconstitucionales la Res. ANSeS 56/2018 y la Res. SSS 1/2018, que usaban el RIPTE para 1995-2008. Exhorta al Congreso. Hubo voto concurrente y una disidencia. | [Nota oficial del CIJ](https://www.csjn.gov.ar/archivo-cij/nota-32887-PREVISIONAL---La-Corte-Suprema-falla-a-favor-de-los-jubilados.html) |
+| "Quiroga, Carlos Alberto" | CSJN, 11/11/2014 | El reajuste de la PBU se puede pedir en la ejecución de sentencia si se demuestra el perjuicio. **No fija un porcentaje.** | Nota oficial del CIJ (nota-14392) |
+| Cámara Federal de la Seguridad Social, Sala III (nota del CIJ del 14/06/2010) | CFSS | Actualiza la PBU congelada en $ 80 con el ISBIC hasta 28/05/2003, aplicando Elliff por analogía. | Nota oficial del CIJ (nota-4306) |
+| "Actis Caporale" (Fallos 323:4216) | CSJN, 1999 (las fuentes difieren entre 1999 y 2000) | Los autores lo citan como el fallo del 15 %: el tope del art. 9, inc. 3, de la Ley 24.463 sería confiscatorio si la quita supera ese porcentaje. | **Solo fuentes secundarias.** Texto oficial no abierto. |
+| "Villanustre, Raúl Félix s/ jubilación" (V.30.XXII) | CSJN, 17/12/1991 | Citado junto con Actis Caporale sobre los topes. | Solo fuentes secundarias. No se verificó el tomo de Fallos. |
+| RIPTE "desde 2020" | ? | **No se identificó un fallo de la CSJN.** Hay fallos de Cámara que usan el RIPTE en lugar del ISBIC: por ejemplo, CFSS Sala 2, "Regalini", 07/09/2026 (resumen en un sitio privado). Ese fallo usa el RIPTE para remuneraciones anteriores a 02/2009, el art. 3 de la Ley 27.426 después, y difiere el planteo contra la Ley 27.609 (cita "Wald", 19/08/2025). | Solo fuentes secundarias (REA-2). |
+| "Marinati, Nilda Ana" | ? | **No se encontró** en ninguna fuente, ni oficial ni privada. | REA-3 |
+
+## Qué falta verificar
+
+- Tabla de movilidad de 03/2009 a 06/2024: relevar cada resolución en el B.O.
+- Valores de la PBU de 1994 a 2009 y las resoluciones que mantuvieron el MOPRE en $ 80.
+- Contenido de los Excel del BESS, de `serie_is_2012.xls` del INDEC y de los XLS del BCRA. Con las herramientas de esta investigación no se pudieron leer.
+- Textos oficiales de la CSJN de Elliff, Actis Caporale y Villanustre, en sj.csjn.gov.ar.
+- Comunicado P14290 del BCRA.
