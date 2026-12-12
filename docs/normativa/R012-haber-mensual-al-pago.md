@@ -5,7 +5,7 @@
 - **Depende de:** R007 (PC y PAP), R009 (promedio) y R010 (PBU, haber mínimo y máximo del mes).
 - **Decisión de arquitectura:** ADR 0024 (PR 6: llegar al haber que liquida ANSES).
 - **Investigación:** `docs/conocimiento/informes-de-referencia-reajuste.md` y `fuentes-para-reajuste.md` (consulta 2026-12-12).
-- **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`: R005-P8 (orden de mínimo y máximo), REA-10 (obra social), P-35 (centavos).
+- **Dudas:** `docs/conocimiento/preguntas-previsionalista.md`: R005-P8 (orden de mínimo y máximo), REA-10 (obra social), P-35 y REA-12 (centavos).
 
 ## Para qué sirve
 
@@ -49,14 +49,15 @@ máximo con su descuento. Es la parte del informe "Haber Caja" que el abogado co
 5. **Descuento art. 9 inc. 3:** lo que el haber de los pasos 2 y 3 supere el haber máximo al pago.
 6. **Haber antes de obra social** = paso 2 + paso 3 − paso 5.
 
-Los importes se truncan a centavos, como en R007 (A VALIDAR, P-35).
+La zona austral se trunca a centavos, como en R007 (A VALIDAR, P-35). El máximo × 1,40 se **redondea**: así da el
+informe de referencia en 11/2026 (2.988.765,82 × 1,40 = 4.184.272,148 → 4.184.272,15) (A VALIDAR).
 
 ## Criterios de aceptación
 
 1. Dados PBU, PC y PAP, cuando se calcula, entonces el haber puro es su suma.
 2. Dado un haber puro menor que el mínimo, cuando se calcula, entonces se suma el complemento hasta el mínimo y se informa.
 3. Dada la zona austral, cuando se calcula, entonces la bonificación es el 40 % del haber (con el complemento), limitado al haber máximo, truncada a centavos.
-4. Dada la zona austral, cuando se calcula, entonces el haber máximo al pago es el máximo del mes × 1,40.
+4. Dada la zona austral, cuando se calcula, entonces el haber máximo al pago es el máximo del mes × 1,40, redondeado a centavos.
 5. Dado un haber que supera el máximo al pago, cuando se calcula, entonces se descuenta el excedente (art. 9 inc. 3) y el haber antes de obra social es el máximo al pago.
 6. Dado un importe negativo, un haber máximo menor que el mínimo o un mínimo o máximo en cero, cuando se calcula, entonces se rechaza con un mensaje claro.
 7. Cada resultado indica la regla R012 y explica cada paso en lenguaje claro, con los puntos A VALIDAR.
@@ -73,12 +74,14 @@ Los importes se truncan a centavos, como en R007 (A VALIDAR, P-35).
 | 6 | **CD-001, 01/2026** (caso dorado anonimizado): PBU 159.788,50, PC 835.424,27, PAP 1.726.543,49. Mínimo 349.299,32, máximo 2.350.453,70 (Res. ANSES 381/2025). Zona austral | Puro 2.721.756,26; zona austral **940.181,48**; descuento art. 9 inc. 3 **371.302,56**; antes de obra social **3.290.635,18**. Igual a la liquidación del PRPA (ANSES descontó además 180.984,93 de obra social: total 3.109.650,25) | PRPA de CD-001, sección de liquidación |
 | 7 | PBU, PC o PAP negativas; mínimo o máximo en cero; máximo menor que el mínimo | Se rechaza con un mensaje claro (por ejemplo, "La PBU no puede ser negativa.") | Criterio 6 |
 | 8 | PBU 100.000, PC 50.000, PAP 50.000. Mínimo 300.000, máximo 2.000.000. Zona austral | Complemento 100.000; zona austral 40 % de 300.000 = 120.000; antes de obra social **420.000** | Arts. 125 y Ley 19.485 |
-| 9 | PBU 100.000,01, PC 300.000, PAP 400.000. Mínimo 300.000, máximo 2.000.000,03. Zona austral | Zona austral 320.000,004 → **320.000,00**; máximo al pago 2.800.000,042 → **2.800.000,04**; antes de obra social **1.120.000,01** | Centavos truncados (A VALIDAR) |
+| 9 | PBU 100.000,01, PC 300.000, PAP 400.000. Mínimo 300.000, máximo 2.000.000,03. Zona austral | Zona austral 320.000,004 → **320.000,00**; máximo al pago 2.800.000,042 → **2.800.000,04** (redondeado); antes de obra social **1.120.000,01** | Zona austral truncada; máximo redondeado (A VALIDAR, P-35 y REA-12) |
 | 10 | (a) PBU, PC y PAP de 100.000 cada una, sin zona austral. (b) PAP 2.000.000, máximo 2.000.000, zona austral | (a) Sin complemento. (b) Zona austral 800.000; igual al máximo al pago: sin descuento, **2.800.000** | Bordes exactos |
+| 11 | Máximo 2.000.000,04, zona austral | Máximo al pago 2.800.000,056 → **2.800.000,06** (redondeado, no truncado) | Informe de referencia (A VALIDAR) |
 
 ## Convenciones propuestas (A VALIDAR)
 
 - **Zona austral sobre el haber limitado al máximo** y **máximo × 1,40**: la ley no lo dice; es lo que hizo ANSES en
   CD-001. Un programa comercial calcula el 40 % sobre el haber completo; al pago da lo mismo, pero cambia la obra social.
 - **Orden de mínimo, zona austral y máximo** (R005-P8): el que reproduce CD-001.
-- **Centavos truncados** (P-35), como en R007.
+- **Centavos:** zona austral truncada (P-35), como en R007; máximo × 1,40 redondeado, como el informe de referencia (REA-12).
+  En CD-001 de ANSES los dos dan exactos, así que no lo distinguen.
