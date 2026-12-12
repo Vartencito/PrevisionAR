@@ -44,7 +44,7 @@ public static partial class RegistrosParaElReporte
     public static string Tapar(string texto)
     {
         ArgumentNullException.ThrowIfNull(texto);
-        var sinUsuario = CarpetaDeUsuario().Replace(texto, m => m.Groups["inicio"].Value + ReemplazoDelUsuario);
+        var sinUsuario = TaparCarpetasDeUsuario(texto);
         var sinDatos = DetectorDeDatosPersonales.Tapar(sinUsuario, DetectorDeDatosPersonales.Buscar(sinUsuario));
         return NumeroLargo().Replace(sinDatos, ReemplazoDeNumero);
     }
@@ -66,6 +66,13 @@ public static partial class RegistrosParaElReporte
 
         return AvisoDeRecorte + Environment.NewLine + final;
     }
+
+    // Renglón por renglón: una ruta nunca cruza un salto de línea, y así el límite de tiempo de la expresión corre sobre
+    // textos cortos. Sobre un registro entero de 150.000 caracteres, un servidor lento llegó a pasarse del segundo.
+    private static string TaparCarpetasDeUsuario(string texto) =>
+        string.Join('\n', texto.Split('\n').Select(renglon => renglon.IndexOfAny(['\\', '/']) < 0
+            ? renglon // sin barras no puede haber una ruta
+            : CarpetaDeUsuario().Replace(renglon, m => m.Groups["inicio"].Value + ReemplazoDelUsuario)));
 
     [GeneratedRegex(@"\d{7,}", RegexOptions.None, 1000)]
     private static partial Regex NumeroLargo();
