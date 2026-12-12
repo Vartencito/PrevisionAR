@@ -18,7 +18,4 @@ public sealed class MemoriaDeLaPantalla
 
     /// <summary>El último estado guardado de ese tipo, o null si todavía no se guardó ninguno.</summary>
     public T? Recuperar<T>() where T : class => _estados.TryGetValue(typeof(T), out var estado) ? (T)estado : null;
-
-    /// <summary>Olvida todo (por ejemplo, para empezar un caso nuevo).</summary>
-    public void Vaciar() => _estados.Clear();
 }

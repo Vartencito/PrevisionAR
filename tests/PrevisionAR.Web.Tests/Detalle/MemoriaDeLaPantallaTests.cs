@@ -35,15 +35,4 @@ public class MemoriaDeLaPantallaTests
 
         Assert.Equal(2, memoria.Recuperar<EstadoA>()!.Valor);
     }
-
-    [Fact]
-    public void Vaciar_ConEstados_LosOlvida()
-    {
-        var memoria = new MemoriaDeLaPantalla();
-        memoria.Guardar(new EstadoA(1));
-
-        memoria.Vaciar();
-
-        Assert.Null(memoria.Recuperar<EstadoA>());
-    }
 }

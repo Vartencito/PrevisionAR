@@ -555,6 +555,8 @@
         _leyendoPdf = true;
         _cancelacionDeLectura.Dispose();
         _cancelacionDeLectura = new CancellationTokenSource();
+        // El token se toma ahora: si el abogado sale de la pantalla, Dispose cancela y descarta la fuente.
+        var token = _cancelacionDeLectura.Token;
         var intento = _intentosDeApertura;
         _avanceDeLectura = "Abriendo el PDF...";
         try
@@ -569,6 +571,7 @@
 
             // PdfPig no se puede cancelar: se lee fuera del circuito con un límite de tiempo, como en la historia laboral.
             var pdf = await Task.Run(() => LectorDePdf.Leer(bytes, LectorDePdf.TamanioMaximoEscaneadoEnBytes)).WaitAsync(TimeSpan.FromSeconds(30));
+            token.ThrowIfCancellationRequested();
             if (pdf.Error is not null)
             {
                 Registro.PdfNoSeAbrio("PRPA", pdf.Error);
@@ -585,7 +588,10 @@
                     _ = InvokeAsync(StateHasChanged);
                 }
             });
-            var documento = await _lector!.Leer(pdf, TipoDeDocumento.Prpa, avance, _cancelacionDeLectura.Token);
+            var documento = await _lector!.Leer(pdf, TipoDeDocumento.Prpa, avance, token);
+            // Si salió de la pantalla mientras se leía, lo leído no entra: el estado ya se guardó en la memoria y no
+            // se puede mezclar con este PRPA (MemoriaDeLaPantalla).
+            token.ThrowIfCancellationRequested();
             UsarLoLeido(documento);
         }
         catch (IOException ex)
