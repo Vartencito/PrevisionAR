@@ -125,9 +125,24 @@ public static class CatalogoDeFichas
             "Cómo se cortan los decimales de cada actualizada lo elige el abogado (pregunta R009-10)",
         ]);
 
+    public static readonly FichaNormativa HaberMensual = new(
+        Reglas.HaberMensual,
+        "Haber mensual al pago: mínimo, zona austral y haber máximo",
+        [
+            "Ley 24.241, arts. 17, 20, 24, 30 y 125: haber = PBU + PC + PAP, con haber mínimo",
+            "Ley 19.485, art. 1 (según Decreto 1472/2008, art. 15): bonificación por zona austral, coeficiente 1,40",
+            "Ley 24.463, art. 9, inc. 3: haber máximo",
+        ],
+        [
+            "La zona austral se toma sobre el haber limitado al máximo y el máximo sube × 1,40 (así liquidó ANSES en CD-001)",
+            "Orden de mínimo, zona austral y máximo (pregunta R005-P8)",
+            "Centavos truncados (pregunta P-35)",
+            "El descuento de obra social todavía no se calcula (pregunta REA-10)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>
