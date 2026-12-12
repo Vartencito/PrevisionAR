@@ -93,6 +93,8 @@ public static class EscritorDeCsv
         CeldaDeTexto t => Texto(t.Valor),
         CeldaSiNo s => s.ComoTexto,
         CeldaEntera e => e.Valor.ToString(CultureInfo.InvariantCulture),
+        // Coma decimal y sin separador de miles: así lo abre el Excel en español con ";" como separador.
+        CeldaDecimal d => d.Valor.ToString(CultureInfo.InvariantCulture).Replace('.', ','),
         CeldaDeFecha f => f.Valor.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture),
         _ => throw new ArgumentOutOfRangeException(nameof(celda), celda, "Tipo de celda no contemplado."),
     };

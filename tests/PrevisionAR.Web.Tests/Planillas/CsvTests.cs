@@ -54,6 +54,14 @@ public class CsvTests
     }
 
     [Fact]
+    public void Escribir_Decimal_ConComaYSinMiles()
+    {
+        var csv = EscritorDeCsv.Escribir(new HojaDePlanilla("Importes", ["Importe"], [[Celda.Numero(3_712_996.77m)], [Celda.Numero(-0.5m)]]));
+
+        Assert.Equal("Importe\r\n3712996,77\r\n-0,5\r\n", csv);
+    }
+
+    [Fact]
     public void Leer_LoQueEscribeElEscritor_MismosValoresYNumeroDeLinea()
     {
         var lectura = LectorDeCsv.Leer(EscritorDeCsv.ABytes(EscritorDeCsv.Escribir(Hoja)));

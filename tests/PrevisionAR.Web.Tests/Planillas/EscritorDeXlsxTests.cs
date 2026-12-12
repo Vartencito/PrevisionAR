@@ -104,6 +104,18 @@ public class EscritorDeXlsxTests
     }
 
     [Fact]
+    public void Escribir_Decimal_ConTodosLosDecimalesYPuntoDecimal()
+    {
+        var planilla = new Planilla([new HojaDePlanilla("Importes", ["Importe", "Vacío"], [[Celda.Numero(3_712_996.7712345m), Celda.Numero(null)]])]);
+        using var zip = Abrir(EscritorDeXlsx.Escribir(planilla));
+
+        var hoja = Xml(zip, "xl/worksheets/sheet1.xml");
+        Assert.Equal("3712996.7712345", CeldaXml(hoja, "A2").Element(Principal + "v")!.Value);
+        Assert.Null(CeldaXml(hoja, "A2").Attribute("t"));
+        Assert.DoesNotContain(hoja.Descendants(Principal + "c"), c => (string?)c.Attribute("r") == "B2");
+    }
+
+    [Fact]
     public void Escribir_Titulos_EnNegritaYFilaFija()
     {
         using var zip = Abrir(EscritorDeXlsx.Escribir(PlanillaDeEjemplo()));

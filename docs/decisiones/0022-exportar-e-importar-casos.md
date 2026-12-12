@@ -5,7 +5,7 @@
   resultados recalculados en la planilla, aviso fijo, papelera fuera, referencia incluida y sin cifrar, pedido de
   archivos de ejemplo de Jáuregui y BlueCorp, y el orden PR 1 → PR 2 → PR 3
 - **Fecha:** 2026-12-07
-- **Relacionados:** ADR 0007 (archivo `.previsionar.json`), ADR 0011 (importación de la historia laboral), ADR 0012 (base "Mis casos"), ADR 0020 (registro de actividad) · issue #87 (exportar el cálculo del haber, pendiente)
+- **Relacionados:** ADR 0007 (archivo `.previsionar.json`), ADR 0011 (importación de la historia laboral), ADR 0012 (base "Mis casos"), ADR 0020 (registro de actividad) · issue #87 (exportar el cálculo del haber: hecho el 12/12/2026)
 - **Modifica en parte:** ADR 0012, decisión 7 ("importar varios archivos de una vez no entra ahora": el responsable ahora lo pide)
 
 ## Contexto
@@ -82,8 +82,8 @@ problemas reales, se reevalúa C con su propio pedido de aprobación.
 ### Detalles que importan
 
 - **Escritor genérico, sin dominio.** El escritor de `.xlsx` y el de `.csv` reciben una `Planilla` (hojas, columnas y
-  celdas con tipo: texto, número entero, fecha, sí/no). No conocen casos ni el motor. Así #87 (cálculo del haber) los
-  reutiliza armando su propia `Planilla`, sin decidir #87 acá.
+  celdas con tipo: texto, número entero, número con decimales, fecha, sí/no). No conocen casos ni el motor. Así #87
+  (cálculo del haber) los reutiliza armando su propia `Planilla` en `Detalle/CalculoEnPlanilla.cs` (hecho el 12/12/2026).
 - **En el `.xlsx`:** los textos van como texto dentro de cada celda (sin tabla de textos compartidos) y **nunca se
   escriben fórmulas**. Las fechas son fechas de Excel con formato `dd/mm/aaaa`. Los caracteres que el XML no admite
   (caracteres de control que a veces vienen de un texto pegado desde un PDF) se quitan, porque uno solo basta para que
