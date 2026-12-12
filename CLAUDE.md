@@ -85,7 +85,7 @@ docs/
   conocimiento/              Notas de dominio (no normativa) y preguntas para el previsionalista
 .claude/
   agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software, disenador-ux-ui
-  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes
+  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes, /verificar-con-pdf-real
 instalador/
   PrevisionAR.iss            Instalador de Windows (Inno Setup, por usuario, ADR 0013). Lo compila release.yml
 herramientas/
