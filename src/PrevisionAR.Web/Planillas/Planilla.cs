@@ -19,6 +19,9 @@ public abstract record Celda
 
     public static Celda Entero(int valor) => new CeldaEntera(valor);
 
+    /// <summary>Importe, coeficiente o porcentaje con todos sus decimales (Excel lo puede sumar). Vacía si es null.</summary>
+    public static Celda Numero(decimal? valor) => valor is { } v ? new CeldaDecimal(v) : Vacia;
+
     public static Celda Fecha(DateOnly? valor) => valor is { } f ? new CeldaDeFecha(f) : Vacia;
 
     public static Celda SiNo(bool valor) => new CeldaSiNo(valor);
@@ -29,6 +32,8 @@ public sealed record CeldaVacia : Celda;
 public sealed record CeldaDeTexto(string Valor) : Celda;
 
 public sealed record CeldaEntera(int Valor) : Celda;
+
+public sealed record CeldaDecimal(decimal Valor) : Celda;
 
 public sealed record CeldaDeFecha(DateOnly Valor) : Celda;
 

@@ -329,6 +329,10 @@ public static class EscritorDeXlsx
                 case CeldaEntera entero:
                     CeldaNumerica(x, referencia, Numero(entero.Valor), null);
                     break;
+                case CeldaDecimal conDecimales:
+                    // Con todos los decimales y punto decimal, como pide el formato; Excel lo muestra con la configuración regional.
+                    CeldaNumerica(x, referencia, conDecimales.Valor.ToString(CultureInfo.InvariantCulture), null);
+                    break;
                 case CeldaDeFecha fecha when fecha.Valor < PrimeraFechaSegura:
                     // Excel corre un día las fechas antes del 01/03/1900 y no muestra las anteriores a 1900: van como texto.
                     CeldaDeTextoEnLinea(x, referencia, fecha.Valor.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture), null);
@@ -389,6 +393,7 @@ public static class EscritorDeXlsx
                     CeldaDeTexto t => t.Valor.Length,
                     CeldaSiNo => 2,
                     CeldaEntera e => Numero(e.Valor).Length,
+                    CeldaDecimal d => d.Valor.ToString(CultureInfo.InvariantCulture).Length,
                     CeldaDeFecha => 10,
                     _ => 0,
                 };
