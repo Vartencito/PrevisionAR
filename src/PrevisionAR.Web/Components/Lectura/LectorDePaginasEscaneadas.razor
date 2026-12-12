@@ -130,7 +130,15 @@
         var local = Fabrica.Crear(preferencia);
         if (preferencia.Lector != LectorElegido.C || pdf.PaginasSinTexto.Count == 0)
         {
-            return await LectorDeDocumentos.Leer(pdf, local, avance, cancelacion);
+            string? aviso = null;
+            if (pdf.PaginasSinTexto.Count > 0)
+            {
+                (local, aviso) = await Fabrica.CrearParaLeer(preferencia, cancelacion);
+                Descripcion = local.Descripcion;
+            }
+
+            var leido = await LectorDeDocumentos.Leer(pdf, local, avance, cancelacion);
+            return aviso is null ? leido : leido with { Problemas = [aviso, .. leido.Problemas] };
         }
 
         // Nunca se cambia solo a otro lector: si falta algo de C, se dice y no se lee.

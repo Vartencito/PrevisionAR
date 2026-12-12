@@ -126,6 +126,29 @@ public sealed class FabricaDeLectores(IOcrLocal ocr, Func<ConfiguracionDelProvee
         _ => new EstadoDelLector.NoDisponible("Estado del proveedor desconocido.", []),
     };
 
+    /// <summary>
+    /// El lector para leer ahora. Si eligió B y no se puede usar (Ollama cerrado, el modelo no lee imágenes), lee con
+    /// A, que también trabaja en la PC, y devuelve el aviso: así el PRPA se lee "a la primera" (pedido del responsable,
+    /// 12/12/2026). Con C no se cambia nunca solo: ahí las imágenes salen de la PC y rige su propio permiso.
+    /// </summary>
+    public async Task<(ILectorDeImagenes Lector, string? Aviso)> CrearParaLeer(PreferenciaDeLectura preferencia, CancellationToken cancelacion)
+    {
+        var elegido = Crear(preferencia);
+        if (preferencia.Lector != LectorElegido.B || elegido is LectorConOcrLocal || ocr.Estado is not EstadoDelLector.Listo)
+        {
+            return (elegido, null);
+        }
+
+        if (await elegido.Comprobar(cancelacion).ConfigureAwait(false) is not EstadoDelLector.NoDisponible problema)
+        {
+            return (elegido, null);
+        }
+
+        var deWindows = new LectorConOcrLocal(ocr);
+        return (deWindows, $"No se pudo usar el {elegido.Descripcion}: {problema.Motivo.TrimEnd('.')}. Se leyó con el {deWindows.Descripcion}. " +
+                           "Si no va a usar el modelo de visión, elija la opción A en Configuración y este aviso no aparece más.");
+    }
+
     public ILectorDeImagenes Crear(PreferenciaDeLectura preferencia)
     {
         ArgumentNullException.ThrowIfNull(preferencia);

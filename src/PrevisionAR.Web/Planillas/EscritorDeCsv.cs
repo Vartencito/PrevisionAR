@@ -34,6 +34,28 @@ public static class EscritorDeCsv
         return texto.ToString();
     }
 
+    /// <summary>
+    /// Varias hojas en un solo CSV, una debajo de la otra: el nombre de la hoja en un renglón, sus columnas y filas, y un
+    /// renglón en blanco. Es lo más simple de abrir con doble clic (el .zip de <see cref="Comprimir"/> pide descomprimir).
+    /// </summary>
+    public static string EscribirSeguidas(IReadOnlyList<HojaDePlanilla> hojas)
+    {
+        ArgumentNullException.ThrowIfNull(hojas);
+        var texto = new StringBuilder();
+        foreach (var hoja in hojas)
+        {
+            if (texto.Length > 0)
+            {
+                texto.Append("\r\n");
+            }
+
+            Fila(texto, [Celda.Texto(hoja.Nombre)], 1);
+            texto.Append(Escribir(hoja));
+        }
+
+        return texto.ToString();
+    }
+
     /// <summary>UTF-8 con BOM, que es lo que Excel necesita para reconocer las tildes.</summary>
     public static byte[] ABytes(string csv)
     {
