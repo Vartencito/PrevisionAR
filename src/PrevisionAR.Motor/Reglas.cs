@@ -28,4 +28,7 @@ public static class Reglas
 
     /// <summary>R012 — Haber mensual al pago: mínimo, zona austral y haber máximo.</summary>
     public const string HaberMensual = "R012";
+
+    /// <summary>R013 — Movilidad mensual del haber.</summary>
+    public const string MovilidadDelHaber = "R013";
 }

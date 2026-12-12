@@ -6,7 +6,7 @@ namespace PrevisionAR.Motor.ValoresOficiales;
 /// </summary>
 /// <param name="Anio">Año del mes.</param>
 /// <param name="Mes">Mes, de 1 a 12.</param>
-/// <param name="MovilidadPorcentaje">Movilidad del mes en porcentaje (2,17 = 2,17 %). Solo para controlar la carga.</param>
+/// <param name="MovilidadPorcentaje">Movilidad del mes en porcentaje (2,17 = 2,17 %). La usa R013 para el haber mes a mes y el control de la carga (R010, criterio 7).</param>
 /// <param name="HaberMinimo">Haber mínimo garantizado (Ley 24.241, art. 125).</param>
 /// <param name="HaberMaximo">Haber máximo.</param>
 /// <param name="Pbu">Prestación básica universal.</param>

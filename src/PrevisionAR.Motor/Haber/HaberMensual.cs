@@ -50,13 +50,20 @@ public static class HaberMensual
         // CD-001. La ley no dice cómo se combinan.
         var baseZonaAustral = Math.Min(conMinimo, datos.HaberMaximo);
         var zonaAustral = datos.ZonaAustral ? Centavos.Truncar(baseZonaAustral * (CoeficienteZonaAustral - 1m)) : 0m;
-        var maximoAlPago = datos.ZonaAustral ? Centavos.Truncar(datos.HaberMaximo * CoeficienteZonaAustral) : datos.HaberMaximo;
+        var maximoAlPago = datos.ZonaAustral ? MaximoConZonaAustral(datos.HaberMaximo) : datos.HaberMaximo;
         var descuento = Math.Max(0m, conMinimo + zonaAustral - maximoAlPago);
         var antesDeObraSocial = conMinimo + zonaAustral - descuento;
 
         return new ResultadoDelHaberMensual(puro, complemento, zonaAustral, maximoAlPago, descuento, antesDeObraSocial,
             Explicar(datos, puro, complemento, baseZonaAustral, zonaAustral, maximoAlPago, descuento, antesDeObraSocial));
     }
+
+    /// <summary>
+    /// A VALIDAR (pregunta REA-12): el máximo × 1,40 se redondea. El informe de referencia de CD-001 da 4.184.272,15 en
+    /// 11/2026 (2.988.765,82 × 1,40 = 4.184.272,148); truncado daría ,14.
+    /// </summary>
+    private static decimal MaximoConZonaAustral(decimal haberMaximo) =>
+        Math.Round(haberMaximo * CoeficienteZonaAustral, 2, MidpointRounding.AwayFromZero);
 
     private static void Validar(DatosDelHaberMensual d)
     {
@@ -99,7 +106,7 @@ public static class HaberMensual
             pasos.Add($"Zona austral: {porcentaje} % de {Pesos(baseZonaAustral)} = {Pesos(zonaAustral)} " +
                       "(Ley 19.485, art. 1). A VALIDAR: se toma sobre el haber limitado al máximo, como liquidó ANSES en CD-001.");
             pasos.Add($"Haber máximo al pago: {Pesos(d.HaberMaximo)} × {coeficiente} = {Pesos(maximoAlPago)}. A VALIDAR: así lo aplicó ANSES en CD-001.");
-            pasos.Add("Centavos truncados, como en R007 (A VALIDAR, P-35).");
+            pasos.Add("Centavos: la zona austral se trunca, como en R007 (A VALIDAR, P-35); el máximo × 1,40 se redondea, como el informe de referencia (A VALIDAR).");
         }
 
         pasos.Add(descuento > 0m

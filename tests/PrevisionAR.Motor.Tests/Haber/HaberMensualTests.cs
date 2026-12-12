@@ -114,6 +114,15 @@ public class HaberMensualTests
     }
 
     [Fact]
+    public void Calcular_MaximoConZonaAustral_LoRedondea()
+    {
+        // Caso 11 (Criterio 4): 2.000.000,04 × 1,40 = 2.800.000,056 → 2.800.000,06.
+        var r = Calcular(0m, 0m, 0m, zonaAustral: true, maximo: 2_000_000.04m);
+
+        Assert.Equal(2_800_000.06m, r.HaberMaximoAlPago);
+    }
+
+    [Fact]
     public void Calcular_BordesExactos_SinComplementoNiDescuento()
     {
         // Caso 10 (Criterios 2 y 5): puro igual al mínimo; haber con zona austral igual al máximo al pago.
