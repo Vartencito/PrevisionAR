@@ -165,8 +165,8 @@ public static class ActualizacionDeRemuneraciones
         return new(r.Anio, r.Mes, r.Remuneracion, coeficiente, actualizada, origen, fuente, actualizada - r.ActualizadoDelPrpa, null);
     }
 
-    /// <summary>Criterio 2. Truncar y redondear a 4 decimales: lo elige el abogado (R009-10).</summary>
-    private static decimal Cortar(decimal importe, CorteDeDecimales corte) => corte switch
+    /// <summary>Criterio 2. Truncar y redondear a 4 decimales: lo elige el abogado (R009-10). También lo usa R014.</summary>
+    internal static decimal Cortar(decimal importe, CorteDeDecimales corte) => corte switch
     {
         CorteDeDecimales.SinCortar => importe,
         CorteDeDecimales.TruncarA4 => Math.Truncate(importe * 10_000m) / 10_000m,

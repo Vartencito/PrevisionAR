@@ -152,9 +152,20 @@ public static class CatalogoDeFichas
             "PC y PAP = las del primer mes × coeficiente acumulado, redondeado a centavos (pregunta REA-12)",
         ]);
 
+    public static readonly FichaNormativa ReajusteConCadenaDeIndices = new(
+        Reglas.ReajusteConCadenaDeIndices,
+        "Reajuste: remuneraciones actualizadas con una cadena de índices elegida por el abogado",
+        [
+            "Ley 24.241, art. 24 inc. a): actualización de las remuneraciones para el haber inicial",
+            "Qué índice usar en cada tramo es criterio judicial: lo elige el abogado (series RIPTE e ISBIC de sus PDF oficiales)",
+        ],
+        [
+            "El tramo siguiente arranca en el último mes del anterior, y la movilidad vale 100 el mes anterior a su primer aumento (pregunta REA-13)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>
