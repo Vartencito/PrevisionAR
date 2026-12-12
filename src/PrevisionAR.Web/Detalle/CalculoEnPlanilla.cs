@@ -1,0 +1,119 @@
+using PrevisionAR.Motor.Haber;
+using PrevisionAR.Web.Planillas;
+
+namespace PrevisionAR.Web.Detalle;
+
+/// <summary>
+/// El cálculo de "Control del detalle" como planilla de Excel (issue #87, formato de ADR 0022): una hoja de resumen y una
+/// por cada cuadro mes a mes, con todos los decimales que devolvió el motor. Puro: no calcula nada, solo copia.
+/// </summary>
+public static class CalculoEnPlanilla
+{
+    public static string NombreSugerido(DateOnly hoy) => $"calculo-{hoy:yyyy-MM-dd}.xlsx";
+
+    /// <summary>Hoja "Resumen": los parámetros y las frases de la hoja de resumen, con su anexo.</summary>
+    public static HojaDePlanilla Resumen(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version)
+    {
+        ArgumentNullException.ThrowIfNull(anexos);
+        List<IReadOnlyList<Celda>> filas =
+        [
+            [Celda.Texto("Dato"), Celda.Texto("Fecha de solicitud"), Celda.Fecha(solicitud)],
+            [Celda.Texto("Dato"), Celda.Texto("Previsión AR"), Celda.Texto(version)],
+        ];
+        foreach (var a in anexos)
+        {
+            filas.Add([Celda.Texto("Anexo " + a.Numero), Celda.Texto(a.Parte.Titulo), Celda.Texto("Fichas " + string.Join(" y ", a.Parte.Fichas))]);
+            filas.AddRange(a.Parte.Parametros.Select(p => (IReadOnlyList<Celda>)[Celda.Texto("Parámetro"), Celda.Texto(p.Nombre), Celda.Texto(p.Valor)]));
+            filas.AddRange(a.Frases.Select(f => (IReadOnlyList<Celda>)[Celda.Texto("Resultado"), Celda.Texto(f)]));
+        }
+
+        filas.Add([Celda.Texto("Aviso"), Celda.Texto("Versión de prueba con criterios a validar. Herramienta de apoyo: no reemplaza el criterio profesional.")]);
+        return new HojaDePlanilla("Resumen", ["Tipo", "Concepto", "Valor"], filas);
+    }
+
+    /// <summary>El libro entero: la hoja "Resumen" y los cuadros de cada anexo, en el mismo orden.</summary>
+    public static Planilla Armar(IReadOnlyList<AnexoDelResumen> anexos, DateOnly solicitud, string version) =>
+        new([Resumen(anexos, solicitud, version), .. anexos.SelectMany(a => a.Parte.Hojas)]);
+
+    /// <summary>PC y PAP recalculadas contra las liquidadas (R007).</summary>
+    public static HojaDePlanilla Control(ResultadoControlDelDetalle r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var filas = new[] { r.Pc, r.Pap }.OfType<PrestacionRecalculada>().Select(p => (IReadOnlyList<Celda>)
+        [
+            Celda.Texto(p.Nombre), Celda.Entero(p.AniosComputables), Celda.Numero(p.Promedio), Celda.Numero(p.Calculada), Celda.Numero(p.Liquidada), Celda.Numero(p.Diferencia),
+        ]).ToList();
+        if (r.FueraDeAlcance)
+            filas.Add([Celda.Texto("Fuera de alcance"), Celda.Texto(r.MotivoFueraDeAlcance)]);
+        return new HojaDePlanilla("Control PC y PAP", ["Prestación", "Años computables", "Promedio", "Calculada", "Liquidada", "Diferencia"], filas);
+    }
+
+    /// <summary>Las 120 remuneraciones con el índice de ANSES (R009 y R011).</summary>
+    public static HojaDePlanilla Remuneraciones(ResultadoDelPromedio r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return new HojaDePlanilla("Promedio ANSES", ["Mes", "Remuneración", "Coeficiente", "Actualizada", "Entra en el promedio", "Tope aplicado"],
+            r.Detalle.Select(m => (IReadOnlyList<Celda>)
+            [
+                Celda.Texto(m.Mes.MesYAnio), Celda.Numero(m.Mes.Remuneracion), Celda.Numero(m.Mes.Coeficiente),
+                Celda.Numero(m.Actualizada), Celda.Numero(m.Computada), Celda.SiNo(m.TopeAplicado),
+            ]).Append([Celda.Texto("Promedio"), Celda.Vacia, Celda.Vacia, Celda.Vacia, Celda.Numero(r.Promedio)]).ToList());
+    }
+
+    /// <summary>Haber al pago mes a mes (R012 y R013).</summary>
+    public static HojaDePlanilla Movilidad(ResultadoDeMovilidad r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return new HojaDePlanilla("Haber y movilidad",
+            ["Mes", "Movilidad %", "PBU", "PC", "PAP", "Haber puro", "Complemento al mínimo", "Zona austral", "Descuento haber máximo", "Haber antes de obra social"],
+            r.Meses.Select(m => (IReadOnlyList<Celda>)
+            [
+                Celda.Texto(m.MesYAnio), Celda.Numero(m.Valores.MovilidadPorcentaje), Celda.Numero(m.Valores.Pbu), Celda.Numero(m.Pc), Celda.Numero(m.Pap),
+                Celda.Numero(m.Haber.HaberPuro), Celda.Numero(m.Haber.ComplementoAlMinimo), Celda.Numero(m.Haber.BonificacionZonaAustral),
+                Celda.Numero(m.Haber.DescuentoTopeMaximo), Celda.Numero(m.Haber.HaberAntesDeObraSocial),
+            ]).ToList());
+    }
+
+    /// <summary>Las remuneraciones con la cadena de índices del abogado (R014) y su promedio (R009).</summary>
+    public static HojaDePlanilla Reajuste(ReajusteCalculado r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var filas = (r.Reajuste?.Meses ?? []).Select(m => (IReadOnlyList<Celda>)
+        [
+            Celda.Texto(m.MesYAnio), Celda.Numero(m.Remuneracion), Celda.Numero(m.Coeficiente), Celda.Numero(m.Actualizada), Celda.Texto(m.Tramos), Celda.Texto(m.Motivo),
+        ]).ToList();
+        filas.Add([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(r.Promedio?.Promedio)]);
+        return new HojaDePlanilla("Reajuste", ["Mes", "Remuneración", "Coeficiente", "Reajustada", "Tramos", "Motivo"], filas);
+    }
+
+    /// <summary>Diferencias mes a mes (R015).</summary>
+    public static HojaDePlanilla Diferencias(ResultadoDeDiferencias r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var filas = r.Meses.Select(m => (IReadOnlyList<Celda>)
+        [
+            Celda.Texto(m.MesYAnio), Celda.Numero(m.Percibido), Celda.Numero(m.ReclamadoSinTope), Celda.Numero(m.ReclamadoConTope), Celda.Numero(m.QuitaDelTope),
+            Celda.SiNo(m.TopeAplicado), Celda.Numero(m.Reclamado), Celda.Numero(m.Diferencia), m.DiasDelProporcional is { } d ? Celda.Entero(d) : Celda.Vacia,
+            Celda.Numero(m.DiferenciaAPagar), Celda.Numero(m.ObraSocial), Celda.Numero(m.Neto),
+        ]).ToList();
+        filas.Add([Celda.Texto("Capital"), .. Enumerable.Repeat(Celda.Vacia, 10), Celda.Numero(r.Capital)]);
+        return new HojaDePlanilla("Diferencias",
+            ["Mes", "Percibido", "Reclamado sin tope", "Reclamado con tope", "Quita del tope %", "Tope aplicado", "Reclamado", "Diferencia", "Días del proporcional", "A pagar", "Obra social", "Neto"],
+            filas);
+    }
+
+    /// <summary>Intereses mes a mes (R016).</summary>
+    public static HojaDePlanilla Intereses(ResultadoDeIntereses r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var filas = r.Meses.Select(m => (IReadOnlyList<Celda>)
+        [
+            Celda.Texto(m.MesYAnio), Celda.Numero(m.Neto), Celda.Fecha(m.DiaInicial), Celda.Numero(m.ValorInicial), Celda.Numero(m.ValorFinal),
+            Celda.Numero(m.Porcentaje), Celda.Numero(m.Intereses), Celda.Texto(m.Motivo),
+        ]).ToList();
+        // Sin total de intereses, las celdas quedan vacías: falta al menos un valor de la serie (ver Motivo).
+        filas.Add([Celda.Texto($"Capital e intereses al {r.FechaDeCierre:dd/MM/yyyy} ({r.Tasa})"), Celda.Numero(r.Capital), .. Enumerable.Repeat(Celda.Vacia, 4), Celda.Numero(r.Intereses)]);
+        filas.Add([Celda.Texto("Capital más intereses"), Celda.Numero(r.Total)]);
+        return new HojaDePlanilla("Intereses", ["Mes", "Neto", "Día inicial", "Valor de la serie al inicio", "Valor de la serie al cierre", "Tasa %", "Intereses", "Motivo"], filas);
+    }
+}

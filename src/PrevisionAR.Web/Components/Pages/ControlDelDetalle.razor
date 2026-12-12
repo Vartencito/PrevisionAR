@@ -190,6 +190,10 @@
         {
             <button type="button" @onclick="Imprimir">Imprimir informe o guardar como PDF</button>
         }
+        @if (Anexos.Count > 0)
+        {
+            <button type="button" @onclick="ExportarAExcel">Exportar el cálculo a Excel</button>
+        }
     </section>
 
     @if (_error is not null)
@@ -663,6 +667,24 @@
     private static string Importe(decimal? importe) => importe is { } i ? FormatoDeTexto.Pesos(i) : "no informado";
 
     private async Task Imprimir() => await JS.InvokeVoidAsync("print");
+
+    // Issue #87: el mismo cálculo que se imprime, con todos los decimales, en un .xlsx (ADR 0022). Se arma en memoria y
+    // se descarga: el programa no lo guarda.
+    private async Task ExportarAExcel()
+    {
+        var planilla = PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(CalculoEnPlanilla.Armar(Anexos, _detalle.FechaDeSolicitud, PrevisionAR.Web.Casos.VersionDeLaApp.Actual));
+        try
+        {
+            using var flujo = new MemoryStream(planilla);
+            using var referencia = new DotNetStreamReference(flujo);
+            await JS.InvokeVoidAsync("descargarArchivo", CalculoEnPlanilla.NombreSugerido(DateOnly.FromDateTime(DateTime.Today)), referencia,
+                PrevisionAR.Web.Planillas.EscritorDeXlsx.TipoDeContenido);
+        }
+        catch (JSException)
+        {
+            _error = "No se pudo descargar la planilla. Recargue la página e intente de nuevo.";
+        }
+    }
 
     /// <summary>Datos con que se controló y su resultado: el informe no cambia si después se editan los campos.</summary>
     private sealed record ControlHecho(DetalleDelBeneficio Detalle, ResultadoControlDelDetalle Resultado, string? CitaDelHaberMinimo, string? AvisoDelHaberMinimo);

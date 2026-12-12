@@ -1,6 +1,7 @@
 using System.Globalization;
 using PrevisionAR.Motor;
 using PrevisionAR.Motor.Haber;
+using PrevisionAR.Web.Planillas;
 
 namespace PrevisionAR.Web.Detalle;
 
@@ -49,6 +50,9 @@ public sealed record ParteDelResumen(
 {
     /// <summary>Título del informe, sin el "Anexo N –".</summary>
     public string Titulo => BloqueDelResumen.TituloDe(Bloque);
+
+    /// <summary>Hojas de Excel con los cuadros del informe, para "Exportar el cálculo a Excel" (#87).</summary>
+    public IReadOnlyList<HojaDePlanilla> Hojas { get; init; } = [];
 
     /// <summary>Puntos a validar de sus fichas, según el catálogo (la misma fuente que los informes).</summary>
     public int CriteriosAValidar => Fichas.Sum(f => CatalogoDeFichas.Obtener(f).PuntosAValidar.Count);
@@ -121,7 +125,7 @@ public static class ResumenDelCaso
             frases.Add($"La PC y la PAP no se controlaron{(r.MotivoFueraDeAlcance is { } motivo ? ": " + motivo : ".")} (Anexo {MarcaDelAnexo})");
         }
 
-        return new ParteDelResumen(BloqueDelResumen.Control, [Reglas.ControlDelDetalle], [], frases);
+        return new ParteDelResumen(BloqueDelResumen.Control, [Reglas.ControlDelDetalle], [], frases) { Hojas = [CalculoEnPlanilla.Control(r)] };
     }
 
     /// <param name="tope">Tope a la remuneración actualizada usado, con su cita; null si no se aplicó.</param>
@@ -139,7 +143,7 @@ public static class ResumenDelCaso
             } + $". (Anexo {MarcaDelAnexo}, Mes por mes)";
         return new ParteDelResumen(BloqueDelResumen.Promedio,
             [Reglas.PromedioDeRemuneraciones, Reglas.ActualizacionDeRemuneraciones],
-            [new("Tope a la remuneración actualizada (promedio de ANSES)", tope ?? "sin tope")], [frase]);
+            [new("Tope a la remuneración actualizada (promedio de ANSES)", tope ?? "sin tope")], [frase]) { Hojas = [CalculoEnPlanilla.Remuneraciones(r)] };
     }
 
     public static ParteDelResumen DelHaber(HaberAlPagoCalculado h)
@@ -149,7 +153,7 @@ public static class ResumenDelCaso
         var tope = primer.DescuentoTopeMaximo > 0m ? $"; el haber máximo descuenta {Pesos(primer.DescuentoTopeMaximo)}" : "";
         var frase = $"El haber al pago del primer mes ({h.Datos.PrimerMes:MM/yyyy}) es {Pesos(primer.HaberAntesDeObraSocial)}, antes de obra social{tope}. (Anexo {MarcaDelAnexo}, Haber al pago del primer mes)";
         return new ParteDelResumen(BloqueDelResumen.HaberAlPago, [Reglas.HaberMensual, Reglas.MovilidadDelHaber],
-            [new("Zona austral", h.Datos.ZonaAustral == true ? "sí" : "no")], [frase]);
+            [new("Zona austral", h.Datos.ZonaAustral == true ? "sí" : "no")], [frase]) { Hojas = h.Movilidad is { } movilidad ? [CalculoEnPlanilla.Movilidad(movilidad)] : [] };
     }
 
     /// <param name="cadena">La cadena de índices como la escribe el anexo ("ISBIC hasta 02/2009; …").</param>
@@ -175,7 +179,7 @@ public static class ResumenDelCaso
         }
 
         return new ParteDelResumen(BloqueDelResumen.Reajuste, [Reglas.ReajusteConCadenaDeIndices],
-            [new("Índices del reajuste", cadena), new("Corte de decimales", corte), new("Tope a las actualizadas del reajuste", tope)], [frase]);
+            [new("Índices del reajuste", cadena), new("Corte de decimales", corte), new("Tope a las actualizadas del reajuste", tope)], [frase]) { Hojas = [CalculoEnPlanilla.Reajuste(r)] };
     }
 
     public static ParteDelResumen DeLasDiferencias(DiferenciasCalculadas d, ResultadoDeIntereses? intereses)
@@ -206,7 +210,10 @@ public static class ResumenDelCaso
             fichas.Add(Reglas.InteresesDelRetroactivo);
         }
 
-        return new ParteDelResumen(BloqueDelResumen.Diferencias, fichas, parametros, frases);
+        List<HojaDePlanilla> hojas = [CalculoEnPlanilla.Diferencias(d.Diferencias)];
+        if (intereses is not null)
+            hojas.Add(CalculoEnPlanilla.Intereses(intereses));
+        return new ParteDelResumen(BloqueDelResumen.Diferencias, fichas, parametros, frases) { Hojas = hojas };
     }
 
     public static string TextoDelCriterio(CriterioDelHaberMaximo? criterio) => criterio switch
