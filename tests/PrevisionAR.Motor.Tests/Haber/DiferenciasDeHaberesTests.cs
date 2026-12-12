@@ -242,4 +242,22 @@ public class DiferenciasDeHaberesTests
         // Criterio 4: la misma cuenta que usa la nota de la pantalla.
         Assert.Equal(dias, DiferenciasDeHaberes.DiasDelProporcional(new DateOnly(2030, 1, dia)));
     }
+
+    [Fact]
+    public void Calcular_QuinceDesdeElSegundoMes_PrimerMesSinTopeYDespuesConTope()
+    {
+        // Caso 11 (Criterio 8)
+        var datos = new DatosDeDiferencias(
+            [new MesAComparar(2030, 1, 2_000_000m, 2_200_000m, 2_000_000m), new MesAComparar(2030, 2, 2_000_000m, 2_200_000m, 2_000_000m)],
+            CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes);
+
+        var r = DiferenciasDeHaberes.Calcular(datos);
+
+        Assert.False(r.Meses[0].TopeAplicado);
+        Assert.Equal(200_000m, r.Meses[0].Diferencia);
+        Assert.True(r.Meses[1].TopeAplicado);
+        Assert.Equal(0m, r.Meses[1].Diferencia);
+        Assert.Equal(200_000m, r.Capital);
+        Assert.Contains(r.AValidar, a => a.Contains("REA-17", StringComparison.Ordinal));
+    }
 }

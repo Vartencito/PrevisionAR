@@ -221,6 +221,7 @@ public static class ResumenDelCaso
         CriterioDelHaberMaximo.Aplicar => "aplicado",
         CriterioDelHaberMaximo.NoAplicar => "no aplicado",
         CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15 => "aplicado solo si la quita no supera el 15 %",
+        CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes => "no aplicado el primer mes y desde el segundo solo si la quita no supera el 15 %",
         _ => throw new System.Diagnostics.UnreachableException($"Criterio sin texto: {criterio}."),
     };
 

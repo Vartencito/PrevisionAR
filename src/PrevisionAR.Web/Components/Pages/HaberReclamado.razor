@@ -13,11 +13,15 @@
         <p class="aviso">
             Versión de prueba, pendiente de validar por un previsionalista. Compara, mes a mes, el haber que debió cobrar (con el
             promedio reajustado de arriba) con el que cobró (el cuadro de "Haber al pago y movilidad"). Cada criterio lo elige
-            usted. Calcula el capital; los intereses se calculan aparte, abajo; no incluye aguinaldo. Usar datos ficticios.
+            usted; al leer un PRPA se precargan los del informe de referencia (ADR 0025). Calcula el capital; los intereses se calculan aparte, abajo; no incluye aguinaldo. Usar datos ficticios.
         </p>
         @if (FaltaDeArriba is { } falta)
         {
             <p class="nota">@falta</p>
+        }
+        @if (_lecturaCalculada is not null && CriteriosPrecargados.SonLosDeLasDiferencias(_datos))
+        {
+            <p class="aviso" role="status">@CriteriosPrecargados.Aviso</p>
         }
 
         <fieldset aria-describedby="nota-haber-maximo">
@@ -284,7 +288,16 @@
         (CriterioDelHaberMaximo.Aplicar, "Aplicarlo (como liquida ANSES)"),
         (CriterioDelHaberMaximo.NoAplicar, "No aplicarlo"),
         (CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15, "Aplicarlo solo si la quita no supera el 15 %"),
+        (CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes, "El primer mes no aplicarlo y desde el segundo, solo si la quita no supera el 15 % (como el informe de referencia, a validar)"),
     ];
+
+    /// <summary>
+    /// Número de lectura del PRPA con la que calcular solo, con los criterios precargados (ADR 0025), en cuanto estén el
+    /// reajuste, el detalle y el haber percibido. Null: el abogado calcula con sus botones.
+    /// </summary>
+    [Parameter] public int? CalcularConLaLectura { get; set; }
+
+    private int? _lecturaCalculada;
 
     /// <summary>Promedio reajustado de la sección de arriba (R014), o null si todavía no se calculó.</summary>
     [Parameter] public decimal? PromedioReajustado { get; set; }
@@ -336,6 +349,20 @@
             _resultado = null;
             _error = null;
             OlvidarIntereses();
+        }
+
+        // Después de una lectura del PRPA, calcula solo una vez, cuando ya llegó todo lo de arriba.
+        if (CalcularConLaLectura is { } lectura && lectura != _lecturaCalculada && FaltaDeArriba is null)
+        {
+            _lecturaCalculada = lectura;
+            Calcular();
+            if (_resultado is not null)
+            {
+                CalcularIntereses();
+            }
+
+            _enfocarInforme = false;
+            _enfocarIntereses = false;
         }
     }
 
@@ -430,6 +457,7 @@
             CriterioDelHaberMaximo.Aplicar => "aplicado",
             CriterioDelHaberMaximo.NoAplicar => "no aplicado",
             CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15 => "aplicado solo si la quita no supera el 15 %",
+            CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes => "no aplicado el primer mes y desde el segundo solo si la quita no supera el 15 %",
             _ => throw new System.Diagnostics.UnreachableException($"Criterio sin texto: {r.Datos.Criterio}."),
         };
         var primero = r.Diferencias.Meses[0];
