@@ -19,7 +19,7 @@ Todas las páginas citadas se abrieron el 12/12/2026. Donde dice "sin verificar"
 | Índice de salarios INDEC | INDEC | CSV, XLS | 10/2015 en la serie actual (base oct-2016) | Mensual | Sí (CSV público) |
 | Índice de salarios INDEC 2001-2015 | INDEC, sitio anterior | XLS | 10/2001 | Serie cerrada | Sin verificar (no se abrió el archivo) |
 | SMVM | Consejo Nacional del Empleo, la Productividad y el SMVM (resoluciones en B.O.) | HTML en B.O. | 1965 (serie de datos.gob.ar) | Cuando sale cada resolución | Parcial: la resolución es oficial; la serie CSV es secundaria y coincidió en lo controlado |
-| Tasa pasiva BCRA "uso de la Justicia" (Com. 14290) | BCRA | XLS por año, XLS histórico, TXT, PDF mensual | 01/04/1991 | Diaria (publicación mensual en Com. "B") | Sí: archivos públicos, sin registro |
+| Tasa pasiva BCRA "uso de la Justicia" (Com. 14290) | BCRA | API JSON (Estadísticas v4.0, variable 43), XLS por año, XLS histórico, TXT, PDF mensual | 01/04/1991 | Diaria, todos los días corridos (publicación mensual en Com. "B") | Sí: API pública sin registro (verificada el 12/12/2026) |
 
 ## 1. RIPTE
 
@@ -98,9 +98,32 @@ Todas las páginas citadas se abrieron el 12/12/2026. Donde dice "sin verificar"
   - Cómo se arma la serie: capitaliza todos los días la tasa diaria equivalente a la tasa efectiva mensual ponderada de caja de ahorros y plazo fijo.
   - Cómo calcula el interés el BCRA: recomienda tomar el valor del día hasta el que corre el interés (tm) y el del **día anterior** al inicio (t0). Interés = (100 + tm) ÷ (100 + t0) − 1.
   - Ejemplo del propio documento: $ 100 del 01/09/2021 al 01/09/2022 dan $ 135,27.
-- **Texto del comunicado 14290:** [P14290.pdf](https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf). **No se abrió.**
-- **Series nuevas:** en el mismo documento figuran la TIM (Res. de Directorio 1/26) y una "tasa pasiva Ley 27.802, art. 55, inc. a" (Res. de Directorio 45/26). Qué tasa corresponde a cada juicio es criterio judicial (pregunta REA-5).
+- **Texto del comunicado 14290** (abierto el 12/12/2026, [P14290.pdf](https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf), escaneado, 1 página, fechado 05/08/1991):
+  - Lo dicta el BCRA según el art. 10 del Decreto 941/91, como serie de tasa pasiva que "podrá ser utilizada por los Jueces" (art. 622 del Código Civil de entonces).
+  - La serie capitaliza día a día la tasa diaria equivalente a la tasa efectiva mensual promedio ponderada de caja de ahorros común y plazo fijo, del **segundo día hábil anterior** a la fecha informada.
+  - Trae la misma fórmula de tasmet: i = [(100 + tm) ÷ (100 + t0) − 1] × 100, con t0 = valor del "día anterior a partir del cual se devengan los intereses". Los datos se recopilan cada mes en una Com. "B".
+- **Qué es el número publicado:** un **porcentaje acumulado** desde la base 01/04/1991 (no una tasa diaria ni un coeficiente). Factor entre dos fechas = (100 + valor final) ÷ (100 + valor del día anterior al inicio). Tasmet, págs. 4 a 9: hoy pondera saldos de caja de ahorros y montos efectivamente depositados a plazo fijo (30-59 días y 60 o más); la fórmula vigente sale de la Com. "A" 3052 (punto 5.5, desde 23/12/1999). La cobertura cambió: hasta 08/2000 una muestra de bancos de CABA y GBA; desde 07/2010 todo el país.
+- **Ejemplo verificado contra la API (12/12/2026):** tasmet usa t0 = 3.405,3887 (31/08/2021) y tm = 4.641,7722 (01/09/2022) → 35,27 %. La API del BCRA da 3405,3887 para el 31/08/2021, igual que el documento.
+- **API oficial del BCRA (Estadísticas v4.0), abierta el 12/12/2026:**
+  - Lista de variables: [api.bcra.gob.ar/estadisticas/v4.0/monetarias](https://api.bcra.gob.ar/estadisticas/v4.0/monetarias). La **variable 43** es "Tasa de interés Comunicado P 14.290 (Uso de justicia)", categoría "Principales Variables", unidad "En porcentaje", desde 1991-04-01; último dato al consultar: 2026-12-12 = 28.268,4485.
+  - Serie: `https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43?desde=AAAA-MM-DD&hasta=AAAA-MM-DD`. Devuelve JSON con `results[0].detalle[]` de pares `fecha` / `valor` y `metadata.resultset` (`count`, `offset`, `limit` = 1000 por página). Trae **todos los días corridos** (09/2026: 30 registros).
+  - Controles: 01/04/1991 = 0,1005; 01/09/2026 = 26.863,9116 y 30/09/2026 = 27.245,1710 (igual que la Com. "B" 13239).
+  - En la lista **no se encontró** la TIM ni la tasa de la Ley 27.802 (se revisaron unas 1.000 variables, hasta el id 1021).
+- **Archivo TXT `tas5_ser.txt`:** sin encabezado, separador `;`, fecha DD/MM/AAAA, punto decimal, tres columnas: código de serie, fecha y valor. Mezcla varias series (A1828, CCCN, CER, UVA, UVI, ICL) identificadas solo por un código numérico (por ejemplo, 8764 a 8767 son series que empiezan el 30/09/2023, las de la Com. "A" 7847). **No se identificó el código de la serie 14290** porque el archivo pesa unos 3,9 millones de caracteres. Para el programa conviene usar la API (variable 43) o el XLS.
+- **XLS** (`diar_ind.xls`, `ind2026.xls`): no se pudieron descargar ni leer con las herramientas de esta investigación.
+- **Series nuevas:** en el mismo documento figuran la TIM (Res. de Directorio 1/26, base 03/06/1993, para el art. 768 inc. c del CCCN) y una "tasa pasiva Ley 27.802, art. 55, inc. a" (Res. de Directorio 45/26, base 03/06/1993, para créditos laborales). Ninguna nombra a la seguridad social. Qué tasa corresponde a cada juicio es criterio judicial (pregunta REA-5).
 - **El dato no es de ANSES:** la tasa la elige la sentencia. El BCRA solo publica la serie.
+
+### 6.1 Qué tasa usan en lo previsional (fuentes oficiales abiertas el 12/12/2026)
+
+- **Ley 27.260, art. 6** (B.O. 22/07/2016, [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/263691/texto)): para los acuerdos de la Reparación Histórica, las diferencias "devengadas mes a mes" entre el haber reajustado y el percibido llevan intereses hasta el pago, con la "Tasa Pasiva Promedio que publica el Banco Central". **No nombra el Comunicado 14290** ni dice desde qué día corren.
+- **CSJN, "Spitale" (Fallos 327:3721, 14/09/2004):** **no se abrió el texto oficial.** Su doctrina sale de dos cédulas oficiales de la Secretaría de Jurisprudencia de la CSJN:
+  - **"Argento"** (A. 458. XL, [cédula](http://sjconsulta.csjn.gov.ar/sjconsulta/impresiones/analisisDocumental.html?idAnalisisDocumental=700356)) remite a Spitale. La tasa pasiva promedio del BCRA "es adecuadamente satisfactoria del menoscabo patrimonial", por la índole previsional y el carácter alimentario de la deuda.
+  - **"Cahais"** (C. 928. XLI, [cédula](https://sjconsulta.csjn.gov.ar/sjconsulta/impresiones/analisisDocumental.html?idAnalisisDocumental=736932); la fecha no figura en la cédula) dice que el Congreso adoptó el criterio de Spitale en la Ley 27.260, art. 6.
+- **Tasa activa del Banco Nación:** en fuentes oficiales solo aparece en la **disidencia** del juez Maqueda en "Cahais", que la propone para créditos previsionales. No es la mayoría.
+- **Ejemplo de primera instancia:** Juzgado Federal de la Seguridad Social n.º 8, sentencia definitiva del 15/09/2025 (expte. CSS 50228/2022, [PDF en csjn.gov.ar](https://www.csjn.gov.ar/tribunales-federales-nacionales/d/sentencia-SGU-7bd57f0a-a9fd-4c22-95e7-acdce9df5ef3.pdf)). Manda liquidar intereses "desde que cada suma fue debida" con la "tasa pasiva promedio mensual" del BCRA y cita Spitale. Tampoco nombra el Comunicado 14290.
+- **TIM y tasa de la Ley 27.802:** no se encontró ninguna sentencia de la seguridad social que las use.
+- **Duda que queda (REA-5):** las sentencias dicen "tasa pasiva promedio (mensual) que publica el BCRA" sin nombrar la serie. Que sea la del Comunicado 14290 (la única "para uso de la justicia") es práctica de las liquidaciones, no texto expreso. También queda abierto desde qué fecha corre cada mes (el devengamiento, el día 1 o el día de pago).
 
 ## 7. Normas citadas en los informes
 
@@ -133,4 +156,6 @@ Todas las páginas citadas se abrieron el 12/12/2026. Donde dice "sin verificar"
 - Valores de la PBU de 1994 a 2009 y las resoluciones que mantuvieron el MOPRE en $ 80.
 - Contenido de los Excel del BESS, de `serie_is_2012.xls` del INDEC y de los XLS del BCRA. Con las herramientas de esta investigación no se pudieron leer.
 - Textos oficiales de la CSJN de Elliff, Actis Caporale y Villanustre, en sj.csjn.gov.ar.
-- Comunicado P14290 del BCRA.
+- ~~Comunicado P14290 del BCRA~~ (abierto el 12/12/2026, sección 6).
+- Texto oficial de "Spitale" (Fallos 327:3721) y fecha de "Cahais", en sj.csjn.gov.ar.
+- Código de la serie 14290 dentro de `tas5_ser.txt` y columnas de `ind2026.xls` / `diar_ind.xls`.

@@ -176,9 +176,21 @@ public static class CatalogoDeFichas
             "Obra social como porcentaje parejo de la diferencia (pregunta REA-10) y meses negativos dentro del capital (pregunta REA-18)",
         ]);
 
+    public static readonly FichaNormativa InteresesDelRetroactivo = new(
+        Reglas.InteresesDelRetroactivo,
+        "Intereses del retroactivo con la tasa que elija el abogado",
+        [
+            "Ley 27.260, art. 6: intereses con la tasa pasiva promedio que publica el BCRA; qué tasa usar lo fija la sentencia y lo elige el abogado",
+            "BCRA, Comunicado 14290: serie acumulada diaria y forma de calcular el interés entre dos fechas",
+        ],
+        [
+            "Cada mes gana intereses desde el mes siguiente al devengado (pregunta REA-5)",
+            "Tasa truncada a 4 decimales en % e intereses redondeados a centavos, como el informe de referencia, y sin intereses sobre meses negativos (pregunta REA-18)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes, InteresesDelRetroactivo];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>
