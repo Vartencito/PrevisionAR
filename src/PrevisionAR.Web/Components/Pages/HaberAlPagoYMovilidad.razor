@@ -2,6 +2,8 @@
 @using PrevisionAR.Motor.Haber
 @using PrevisionAR.Web.Detalle
 @inject PrevisionAR.Web.ValoresOficiales.ValoresOficialesCargados ValoresOficiales
+@inject MemoriaDeLaPantalla Memoria
+@implements IDisposable
 
 @* Fichas R012 y R013 (diseño: docs/conocimiento/diseno-pantalla-del-haber.md). Solo traslada lo cargado al motor y
    muestra lo que devuelve. *@
@@ -269,19 +271,35 @@
 
     private int _ultimaLectura;
 
-    private readonly DatosDelHaberEnEdicion _datos = new();
+    private DatosDelHaberEnEdicion _datos = new();
     private HaberAlPagoCalculado? _resultado;
     private string? _error;
     private ElementReference _tituloDelInforme;
     private bool _enfocar;
 
     // Cita de cada importe que el abogado tomó de una sugerencia; si después lo cambia, el informe dice "cargado por el abogado".
-    private readonly Dictionary<string, string> _citas = [];
+    private Dictionary<string, string> _citas = [];
 
     private DateOnly? Mes => _datos.PrimerMes;
 
     // Si cambian la PC o la PAP de arriba (otro "Controlar"), el informe del haber ya no corresponde y se borra.
     private (decimal?, decimal?, decimal?, decimal?) _importesDeArriba;
+
+    // Estado del bloque para volver de otra pestaña sin perderlo (MemoriaDeLaPantalla).
+    private sealed record EstadoDelHaber(int UltimaLectura, DatosDelHaberEnEdicion Datos, HaberAlPagoCalculado? Resultado,
+        string? Error, Dictionary<string, string> Citas, (decimal?, decimal?, decimal?, decimal?) ImportesDeArriba);
+
+    protected override void OnInitialized()
+    {
+        if (Memoria.Recuperar<EstadoDelHaber>() is { } e)
+        {
+            (_ultimaLectura, _datos, _resultado, _error, _citas, _importesDeArriba) =
+                (e.UltimaLectura, e.Datos, e.Resultado, e.Error, e.Citas, e.ImportesDeArriba);
+        }
+    }
+
+    public void Dispose() =>
+        Memoria.Guardar(new EstadoDelHaber(_ultimaLectura, _datos, _resultado, _error, _citas, _importesDeArriba));
 
     protected override async Task OnParametersSetAsync()
     {

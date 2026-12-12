@@ -377,7 +377,7 @@ con el lector de Windows y se lo dice. Los pasos que siguen son para cargar o co
    - **Cómo se calculó**, paso a paso con las normas;
    - **Normas y criterios todavía no confirmados**.
 4. Las solicitudes anteriores al 01/07/2007 quedan fuera de alcance, porque la PAP era del 0,85 %. El programa lo avisa y no calcula.
-5. Esta pantalla no se guarda con el caso: para conservarla, toque **Imprimir informe o guardar como PDF**.
+5. Mientras el programa esté abierto, lo cargado en esta pantalla **se mantiene aunque vaya a otra pestaña** (Mis casos, Configuración...) y vuelva. Se borra al cerrar el programa o al recargar la página (F5). No se guarda con el caso: para conservarlo, toque **Imprimir informe o guardar como PDF** o exporte el cálculo.
 
 ### Probar el promedio con las 120 remuneraciones
 

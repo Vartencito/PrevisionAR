@@ -6,6 +6,7 @@
 @using PrevisionAR.Web.Lectura
 @using Control = PrevisionAR.Motor.Haber.ControlDelDetalle
 @inject IJSRuntime JS
+@inject MemoriaDeLaPantalla Memoria
 @inject ILogger<ControlDelDetalle> Registro
 @inject PrevisionAR.Web.Guardado.ConfiguracionDeLectura ConfiguracionDeLectura
 @inject PrevisionAR.Web.ValoresOficiales.ValoresOficialesCargados ValoresOficiales
@@ -492,11 +493,46 @@
         OlvidarPromedio();
     }
 
-    protected override void OnInitialized() => _preferenciaDeLectura = ConfiguracionDeLectura.Leer().Preferencia;
+    protected override void OnInitialized()
+    {
+        _preferenciaDeLectura = ConfiguracionDeLectura.Leer().Preferencia;
+        if (Memoria.Recuperar<EstadoDeLaPantalla>() is { } e)
+        {
+            Restaurar(e);
+        }
+    }
 
-    // Al salir de la pantalla se cortan las lecturas en curso (un modelo de visión puede tardar minutos por página).
+    // Lo que hay en pantalla, para recuperarlo al volver de otra pestaña (MemoriaDeLaPantalla). Son las mismas
+    // instancias: los bloques de abajo las comparan por referencia y así no se borran al volver.
+    private sealed record EstadoDeLaPantalla(
+        bool HayHaber, bool HayReajuste, HaberAlPagoCalculado? HaberPercibido, ParteDelResumen? ParteDelReajuste,
+        ParteDelResumen? ParteDeLasDiferencias, DetalleEnEdicion Detalle, ControlHecho? Control, string? Error,
+        string? RemuneracionesPegadas, decimal? Tope, decimal? Sumatoria, IReadOnlyList<string> NoLeidas, int CantidadLeida,
+        ResultadoDelPromedio? Promedio, bool PromedioCopiado, int IntentosDeApertura, List<string> LecturaDelPdf,
+        HaberLeidoDelPrpa? HaberLeido, SugerenciaDeValor? HaberMinimoUsado, DateOnly? MesDelHaberMinimoUsado,
+        DateOnly? FechaDeCese, DateOnly? OtroMesDelTope, SugerenciaDeValor? TopeUsado, decimal? TopeDelCalculo, string? CitaDelTope);
+
+    private void Restaurar(EstadoDeLaPantalla e)
+    {
+        (_hayHaber, _hayReajuste, _haberPercibido, _parteDelReajuste, _parteDeLasDiferencias) =
+            (e.HayHaber, e.HayReajuste, e.HaberPercibido, e.ParteDelReajuste, e.ParteDeLasDiferencias);
+        (_detalle, _control, _error, _remuneracionesPegadas, _tope, _sumatoria, _noLeidas, _cantidadLeida) =
+            (e.Detalle, e.Control, e.Error, e.RemuneracionesPegadas, e.Tope, e.Sumatoria, e.NoLeidas, e.CantidadLeida);
+        (_promedio, _promedioCopiado, _intentosDeApertura, _lecturaDelPdf, _haberLeido) =
+            (e.Promedio, e.PromedioCopiado, e.IntentosDeApertura, e.LecturaDelPdf, e.HaberLeido);
+        (_haberMinimoUsado, _mesDelHaberMinimoUsado, _fechaDeCese, _otroMesDelTope, _topeUsado, _topeDelCalculo, _citaDelTope) =
+            (e.HaberMinimoUsado, e.MesDelHaberMinimoUsado, e.FechaDeCese, e.OtroMesDelTope, e.TopeUsado, e.TopeDelCalculo, e.CitaDelTope);
+    }
+
+    // Al salir de la pantalla se guarda lo cargado y se cortan las lecturas en curso (un modelo de visión puede tardar
+    // minutos por página).
     public void Dispose()
     {
+        Memoria.Guardar(new EstadoDeLaPantalla(
+            _hayHaber, _hayReajuste, _haberPercibido, _parteDelReajuste, _parteDeLasDiferencias, _detalle, _control, _error,
+            _remuneracionesPegadas, _tope, _sumatoria, _noLeidas, _cantidadLeida, _promedio, _promedioCopiado, _intentosDeApertura,
+            _lecturaDelPdf, _haberLeido, _haberMinimoUsado, _mesDelHaberMinimoUsado, _fechaDeCese, _otroMesDelTope, _topeUsado,
+            _topeDelCalculo, _citaDelTope));
         _cancelacionDeLectura.Cancel();
         _cancelacionDeLectura.Dispose();
     }
