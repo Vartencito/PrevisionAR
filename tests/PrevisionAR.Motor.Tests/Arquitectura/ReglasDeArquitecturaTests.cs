@@ -76,16 +76,15 @@ public class ReglasDeArquitecturaTests
     }
 
     [Fact]
-    public void ReglasDelHaber_NoUsanLaTablaDeValoresMensuales()
+    public void ReglasDelHaber_SoloLaMovilidadUsaLaTablaDeValoresMensuales()
     {
-        // ADR 0023: en esta entrega los valores mensuales son solo sugerencias de la pantalla; R007 y R009 reciben el
-        // importe que confirmó el abogado. Cuando una regla los use para calcular (R005), se cambia este test a propósito,
-        // con su ficha.
+        // ADR 0023: R007, R009 y R012 reciben el importe que confirmó el abogado. La única regla que recorre la tabla es la
+        // movilidad mes a mes (R013, ficha con sus casos). Otra regla que la use cambia este test a propósito, con su ficha.
         var usos = Repositorio.ArchivosCs("src", "PrevisionAR.Motor", "Haber")
             .Where(archivo => File.ReadAllText(archivo).Contains("TablaDeValoresMensuales", StringComparison.Ordinal))
             .Select(Path.GetFileName)
             .ToList();
 
-        Assert.Empty(usos);
+        Assert.Equal(["MovilidadDelHaber.cs"], usos);
     }
 }

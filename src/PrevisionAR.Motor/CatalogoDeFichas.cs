@@ -140,9 +140,21 @@ public static class CatalogoDeFichas
             "El descuento de obra social todavía no se calcula (pregunta REA-10)",
         ]);
 
+    public static readonly FichaNormativa MovilidadDelHaber = new(
+        Reglas.MovilidadDelHaber,
+        "Movilidad mensual del haber",
+        [
+            "Ley 24.241, art. 32 (según Decreto 274/2024): movilidad mensual de las prestaciones",
+            "Ley 24.241, art. 30 inc. d): la PAP se asimila a la PC en la movilidad",
+            "Resolución mensual de ANSES: porcentaje, PBU, haber mínimo y máximo del mes (la cita va con cada mes)",
+        ],
+        [
+            "PC y PAP = las del primer mes × coeficiente acumulado, redondeado a centavos (pregunta REA-12)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

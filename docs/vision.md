@@ -68,5 +68,6 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R010 — Valores mensuales de ANSES: movilidad, haber mínimo y máximo, PBU y bases imponibles (datos 07/2024 a 12/2026 en el programa; revisada según el ADR 0010)
 - [ ] R011 — Actualización de las remuneraciones con el índice oficial (serie y lectura verificada del PRPA hechas; falta la regla mes a mes)
 - [ ] R012 — Haber mensual al pago: mínimo, zona austral y haber máximo (implementada en el motor; la obra social espera la pregunta REA-10)
+- [ ] R013 — Movilidad mensual del haber (implementada en el motor; igual al informe de referencia de CD-001 en 2026; redondeo A VALIDAR, REA-12)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.

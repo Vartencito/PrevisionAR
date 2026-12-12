@@ -98,7 +98,7 @@ mes;movilidad;haber_minimo;haber_maximo;pbu;base_imponible_minima;base_imponible
 **Recomendación: B.** Los tipos son datos puros con su validación: el Motor sigue sin leer nada; recibe la tabla ya
 armada. **En esta entrega ninguna regla del Motor (R007, R009) recibe la tabla**: siguen recibiendo el importe que
 confirmó el abogado (`DetalleDelBeneficio.HaberMinimo`, `DatosDelPromedio.Tope`), sin cambios. La tabla la usa la Web
-para sugerir. Cuando R005 la necesite para calcular, recibirá la tabla como parámetro y su resultado dirá la versión
+para sugerir. Cuando R005 la necesite para calcular, recibirá la tabla como parámetro y su resultado dirá la versión. **Nota del 12/12/2026:** la primera regla que calcula con la tabla es R013 (movilidad mes a mes, ADR 0024): la recibe como parámetro, usa el porcentaje de movilidad de cada mes y su resultado dice la versión de la tabla y la resolución de cada mes
 de los datos (como prevé `arquitectura.md`), con su propia ficha.
 
 Firmas orientativas (no son código definitivo):
