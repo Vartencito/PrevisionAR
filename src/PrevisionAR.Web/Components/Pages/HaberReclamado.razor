@@ -1,0 +1,278 @@
+@using PrevisionAR.Motor
+@using PrevisionAR.Motor.Haber
+@using PrevisionAR.Web.Detalle
+@using PrevisionAR.Web.ValoresOficiales
+@inject ValoresOficialesCargados ValoresOficiales
+
+@* Ficha R015 (diseño: docs/conocimiento/diseno-diferencias-del-reajuste.md). Solo traslada lo elegido por el abogado al
+   motor y muestra lo que devuelve: no elige el criterio del haber máximo, el proporcional ni la obra social. *@
+<div class="solo-pantalla">
+    <section id="diferencias" aria-labelledby="titulo-diferencias">
+        <h2 id="titulo-diferencias">Haber reclamado y diferencias (opcional, ficha R015)</h2>
+        <p class="aviso">
+            Versión de prueba, pendiente de validar por un previsionalista. Compara, mes a mes, el haber que debió cobrar (con el
+            promedio reajustado de arriba) con el que cobró (el cuadro de "Haber al pago y movilidad"). Cada criterio lo elige
+            usted. Calcula el capital: no incluye intereses ni aguinaldo. Usar datos ficticios.
+        </p>
+        @if (FaltaDeArriba is { } falta)
+        {
+            <p class="nota">@falta</p>
+        }
+
+        <fieldset aria-describedby="nota-haber-maximo">
+            <legend>Haber máximo en el haber reclamado</legend>
+            @foreach (var (criterio, texto) in Criterios)
+            {
+                <label><input type="radio" name="criterio-diferencias" checked="@(_datos.Criterio == criterio)" @onchange="() => ElegirCriterio(criterio)" /> @texto</label>
+            }
+            <p class="nota" id="nota-haber-maximo">
+                El haber máximo es el del art. 9, inc. 3, de la Ley 24.463. Si es confiscatorio cuando quita más del 15 % es un
+                criterio judicial ("Actis Caporale"): elija el que invoque en el escrito.
+            </p>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-proporcional">
+            <legend>Primer mes proporcional</legend>
+            <label><input type="radio" name="proporcional-diferencias" checked="@(_datos.Proporcional == true)" @onchange="() => ElegirProporcional(true)" /> Sí</label>
+            <label><input type="radio" name="proporcional-diferencias" checked="@(_datos.Proporcional == false)" @onchange="() => ElegirProporcional(false)" /> No</label>
+            <p class="nota" id="nota-proporcional">@NotaDelProporcional()</p>
+        </fieldset>
+
+        <p>
+            <label>Obra social sobre la diferencia, en % (opcional):
+                <input type="number" min="0" max="100" step="0.01" inputmode="decimal" class="corto" aria-describedby="nota-obra-social"
+                       @bind="_datos.PorcentajeDeObraSocial" @bind:after="Olvidar" /> %
+            </label>
+        </p>
+        <p class="nota" id="nota-obra-social">Vacío = no se descuenta. Escríbalo como número (por ejemplo, 6). Solo se descuenta de los meses con diferencia a favor.</p>
+
+        <p><button type="button" class="principal" @onclick="Calcular">Calcular las diferencias</button></p>
+        @if (_error is { } error)
+        {
+            <p class="error" role="alert">@error</p>
+        }
+    </section>
+</div>
+
+@if (_resultado is { } r)
+{
+    var meses = r.Diferencias.Meses;
+    var conProporcional = meses.Any(m => m.DiasDelProporcional is not null);
+    var conObraSocial = r.Datos.PorcentajeDeObraSocial is not null;
+    var negativos = meses.Count(m => m.Diferencia < 0m);
+    <article class="informe" aria-labelledby="titulo-informe-diferencias">
+        <header>
+            <h2 id="titulo-informe-diferencias" tabindex="-1" @ref="_tituloDelInforme">Haber reclamado y diferencias</h2>
+            <p>@Encabezado(r)</p>
+        </header>
+
+        <div class="aviso" role="status">
+            <p>Versión de prueba. Capital sin intereses ni aguinaldo: esos se calculan aparte.</p>
+            @if (negativos > 0)
+            {
+                <p>En @(negativos == 1 ? "1 mes" : $"{negativos} meses") el haber reclamado es menor que el percibido (diferencia negativa, con signo −). Se restan del capital. Si se restan o se dejan en cero está consultado con el previsionalista (pregunta REA-18).</p>
+            }
+            @if (r.Aviso is { } aviso)
+            {
+                <p>El cuadro de diferencias llega hasta @meses[^1].MesYAnio, más corto que el del haber percibido: @aviso</p>
+            }
+        </div>
+
+        <section>
+            <h3>Haber reclamado: primer mes</h3>
+            <table class="tabla cuadro-del-mes">
+                <caption>Con el promedio reajustado (@FormatoDeTexto.Pesos(r.PromedioReclamado), ficha R014)</caption>
+                <tbody>
+                    <tr><th scope="row">Prestación compensatoria (PC) reclamada</th><td class="numero">@FormatoDeTexto.Pesos(r.PcReclamada)</td></tr>
+                    <tr><th scope="row">Prestación adicional por permanencia (PAP) reclamada</th><td class="numero">@FormatoDeTexto.Pesos(r.PapReclamada)</td></tr>
+                </tbody>
+            </table>
+            <p class="nota">La PBU es la misma que liquidó ANSES. PC y PAP recalculadas con la ficha R007 y movidas mes a mes con la R013.</p>
+        </section>
+
+        <section>
+            <h3>Diferencias mes a mes</h3>
+            <table class="tabla cuadro-mensual cuadro-de-diferencias">
+                <caption>Haberes antes de obra social. Importes en pesos.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Mes</th>
+                        <th scope="col">Percibido</th>
+                        <th scope="col">Reclamado sin tope</th>
+                        <th scope="col">Reclamado con tope</th>
+                        <th scope="col">Quita del tope</th>
+                        <th scope="col">Reclamado elegido</th>
+                        <th scope="col">Diferencia</th>
+                        @if (conProporcional)
+                        {
+                            <th scope="col">A pagar</th>
+                        }
+                        @if (conObraSocial)
+                        {
+                            <th scope="col">Obra social</th>
+                        }
+                        <th scope="col">Neto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in meses)
+                    {
+                        <tr class="@(m.Diferencia < 0m ? "mes-negativo" : null)">
+                            <th scope="row">@m.MesYAnio</th>
+                            <td class="numero">@Numero(m.Percibido)</td>
+                            <td class="numero">@Numero(m.ReclamadoSinTope)</td>
+                            <td class="numero">@Numero(m.ReclamadoConTope)</td>
+                            <td class="numero">@m.QuitaDelTope.ToString("0.00", Argentino) %</td>
+                            <td class="numero">@Numero(m.Reclamado)@MarcaDelTope(m)</td>
+                            <td class="numero">@ConSigno(m.Diferencia)</td>
+                            @if (conProporcional)
+                            {
+                                <td class="numero">@ConSigno(m.DiferenciaAPagar)@(m.DiasDelProporcional is { } dias ? $" ({dias}/{DiferenciasDeHaberes.DiasDelMes})" : "")</td>
+                            }
+                            @if (conObraSocial)
+                            {
+                                <td class="numero">@(m.ObraSocial > 0m ? "− " + Numero(m.ObraSocial) : "—")</td>
+                            }
+                            <td class="numero">@ConSigno(m.Neto)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="total">
+                        <th scope="row" colspan="@(7 + (conProporcional ? 1 : 0) + (conObraSocial ? 1 : 0))">Capital (suma de los netos)</th>
+                        <td class="numero">@ConSigno(r.Diferencias.Capital)</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <p class="nota">La quita se muestra con 2 decimales; la comparación con el 15 % usa todos. Cada importe se trunca a centavos (a validar).</p>
+        </section>
+
+        <section class="a-validar">
+            <h3>Criterios todavía no confirmados por un previsionalista</h3>
+            <p>El cálculo usa estas convenciones propuestas. Si alguna no coincide con el criterio que se invoque, el resultado puede cambiar.</p>
+            <ul>
+                @foreach (var punto in r.Diferencias.AValidar)
+                {
+                    <li>@r.Diferencias.Regla: @punto</li>
+                }
+            </ul>
+        </section>
+
+        <footer>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional. No incluye intereses, aguinaldo, pagos a cuenta, bonos ni prescripción.</p>
+        </footer>
+    </article>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Argentino = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+
+    private static readonly (CriterioDelHaberMaximo Criterio, string Texto)[] Criterios =
+    [
+        (CriterioDelHaberMaximo.Aplicar, "Aplicarlo (como liquida ANSES)"),
+        (CriterioDelHaberMaximo.NoAplicar, "No aplicarlo"),
+        (CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15, "Aplicarlo solo si la quita no supera el 15 %"),
+    ];
+
+    /// <summary>Promedio reajustado de la sección de arriba (R014), o null si todavía no se calculó.</summary>
+    [Parameter] public decimal? PromedioReajustado { get; set; }
+
+    /// <summary>Detalle controlado (R007): años de servicio y fecha de solicitud.</summary>
+    [Parameter] public DetalleDelBeneficio? Detalle { get; set; }
+
+    /// <summary>Haber percibido: el de "Haber al pago y movilidad", con su cuadro mes a mes.</summary>
+    [Parameter] public HaberAlPagoCalculado? Percibido { get; set; }
+
+    private readonly DatosDeLasDiferenciasEnEdicion _datos = new();
+    private DiferenciasCalculadas? _resultado;
+    private string? _error;
+    private ElementReference _tituloDelInforme;
+    private bool _enfocarInforme;
+    private (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?) _deArriba;
+
+    private string? FaltaDeArriba => DiferenciasDelReajuste.FaltaDeArriba(Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla);
+
+    // Un nuevo cálculo arriba cambia el reclamado o el percibido: el resultado anterior ya no corresponde.
+    protected override void OnParametersSet()
+    {
+        var deArriba = (PromedioReajustado, Detalle, Percibido);
+        if (deArriba != _deArriba)
+        {
+            _deArriba = deArriba;
+            _resultado = null;
+            _error = null;
+        }
+    }
+
+    private Task ElegirCriterio(CriterioDelHaberMaximo criterio)
+    {
+        _datos.Criterio = criterio;
+        return Olvidar();
+    }
+
+    private Task ElegirProporcional(bool valor)
+    {
+        _datos.Proporcional = valor;
+        return Olvidar();
+    }
+
+    private Task Olvidar()
+    {
+        _resultado = null;
+        _error = null;
+        return Task.CompletedTask;
+    }
+
+    private void Calcular()
+    {
+        (_resultado, _error) = DiferenciasDelReajuste.Calcular(_datos, Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla);
+        _enfocarInforme = _resultado is not null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_enfocarInforme)
+        {
+            _enfocarInforme = false;
+            await _tituloDelInforme.FocusAsync();
+        }
+    }
+
+    private string NotaDelProporcional()
+    {
+        if (Detalle is not { } detalle)
+            return "La fecha de solicitud sale del control del detalle de arriba (todavía no hecho).";
+        var solicitud = detalle.FechaDeSolicitud;
+        var dias = DiferenciasDeHaberes.DiasDelProporcional(solicitud);
+        if (Percibido?.Movilidad is { Meses.Count: > 0 } cuadro
+            && (cuadro.Meses[0].Valores.Anio != solicitud.Year || cuadro.Meses[0].Valores.Mes != solicitud.Month))
+        {
+            return $"El cuadro empieza en {cuadro.Meses[0].MesYAnio} y la solicitud es del {solicitud:dd/MM/yyyy}: aunque elija Sí, el primer mes va completo.";
+        }
+
+        return $"La solicitud es del {solicitud:dd/MM/yyyy}: el primer mes ({solicitud:MM/yyyy}) pagaría {dias} de {DiferenciasDeHaberes.DiasDelMes} días (mes de 30 días, a validar).";
+    }
+
+    private static string Encabezado(DiferenciasCalculadas r)
+    {
+        var criterio = r.Datos.Criterio switch
+        {
+            CriterioDelHaberMaximo.Aplicar => "aplicado",
+            CriterioDelHaberMaximo.NoAplicar => "no aplicado",
+            CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15 => "aplicado solo si la quita no supera el 15 %",
+            _ => throw new System.Diagnostics.UnreachableException($"Criterio sin texto: {r.Datos.Criterio}."),
+        };
+        var primero = r.Diferencias.Meses[0];
+        var proporcional = primero.DiasDelProporcional is { } dias ? $"proporcional, {dias}/{DiferenciasDeHaberes.DiasDelMes} (solicitud {r.Solicitud:dd/MM/yyyy})" : "completo";
+        var obraSocial = r.Datos.PorcentajeDeObraSocial is { } p ? $"{p.ToString("0.##", Argentino)} %" : "no se descuenta";
+        return $"Ficha R015 · Haber máximo: {criterio} · Primer mes: {proporcional} · Obra social: {obraSocial}";
+    }
+
+    private static string MarcaDelTope(DiferenciaDelMes m) =>
+        m.QuitaDelTope <= 0m ? "" : m.TopeAplicado ? " (tope)" : " (sin tope)";
+
+    private static string Numero(decimal importe) => importe.ToString("#,0.00", Argentino);
+
+    private static string ConSigno(decimal importe) =>
+        importe > 0m ? "+ " + Numero(importe) : importe < 0m ? "− " + Numero(-importe) : Numero(0m);
+}

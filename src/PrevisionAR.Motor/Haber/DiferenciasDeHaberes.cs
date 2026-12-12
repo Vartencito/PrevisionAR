@@ -105,9 +105,10 @@ public static class DiferenciasDeHaberes
     /// febrero también cuenta 30 (29/02 → 2 días): es la convención del mes de 30 (A VALIDAR, REA-17).
     /// </summary>
     private static int? DiasDelPrimerMes(MesAComparar primero, DateOnly? solicitud) =>
-        solicitud is { } s && s.Year == primero.Anio && s.Month == primero.Mes
-            ? Math.Clamp(DiasDelMes + 1 - s.Day, 0, DiasDelMes)
-            : null;
+        solicitud is { } s && s.Year == primero.Anio && s.Month == primero.Mes ? DiasDelProporcional(s) : null;
+
+    /// <summary>Días que se pagan del mes de la solicitud (enunciado 6): 31 − día, entre 0 y 30. La pantalla lo usa en su nota.</summary>
+    public static int DiasDelProporcional(DateOnly solicitud) => Math.Clamp(DiasDelMes + 1 - solicitud.Day, 0, DiasDelMes);
 
     private static List<string> AValidar(DatosDeDiferencias datos, bool hayNegativos)
     {

@@ -1229,3 +1229,16 @@ span.error::before {
 .tabla tr.sin-coeficiente th {
     background: var(--error-fondo);
 }
+
+/* Diferencias (R015): mes con diferencia negativa; el signo "−" ya va escrito. */
+.tabla tr.mes-negativo td,
+.tabla tr.mes-negativo th {
+    background: var(--aviso-fondo);
+}
+
+@media print {
+    /* 10 columnas de importes en A4 vertical. */
+    .cuadro-de-diferencias {
+        font-size: 8.5pt;
+    }
+}
