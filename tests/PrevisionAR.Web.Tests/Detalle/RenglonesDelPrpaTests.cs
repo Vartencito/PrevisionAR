@@ -69,6 +69,82 @@ public class RenglonesDelPrpaTests
         Assert.Contains("importes leídos en un renglón aparte", renglones[1].Arreglos);
     }
 
+    [Fact]
+    public void Leer_RenglonSueltoEntreDosVacios_LoUsaUnaSolaVez()
+    {
+        var renglones = RenglonesDelPrpa.Leer(
+        [
+            "2017    01.09.2017    30.09.2017    1 PESOS",
+            "59370,320000    3925557,1408",
+            "2017    01.10.2017    31.10.2017    1 PESOS",
+        ]);
+
+        Assert.Equal(59370.32m, renglones[0].Original);
+        Assert.Null(renglones[1].Original);
+        Assert.Null(renglones[1].Actualizado);
+    }
+
+    [Theory]
+    [InlineData("2O16    01.05.2016    31.05.2016    1 PESOS    100,000000    200,0000")]
+    [InlineData("2016    01.05.2016    31.05.2016    1 PES0S    100,000000    200,0000")]
+    [InlineData("2016 01.01.2016 31.03.2016 3 PESOS 100,000000 200,0000")]
+    public void Extraer_RenglonQueNoSeEntiende_VaAlCuadroParaCorregir(string linea)
+    {
+        var datos = LecturaDelPrpa.Extraer([linea]);
+
+        Assert.Equal(0, datos.MesesLeidos);
+        Assert.Single(RemuneracionesPegadas.Leer(datos.Remuneraciones).NoLeidas);
+    }
+
+    [Fact]
+    public void Extraer_RenglonIncompleto_NoLoLeeAMediasElCuadro()
+    {
+        var datos = LecturaDelPrpa.Extraer(["2017    01.05.2017    31.05.2017    1 PESOS    63678,    4771251,69"]);
+
+        var leidas = RemuneracionesPegadas.Leer(datos.Remuneraciones);
+        Assert.Empty(leidas.Meses);
+        Assert.Contains("Falta un importe en 05/2017", leidas.NoLeidas[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Extraer_SinSerieYConArreglos_AvisaLosArreglosPorMes()
+    {
+        var datos = LecturaDelPrpa.Extraer(["2016    01.05,2016    31.05.2016    1 PESOS    100,000000    200,0000"], serie: null);
+
+        Assert.Contains(datos.Avisos, a => a.Contains("no tiene la serie de índices", StringComparison.Ordinal));
+        Assert.Contains(datos.Avisos, a => a.StartsWith("05/2016, leído con arreglos", StringComparison.Ordinal) && a.Contains("01.05,2016", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Extraer_SumaDeLosActualizados_LaComparaConLaSumatoria()
+    {
+        string[] renglones =
+        [
+            "2016 01.01.2016 31.01.2016 1 PESOS 100,000000 200,5000",
+            "2016 01.02.2016 29.02.2016 1 PESOS 100,000000 300,2500",
+        ];
+
+        var bien = LecturaDelPrpa.Extraer([.. renglones, "Sumatoria de Remuneraciones $ 500,7500"]);
+        var mal = LecturaDelPrpa.Extraer([.. renglones, "Sumatoria de Remuneraciones $ 900,7500"]);
+
+        Assert.Contains(bien.Avisos, a => a.StartsWith("La suma de los 2 importes actualizados da la Sumatoria", StringComparison.Ordinal));
+        Assert.Contains(mal.Avisos, a => a.Contains("no da la Sumatoria", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Extraer_SumatoriaConTope_EncuentraElTopeQueCierra()
+    {
+        // 200,5 + 250 (300,25 limitado a 250) = 450,50.
+        var datos = LecturaDelPrpa.Extraer(
+        [
+            "2016 01.01.2016 31.01.2016 1 PESOS 100,000000 200,5000",
+            "2016 01.02.2016 29.02.2016 1 PESOS 100,000000 300,2500",
+            "Sumatoria de Remuneraciones $ 450,5000",
+        ]);
+
+        Assert.Contains(datos.Avisos, a => a.Contains("si los que pasan 250,00 se toman por ese importe", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("DETALLE DE REMUNERACIONES")]
     [InlineData("2016 01.01.2016 31.01.2016 3 PESOS 100,000000 200,0000")]
@@ -115,7 +191,7 @@ public class ControlDeLaLecturaTests
         var malo = hecho.Renglones[2];
         Assert.Equal(EstadoDelRenglon.NoCierra, malo.Estado);
         Assert.Equal(2m, malo.Esperado);
-        Assert.Contains(hecho.Avisos, a => a.Contains("03/2030 (según el índice: 2,0000)", StringComparison.Ordinal) || a.Contains("03/2030 (según el índice: 2.0000)", StringComparison.Ordinal));
+        Assert.Contains(hecho.Avisos, a => a.Contains("03/2030 (según el índice: 2,0000)", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -135,6 +211,53 @@ public class ControlDeLaLecturaTests
 
         Assert.Equal(EstadoDelRenglon.Completado, hecho.Renglones[2].Estado);
         Assert.Equal(1.23m, hecho.Renglones[2].Renglon.Original);
+    }
+
+    [Fact]
+    public void Controlar_IndiceQueRigeVariosMeses_NombraElTramoYAclaraQueEsSoloControl()
+    {
+        // 01 a 03/2030 tienen el mismo índice (100): un PRPA de diciembre de 2029 se controla con el tramo entero.
+        var serie = new SerieDeIndices(
+            [new(2029, 12, 50m), new(2030, 1, 100m), new(2030, 2, 100m), new(2030, 3, 100m)],
+            [new("Disp. ficticia", "IF-ficticio", "https://www.argentina.gob.ar/ficticia", new DateOnly(2029, 12, 31), new DateOnly(2030, 1, 1), 2030, 3)]);
+
+        var hecho = ControlDeLaLectura.Controlar([new RenglonDelPrpa(2029, 12, 10m, 20m, "r", [])], serie);
+
+        Assert.Contains("índice que rige de 01/2030 a 03/2030", hecho.Avisos[0], StringComparison.Ordinal);
+        Assert.Contains("el mes del índice para el cálculo lo elige usted", hecho.Avisos[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Controlar_PrpaQueRedondea_LoDetecta()
+    {
+        // 1 × 200/300 = 0,66666…: truncado da 0,6666 y redondeado 0,6667.
+        var serie = new SerieDeIndices(
+            [new(2030, 1, 300m), new(2030, 2, 300m), new(2030, 3, 300m), new(2030, 4, 200m)],
+            [new("Disp. ficticia", "IF-ficticio", "https://www.argentina.gob.ar/ficticia", new DateOnly(2030, 3, 31), new DateOnly(2030, 4, 1), 2030, 4)]);
+
+        var hecho = ControlDeLaLectura.Controlar([Renglon(1, 1m, 0.6667m)], serie);
+
+        Assert.Equal(1, hecho.Verificados);
+        Assert.False(hecho.Truncado);
+    }
+
+    [Fact]
+    public void Controlar_RenglonConAnioFueraDeLaSerie_NoApagaElControl()
+    {
+        var hecho = ControlDeLaLectura.Controlar(
+            [Renglon(1, 10m, 20m), Renglon(2, 15m, 30m), new RenglonDelPrpa(2036, 3, 1m, 2m, "año mal leído", [])], SerieFicticia);
+
+        Assert.Equal(2, hecho.Verificados);
+        Assert.Equal("04/2030", hecho.MesDelIndice);
+    }
+
+    [Fact]
+    public void Controlar_TodosIncompletos_NoInventaUnControl()
+    {
+        var hecho = ControlDeLaLectura.Controlar([Renglon(1, 10m, null), Renglon(2, null, 30m)], SerieFicticia);
+
+        Assert.Null(hecho.MesDelIndice);
+        Assert.All(hecho.Renglones, r => Assert.Equal(EstadoDelRenglon.Incompleto, r.Estado));
     }
 
     [Fact]
@@ -172,6 +295,8 @@ public class ControlDeLaLecturaTests
         lineas[22] = lineas[22].Replace("1 PESOS    59370,320000    3925557,1408", "1 PESOS", StringComparison.Ordinal);
         lineas.Insert(22, "59370,320000    3925557,1408");                                          // importes en otro renglón
 
+        lineas.Insert(0, "Sumatoria de Remuneraciones $ 445.559.612,6400");   // la del PRPA de CD-001, con tope
+
         var datos = LecturaDelPrpa.Extraer(lineas, serie);
 
         Assert.Equal(120, datos.MesesLeidos);
@@ -181,6 +306,7 @@ public class ControlDeLaLecturaTests
             .Select(m => (m.Anio, m.Mes, m.Remuneracion, m.ActualizadaInformada!.Value)).ToList();
         Assert.Equal(PrevisionAR.Tests.Compartido.PrpaCd001.Meses, leidos);
         Assert.Equal("12/2025", datos.Control!.MesDelIndice);
+        Assert.Contains(datos.Avisos, a => a.Contains("si los que pasan 3.823.372,80 se toman por ese importe", StringComparison.Ordinal));
         Assert.Equal(["09/2019", "10/2019", "11/2019"], datos.Control.Renglones.Where(r => r.Estado == EstadoDelRenglon.NoCierra).Select(r => r.Renglon.MesYAnio));
     }
 }

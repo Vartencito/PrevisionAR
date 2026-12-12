@@ -1,3 +1,4 @@
+using System.Globalization;
 using PrevisionAR.Motor.ValoresOficiales;
 
 namespace PrevisionAR.Web.Detalle;
@@ -25,7 +26,10 @@ public sealed record RenglonControlado(RenglonDelPrpa Renglon, EstadoDelRenglon 
 /// <summary>
 /// Resultado del control: los renglones, con qué índice se controlaron y los avisos para el abogado.
 /// </summary>
-/// <param name="MesDelIndice">Mes cuyo índice reproduce el PRPA ("12/2025"), o <c>null</c> si no se encontró.</param>
+/// <param name="MesDelIndice">
+/// Primer mes del tramo cuyo índice reproduce el PRPA ("12/2025"), o <c>null</c> si no se encontró. Sirve solo para
+/// controlar la lectura: el mes de adquisición lo decide el abogado (preguntas R009-9 y R009-10).
+/// </param>
 /// <param name="Truncado">Si el PRPA corta las actualizadas truncando (true) o redondeando (false) a 4 decimales.</param>
 public sealed record ControlDeLaLecturaHecho(
     IReadOnlyList<RenglonControlado> Renglones,
@@ -51,7 +55,9 @@ public sealed record ControlDeLaLecturaHecho(
 public static class ControlDeLaLectura
 {
     // Con menos de la mitad de los renglones cerrando, no se da por encontrado el índice: el control no serviría.
-    private const double MinimoParaConfiar = 0.5;
+    private const decimal MinimoParaConfiar = 0.5m;
+
+    private static readonly CultureInfo Argentina = CultureInfo.GetCultureInfo("es-AR");
 
     public static ControlDeLaLecturaHecho Controlar(IReadOnlyList<RenglonDelPrpa> renglones, SerieDeIndices? serie)
     {
@@ -65,18 +71,21 @@ public static class ControlDeLaLectura
 
         var completos = renglones.Where(r => r.Original is not null && r.Actualizado is not null).ToList();
         var mejor = BuscarElIndiceQueCierra(completos, renglones, serie);
-        if (mejor is null || mejor.Value.Cierran < Math.Max(1, completos.Count * MinimoParaConfiar))
+        if (mejor is null || mejor.Value.Cierran < Math.Max(1m, completos.Count * MinimoParaConfiar))
         {
             return SinControl(renglones,
                 "No se encontró un índice de la serie que reproduzca los importes actualizados del PRPA. Revise los renglones a mano.");
         }
 
         var (anio, mes, indice, truncado, _) = mejor.Value;
+        var hasta = serie.Indices.SkipWhile(i => i.Anio != anio || i.Mes != mes).TakeWhile(i => i.Indice == indice).Last();
+        var tramo = hasta.Anio == anio && hasta.Mes == mes ? $"de {mes:00}/{anio}" : $"que rige de {mes:00}/{anio} a {hasta.MesYAnio}";
         var controlados = renglones.Select(r => ControlarRenglon(r, serie, indice, anio, mes, truncado)).ToList();
         var avisos = new List<string>
         {
             $"Control con el índice: {controlados.Count(c => c.Estado == EstadoDelRenglon.Verificado)} de {controlados.Count} " +
-            $"renglones cierran con el índice de {mes:00}/{anio} ({(truncado ? "truncando" : "redondeando")} a 4 decimales, como el PRPA).",
+            $"renglones cierran con el índice {tramo} ({(truncado ? "truncando" : "redondeando")} a 4 decimales, como el PRPA). " +
+            "Es solo para controlar la lectura: el mes del índice para el cálculo lo elige usted.",
         };
 
         var completados = controlados.Where(c => c.Estado == EstadoDelRenglon.Completado).Select(c => c.Renglon.MesYAnio).ToList();
@@ -89,7 +98,9 @@ public static class ControlDeLaLectura
         if (noCierran.Count > 0)
         {
             avisos.Add("No cierran con el índice (mal leídos, o ANSES usó otro índice ese mes): " +
-                       string.Join(", ", noCierran.Select(c => $"{c.Renglon.MesYAnio} (según el índice: {c.Esperado!.Value:0.0000})")) + ".");
+                       string.Join(", ", noCierran.Select(c => c.Esperado is { } esperado
+                           ? $"{c.Renglon.MesYAnio} (según el índice: {esperado.ToString("0.0000", Argentina)})"
+                           : $"{c.Renglon.MesYAnio} (sin índice para ese mes: revise el año)")) + ".");
         }
 
         var incompletos = controlados.Where(c => c.Estado == EstadoDelRenglon.Incompleto).Select(c => c.Renglon.MesYAnio).ToList();
@@ -102,8 +113,7 @@ public static class ControlDeLaLectura
     }
 
     private static ControlDeLaLecturaHecho SinControl(IReadOnlyList<RenglonDelPrpa> renglones, string? aviso) =>
-        new(renglones.Select(r => new RenglonControlado(r,
-                r.Original is not null && r.Actualizado is not null ? EstadoDelRenglon.NoCierra : EstadoDelRenglon.Incompleto, null)).ToList(),
+        new(renglones.Select(r => new RenglonControlado(r, SinVerificar(r), null)).ToList(),
             null, null, true, aviso is null ? [] : [aviso]);
 
     // Prueba cada mes de la serie desde el último renglón en adelante (el mes de adquisición no puede ser anterior) y
@@ -111,7 +121,15 @@ public static class ControlDeLaLectura
     private static (int Anio, int Mes, decimal Indice, bool Truncado, int Cierran)? BuscarElIndiceQueCierra(
         List<RenglonDelPrpa> completos, IReadOnlyList<RenglonDelPrpa> todos, SerieDeIndices serie)
     {
-        var ultimo = todos.Max(r => (r.Anio * 12) + r.Mes - 1);
+        // El mes de adquisición no puede ser anterior al último renglón. Un renglón fuera de la serie (año mal leído) no
+        // cuenta: si no, apagaría todo el control.
+        var dentro = todos.Where(r => serie.Buscar(r.Anio, r.Mes).Indice is not null).ToList();
+        if (dentro.Count == 0)
+        {
+            return null;
+        }
+
+        var ultimo = dentro.Max(r => (r.Anio * 12) + r.Mes - 1);
         (int, int, decimal, bool, int)? mejor = null;
         decimal? indiceProbado = null;
         foreach (var candidato in serie.Indices.Where(i => (i.Anio * 12) + i.Mes - 1 >= ultimo))
@@ -142,7 +160,7 @@ public static class ControlDeLaLectura
         var coeficiente = serie.CoeficienteConIndice(indice, anio, mes, r.Anio, r.Mes).Coeficiente;
         if (coeficiente is null)
         {
-            return new RenglonControlado(r, r.Original is not null && r.Actualizado is not null ? EstadoDelRenglon.NoCierra : EstadoDelRenglon.Incompleto, null);
+            return new RenglonControlado(r, SinVerificar(r), null);
         }
 
         switch (r.Original, r.Actualizado)
@@ -168,6 +186,9 @@ public static class ControlDeLaLectura
                 return new RenglonControlado(r, EstadoDelRenglon.Incompleto, null);
         }
     }
+
+    private static EstadoDelRenglon SinVerificar(RenglonDelPrpa r) =>
+        r.Original is not null && r.Actualizado is not null ? EstadoDelRenglon.NoCierra : EstadoDelRenglon.Incompleto;
 
     private static decimal? Actualizada(SerieDeIndices serie, decimal indice, RenglonDelPrpa r, decimal original, bool truncado)
     {

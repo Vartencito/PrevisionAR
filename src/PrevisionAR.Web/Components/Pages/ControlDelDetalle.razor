@@ -548,10 +548,7 @@
         }
 
         // ADR 0024: cada renglón controlado con la serie de índices; lo completado o lo que no cierra se avisa con el mes.
-        if (datos.Control is { } control)
-        {
-            _lecturaDelPdf.AddRange(control.Avisos);
-        }
+        _lecturaDelPdf.AddRange(datos.Avisos);
 
         if (datos.HaberRelDep is { } haber)
         {

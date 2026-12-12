@@ -363,7 +363,7 @@ día (`arquitectura.md`, `roadmap-tecnico.md`, `CLAUDE.md`, `guia-de-uso.md`).
 | 0 | Ficha R011 y enmienda de R009 (sin código). Revisión delegada | S |
 | 1 | Tipos del motor (`SerieDeIndices`, `DisposicionDeIndices`), `CargaDeIndices`, carga en `Program.cs`, tests con datos ficticios y tests de arquitectura | S |
 | 2 | **Datos:** serie completa 1970-01 a 02/2027 de lo impreso de la 15/2026, comparación con la 5/2026 (condición de la decisión 2), tabla de las 12 disposiciones, controles de CI y test de CD-001 con los 120 meses | M |
-| 3 | **Lectura verificada del PRPA** (ajuste 2): control renglón por renglón con la serie, corrección probable de un dígito, meses que faltan, suma contra la sumatoria; medición con un PRPA real fuera del repo | M |
+| 3 | **Lectura verificada del PRPA** (ajuste 2): control renglón por renglón con la serie, meses que faltan, suma contra la sumatoria; medición con un PRPA real fuera del repo. **Hecho** (PR #117): 120 de 120 meses con el lector de Windows, y la suma cierra con la sumatoria usando el tope que aplicó ANSES (3.823.372,80 en CD-001). Queda afuera la "corrección probable de un dígito": un importe que no cierra se marca con el valor que da el índice, pero no se cambia solo. 09 a 11/2019 de CD-001 no cierran porque ANSES usó otro índice esos meses (pregunta R009-11) | M |
 | 4 | Regla R011 (`ActualizacionDeRemuneraciones`) y cambios de R009 (origen, cita, sin tope antes de 02/1994) | M |
 | 5 | Pantalla tipo anexo de BlueCorp: parámetros, tabla mes a mes editable con columna PRPA y diferencia, índice manual. Diseño previo con `disenador-ux-ui` | M |
 | 6 | Ficha R005 con criterios (PBU, PC, PAP y los descuentos que muestre el caso) contra CD-001, y su regla | M-L |

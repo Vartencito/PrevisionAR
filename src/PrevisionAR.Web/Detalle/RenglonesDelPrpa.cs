@@ -31,6 +31,7 @@ public static partial class RenglonesDelPrpa
         ArgumentNullException.ThrowIfNull(lineas);
         var todas = lineas.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         var renglones = new List<RenglonDelPrpa>();
+        var sueltosUsados = new HashSet<int>();
         for (var i = 0; i < todas.Count; i++)
         {
             var renglon = LeerRenglon(todas[i]);
@@ -42,9 +43,12 @@ public static partial class RenglonesDelPrpa
             // El lector a veces pone los importes en un renglón suelto, arriba o abajo del suyo.
             if (renglon.Original is null && renglon.Actualizado is null)
             {
-                var suelto = ImportesSueltos(todas, i - 1) ?? ImportesSueltos(todas, i + 1);
-                if (suelto is { } importes)
+                // Cada renglón suelto se usa una sola vez: si no, dos meses vacíos vecinos se quedarían con los mismos importes.
+                var posicion = new[] { i - 1, i + 1 }.Cast<int?>()
+                    .FirstOrDefault(p => !sueltosUsados.Contains(p!.Value) && ImportesSueltos(todas, p.Value) is not null);
+                if (posicion is { } usada && ImportesSueltos(todas, usada) is { } importes)
                 {
+                    sueltosUsados.Add(usada);
                     renglon = renglon with
                     {
                         Original = importes.Original,
@@ -59,6 +63,13 @@ public static partial class RenglonesDelPrpa
 
         return renglones;
     }
+
+    /// <summary>
+    /// Si la línea parece un renglón del PRPA aunque no se haya podido entender (año dañado, "PES0S", varios meses):
+    /// esas no se descartan, van al cuadro tal como se leyeron para que el abogado las vea y las corrija.
+    /// </summary>
+    public static bool PareceRenglon(string linea) =>
+        RemuneracionesPegadas.EsLineaDelPrpa(linea) || PareceRenglonDanado().IsMatch(linea.Trim());
 
     /// <summary>La línea en el formato del PRPA, para el cuadro de remuneraciones (la lee <see cref="RemuneracionesPegadas"/>).</summary>
     public static string LineaNormal(int anio, int mes, decimal original, decimal actualizado)
@@ -179,6 +190,10 @@ public static partial class RenglonesDelPrpa
     // "01.04.2016", "01,05.2016", "01 12.2021", "04,2016" (sin día).
     [GeneratedRegex(@"(?:(?<dia>\d{2})[.,\s])?(?<mes>\d{2})[.,](?<anio>\d{4})")]
     private static partial Regex MesConAnio();
+
+    // Empieza como un año (aunque tenga una letra) y tiene una fecha o la moneda.
+    [GeneratedRegex(@"^[\dOoIl]{4}\s+.*(?:\d{2}[.,]\d{4}|PES[O0]S)", RegexOptions.IgnoreCase)]
+    private static partial Regex PareceRenglonDanado();
 
     [GeneratedRegex(@"^(?<original>\d+[,/]\d{6})\s+(?<actualizado>\d+[,/]\d{4})$")]
     private static partial Regex SoloImportes();
