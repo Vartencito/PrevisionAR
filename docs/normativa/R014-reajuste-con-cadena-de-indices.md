@@ -1,7 +1,8 @@
 # R014 — Reajuste: remuneraciones actualizadas con una cadena de índices elegida por el abogado
 
-- **Estado:** Borrador (ADR 0010), 2026-12-12. Sin implementar. Falta el caso de control: la movilidad de 03/2009 a
-  06/2024 no está cargada (REA-6), y sin ella no se puede reproducir el informe de referencia de CD-001.
+- **Estado:** Borrador (ADR 0010), 2026-12-12. La regla está en el motor (`Haber/ReajusteConCadenaDeIndices.cs`) con los
+  casos 1 a 11. Falta el caso 12: la movilidad de 03/2009 a 06/2024 no está cargada (REA-6), y sin ella no se puede
+  reproducir el informe de referencia de CD-001. Cuando el caso 12 tenga su test, el estado pasa a "implementada".
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120, que recibe las actualizadas de esta regla), R007 (PC y PAP), R012 y R013
   (haber al pago y movilidad del haber reajustado).

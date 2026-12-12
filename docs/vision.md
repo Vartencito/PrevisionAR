@@ -69,6 +69,6 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R011 — Actualización de las remuneraciones con el índice oficial (serie y lectura verificada del PRPA hechas; falta la regla mes a mes)
 - [ ] R012 — Haber mensual al pago: mínimo, zona austral y haber máximo (implementada en el motor; la obra social espera la pregunta REA-10)
 - [ ] R013 — Movilidad mensual del haber (implementada en el motor; igual al informe de referencia de CD-001 en 2026; redondeo A VALIDAR, REA-12)
-- [ ] R014 — Reajuste con una cadena de índices elegida por el abogado (borrador; falta la movilidad 2009-2024, REA-6)
+- [ ] R014 — Reajuste con una cadena de índices elegida por el abogado (borrador; en el motor sin el caso de CD-001, que espera la movilidad 2009-2024, REA-6)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.

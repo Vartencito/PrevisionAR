@@ -1,0 +1,223 @@
+using PrevisionAR.Motor.Haber;
+
+namespace PrevisionAR.Motor.Tests.Haber;
+
+/// <summary>
+/// Reajuste con una cadena de índices (ficha R014), con las series ficticias de la ficha. El caso 12 (CD-001) espera la
+/// movilidad 2009-2024 (REA-6).
+/// </summary>
+public class ReajusteConCadenaDeIndicesTests
+{
+    private static SerieParaReajuste Serie(string nombre, bool porcentajes, params decimal[] valores) =>
+        new(nombre, valores.Select((v, i) => (Clave: (2030, i + 1), Valor: v)).ToDictionary(x => x.Clave, x => x.Valor), porcentajes);
+
+    private static readonly SerieParaReajuste A = Serie("A", false, 100m, 110m, 121m, 133.1m);
+    private static readonly SerieParaReajuste B = Serie("B", false, 200m, 220m, 242m, 266.2m);
+    private static readonly SerieParaReajuste C = Serie("C", true, 0m, 0.10m, 0.10m, 0.10m);
+    private static readonly SerieParaReajuste D = Serie("D", true, 0.05m, 0.10m);
+
+    private static TramoDeLaCadena Hasta(SerieParaReajuste serie, int mes, int anio = 2030) => new(serie, anio, mes);
+
+    private static ResultadoDeReajuste Calcular(
+        TramoDeLaCadena[] cadena, (int Anio, int Mes, decimal Importe)[] meses, int mesDeAdquisicion = 4,
+        CorteDeDecimales corte = CorteDeDecimales.SinCortar) =>
+        ReajusteConCadenaDeIndices.Calcular(new DatosDeReajuste(
+            2030, mesDeAdquisicion, corte, cadena, meses.Select(m => new RemuneracionAReajustar(m.Anio, m.Mes, m.Importe)).ToList()));
+
+    private static readonly TramoDeLaCadena[] CadenaAyB = [Hasta(A, 2), Hasta(B, 4)];
+
+    [Fact]
+    public void Calcular_MesEnElUltimoTramo_DivideElFinalPorElMes()
+    {
+        // Caso 1 (Criterio 1)
+        var mes = Assert.Single(Calcular([Hasta(A, 4)], [(2030, 2, 1_000m)]).Meses);
+
+        Assert.Equal(1.21m, mes.Coeficiente);
+        Assert.Equal(1_210m, mes.Actualizada);
+        Assert.Null(mes.Motivo);
+    }
+
+    [Fact]
+    public void Calcular_MesEnUnTramoAnterior_EncadenaLosTramos()
+    {
+        // Caso 2 (Criterio 2)
+        var mes = Assert.Single(Calcular(CadenaAyB, [(2030, 1, 1_000m)]).Meses);
+
+        Assert.Equal(1.331m, mes.Coeficiente);
+        Assert.Equal(1_331m, mes.Actualizada);
+    }
+
+    [Fact]
+    public void Calcular_BordeDelEmpalme_ElUltimoMesEsDelTramoQueTermina()
+    {
+        // Caso 3 (Criterio 2)
+        var meses = Calcular(CadenaAyB, [(2030, 2, 1_000m), (2030, 3, 1_000m)]).Meses;
+
+        Assert.Equal(1.21m, meses[0].Coeficiente);
+        Assert.Equal("A 02/2030 a 02/2030; B 02/2030 a 04/2030", meses[0].Tramos);
+        Assert.Equal(1.1m, meses[1].Coeficiente);
+        Assert.Equal("B 03/2030 a 04/2030", meses[1].Tramos);
+    }
+
+    [Fact]
+    public void Calcular_SerieDePorcentajesQueEmpiezaEnCero_LaAcumula()
+    {
+        // Caso 4 (Criterio 3)
+        var mes = Assert.Single(Calcular([Hasta(C, 4)], [(2030, 1, 1_000m)]).Meses);
+
+        Assert.Equal(1.331m, mes.Coeficiente);
+        Assert.Equal(1_331m, mes.Actualizada);
+    }
+
+    [Fact]
+    public void Calcular_SerieDePorcentajes_Vale100ElMesAnteriorAlPrimerAumento()
+    {
+        // Caso 5 (Criterio 3)
+        var meses = Calcular([Hasta(D, 2)], [(2029, 12, 1_000m), (2030, 1, 1_000m)], mesDeAdquisicion: 2).Meses;
+
+        Assert.Equal(1.155m, meses[0].Coeficiente);
+        Assert.Equal(1_155m, meses[0].Actualizada);
+        Assert.Equal(1.1m, meses[1].Coeficiente);
+        Assert.Equal(1_100m, meses[1].Actualizada);
+    }
+
+    [Theory]
+    [InlineData(CorteDeDecimales.TruncarA4, "443.6888")]
+    [InlineData(CorteDeDecimales.RedondearA4, "443.6889")]
+    public void Calcular_CorteElegido_LoAplicaComoR011(CorteDeDecimales corte, string esperado)
+    {
+        // Caso 6 (Criterio 4): 333,35 × 1,331 = 443,68885, un empate exacto que redondea hacia arriba.
+        var mes = Assert.Single(Calcular(CadenaAyB, [(2030, 1, 333.35m)], corte: corte).Meses);
+
+        Assert.Equal(decimal.Parse(esperado, System.Globalization.CultureInfo.InvariantCulture), mes.Actualizada);
+    }
+
+    [Fact]
+    public void Calcular_SerieSinElFinalDelTramo_SinCoeficienteYDiceQueFalta()
+    {
+        // Caso 7 (Criterio 5)
+        var mes = Assert.Single(Calcular([Hasta(A, 5)], [(2030, 2, 1_000m)], mesDeAdquisicion: 5).Meses);
+
+        Assert.Null(mes.Coeficiente);
+        Assert.Null(mes.Actualizada);
+        Assert.Equal("La serie A no tiene 05/2030.", mes.Motivo);
+    }
+
+    [Fact]
+    public void Calcular_MesAnteriorALaSerie_SinCoeficienteYDiceQueFalta()
+    {
+        // Caso 8 (Criterio 5)
+        var mes = Assert.Single(Calcular([Hasta(A, 4)], [(2029, 12, 1_000m)]).Meses);
+
+        Assert.Null(mes.Coeficiente);
+        Assert.Equal("La serie A no tiene 12/2029.", mes.Motivo);
+    }
+
+    [Fact]
+    public void Calcular_SerieDePorcentajesConUnHueco_DesdeElHuecoNoHayIndice()
+    {
+        // Criterio 5: un mes ausente es un faltante, no un 0 %.
+        var conHueco = new SerieParaReajuste("M", new Dictionary<(int, int), decimal> { [(2030, 1)] = 0.1m, [(2030, 3)] = 0.1m }, SonPorcentajes: true);
+
+        var mes = Assert.Single(Calcular([Hasta(conHueco, 3)], [(2030, 1, 1_000m)], mesDeAdquisicion: 3).Meses);
+
+        Assert.Equal("La serie M no tiene 02/2030, y sin ese mes no hay índice desde ahí.", mes.Motivo);
+    }
+
+    [Theory]
+    [InlineData("vacía", "no tiene tramos")]
+    [InlineData("decrece", "tiene que terminar después")]
+    [InlineData("repite", "tiene que terminar después")]
+    [InlineData("no llega a la adquisición", "mes de adquisición")]
+    public void Calcular_CadenaInvalida_LaRechazaConMensajeClaro(string cual, string mensaje)
+    {
+        // Caso 9 (Criterio 6)
+        TramoDeLaCadena[] cadena = cual switch
+        {
+            "vacía" => [],
+            "decrece" => [Hasta(A, 3), Hasta(B, 2)],
+            "repite" => [Hasta(A, 2), Hasta(B, 2)],
+            _ => [Hasta(A, 3)],
+        };
+
+        var error = Assert.Throws<ArgumentException>(() => Calcular(cadena, [(2030, 1, 1_000m)]));
+
+        Assert.Contains(mensaje, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, 10, "¿Cargó 10 en vez de 0,10?")]
+    [InlineData(true, -1, "como fracción")]
+    [InlineData(false, 0, "mayor que 0")]
+    public void Calcular_SerieConValoresImposibles_LaRechaza(bool porcentajes, int valor, string mensaje)
+    {
+        var serie = Serie("X", porcentajes, valor, valor);
+
+        var error = Assert.Throws<ArgumentException>(() => Calcular([Hasta(serie, 2)], [(2030, 1, 1_000m)], mesDeAdquisicion: 2));
+
+        Assert.Contains(mensaje, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Calcular_SerieConMesInvalido_LaRechazaNombrandoLaSerie()
+    {
+        var serie = new SerieParaReajuste("X", new Dictionary<(int, int), decimal> { [(2030, 13)] = 1m, [(2030, 1)] = 1m });
+
+        var error = Assert.Throws<ArgumentException>(() => Calcular([Hasta(serie, 1)], [], mesDeAdquisicion: 1));
+
+        Assert.Contains("La serie X", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Calcular_FaltaElFinalDeUnTramoIntermedio_SoloSeCaenEseTramoYLosAnteriores()
+    {
+        // Criterio 5 (enunciado 6): sin A de 03/2030, el tramo A y el anterior quedan sin coeficiente; B sigue.
+        var sinMarzo = new SerieParaReajuste("A", new Dictionary<(int, int), decimal> { [(2030, 1)] = 100m, [(2030, 2)] = 110m });
+        TramoDeLaCadena[] cadena = [Hasta(B, 1), Hasta(sinMarzo, 3), Hasta(B, 4)];
+
+        var meses = Calcular(cadena, [(2030, 1, 1_000m), (2030, 2, 1_000m), (2030, 4, 1_000m)]).Meses;
+
+        Assert.Equal("La serie A no tiene 03/2030.", meses[0].Motivo);
+        Assert.Equal("La serie A no tiene 03/2030.", meses[1].Motivo);
+        Assert.Equal(1m, meses[2].Coeficiente);
+    }
+
+    [Fact]
+    public void Calcular_PorcentajesQueCruzanElAnio_AcumulaSinCortarEnDiciembre()
+    {
+        var serie = new SerieParaReajuste("M", new Dictionary<(int, int), decimal> { [(2029, 12)] = 0.1m, [(2030, 1)] = 0.1m }, SonPorcentajes: true);
+
+        var mes = Assert.Single(Calcular([Hasta(serie, 1)], [(2029, 11, 1_000m)], mesDeAdquisicion: 1).Meses);
+
+        Assert.Equal(1.21m, mes.Coeficiente);
+    }
+
+    [Fact]
+    public void Calcular_MesPosteriorALaAdquisicion_NoLoReajusta()
+    {
+        // Caso 10 (Criterio 7)
+        var mes = Assert.Single(Calcular([Hasta(A, 4)], [(2030, 5, 1_000m)]).Meses);
+
+        Assert.Null(mes.Actualizada);
+        Assert.Contains("posterior al mes de adquisición", mes.Motivo, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Calcular_Siempre_LlevaR014YLosTramosUsados()
+    {
+        // Caso 11 (Criterio 8)
+        var resultado = Calcular(CadenaAyB, [(2030, 1, 1_000m)]);
+
+        Assert.Equal("R014", resultado.Regla);
+        Assert.Equal("A 01/2030 a 02/2030; B 02/2030 a 04/2030", resultado.Meses[0].Tramos);
+    }
+
+    [Fact]
+    public void Calcular_RenglonConMesImposible_NoLoReajustaYSigueConLosDemas()
+    {
+        var meses = Calcular([Hasta(A, 4)], [(2030, 13, 1_000m), (2030, 4, 1_000m)]).Meses;
+
+        Assert.NotNull(meses[0].Motivo);
+        Assert.Equal(1m, meses[1].Coeficiente);
+    }
+}
