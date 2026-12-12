@@ -186,7 +186,7 @@
 
     <section>
         <button type="button" class="principal" @onclick="Controlar">Controlar</button>
-        @if (_control is not null || _promedio?.Promedio is not null)
+        @if (_control is not null || _promedio?.Promedio is not null || _hayHaber)
         {
             <button type="button" @onclick="Imprimir">Imprimir informe o guardar como PDF</button>
         }
@@ -405,7 +405,13 @@
     </article>
 }
 
+<HaberAlPagoYMovilidad FechaDeSolicitud="_detalle.FechaDeSolicitud"
+                      PcCalculada="@(_control?.Resultado.Pc?.Calculada)" PapCalculada="@(_control?.Resultado.Pap?.Calculada)"
+                      PcLiquidada="_detalle.PcLiquidada" PapLiquidada="_detalle.PapLiquidada"
+                      AlCambiarElResultado="hay => _hayHaber = hay" />
+
 @code {
+    private bool _hayHaber;
     private DetalleEnEdicion _detalle = new() { FechaDeSolicitud = DateOnly.FromDateTime(DateTime.Today) };
     private ControlHecho? _control;
     private string? _error;

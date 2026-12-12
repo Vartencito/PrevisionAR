@@ -1,6 +1,6 @@
 # R013 — Movilidad mensual del haber
 
-- **Estado:** Borrador revisado (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/MovilidadDelHaber`). Los puntos A VALIDAR siguen pendientes del previsionalista.
+- **Estado:** Borrador revisado (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/MovilidadDelHaber`) y en la pantalla "Haber al pago y movilidad" de Control del detalle. Los puntos A VALIDAR siguen pendientes del previsionalista.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R010 (movilidad, PBU, mínimo y máximo de cada mes) y R012 (haber al pago de cada mes).
 - **Decisión de arquitectura:** ADR 0024 (camino PRPA → haber como ANSES → informe → reajuste).

@@ -1,6 +1,6 @@
 # R012 — Haber mensual al pago: mínimo, zona austral y haber máximo
 
-- **Estado:** Borrador revisado (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/HaberMensual`). Los puntos A VALIDAR siguen pendientes del previsionalista.
+- **Estado:** Borrador revisado (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/HaberMensual`) y en la pantalla "Haber al pago y movilidad" de Control del detalle. Los puntos A VALIDAR siguen pendientes del previsionalista.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R007 (PC y PAP), R009 (promedio) y R010 (PBU, haber mínimo y máximo del mes).
 - **Decisión de arquitectura:** ADR 0024 (PR 6: llegar al haber que liquida ANSES).

@@ -76,6 +76,18 @@ public static class SugerenciasDeValoresOficiales
     public static SugerenciaDeValor TopeDeOtroMes(TablaDeValoresMensuales? tabla, int anio, int mes) =>
         TopeDelMes(tabla, anio, mes, etiqueta: null);
 
+    /// <summary>PBU de un mes (R012, primer mes del haber al pago).</summary>
+    public static SugerenciaDeValor Pbu(TablaDeValoresMensuales? tabla, int anio, int mes) =>
+        Sugerir(tabla, anio, mes, v => v.Pbu, m => $"PBU de {m}");
+
+    /// <summary>Haber mínimo de un mes cualquiera (R012).</summary>
+    public static SugerenciaDeValor HaberMinimoDelMes(TablaDeValoresMensuales? tabla, int anio, int mes) =>
+        Sugerir(tabla, anio, mes, v => v.HaberMinimo, m => $"Haber mínimo de {m}");
+
+    /// <summary>Haber máximo de un mes, sin zona austral (R012).</summary>
+    public static SugerenciaDeValor HaberMaximo(TablaDeValoresMensuales? tabla, int anio, int mes) =>
+        Sugerir(tabla, anio, mes, v => v.HaberMaximo, m => $"Haber máximo de {m}");
+
     /// <summary>"Valores oficiales del programa: hasta 12/2026 (Res. ANSES 327/2026)".</summary>
     public static string Version(TablaDeValoresMensuales? tabla) =>
         tabla is null ? SinTabla : $"Valores oficiales del programa: {tabla.Version}.";

@@ -311,3 +311,9 @@ Si se agrega `h2:focus { outline: none; }` como el `h1:focus` existente, solo cu
 5. Windows en modo oscuro: avisos, marca "A validar" y tablas legibles.
 6. Vista de impresión (Ctrl+P): solo los informes, en A4 vertical, sin columnas cortadas y con "A validar" visible en
    blanco y negro.
+
+## 9. Qué quedó para otra entrega (12/12/2026)
+
+- El índice de la página (2.0) y la marca "A validar" dentro de los pasos de "Cómo se calculó".
+- La cita de la PC y la PAP se deduce comparando el importe con lo sugerido: si la calculada y la liquidada son iguales,
+  dice "calculada". Pasarla a código puro con el botón que se tocó, cuando se arme el informe impreso completo.
