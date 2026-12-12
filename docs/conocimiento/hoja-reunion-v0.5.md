@@ -102,7 +102,7 @@ PAP**, o solo las del reajuste y el retroactivo?
 
 ## Parte 2 — Probar con un caso suyo (20 minutos)
 
-Hace falta una versión con el botón **Exportar el cálculo a Excel** (la siguiente a la v0.4.2) y un caso real con **detalle del beneficio y PRPA**. Nada sale de
+Hace falta la **v0.5.0** o una posterior (se ve en **Configuración**; con las actualizaciones automáticas se instala sola) y un caso real con **detalle del beneficio y PRPA**. Nada sale de
 la PC. Los pasos completos están en la guía de uso, sección 6, Parte 2.
 
 1. **Control del detalle del beneficio:** cargar el detalle, leer el PRPA y tocar **Calcular el promedio**.
