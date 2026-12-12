@@ -110,6 +110,8 @@ builder.Services.AddSingleton<ICifradoDeLaClave>(_ => OperatingSystem.IsWindowsV
 builder.Services.AddSingleton(servicios => new FabricaDeLectores(
     servicios.GetRequiredService<IOcrLocal>(),
     configuracion => ProveedorCompatibleConOpenAI.Crear(configuracion)));
+// Lo cargado en Control del detalle, en memoria y por ventana, para no perderlo al cambiar de pestaña.
+builder.Services.AddScoped<PrevisionAR.Web.Detalle.MemoriaDeLaPantalla>();
 builder.Services.AddSingleton(new ConfiguracionDelAsistente(carpetaDeDatos, builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<Func<ConfiguracionDelProveedor, ProveedorCompatibleConOpenAI>>(ProveedorCompatibleConOpenAI.Crear);
 // Reportar un problema (ADR 0018): el envío al buzón de reportes y el correo para responder que dejó el abogado.
