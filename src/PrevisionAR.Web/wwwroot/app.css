@@ -1017,7 +1017,34 @@ span.error::before {
     margin: 15mm 15mm 18mm;
 }
 
+/* Haber al pago y movilidad (R012 y R013): importes alineados y marca de criterio a validar. */
+.tabla .numero {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.marca-a-validar {
+    display: inline-block;
+    margin-left: 0.3em;
+    padding: 0 0.35em;
+    border: 1px solid var(--borde-fuerte);
+    border-radius: 3px;
+    font-size: 0.8em;
+    font-weight: normal;
+    color: var(--texto-suave);
+}
+
+.informe h2:focus {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+}
+
 @media print {
+    .cuadro-mensual {
+        font-size: 9.5pt;
+    }
+
     :root {
         /* Aunque Windows esté en modo oscuro, el papel va en claro y en negro. */
         color-scheme: light;

@@ -1,0 +1,375 @@
+@using PrevisionAR.Motor
+@using PrevisionAR.Motor.Haber
+@using PrevisionAR.Web.Detalle
+@inject PrevisionAR.Web.ValoresOficiales.ValoresOficialesCargados ValoresOficiales
+
+@* Fichas R012 y R013 (diseño: docs/conocimiento/diseno-pantalla-del-haber.md). Solo traslada lo cargado al motor y
+   muestra lo que devuelve. *@
+<div class="solo-pantalla">
+    <section id="haber-al-pago" aria-labelledby="titulo-haber">
+        <h2 id="titulo-haber">Haber al pago y movilidad (opcional, fichas R012 y R013)</h2>
+        <p class="aviso">
+            Versión de prueba, pendiente de validar por un previsionalista. Con la PBU, la PC y la PAP del primer mes, el
+            programa calcula el haber que se cobra ese mes (con el haber mínimo, la zona austral y el haber máximo) y lo lleva
+            mes a mes con los aumentos de movilidad de ANSES. No descuenta la obra social (PAMI), ni calcula el aguinaldo ni los
+            días del primer mes. Usar datos ficticios.
+        </p>
+        @if (PcCalculada is null && PcLiquidada is null && _datos.Pc is null)
+        {
+            <p class="nota">Para empezar, calcule la PC y la PAP con el botón "Controlar" o escríbalas a mano en el primer mes.</p>
+        }
+
+        <fieldset>
+            <legend>Primer mes</legend>
+            <p>
+                <label>Primer mes (el del alta o el de la solicitud):
+                    <input type="month" @bind="_datos.PrimerMes" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                </label>
+            </p>
+            <ul class="sugerencias" aria-label="Mes sugerido">
+                <li><span>Mes de la solicitud: @FechaDeSolicitud.ToString("MM/yyyy")</span>
+                    <button type="button" aria-label="@($"Usar {FechaDeSolicitud:MM/yyyy} como primer mes")" @onclick="UsarMesDeLaSolicitud">Usar</button></li>
+            </ul>
+
+            <div class="campo-con-sugerencia">
+                <label>PBU del primer mes: <input type="number" step="0.01" @bind="_datos.Pbu" @bind:after="Olvidar" /></label>
+                @if (Mes is { } m)
+                {
+                    <ul class="sugerencias" aria-label="Valor oficial de la PBU">
+                        <FilaDeSugerencia Sugerencia="@SugerenciasDeValoresOficiales.Pbu(ValoresOficiales.Tabla, m.Year, m.Month)" Campo="PBU"
+                                          AlUsar="() => Usar(v => _datos.Pbu = v, SugerenciasDeValoresOficiales.Pbu(ValoresOficiales.Tabla, m.Year, m.Month))" />
+                    </ul>
+                }
+            </div>
+
+            <div class="campo-con-sugerencia">
+                <label>PC del primer mes: <input type="number" step="0.01" @bind="_datos.Pc" @bind:after="Olvidar" /></label>
+                <ul class="sugerencias" aria-label="PC sugeridas">
+                    <FilaDeSugerencia Sugerencia="@Importe("PC calculada por el programa", PcCalculada)" Campo="PC" AlUsar="() => Usar(v => _datos.Pc = v, PcCalculada)" />
+                    <FilaDeSugerencia Sugerencia="@Importe("PC liquidada por ANSES", PcLiquidada)" Campo="PC" AlUsar="() => Usar(v => _datos.Pc = v, PcLiquidada)" />
+                </ul>
+            </div>
+
+            <div class="campo-con-sugerencia">
+                <label>PAP del primer mes: <input type="number" step="0.01" @bind="_datos.Pap" @bind:after="Olvidar" /></label>
+                <ul class="sugerencias" aria-label="PAP sugeridas">
+                    <FilaDeSugerencia Sugerencia="@Importe("PAP calculada por el programa", PapCalculada)" Campo="PAP" AlUsar="() => Usar(v => _datos.Pap = v, PapCalculada)" />
+                    <FilaDeSugerencia Sugerencia="@Importe("PAP liquidada por ANSES", PapLiquidada)" Campo="PAP" AlUsar="() => Usar(v => _datos.Pap = v, PapLiquidada)" />
+                </ul>
+            </div>
+
+            <div class="campo-con-sugerencia">
+                <label>Haber mínimo del primer mes: <input type="number" step="0.01" @bind="_datos.HaberMinimo" @bind:after="Olvidar" /></label>
+                @if (Mes is { } m2)
+                {
+                    <ul class="sugerencias" aria-label="Valor oficial del haber mínimo">
+                        <FilaDeSugerencia Sugerencia="@SugerenciasDeValoresOficiales.HaberMinimoDelMes(ValoresOficiales.Tabla, m2.Year, m2.Month)" Campo="haber mínimo"
+                                          AlUsar="() => Usar(v => _datos.HaberMinimo = v, SugerenciasDeValoresOficiales.HaberMinimoDelMes(ValoresOficiales.Tabla, m2.Year, m2.Month))" />
+                    </ul>
+                }
+            </div>
+
+            <div class="campo-con-sugerencia">
+                <label>Haber máximo del primer mes (sin zona austral): <input type="number" step="0.01" @bind="_datos.HaberMaximo" @bind:after="Olvidar" /></label>
+                @if (Mes is { } m3)
+                {
+                    <ul class="sugerencias" aria-label="Valor oficial del haber máximo">
+                        <FilaDeSugerencia Sugerencia="@SugerenciasDeValoresOficiales.HaberMaximo(ValoresOficiales.Tabla, m3.Year, m3.Month)" Campo="haber máximo"
+                                          AlUsar="() => Usar(v => _datos.HaberMaximo = v, SugerenciasDeValoresOficiales.HaberMaximo(ValoresOficiales.Tabla, m3.Year, m3.Month))" />
+                    </ul>
+                }
+            </div>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-zona-austral">
+            <legend>¿La persona reside en la zona austral?</legend>
+            <label><input type="radio" name="zona-austral" checked="@(_datos.ZonaAustral == true)" @onchange="() => ElegirZonaAustral(true)" /> Sí</label>
+            <label><input type="radio" name="zona-austral" checked="@(_datos.ZonaAustral == false)" @onchange="() => ElegirZonaAustral(false)" /> No</label>
+            <p class="nota" id="nota-zona-austral">Zona austral (Ley 19.485): suma un 40 % al haber y sube el haber máximo en la misma proporción.</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Cuadro mes a mes</legend>
+            <p>
+                <label>Calcular hasta el mes:
+                    <input type="month" @bind="_datos.HastaElMes" @bind:format="yyyy-MM" @bind:after="Olvidar" />
+                </label>
+            </p>
+            @if (ValoresOficiales.Tabla is { } tabla)
+            {
+                <ul class="sugerencias" aria-label="Último mes sugerido">
+                    <li><span>Último mes con valores en esta versión: @tabla.UltimoMes.MesYAnio (@tabla.UltimoMes.Norma)</span>
+                        <button type="button" aria-label="@($"Usar {tabla.UltimoMes.MesYAnio} como último mes del cuadro")" @onclick="() => UsarUltimoMes(tabla.UltimoMes)">Usar</button></li>
+                </ul>
+            }
+            <p class="nota">
+                El cuadro arranca en el primer mes de arriba. La PBU, el haber mínimo y el máximo de cada mes salen de las
+                resoluciones de ANSES que trae el programa; la PC y la PAP se actualizan con la movilidad de cada mes.
+                Sin último mes, se calcula solo el primer mes.
+            </p>
+        </fieldset>
+
+        <p><button type="button" class="principal" @onclick="Calcular">Calcular el haber</button></p>
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+    </section>
+</div>
+
+@if (_resultado is { } r)
+{
+    var h = r.PrimerMes;
+    <article class="informe" aria-labelledby="titulo-informe-haber">
+        <header>
+            <h2 id="titulo-informe-haber" tabindex="-1" @ref="_tituloDelInforme">Haber al pago y movilidad</h2>
+            <p>Primer mes @r.Datos.PrimerMes!.Value.ToString("MM/yyyy") · Zona austral: @(r.Datos.ZonaAustral == true ? "sí" : "no") · Fichas @h.Regla@(r.Movilidad is { } m0 ? $" y {m0.Regla}" : "") · @SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)</p>
+        </header>
+
+        <section>
+            <h3>Datos del primer mes</h3>
+            <p>
+                PBU: @FormatoDeTexto.Pesos(r.Datos.Pbu!.Value) <OrigenDelValor Cita="@_citas.GetValueOrDefault("pbu", SugerenciasDeValoresOficiales.CargadoPorElAbogado)" /> ·
+                PC: @FormatoDeTexto.Pesos(r.Datos.Pc!.Value) <OrigenDelValor Cita="@_citas.GetValueOrDefault("pc", SugerenciasDeValoresOficiales.CargadoPorElAbogado)" /> ·
+                PAP: @FormatoDeTexto.Pesos(r.Datos.Pap!.Value) <OrigenDelValor Cita="@_citas.GetValueOrDefault("pap", SugerenciasDeValoresOficiales.CargadoPorElAbogado)" /> ·
+                Haber mínimo: @FormatoDeTexto.Pesos(r.Datos.HaberMinimo!.Value) <OrigenDelValor Cita="@_citas.GetValueOrDefault("minimo", SugerenciasDeValoresOficiales.CargadoPorElAbogado)" /> ·
+                Haber máximo: @FormatoDeTexto.Pesos(r.Datos.HaberMaximo!.Value) <OrigenDelValor Cita="@_citas.GetValueOrDefault("maximo", SugerenciasDeValoresOficiales.CargadoPorElAbogado)" />
+            </p>
+        </section>
+
+        @if (r.AvisoDeValoresDistintos is { } avisoDeValores)
+        {
+            <p class="aviso" role="status">@avisoDeValores</p>
+        }
+
+        <section>
+            <h3>Haber al pago del primer mes</h3>
+            <table class="tabla">
+                <caption>Haber del primer mes, antes de descontar la obra social</caption>
+                <tbody>
+                    <tr><th scope="row">Haber puro (PBU + PC + PAP)</th><td class="numero">@FormatoDeTexto.Pesos(h.HaberPuro)</td></tr>
+                    <tr><th scope="row">Complemento hasta el haber mínimo</th><td class="numero">@SiCorresponde(h.ComplementoAlMinimo)</td></tr>
+                    <tr><th scope="row">Zona austral (40 %) <span class="marca-a-validar">A validar</span></th><td class="numero">@SiCorresponde(h.BonificacionZonaAustral)</td></tr>
+                    <tr><th scope="row">Haber máximo al pago @if (r.Datos.ZonaAustral == true) { <span class="marca-a-validar">A validar</span> }</th><td class="numero">@FormatoDeTexto.Pesos(h.HaberMaximoAlPago)</td></tr>
+                    <tr><th scope="row">Descuento por superar el haber máximo</th><td class="numero">@(h.DescuentoTopeMaximo > 0m ? "− " + FormatoDeTexto.Pesos(h.DescuentoTopeMaximo) : "No corresponde")</td></tr>
+                    <tr class="total"><th scope="row">Haber antes de obra social</th><td class="numero">@FormatoDeTexto.Pesos(h.HaberAntesDeObraSocial)</td></tr>
+                </tbody>
+            </table>
+            <h4>Cómo se calculó</h4>
+            <ol>
+                @foreach (var paso in h.Explicacion)
+                {
+                    <li>@paso</li>
+                }
+            </ol>
+        </section>
+
+        @if (r.AvisoDelCuadro is { } avisoDelCuadro)
+        {
+            <p class="error" role="status">@avisoDelCuadro</p>
+        }
+
+        @if (r.Movilidad is { } mov)
+        {
+            <section>
+                <h3>Mes a mes con la movilidad</h3>
+                @if (mov.Motivo is { } motivo)
+                {
+                    <div class="@(mov.Meses.Count == 0 ? "error" : "aviso")" role="status">
+                        <p><strong>@(mov.Meses.Count == 0 ? "No se pudo calcular ningún mes del cuadro." : $"El cuadro llega hasta {mov.Meses[^1].MesYAnio}.")</strong></p>
+                        <p>@motivo</p>
+                    </div>
+                }
+                @if (mov.Meses.Count > 0)
+                {
+                    <table class="tabla cuadro-mensual">
+                        <caption>Haber de cada mes, antes de descontar la obra social. Importes en pesos.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Mes</th>
+                                <th scope="col">Aumento del mes</th>
+                                <th scope="col">Coeficiente acumulado <span class="marca-a-validar">A validar</span></th>
+                                <th scope="col">PBU</th>
+                                <th scope="col">PC</th>
+                                <th scope="col">PAP</th>
+                                <th scope="col">Haber antes de obra social</th>
+                                <th scope="col">Resolución</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < mov.Meses.Count; i++)
+                            {
+                                var mes = mov.Meses[i];
+                                <tr>
+                                    <th scope="row">@mes.MesYAnio</th>
+                                    <td class="numero">@(i == 0 ? "—" : mes.Valores.MovilidadPorcentaje.ToString("0.00", Argentino) + " %")</td>
+                                    <td class="numero">@mes.Coeficiente.ToString("0.000000", Argentino)</td>
+                                    <td class="numero">@Numero(mes.Valores.Pbu)</td>
+                                    <td class="numero">@Numero(mes.Pc)</td>
+                                    <td class="numero">@Numero(mes.Pap)</td>
+                                    <td class="numero">@Numero(mes.Haber.HaberAntesDeObraSocial)@HaberAlPago.Marca(mes.Haber)</td>
+                                    <td>@mes.Valores.Norma</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="nota">
+                        El coeficiente acumulado multiplica los aumentos desde el segundo mes; se muestra con 6 decimales, pero el
+                        cálculo usa todos. La PC y la PAP de cada mes son las del primer mes por ese coeficiente, redondeadas a
+                        centavos (a validar). Zona austral: @(r.Datos.ZonaAustral == true ? "sí" : "no"), todos los meses.
+                    </p>
+                }
+            </section>
+        }
+
+        <section class="a-validar">
+            <h3>Criterios todavía no confirmados por un previsionalista</h3>
+            <p>El cálculo usa estas convenciones propuestas. Si alguna no coincide con el criterio de ANSES, el resultado puede cambiar.</p>
+            <ul>
+                @foreach (var ficha in new[] { CatalogoDeFichas.HaberMensual, CatalogoDeFichas.MovilidadDelHaber })
+                {
+                    @foreach (var punto in ficha.PuntosAValidar)
+                    {
+                        <li>@ficha.Codigo: @punto</li>
+                    }
+                }
+            </ul>
+        </section>
+
+        <footer>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional.</p>
+        </footer>
+    </article>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Argentino = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+
+    [Parameter, EditorRequired] public DateOnly FechaDeSolicitud { get; set; }
+    [Parameter] public decimal? PcCalculada { get; set; }
+    [Parameter] public decimal? PapCalculada { get; set; }
+    [Parameter] public decimal? PcLiquidada { get; set; }
+    [Parameter] public decimal? PapLiquidada { get; set; }
+
+    /// <summary>Avisa a la página que hay un informe del haber, para mostrar el botón de imprimir.</summary>
+    [Parameter] public EventCallback<bool> AlCambiarElResultado { get; set; }
+
+    private readonly DatosDelHaberEnEdicion _datos = new();
+    private HaberAlPagoCalculado? _resultado;
+    private string? _error;
+    private ElementReference _tituloDelInforme;
+    private bool _enfocar;
+
+    // Cita de cada importe que el abogado tomó de una sugerencia; si después lo cambia, el informe dice "cargado por el abogado".
+    private readonly Dictionary<string, string> _citas = [];
+
+    private DateOnly? Mes => _datos.PrimerMes;
+
+    // Si cambian la PC o la PAP de arriba (otro "Controlar"), el informe del haber ya no corresponde y se borra.
+    private (decimal?, decimal?, decimal?, decimal?) _importesDeArriba;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var actuales = (PcCalculada, PapCalculada, PcLiquidada, PapLiquidada);
+        if (actuales != _importesDeArriba)
+        {
+            _importesDeArriba = actuales;
+            await Olvidar();
+        }
+    }
+
+    private static SugerenciaDeValor Importe(string titulo, decimal? importe) =>
+        importe is { } valor
+            ? new SugerenciaDeValor($"{titulo}: {FormatoDeTexto.Pesos(valor)}", valor, titulo.Replace(" por el programa", " por el programa (ficha R007)"))
+            : new SugerenciaDeValor($"{titulo}: todavía no hay (use \"Controlar\" o escríbala a mano).", null, null);
+
+    private Task UsarMesDeLaSolicitud()
+    {
+        _datos.PrimerMes = new DateOnly(FechaDeSolicitud.Year, FechaDeSolicitud.Month, 1);
+        return Olvidar();
+    }
+
+    private Task UsarUltimoMes(PrevisionAR.Motor.ValoresOficiales.ValoresDelMes ultimo)
+    {
+        _datos.HastaElMes = new DateOnly(ultimo.Anio, ultimo.Mes, 1);
+        return Olvidar();
+    }
+
+    private Task Usar(Action<decimal?> asignar, decimal? importe)
+    {
+        asignar(importe);
+        return Olvidar();
+    }
+
+    private Task Usar(Action<decimal?> asignar, SugerenciaDeValor sugerencia) => Usar(asignar, sugerencia.Importe);
+
+    private Task ElegirZonaAustral(bool valor)
+    {
+        _datos.ZonaAustral = valor;
+        return Olvidar();
+    }
+
+    private async Task Calcular()
+    {
+        var (resultado, error) = HaberAlPago.Calcular(_datos, ValoresOficiales.Tabla);
+        _resultado = resultado;
+        _error = error;
+        ArmarCitas();
+        _enfocar = resultado is not null;
+        await AlCambiarElResultado.InvokeAsync(resultado is not null);
+    }
+
+    // La cita sale de comparar el importe cargado con cada valor sugerido: si coincide, se cita; si no, lo cargó el abogado.
+    private void ArmarCitas()
+    {
+        _citas.Clear();
+        if (_datos.PrimerMes is not { } m)
+        {
+            return;
+        }
+
+        var tabla = ValoresOficiales.Tabla;
+        Citar("pbu", _datos.Pbu, SugerenciasDeValoresOficiales.Pbu(tabla, m.Year, m.Month));
+        Citar("minimo", _datos.HaberMinimo, SugerenciasDeValoresOficiales.HaberMinimoDelMes(tabla, m.Year, m.Month));
+        Citar("maximo", _datos.HaberMaximo, SugerenciasDeValoresOficiales.HaberMaximo(tabla, m.Year, m.Month));
+        Citar("pc", _datos.Pc, Importe("calculada por el programa", PcCalculada), Importe("liquidada por ANSES", PcLiquidada));
+        Citar("pap", _datos.Pap, Importe("calculada por el programa", PapCalculada), Importe("liquidada por ANSES", PapLiquidada));
+    }
+
+    private void Citar(string clave, decimal? cargado, params SugerenciaDeValor[] sugerencias)
+    {
+        foreach (var s in sugerencias)
+        {
+            if (SugerenciasDeValoresOficiales.CitaDelImporte(cargado, s) is { } cita && cita != SugerenciasDeValoresOficiales.CargadoPorElAbogado)
+            {
+                _citas[clave] = cita;
+                return;
+            }
+        }
+    }
+
+    private async Task Olvidar()
+    {
+        if (_resultado is null && _error is null)
+        {
+            return;
+        }
+
+        _resultado = null;
+        _error = null;
+        await AlCambiarElResultado.InvokeAsync(false);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_enfocar)
+        {
+            _enfocar = false;
+            await _tituloDelInforme.FocusAsync();
+        }
+    }
+
+    private static string SiCorresponde(decimal importe) => importe > 0m ? FormatoDeTexto.Pesos(importe) : "No corresponde";
+
+    private static string Numero(decimal importe) => importe.ToString("#,0.00", Argentino);
+}
