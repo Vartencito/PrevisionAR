@@ -25,4 +25,7 @@ public static class Reglas
 
     /// <summary>R011 — Actualización de las remuneraciones con el índice oficial.</summary>
     public const string ActualizacionDeRemuneraciones = "R011";
+
+    /// <summary>R012 — Haber mensual al pago: mínimo, zona austral y haber máximo.</summary>
+    public const string HaberMensual = "R012";
 }
