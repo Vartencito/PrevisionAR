@@ -138,6 +138,7 @@ builder.Services.AddSingleton(valoresOficiales);
 var indices = CargaDeIndices.DelPrograma();
 builder.Services.AddSingleton(indices);
 builder.Services.AddSingleton(CargaDeSeriesParaReajuste.DelPrograma(valoresOficiales.Tabla));
+builder.Services.AddSingleton(CargaDeTasasDeInteres.DelPrograma());
 
 var app = builder.Build();
 

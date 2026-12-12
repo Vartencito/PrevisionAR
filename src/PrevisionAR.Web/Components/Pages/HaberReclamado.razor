@@ -3,6 +3,7 @@
 @using PrevisionAR.Web.Detalle
 @using PrevisionAR.Web.ValoresOficiales
 @inject ValoresOficialesCargados ValoresOficiales
+@inject TasasDeInteresCargadas Tasas
 
 @* Ficha R015 (diseño: docs/conocimiento/diseno-diferencias-del-reajuste.md). Solo traslada lo elegido por el abogado al
    motor y muestra lo que devuelve: no elige el criterio del haber máximo, el proporcional ni la obra social. *@
@@ -12,7 +13,7 @@
         <p class="aviso">
             Versión de prueba, pendiente de validar por un previsionalista. Compara, mes a mes, el haber que debió cobrar (con el
             promedio reajustado de arriba) con el que cobró (el cuadro de "Haber al pago y movilidad"). Cada criterio lo elige
-            usted. Calcula el capital: no incluye intereses ni aguinaldo. Usar datos ficticios.
+            usted. Calcula el capital; los intereses se calculan aparte, abajo; no incluye aguinaldo. Usar datos ficticios.
         </p>
         @if (FaltaDeArriba is { } falta)
         {
@@ -63,11 +64,11 @@
     <article class="informe" aria-labelledby="titulo-informe-diferencias">
         <header>
             <h2 id="titulo-informe-diferencias" tabindex="-1" @ref="_tituloDelInforme">Haber reclamado y diferencias</h2>
-            <p>@Encabezado(r)</p>
+            <p>@Encabezado(r)@(_intereses is { } encabezado ? $" · Intereses: tasa pasiva BCRA al {encabezado.FechaDeCierre:dd/MM/yyyy}" : "")</p>
         </header>
 
         <div class="aviso" role="status">
-            <p>Versión de prueba. Capital sin intereses ni aguinaldo: esos se calculan aparte.</p>
+            <p>@(_intereses is null ? "Versión de prueba. Capital sin intereses ni aguinaldo: esos se calculan aparte." : "Versión de prueba. Capital sin aguinaldo. Los intereses, más abajo.")</p>
             @if (negativos > 0)
             {
                 <p>En @(negativos == 1 ? "1 mes" : $"{negativos} meses") el haber reclamado es menor que el percibido (diferencia negativa, con signo −). Se restan del capital. Si se restan o se dejan en cero está consultado con el previsionalista (pregunta REA-18).</p>
@@ -147,6 +148,107 @@
             <p class="nota">La quita se muestra con 2 decimales; la comparación con el 15 % usa todos. Cada importe se trunca a centavos (a validar).</p>
         </section>
 
+        <div class="solo-pantalla">
+            <section aria-labelledby="titulo-intereses">
+                <h3 id="titulo-intereses">Intereses del retroactivo (opcional, ficha R016)</h3>
+                @foreach (var problema in Tasas.Problemas)
+                {
+                    <p class="error" role="status">@problema</p>
+                }
+                <p>
+                    <label>Tasa de interés:
+                        <select @bind="_tasaElegida" @bind:after="OlvidarIntereses" aria-describedby="nota-tasa">
+                            <option value="">Elegir la tasa…</option>
+                            @foreach (var t in Tasas.Tasas)
+                            {
+                                <option value="@t.Serie.Nombre">@t.Serie.Nombre</option>
+                            }
+                        </select>
+                    </label>
+                </p>
+                @if (Tasas.Buscar(_tasaElegida) is { } elegida)
+                {
+                    <p class="nota" id="nota-tasa">
+                        Fuente: <a href="@elegida.Link" target="_blank" rel="noopener">@elegida.Fuente</a> (porcentaje acumulado diario). El programa tiene
+                        datos hasta el @elegida.Hasta.ToString("dd/MM/yyyy"). Qué tasa corresponde lo fija la sentencia.
+                    </p>
+                }
+                <p>
+                    <label>Fecha de cierre de la liquidación:
+                        <input type="date" @bind="_fechaDeCierre" @bind:after="OlvidarIntereses" />
+                    </label>
+                    @if (Tasas.Buscar(_tasaElegida) is { } conTasa)
+                    {
+                        <button type="button" @onclick="() => UsarCierre(conTasa.Hasta)">Usar el @conTasa.Hasta.ToString("dd/MM/yyyy")</button>
+                    }
+                </p>
+                <p><button type="button" class="principal" @onclick="CalcularIntereses">Calcular los intereses</button></p>
+                @if (_errorDeIntereses is { } errorDeIntereses)
+                {
+                    <p class="error" role="alert">@errorDeIntereses</p>
+                }
+            </section>
+        </div>
+
+        @if (_intereses is { } ri)
+        {
+            var conMotivo = ri.Meses.Any(m => m.Motivo is not null);
+            <section>
+                <h3 id="titulo-informe-intereses" tabindex="-1" @ref="_tituloDeIntereses">Intereses mes a mes</h3>
+                <p>Ficha @ri.Regla · @ri.Tasa · Cierre: @ri.FechaDeCierre.ToString("dd/MM/yyyy")@(ri.Meses.FirstOrDefault(m => m.ValorFinal is not null)?.ValorFinal is { } vf ? $" (valor de la serie: {vf.ToString("#,0.0000", Argentino)})" : "")</p>
+                <div class="aviso" role="status">
+                    <p>Versión de prueba. Intereses simples sobre el neto de cada mes, desde el mes siguiente al devengado.</p>
+                    @if (ri.Intereses is null)
+                    {
+                        <p>Falta al menos un valor de la serie (ver la columna Motivo): el total de intereses no se calcula. Elija otra fecha de cierre o espere la actualización de la serie.</p>
+                    }
+                </div>
+                <table class="tabla cuadro-mensual">
+                    <caption>Importes en pesos. Tasa del período = variación de la serie entre el día inicial y el cierre.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Mes</th>
+                            <th scope="col">Neto</th>
+                            <th scope="col">Día inicial</th>
+                            <th scope="col">Valor de la serie</th>
+                            <th scope="col">Tasa del período</th>
+                            <th scope="col">Intereses</th>
+                            @if (conMotivo)
+                            {
+                                <th scope="col">Motivo</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in ri.Meses)
+                        {
+                            <tr class="@(m.Intereses is null ? "mes-negativo" : null)">
+                                <th scope="row">@m.MesYAnio</th>
+                                <td class="numero">@ConSigno(m.Neto)</td>
+                                <td>@m.DiaInicial.ToString("dd/MM/yyyy")</td>
+                                <td class="numero">@(m.ValorInicial is { } vi ? vi.ToString("#,0.0000", Argentino) : "—")</td>
+                                <td class="numero">@(m.Porcentaje is { } pct ? pct.ToString("0.0000", Argentino) + " %" : "—")</td>
+                                <td class="numero">@(m.Intereses is { } im ? Numero(im) : "sin calcular")</td>
+                                @if (conMotivo)
+                                {
+                                    <td>@m.Motivo</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <table class="tabla cuadro-del-mes">
+                    <caption>Totales</caption>
+                    <tbody>
+                        <tr><th scope="row">Capital (suma de los netos)</th><td class="numero">@ConSigno(ri.Capital)</td></tr>
+                        <tr><th scope="row">Intereses</th><td class="numero">@(ri.Intereses is { } ti ? Numero(ti) : "sin calcular")</td></tr>
+                        <tr class="total"><th scope="row">Total (capital más intereses)</th><td class="numero">@(ri.Total is { } tt ? ConSigno(tt) : "sin calcular")</td></tr>
+                    </tbody>
+                </table>
+                <p class="nota">La tasa se trunca a 4 decimales en %; los intereses se redondean a centavos (a validar).</p>
+            </section>
+        }
+
         <section class="a-validar">
             <h3>Criterios todavía no confirmados por un previsionalista</h3>
             <p>El cálculo usa estas convenciones propuestas. Si alguna no coincide con el criterio que se invoque, el resultado puede cambiar.</p>
@@ -156,10 +258,20 @@
                     <li>@r.Diferencias.Regla: @punto</li>
                 }
             </ul>
+            @if (_intereses is { } riv)
+            {
+                <h4>Intereses (R016)</h4>
+                <ul>
+                    @foreach (var punto in riv.AValidar)
+                    {
+                        <li>@riv.Regla: @punto</li>
+                    }
+                </ul>
+            }
         </section>
 
         <footer>
-            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional. No incluye intereses, aguinaldo, pagos a cuenta, bonos ni prescripción.</p>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional. No incluye @(_intereses is null ? "intereses, " : "")aguinaldo, pagos a cuenta, bonos ni prescripción.</p>
         </footer>
     </article>
 }
@@ -190,6 +302,13 @@
     private bool _enfocarInforme;
     private (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?) _deArriba;
 
+    private string? _tasaElegida;
+    private DateOnly? _fechaDeCierre;
+    private ResultadoDeIntereses? _intereses;
+    private string? _errorDeIntereses;
+    private ElementReference _tituloDeIntereses;
+    private bool _enfocarIntereses;
+
     private string? FaltaDeArriba => DiferenciasDelReajuste.FaltaDeArriba(Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla);
 
     // Un nuevo cálculo arriba cambia el reclamado o el percibido: el resultado anterior ya no corresponde.
@@ -201,6 +320,7 @@
             _deArriba = deArriba;
             _resultado = null;
             _error = null;
+            OlvidarIntereses();
         }
     }
 
@@ -220,13 +340,34 @@
     {
         _resultado = null;
         _error = null;
+        OlvidarIntereses();
         return Task.CompletedTask;
+    }
+
+    // La tasa y la fecha elegidas se conservan: solo se borra el resultado.
+    private void OlvidarIntereses()
+    {
+        _intereses = null;
+        _errorDeIntereses = null;
     }
 
     private void Calcular()
     {
         (_resultado, _error) = DiferenciasDelReajuste.Calcular(_datos, Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla);
+        OlvidarIntereses();
         _enfocarInforme = _resultado is not null;
+    }
+
+    private void UsarCierre(DateOnly dia)
+    {
+        _fechaDeCierre = dia;
+        OlvidarIntereses();
+    }
+
+    private void CalcularIntereses()
+    {
+        (_intereses, _errorDeIntereses) = InteresesDelReajuste.Calcular(_resultado, _tasaElegida, _fechaDeCierre, Tasas);
+        _enfocarIntereses = _intereses is not null;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -235,6 +376,12 @@
         {
             _enfocarInforme = false;
             await _tituloDelInforme.FocusAsync();
+        }
+
+        if (_enfocarIntereses)
+        {
+            _enfocarIntereses = false;
+            await _tituloDeIntereses.FocusAsync();
         }
     }
 

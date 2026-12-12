@@ -104,9 +104,9 @@ public static class InteresesDelRetroactivo
             "Cada mes gana intereses desde el mes siguiente al devengado (día anterior: el último del mes), como el informe de referencia (pregunta REA-5).",
             "La tasa se trunca a 4 decimales en % y los intereses se redondean a centavos, como el informe de referencia.",
         };
-        if (meses.Any(m => m.Neto < 0m))
+        if (meses.Any(m => m.Neto <= 0m && m.Motivo?.Contains("REA-18", StringComparison.Ordinal) == true))
         {
-            lista.Add("Los meses con neto negativo no ganan intereses (pregunta REA-18).");
+            lista.Add("Los meses con neto negativo o cero no ganan intereses (pregunta REA-18).");
         }
 
         return lista;
@@ -117,6 +117,11 @@ public static class InteresesDelRetroactivo
         if (d.Meses.Count == 0)
         {
             throw new DatosDeInteresesInvalidosException("No hay meses para calcular intereses.");
+        }
+
+        if (d.FechaDeCierre < FechasAdmitidas.Minima || d.FechaDeCierre > FechasAdmitidas.Maxima)
+        {
+            throw new DatosDeInteresesInvalidosException($"La fecha de cierre tiene que estar {FechasAdmitidas.Rango}.");
         }
 
         if (d.Tasa.Valores.Values.Any(v => v <= -100m))

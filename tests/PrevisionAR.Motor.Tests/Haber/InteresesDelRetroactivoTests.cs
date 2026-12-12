@@ -76,6 +76,33 @@ public class InteresesDelRetroactivoTests
     }
 
     [Fact]
+    public void Calcular_FaltaElDiaInicialEnLaSerie_NoCalculaElTotal()
+    {
+        // Caso 4 (Criterio 4), el otro borde
+        var r = Calcular(Cierre, new NetoDelMes(2029, 12, 100_000m));
+
+        Assert.Equal("La serie \"Tasa ficticia\" no tiene el valor del 31/12/2029.", r.Meses[0].Motivo);
+        Assert.Null(r.Total);
+    }
+
+    [Fact]
+    public void Calcular_FebreroBisiesto_ElDiaInicialEsEl29()
+    {
+        // Caso 7
+        var serie = new SerieDeTasaAcumulada("Bisiesta", new Dictionary<DateOnly, decimal>
+        {
+            [new DateOnly(2028, 2, 29)] = 50m,
+            [new DateOnly(2028, 3, 31)] = 65m,
+        });
+
+        var mes = InteresesDelRetroactivo.Calcular(new DatosDeIntereses([new NetoDelMes(2028, 2, 100_000m)], new DateOnly(2028, 3, 31), serie)).Meses[0];
+
+        Assert.Equal(new DateOnly(2028, 2, 29), mes.DiaInicial);
+        Assert.Equal(10m, mes.Porcentaje);
+        Assert.Equal(10_000m, mes.Intereses);
+    }
+
+    [Fact]
     public void Calcular_Cd001_DaLosInteresesDelInformeDeDiferencias()
     {
         // Caso 5: valores oficiales de la serie del Com. 14290 (docs/conocimiento/series-para-reajuste/tasa-pasiva-bcra.csv).
@@ -102,6 +129,7 @@ public class InteresesDelRetroactivoTests
         { new([new NetoDelMes(2030, 1, 1m), new NetoDelMes(2030, 1, 1m)], Cierre, Ficticia), "en orden y sin repetirse" },
         { new([new NetoDelMes(2030, 13, 1m)], Cierre, Ficticia), "Mes inválido" },
         { new([], Cierre, Ficticia), "No hay meses" },
+        { new([new NetoDelMes(2030, 1, 1m)], new DateOnly(1, 1, 1), Ficticia), "La fecha de cierre tiene que estar" },
     };
 
     [Theory]

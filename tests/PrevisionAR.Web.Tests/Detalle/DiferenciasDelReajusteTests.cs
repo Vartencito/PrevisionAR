@@ -153,4 +153,39 @@ public class DiferenciasDelReajusteTests
 
         Assert.Equal(CriterioDelHaberMaximo.NoAplicar, r!.Datos.Criterio);
     }
+
+    private static readonly TasasDeInteresCargadas Tasas = CargaDeTasasDeInteres.DelPrograma();
+
+    [Fact]
+    public void Intereses_Cd001HastaOctubre_DanLosDelInformeConLaTasaPasiva()
+    {
+        // R016, caso 5, de punta a punta con la serie embebida: solo 01/2026 sin tope, como el informe "Diferencias".
+        var (diferencias, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var soloEnero = diferencias! with
+        {
+            Diferencias = diferencias.Diferencias with
+            {
+                Meses = [diferencias.Diferencias.Meses[0] with { Neto = 306_087.30m }],
+            },
+        };
+
+        var (r, error) = InteresesDelReajuste.Calcular(soloEnero, CargaDeTasasDeInteres.TasaPasivaBcra, new DateOnly(2026, 10, 31), Tasas);
+
+        Assert.Null(error);
+        Assert.Equal(45_794.95m, r!.Intereses);
+        Assert.Equal(351_882.25m, r.Total);
+    }
+
+    [Fact]
+    public void Intereses_FaltaAlgo_DiceQueYNoCalcula()
+    {
+        var (diferencias, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var cierre = new DateOnly(2026, 10, 31);
+
+        Assert.StartsWith("Primero calcule las diferencias", InteresesDelReajuste.Calcular(null, CargaDeTasasDeInteres.TasaPasivaBcra, cierre, Tasas).Error, StringComparison.Ordinal);
+        Assert.StartsWith("Elija la tasa", InteresesDelReajuste.Calcular(diferencias, null, cierre, Tasas).Error, StringComparison.Ordinal);
+        Assert.StartsWith("Escriba la fecha de cierre", InteresesDelReajuste.Calcular(diferencias, CargaDeTasasDeInteres.TasaPasivaBcra, null, Tasas).Error, StringComparison.Ordinal);
+        Assert.StartsWith("La fecha de cierre tiene que estar entre",
+            InteresesDelReajuste.Calcular(diferencias, CargaDeTasasDeInteres.TasaPasivaBcra, new DateOnly(2090, 1, 1), Tasas).Error, StringComparison.Ordinal);
+    }
 }
