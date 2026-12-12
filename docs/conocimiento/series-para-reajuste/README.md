@@ -228,3 +228,29 @@ de la columna `link`.
 **Conclusión.** No se cambió ningún valor del CSV. Con esto se cumple el doble control del ADR 0024 para la serie de
 movilidad. Siguen abiertos, porque son criterio del abogado y no de transcripción, los meses dudosos de arriba
 (03/2020, 04/2024, 05/2024 y 06/2024).
+
+## tasa-pasiva-bcra.csv
+
+Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado 14290, 05/08/1991): **porcentaje acumulado** desde la
+base 01/04/1991, un valor por **día corrido**, del 01/04/1991 al 14/12/2026 (13.042 días, sin huecos). Columnas
+`fecha;valor` (fecha AAAA-MM-DD, valor con punto decimal, tal cual lo publica el BCRA). La usa la ficha R016.
+
+- **Qué es:** cada día capitaliza la tasa efectiva mensual promedio de caja de ahorros y plazo fijo del segundo día hábil
+  anterior (notas metodológicas del BCRA, `tasmet.pdf`, marzo 2026, págs. 4 a 9). Por eso el BCRA publica valores un par
+  de días por delante.
+- **Cómo se usa** (texto del Comunicado 14290 y de `tasmet.pdf`): interés entre dos fechas =
+  [(100 + valor del día final) ÷ (100 + valor del día anterior al inicio) − 1] × 100.
+- **Fuente:** API oficial del BCRA, variable 43 "Tasa de interés Comunicado P 14.290 (Uso de justicia)":
+  `https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` (bajada el 12/12/2026).
+
+### Doble control (12/12/2026)
+
+- Contra el archivo de texto oficial del BCRA
+  [`tas5_ser.txt`](https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/tas5_ser.txt) (serie 3539): los
+  **13.042 días son idénticos**, sin un día de más ni de menos.
+- Contra el ejemplo de `tasmet.pdf`: 31/08/2021 = 3.405,3887 y 01/09/2022 = 4.641,7722 (35,27 %). Iguales.
+- Contra la Com. "B" 13239: 01/09/2026 = 26.863,9116 y 30/09/2026 = 27.245,1710. Iguales.
+- Contra el informe "Diferencias" de CD-001: capital [dato privado] de 01/2026 con intereses desde el 31/01/2026 hasta el
+  31/10/2026 da 14,9614 % y **[dato privado]**, igual al informe al centavo (ficha R016, caso 5).
+
+Para actualizarla: bajar de la API los días nuevos y agregarlos al final (el día anterior tiene que coincidir).

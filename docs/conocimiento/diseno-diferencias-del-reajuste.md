@@ -147,3 +147,66 @@ alcanza.
 2. Sin elegir criterio o proporcional: error y no calcula. Obra social 150: mensaje del motor.
 3. Con meses negativos: aviso REA-18, filas con fondo y signo "−", capital con signo.
 4. Teclado, modo oscuro y Ctrl+P (10 columnas legibles, encabezado repetido).
+
+## 9. Intereses (ficha R016)
+
+Agregado del agente `disenador-ux-ui` (2026-12-12). Mismo principio: **nada marcado, todo lo elige el abogado**.
+
+**Decisiones.** (a) **Tabla aparte** dentro del mismo `article.informe`, después de "Diferencias mes a mes" y antes de
+los criterios a validar: la de diferencias ya tiene hasta 10 columnas a 8,5 pt; sumarle 4 la haría ilegible en A4
+vertical. (b) **Botón propio**, no junto con las diferencias: el capital sirve solo, y cambiar la fecha de cierre (lo
+más frecuente) no obliga a recalcular las diferencias.
+
+**9.1 Carga** — `div.solo-pantalla` **dentro** del informe, debajo de la tabla de diferencias; se muestra solo con
+diferencias calculadas. `h3#titulo-intereses`: **Intereses del retroactivo (opcional, ficha R016)**.
+- `label` "Tasa de interés:" + `select`: "Elegir la tasa…" (valor vacío, elegida al entrar) · "Tasa pasiva promedio
+  del BCRA (Com. 14290)". `p.nota` (`aria-describedby`), solo con la tasa elegida: "Fuente: BCRA, Comunicado 14290
+  (porcentaje acumulado diario). El programa tiene datos hasta el 14/12/2026. Qué tasa corresponde lo fija la sentencia."
+- `label` "Fecha de cierre de la liquidación:" + `input type="date"`, vacío. Con la tasa elegida, al lado,
+  `button.secundario` **Usar el 14/12/2026** (último día con valor de la serie); sin tasa no se muestra.
+- `p > button.principal` **Calcular los intereses**. Errores debajo (9.4).
+
+**9.2 Resultado** — `section` con `h3#titulo-informe-intereses tabindex="-1"` **Intereses mes a mes**; `p`: "Ficha R016
+· Tasa pasiva promedio del BCRA (Com. 14290) · Cierre: 31/10/2026 (valor de la serie: 27.671,4021)".
+Avisos (`div.aviso role="status"`): siempre "Versión de prueba. Intereses simples sobre el neto de cada mes, desde el mes
+siguiente al devengado." · si `Intereses` es null: "Falta al menos un valor de la serie (ver la columna Motivo): el
+total de intereses no se calcula. Elija otra fecha de cierre o espere la actualización de la serie."
+
+`table.tabla.cuadro-mensual`, `caption` "Importes en pesos. Tasa del período = variación de la serie entre el día
+inicial y el cierre." Columnas: **Mes** (`th scope="row"`) · **Neto** (con signo, como en diferencias) · **Día
+inicial** (31/01/2026) · **Valor de la serie** (4 decimales; "—" si falta) · **Tasa del período** ("14,9614 %"; "—"
+si no gana) · **Intereses** ("[dato privado]"; "0,00" si no gana; "sin calcular" si falta el valor) · **Motivo** (el texto
+del motor tal cual; vacío si gana). **Motivo se oculta** si ningún mes lo tiene. Fila sin calcular: `tr.mes-negativo`
+(fondo de aviso) + "sin calcular" escrito.
+
+Totales: `table.tabla.cuadro-del-mes`, `caption` "Totales", filas `th scope="row"`: **Capital (suma de los netos)** ·
+**Intereses** · **Total (capital más intereses)**, en `tr.total`. Si falta un valor: Intereses y Total dicen "sin
+calcular". Nota: "La tasa se trunca a 4 decimales en %; los intereses se redondean a centavos (a validar)."
+
+**Ajustes de textos existentes cuando hay intereses calculados:** encabezado del informe suma "· Intereses: tasa pasiva
+BCRA al 31/10/2026"; el aviso "Capital sin intereses ni aguinaldo: esos se calculan aparte" pasa a "Capital sin
+aguinaldo. Los intereses, más abajo."; el pie pierde "intereses". El `p.aviso` de la carga (2) cambia "no incluye
+intereses ni aguinaldo" por "los intereses se calculan aparte, abajo; no incluye aguinaldo".
+
+**A validar:** misma `section.a-validar`; la lista de R016 va debajo de la de R015 con un `h4` "Intereses (R016)".
+
+**9.4 Estados**
+
+| Estado | Texto | Clase |
+|---|---|---|
+| Sin tasa | "Elija la tasa de interés." | `p.error role="alert"` |
+| Sin fecha | "Escriba la fecha de cierre de la liquidación o use la sugerida." | ídem |
+| Rechazo del motor | El mensaje de la excepción tal cual | ídem |
+| Cambia la tasa o la fecha | Se borran los intereses (no las diferencias) | — |
+| Cambia algo de diferencias, se recalculan, o el reajuste/haber de arriba | Se borran diferencias **e** intereses; la carga de intereses se oculta pero **conserva** tasa y fecha | — |
+| Calculado | Foco al `h3` de intereses | — |
+
+Impresión: la carga no se imprime; la tabla (7 columnas) va al tamaño normal de `.cuadro-mensual`. Sin CSS nuevo.
+
+**Para decidir (responsable):** 1) botón aparte (propuesto) o calcular todo junto; 2) mostrar "Valor de la serie" por
+mes (lo pide el criterio 1; alternativa: solo en el encabezado); 3) conservar tasa y fecha al recalcular diferencias
+(propuesto) o vaciarlas; 4) textos ajustados del aviso y del pie de R015.
+
+**Cómo comprobarlo:** CD-001 con el renglón de 01/2026 (neto [dato privado]), tasa pasiva, cierre 31/10/2026: tasa
+14,9614 %, intereses [dato privado], total [dato privado]. Cierre 15/12/2026: "sin calcular" y total sin calcular. Sin tasa:
+error. Cambiar la fecha: se borran solo los intereses. Teclado, modo oscuro y Ctrl+P.

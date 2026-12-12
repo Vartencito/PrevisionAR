@@ -37,4 +37,7 @@ public static class Reglas
 
     /// <summary>R015 — Diferencias de haberes: haber reclamado contra haber percibido, mes a mes (capital).</summary>
     public const string DiferenciasDeHaberes = "R015";
+
+    /// <summary>R016 — Intereses del retroactivo con la tasa que elija el abogado.</summary>
+    public const string InteresesDelRetroactivo = "R016";
 }
