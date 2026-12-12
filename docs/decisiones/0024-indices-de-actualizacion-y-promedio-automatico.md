@@ -324,6 +324,13 @@ Guardar los ajustes sería cambiar el formato del archivo (ADR 0007): queda para
 | R009-1 (truncar el promedio) | — | Sigue la convención A VALIDAR actual (ya implementada en R009) |
 | Lo que ya está en norma | — | Fijo en el motor con su cita: coeficiente = índice ÷ índice (ap. 3), tope sobre la actualizada (ap. 4), sin tope antes del 01/02/1994 (ap. 4), sin aguinaldo (art. 25) |
 
+**Ajuste del 12/12/2026 (pedido del responsable: el PRPA "a la primera", ADR 0019):** al leer un PRPA, el campo del
+tope se completa con el tope que **aplicó ANSES en ese mismo PRPA**: el importe con el que la suma de sus 120
+actualizadas da su "Sumatoria de Remuneraciones". No es una corrección ni el método de BlueCorp: es leer lo que hizo
+ANSES para reproducir su promedio. Va citado así ("tope que aplicó ANSES según la sumatoria del PRPA, pregunta
+R009-6") y el abogado lo cambia por la base publicada con "Usar". En el **reajuste** el tope sigue sin valor por
+defecto: solo se aplica si el abogado elige "Sí", y el informe muestra de dónde salió el importe.
+
 Cuando el previsionalista responda una pregunta, el parámetro puede pasar a tener valor por defecto (o desaparecer)
 con un cambio en la ficha, sin tocar la arquitectura.
 

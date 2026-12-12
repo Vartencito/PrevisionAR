@@ -378,9 +378,13 @@
         Citar("pbu", _datos.Pbu, SugerenciasDeValoresOficiales.Pbu(tabla, m.Year, m.Month));
         Citar("minimo", _datos.HaberMinimo, SugerenciasDeValoresOficiales.HaberMinimoDelMes(tabla, m.Year, m.Month));
         Citar("maximo", _datos.HaberMaximo, SugerenciasDeValoresOficiales.HaberMaximo(tabla, m.Year, m.Month));
-        Citar("pc", _datos.Pc, Importe("calculada por el programa", PcCalculada), Importe("liquidada por ANSES", PcLiquidada));
-        Citar("pap", _datos.Pap, Importe("calculada por el programa", PapCalculada), Importe("liquidada por ANSES", PapLiquidada));
+        Citar("pc", _datos.Pc, Importe("calculada por el programa", PcCalculada), Importe(Liquidada("PC"), PcLiquidada));
+        Citar("pap", _datos.Pap, Importe("calculada por el programa", PapCalculada), Importe(Liquidada("PAP"), PapLiquidada));
     }
+
+    // Si la lectura completó ese importe con el total del PRPA, no se cita como "liquidada por ANSES".
+    private string Liquidada(string prestacion) =>
+        LeidoDelPrpa?.Completado == prestacion ? HaberLeidoDelPrpa.CitaDelCompletado : "liquidada por ANSES";
 
     private void Citar(string clave, decimal? cargado, params SugerenciaDeValor[] sugerencias)
     {

@@ -582,6 +582,7 @@
             return;
         }
 
+        BorrarLoLeidoAntes();
         _remuneracionesPegadas = datos.Remuneraciones;
         var origen = documento.PaginasEscaneadas > 0 ? $"leído con el {_lector?.Descripcion}" : "copiado del texto del PDF";
         _lecturaDelPdf.Add($"Se leyeron {datos.MesesLeidos} meses ({origen}).");
@@ -616,7 +617,27 @@
         CompletarConElEncabezado(datos.Encabezado);
         CalcularPromedio();
         Controlar();
-        _haberLeido = new HaberLeidoDelPrpa(_intentosDeApertura, datos.Encabezado?.Liquidacion?.TieneZonaAustral);
+        _haberLeido = new HaberLeidoDelPrpa(_intentosDeApertura, datos.Encabezado?.Liquidacion?.TieneZonaAustral, datos.Encabezado?.Liquidacion?.Completado);
+    }
+
+    // Un PRPA nuevo reemplaza todo lo que completa la lectura: si no trae un dato, el campo queda vacío (no con el del
+    // PRPA anterior) y el aviso dice que hay que cargarlo. La fecha de solicitud no tiene "vacío": se avisa si no se leyó.
+    private void BorrarLoLeidoAntes()
+    {
+        _tope = null;
+        _topeUsado = null;
+        _sumatoria = null;
+        _control = null;
+        _error = null;
+        _detalle.PromedioDependencia = null;
+        _detalle.PromedioAutonomos = null;
+        _detalle.PcLiquidada = null;
+        _detalle.PapLiquidada = null;
+        _detalle.HaberMinimo = null;
+        _haberMinimoUsado = null;
+        _mesDelHaberMinimoUsado = null;
+        Copiar(TiempoLeido.Vacio, _detalle.HastaJunio1994);
+        Copiar(TiempoLeido.Vacio, _detalle.DesdeJulio1994);
     }
 
     // Pedido del responsable (12/12/2026): con el PRPA alcanza. Lo que trae además de los 120 meses va a los mismos campos
@@ -633,6 +654,12 @@
             _detalle.FechaDeSolicitud = fecha;
             _lecturaDelPdf.Add($"Fecha de solicitud: se tomó la fecha inicial de pago del PRPA ({fecha:dd/MM/yyyy}), que en general es la de la solicitud. Revísela.");
         }
+        else
+        {
+            _lecturaDelPdf.Add($"No se encontró la fecha inicial de pago en el PRPA: la fecha de solicitud quedó en {_detalle.FechaDeSolicitud:dd/MM/yyyy}. Corríjala arriba y vuelva a calcular.");
+        }
+
+        _lecturaDelPdf.AddRange(encabezado.Avisos);
 
         if (!encabezado.HastaJunio1994.EstaVacio || !encabezado.DesdeJulio1994.EstaVacio)
         {
@@ -665,7 +692,7 @@
                            $"zona austral {(liquidacion.TieneZonaAustral ? Importe(liquidacion.ZonaAustral) : "no")}, total {Importe(liquidacion.Total)}.");
         if (liquidacion.Completado is { } completado)
         {
-            _lecturaDelPdf.Add($"La {completado} de la liquidación no se leyó entera: se completó con el total que imprime el PRPA. Revísela contra el PDF.");
+            _lecturaDelPdf.Add($"La {completado} de la liquidación no se leyó entera: se completó con el total que imprime el PRPA. Ese importe no se pudo controlar: revíselo contra el PDF.");
         }
         else if (!liquidacion.CierraConElTotal)
         {

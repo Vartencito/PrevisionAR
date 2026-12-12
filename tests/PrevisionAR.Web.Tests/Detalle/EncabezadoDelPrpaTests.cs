@@ -128,4 +128,57 @@ public class EncabezadoDelPrpaTests
         Assert.Null(e.HaberAutonomos);
         Assert.Null(e.Liquidacion);
     }
+
+    [Fact]
+    public void Extraer_ImporteQueParece24463_NoLoTomaPorElDescuento()
+    {
+        var conImporte = Prpa.Select(l => l == "931    300." ? "931    P.C.    324.463,10" : l).ToList();
+
+        var liquidacion = EncabezadoDelPrpa.Extraer(conImporte).Liquidacion!;
+
+        Assert.Equal(324_463.10m, liquidacion.Pc);
+        Assert.Null(liquidacion.DescuentoLey24463);
+    }
+
+    [Fact]
+    public void Extraer_FaltaUnConceptoDesconocido_NoLoCompleta()
+    {
+        var desconocido = Prpa.Select(l => l == "329    INST. PROV. SEG. SALUD    30.000,00" ? "777    OTRO CONCEPTO" : l)
+            .Select(l => l == "931    300." ? "931    P.C.    300.000,00" : l).ToList();
+
+        var liquidacion = EncabezadoDelPrpa.Extraer(desconocido).Liquidacion!;
+
+        Assert.Null(liquidacion.Completado);
+        Assert.False(liquidacion.CierraConElTotal);
+    }
+
+    [Fact]
+    public void Extraer_TiempoConMarcas_UsaAniosYMesesSegunLaMarca()
+    {
+        string[] texto =
+        [
+            "Tiempo Tomado para el Calculo :",
+            "Relacion Dependencia    aa.    6 mm.    Antes del 7/94",
+            "Tiempo Total    0 aa.    6 mm.",
+        ];
+
+        Assert.Equal(new TiempoLeido(0, 6, null, null, null, null), EncabezadoDelPrpa.Extraer(texto).HastaJunio1994);
+    }
+
+    [Fact]
+    public void Extraer_TramoRepetidoPorUnRotuloPerdido_NoLoPisaYAvisa()
+    {
+        string[] texto =
+        [
+            "Tiempo Tomado para el Calculo :",
+            "Relacion Dependencia    20 aa.    7    Antes del 7/94",
+            "3    2    Antes del 7/94",
+            "Tiempo Total    20 aa.    7 mm.",
+        ];
+
+        var e = EncabezadoDelPrpa.Extraer(texto);
+
+        Assert.Equal(new TiempoLeido(20, 7, null, null, null, null), e.HastaJunio1994);
+        Assert.Single(e.Avisos);
+    }
 }
