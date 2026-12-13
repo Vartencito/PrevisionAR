@@ -630,6 +630,17 @@ details.importar[open] > summary {
     border-color: var(--aviso-borde);
 }
 
+/* Tabla "Lo que dice el PRPA y lo que calcula el programa" (ADR 0027). */
+.estado-coincide {
+    color: var(--exito-texto);
+    font-weight: 700;
+}
+
+.estado-difiere {
+    background: var(--aviso-fondo);
+    font-weight: 700;
+}
+
 .exito,
 .resultado-ok {
     background: var(--exito-fondo);

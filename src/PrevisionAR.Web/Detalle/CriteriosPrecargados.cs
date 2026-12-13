@@ -21,13 +21,13 @@ public static class CriteriosPrecargados
 
     /// <summary>Lo que dice el reajuste mientras sus criterios son los precargados.</summary>
     public const string AvisoDelReajuste =
-        "Criterios precargados al leer el PRPA (los del informe de referencia, ADR 0025): ISBIC de personal no calificado " +
+        "Criterios precargados con \"Empezar el reajuste\" (los del informe de referencia, ADR 0025 y 0027): ISBIC de personal no calificado " +
         "hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta el mes de la solicitud, sin cortar decimales y sin " +
         "tope. Son criterios del abogado: cámbielos si su caso usa otros y vuelva a calcular.";
 
     /// <summary>Lo que dicen las diferencias mientras sus criterios son los precargados.</summary>
     public const string AvisoDeLasDiferencias =
-        "Criterios precargados al leer el PRPA (los del informe de referencia, ADR 0025): primer mes proporcional y sin el " +
+        "Criterios precargados con \"Empezar el reajuste\" (los del informe de referencia, ADR 0025 y 0027): primer mes proporcional y sin el " +
         "haber máximo, y desde el segundo el criterio del 15 %; obra social 6 %; sin aguinaldo, prescripción ni pagos a cuenta; intereses con la tasa pasiva del BCRA hasta " +
         "el último día que trae el programa. Son criterios del abogado: cámbielos si su caso usa otros y vuelva a calcular.";
 

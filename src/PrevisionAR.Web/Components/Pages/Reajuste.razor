@@ -14,14 +14,26 @@
         <h2 id="titulo-reajuste">Reajuste con los índices que elija (opcional, ficha R014)</h2>
         <p class="aviso">
             Versión de prueba, pendiente de validar por un previsionalista. Qué índice usar en cada período es criterio del
-            abogado según la jurisprudencia que invoque: el programa no lo recomienda. Al leer un PRPA se precarga la cadena del
-            informe de referencia (ADR 0025), que usted cambia si su caso usa otra. Toma las 120 remuneraciones
+            abogado según la jurisprudencia que invoque: el programa no lo recomienda. Con el botón "Empezar el reajuste" se carga la
+            cadena del informe de referencia (ADR 0027), que usted cambia si su caso usa otra. Toma las 120 remuneraciones
             del PRPA leídas en el promedio de arriba, las actualiza con la cadena que usted arme y compara el promedio con el de
             ANSES. Usar datos ficticios.
         </p>
         @if (Meses.Count == 0)
         {
             <p class="nota">@ReajusteDelPromedio.FaltanLasRemuneraciones</p>
+        }
+        @if (Meses.Count > 0 && !_precargado && _resultado is null)
+        {
+            <div class="resultado-ok">
+                <p>
+                    Para empezar el reajuste puede partir de los criterios del informe de referencia: ISBIC de personal no
+                    calificado hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta la solicitud, sin tope; y para las
+                    diferencias, el haber máximo como ese informe, primer mes proporcional, obra social 6 % y tasa pasiva del BCRA.
+                    Son criterios del abogado: después los cambia uno por uno. O arme la cadena a mano con "Agregar un tramo".
+                </p>
+                <p><button type="button" class="principal" @onclick="EmpezarElReajuste">Empezar el reajuste</button></p>
+            </div>
         }
         @if (_precargado && CriteriosPrecargados.SonLosDelReajuste(_datos, FechaDeSolicitud))
         {
@@ -344,10 +356,16 @@
     // Un nuevo promedio arriba (u otro tope) cambia las remuneraciones: el reajuste anterior ya no corresponde.
     protected override async Task OnParametersSetAsync()
     {
+        // ADR 0027: un PRPA nuevo deja el reajuste vacío (lo del caso anterior no corresponde). No se calcula solo: el
+        // abogado lo empieza con "Empezar el reajuste", después de ver que el programa reproduce lo que liquidó ANSES.
         if (PrecargarConLaLectura is { } lectura && lectura != _ultimaLectura)
         {
             _ultimaLectura = lectura;
-            _precargaPendiente = true;
+            _precargaPendiente = false;
+            _precargado = false;
+            _datos = new();
+            _eleccionesDeDiferencias = new();
+            await Olvidar();
         }
 
         if (!ReferenceEquals(PromedioConIndicesDeAnses, _promedioDeArriba) || Tope != _topeDeArriba)
@@ -357,17 +375,19 @@
             await Olvidar();
         }
 
-        // Primero se olvida lo anterior y después se precarga y calcula, con el promedio del PRPA recién leído.
-        if (_precargaPendiente && Meses.Count > 0)
-        {
-            _precargaPendiente = false;
-            CriteriosPrecargados.CargarReajuste(_datos, FechaDeSolicitud);
-            CriteriosPrecargados.CargarDiferencias(_eleccionesDeDiferencias, Tasas);
-            _precargado = true;
-            _lecturaParaLasDiferencias = _ultimaLectura;
-            await Calcular();
-            _enfocarInforme = false;
-        }
+    }
+
+    // ADR 0027 (cambia el ADR 0025): los criterios del informe de referencia son un punto de partida que el abogado pide
+    // con un botón. Carga la cadena y las elecciones de las diferencias, y calcula en cadena (reajuste, diferencias e
+    // intereses), como antes lo hacía solo al leer el PRPA.
+    private async Task EmpezarElReajuste()
+    {
+        _precargaPendiente = false;
+        CriteriosPrecargados.CargarReajuste(_datos, FechaDeSolicitud);
+        CriteriosPrecargados.CargarDiferencias(_eleccionesDeDiferencias, Tasas);
+        _precargado = true;
+        _lecturaParaLasDiferencias = (_lecturaParaLasDiferencias ?? 0) + 1;
+        await Calcular();
     }
 
     private Task UsarMesDeLaSolicitud()
