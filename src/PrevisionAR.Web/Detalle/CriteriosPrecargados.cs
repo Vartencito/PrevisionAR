@@ -4,8 +4,8 @@ using PrevisionAR.Web.ValoresOficiales;
 namespace PrevisionAR.Web.Detalle;
 
 /// <summary>
-/// Los criterios del reajuste, las diferencias y los intereses que se cargan solos al leer un PRPA (ADR 0025): los del
-/// informe de referencia de CD-001, para que el abogado tenga todo calculado a la primera. Son criterios judiciales que
+/// Los criterios del reajuste, las diferencias y los intereses que carga el botón "Empezar el reajuste" (ADR 0025 y
+/// 0027): los del informe de referencia de CD-001, para que el abogado tenga todo calculado con un clic. Son criterios judiciales que
 /// el programa no decide: la pantalla los muestra como precargados y el abogado los cambia si su caso usa otros.
 /// </summary>
 public static class CriteriosPrecargados

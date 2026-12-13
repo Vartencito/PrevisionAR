@@ -207,15 +207,11 @@
 
 @if (_haberLeido is not null)
 {
-    var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _haberLeido.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
-    var comparables = renglones.Count(r => !r.Informativo);
-    var coinciden = renglones.Count(r => r.Coincide);
+    var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _detalle.PcLiquidada, _detalle.PapLiquidada, _haberLeido.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
+    var (todoCoincide, resumen) = ComparacionConElPrpa.Resumen(renglones);
     <section class="comparacion-prpa" aria-labelledby="titulo-comparacion-prpa">
         <h2 id="titulo-comparacion-prpa">Lo que dice el PRPA y lo que calcula el programa</h2>
-        <p class="@(coinciden == comparables ? "resultado-ok" : "resultado-diferencia")" role="status">
-            @(coinciden == comparables
-                ? $"Los {comparables} valores calculados coinciden al centavo con los del PRPA."
-                : $"Coinciden {coinciden} de {comparables} valores. Revise los que no coinciden contra el PDF: puede ser un dato mal leído o un cálculo distinto de ANSES.")
+        <p class="@(todoCoincide ? "resultado-ok" : "resultado-diferencia")" role="status">@resumen
         </p>
         <table class="tabla">
             <thead>

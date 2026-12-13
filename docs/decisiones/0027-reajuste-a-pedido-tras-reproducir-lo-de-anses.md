@@ -32,6 +32,12 @@ Se le preguntó y eligió:
 - `Reajuste.razor` ya no precarga ni calcula al leer un PRPA: lo deja vacío y muestra el botón **"Empezar el
   reajuste"**, que carga los mismos criterios del ADR 0025 (`CriteriosPrecargados`) y calcula en cadena reajuste,
   diferencias e intereses, con el mismo aviso de "criterios precargados".
+- El botón se ofrece mientras la cadena está sin tocar (sin mes de adquisición ni series elegidas): si el abogado ya
+  empezó a armarla a mano, no se la pisa. También aparece con las remuneraciones pegadas a mano, no solo con el PRPA:
+  es un punto de partida que el abogado pide, no una precarga automática.
+- La tabla no dice "Coincide" en lo que no se pudo verificar: si la liquidación leída no suma el total impreso, o si la
+  PC o la PAP se completaron con ese total, esos renglones dicen "Sin verificar" y no cuentan como coincidencias. La
+  comparación es exacta, sin redondear: los dos lados ya vienen cortados a centavos.
 - Siguen igual: qué criterios se precargan (tabla del ADR 0025) y que todos se cambian uno por uno.
 
 ## Consecuencias

@@ -23,13 +23,15 @@
         {
             <p class="nota">@ReajusteDelPromedio.FaltanLasRemuneraciones</p>
         }
-        @if (Meses.Count > 0 && !_precargado && _resultado is null)
+        @if (Meses.Count > 0 && !_precargado && _resultado is null && CadenaVacia)
         {
             <div class="resultado-ok">
                 <p>
                     Para empezar el reajuste puede partir de los criterios del informe de referencia: ISBIC de personal no
-                    calificado hasta 02/2009, movilidad de ANSES hasta 12/2019 y RIPTE hasta la solicitud, sin tope; y para las
-                    diferencias, el haber máximo como ese informe, primer mes proporcional, obra social 6 % y tasa pasiva del BCRA.
+                    calificado hasta @CriteriosPrecargados.FinDelIsbic.ToString("MM/yyyy"), movilidad de ANSES hasta
+                    @CriteriosPrecargados.FinDeLaMovilidad.ToString("MM/yyyy") y RIPTE hasta la solicitud, sin tope; y para las
+                    diferencias, el haber máximo como ese informe, primer mes proporcional, obra social
+                    @CriteriosPrecargados.ObraSocial.ToString("0.##", Argentino) % y tasa pasiva del BCRA.
                     Son criterios del abogado: después los cambia uno por uno. O arme la cadena a mano con "Agregar un tramo".
                 </p>
                 <p><button type="button" class="principal" @onclick="EmpezarElReajuste">Empezar el reajuste</button></p>
@@ -303,13 +305,12 @@
     [Parameter] public EventCallback<ParteDelResumen?> AlCambiarLasDiferencias { get; set; }
 
     /// <summary>
-    /// Número de lectura del PRPA (o null). Cada lectura nueva carga los criterios precargados (ADR 0025) y calcula el
-    /// reajuste, las diferencias y los intereses en cuanto están los datos de arriba.
+    /// Número de lectura del PRPA (o null). Cada lectura nueva deja el reajuste vacío, listo para "Empezar el reajuste"
+    /// (ADR 0027): no carga criterios ni calcula sola.
     /// </summary>
     [Parameter] public int? PrecargarConLaLectura { get; set; }
 
     private int? _ultimaLectura;
-    private bool _precargaPendiente;
     private bool _precargado;
     private int? _lecturaParaLasDiferencias;
 
@@ -336,7 +337,7 @@
     private sealed record CopiaDeLosDatos(DateOnly? MesDeAdquisicion, CorteDeDecimales? Corte, bool? AplicarTope, IReadOnlyList<TramoDeLaCadenaEnEdicion> Tramos);
 
     // Estado del bloque para volver de otra pestaña sin perderlo (MemoriaDeLaPantalla).
-    private sealed record EstadoDelReajuste(int? UltimaLectura, bool PrecargaPendiente, bool Precargado, int? LecturaParaLasDiferencias,
+    private sealed record EstadoDelReajuste(int? UltimaLectura, bool Precargado, int? LecturaParaLasDiferencias,
         DatosDelReajusteEnEdicion Datos, DatosDeLasDiferenciasEnEdicion Elecciones, int Version, ReajusteCalculado? Resultado,
         CopiaDeLosDatos? Calculado, IReadOnlyList<string> Avisos, ResultadoDelPromedio? PromedioDeArriba, decimal? TopeDeArriba);
 
@@ -344,13 +345,13 @@
     {
         if (Memoria.Recuperar<EstadoDelReajuste>() is { } e)
         {
-            (_ultimaLectura, _precargaPendiente, _precargado, _lecturaParaLasDiferencias) = (e.UltimaLectura, e.PrecargaPendiente, e.Precargado, e.LecturaParaLasDiferencias);
+            (_ultimaLectura, _precargado, _lecturaParaLasDiferencias) = (e.UltimaLectura, e.Precargado, e.LecturaParaLasDiferencias);
             (_datos, _eleccionesDeDiferencias, _versionDelReajuste, _resultado, _calculado, _avisos, _promedioDeArriba, _topeDeArriba) =
                 (e.Datos, e.Elecciones, e.Version, e.Resultado, e.Calculado, e.Avisos, e.PromedioDeArriba, e.TopeDeArriba);
         }
     }
 
-    public void Dispose() => Memoria.Guardar(new EstadoDelReajuste(_ultimaLectura, _precargaPendiente, _precargado, _lecturaParaLasDiferencias,
+    public void Dispose() => Memoria.Guardar(new EstadoDelReajuste(_ultimaLectura, _precargado, _lecturaParaLasDiferencias,
         _datos, _eleccionesDeDiferencias, _versionDelReajuste, _resultado, _calculado, _avisos, _promedioDeArriba, _topeDeArriba));
 
     // Un nuevo promedio arriba (u otro tope) cambia las remuneraciones: el reajuste anterior ya no corresponde.
@@ -361,7 +362,6 @@
         if (PrecargarConLaLectura is { } lectura && lectura != _ultimaLectura)
         {
             _ultimaLectura = lectura;
-            _precargaPendiente = false;
             _precargado = false;
             _datos = new();
             _eleccionesDeDiferencias = new();
@@ -380,9 +380,11 @@
     // ADR 0027 (cambia el ADR 0025): los criterios del informe de referencia son un punto de partida que el abogado pide
     // con un botón. Carga la cadena y las elecciones de las diferencias, y calcula en cadena (reajuste, diferencias e
     // intereses), como antes lo hacía solo al leer el PRPA.
+    // El botón solo se ofrece con la cadena sin tocar: si el abogado ya empezó a armarla, no se la pisa.
+    private bool CadenaVacia => _datos.MesDeAdquisicion is null && _datos.Tramos.All(t => t.Serie is null && t.UltimoMes is null);
+
     private async Task EmpezarElReajuste()
     {
-        _precargaPendiente = false;
         CriteriosPrecargados.CargarReajuste(_datos, FechaDeSolicitud);
         CriteriosPrecargados.CargarDiferencias(_eleccionesDeDiferencias, Tasas);
         _precargado = true;
@@ -392,14 +394,12 @@
 
     private Task UsarMesDeLaSolicitud()
     {
-        _precargaPendiente = false;
         _datos.MesDeAdquisicion = new DateOnly(FechaDeSolicitud.Year, FechaDeSolicitud.Month, 1);
         return Olvidar();
     }
 
     private Task Agregar()
     {
-        _precargaPendiente = false;
         var nuevo = new TramoDeLaCadenaEnEdicion();
         _datos.Tramos.Add(nuevo);
         _enfocarTramo = nuevo;
@@ -408,7 +408,6 @@
 
     private Task Quitar(TramoDeLaCadenaEnEdicion tramo)
     {
-        _precargaPendiente = false;
         _datos.Tramos.Remove(tramo);
         _selects.Remove(tramo);
         _enfocar = _botonAgregar;
@@ -417,14 +416,12 @@
 
     private Task ElegirCorte(CorteDeDecimales corte)
     {
-        _precargaPendiente = false;
         _datos.Corte = corte;
         return Olvidar();
     }
 
     private Task ElegirTope(bool aplicar)
     {
-        _precargaPendiente = false;
         _datos.AplicarTope = aplicar;
         return Olvidar();
     }
@@ -447,12 +444,7 @@
             : ResumenDelCaso.DelReajuste(_resultado, TextoDeLaCadena(_calculado), Cortes.First(c => c.Corte == _calculado.Corte).Texto.ToLowerInvariant(), TextoDelTope(_calculado)));
     }
 
-    // Lo que toca el abogado manda: una precarga que esperaba (porque el promedio no había salido) ya no se aplica.
-    private Task CambioDelAbogado()
-    {
-        _precargaPendiente = false;
-        return Olvidar();
-    }
+    private Task CambioDelAbogado() => Olvidar();
 
     private async Task Olvidar()
     {
