@@ -1,6 +1,7 @@
 # ADR 0025 — Criterios precargados al leer el PRPA
 
-- **Estado:** Aceptado por el responsable del proyecto, 12/12/2026.
+- **Estado:** Aceptado por el responsable del proyecto, 12/12/2026. **Cambiado por el ADR 0027** (13/12/2026): los criterios
+  ya no se cargan solos al leer el PRPA; los carga el botón "Empezar el reajuste".
 - **Relacionado:** ADR 0019 (lectura del PRPA, ajuste del 12/12/2026), ADR 0023 (valores oficiales), ADR 0024
   (reajuste: "el abogado elige, el programa no decide"), fichas R014, R015 y R016.
 

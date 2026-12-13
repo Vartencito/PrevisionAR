@@ -78,7 +78,7 @@ Para cada mes del cuadro, desde el primer mes hasta el último:
    - *Aplicarlo solo si la quita no supera el 15 %:* con tope si la quita es **menor o igual** al 15 %; si no, sin tope
      (A VALIDAR, REA-4: sobre qué haber se mide).
    - *El primer mes sin tope y desde el segundo el criterio del 15 %:* lo que hizo el informe de referencia en CD-001
-     (A VALIDAR, REA-17: no se encontró norma para el primer mes). Es el criterio precargado al leer un PRPA (ADR 0025).
+     (A VALIDAR, REA-17: no se encontró norma para el primer mes). Es el criterio que carga "Empezar el reajuste" (ADR 0025 y 0027).
 5. **Diferencia** = reclamado − percibido.
 6. **Proporcional del primer mes** (si el abogado lo pide y el primer mes es el de la solicitud): diferencia ×
    días ÷ 30, con días = 31 − día de la solicitud, entre 0 y 30 (mes de 30 días, como el informe de referencia:
