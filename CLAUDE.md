@@ -179,5 +179,6 @@ Los comandos `/nueva-ficha`, `/implementar-ficha` y `/procesar-respuestas` detal
    programa de referencia → reajuste con el índice que elija el abogado, diferencias e intereses.
 
 Fuera por ahora: moratorias y regímenes especiales. Todo criterio judicial (índice del reajuste, topes liberados) lo
-elige el abogado: el programa lo ofrece con su fuente. Única excepción (ADR 0025, 12/12/2026): al leer un PRPA se
-precargan los criterios del informe de referencia, a la vista y marcados como precargados, para que todo salga calculado.
+elige el abogado: el programa lo ofrece con su fuente. Al leer un PRPA se calcula solo lo que liquidó ANSES y se compara
+valor por valor con el PRPA (ADR 0027, 13/12/2026). El reajuste arranca vacío. El botón "Empezar el reajuste" carga
+los criterios del informe de referencia (ADR 0025), a la vista y marcados como precargados, y el abogado los cambia.
