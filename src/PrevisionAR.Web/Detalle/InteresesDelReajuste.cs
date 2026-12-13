@@ -4,7 +4,7 @@ using PrevisionAR.Web.ValoresOficiales;
 namespace PrevisionAR.Web.Detalle;
 
 /// <summary>
-/// Intereses del retroactivo (R016) sobre los netos de las diferencias ya calculadas (R015), con la tasa y la fecha de
+/// Intereses del retroactivo (R016) sobre las líneas del retroactivo ya armadas (R015, R017 y R019), con la tasa y la fecha de
 /// cierre que elige el abogado. Puro: el motor calcula. Devuelve el resultado o un error, nunca las dos cosas.
 /// </summary>
 public static class InteresesDelReajuste
@@ -21,8 +21,8 @@ public static class InteresesDelReajuste
             return (null, "Escriba la fecha de cierre de la liquidación o use la sugerida.");
         try
         {
-            var meses = diferencias.Diferencias.Meses.Select(m => new NetoDelMes(m.Anio, m.Mes, m.Neto)).ToList();
-            return (InteresesDelRetroactivo.Calcular(new DatosDeIntereses(meses, cierre, tasa.Serie)), null);
+            // Las líneas ya armadas: diferencias, aguinaldo y pagos a cuenta (ADR 0026).
+            return (InteresesDelRetroactivo.Calcular(new DatosDeIntereses(diferencias.Retroactivo.Lineas, cierre, tasa.Serie)), null);
         }
         catch (DatosDeInteresesInvalidosException e)
         {

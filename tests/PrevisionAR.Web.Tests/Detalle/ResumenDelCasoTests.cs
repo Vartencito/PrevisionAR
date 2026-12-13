@@ -153,7 +153,7 @@ public class ResumenDelCasoTests
             PorcentajeDeObraSocial = 0.06m,
         };
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.NoAplicar, Proporcional = true, PorcentajeDeObraSocial = 6m };
-        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 3_563_822.15m, 801_859.98m, 1_657_177.29m, DiferenciasDeHaberes.Calcular(datos), null);
+        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 3_563_822.15m, 801_859.98m, 1_657_177.29m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
         var (intereses, _) = InteresesDelReajuste.Calcular(diferencias, CargaDeTasasDeInteres.TasaPasivaBcra, new DateOnly(2026, 10, 31), CargaDeTasasDeInteres.DelPrograma());
 
         var parte = ResumenDelCaso.DeLasDiferencias(diferencias, intereses);
@@ -161,7 +161,7 @@ public class ResumenDelCasoTests
         Assert.Equal(
         [
             "El primer mes (01/2026), el haber reclamado es $ 3.666.356,09 y el percibido $ 3.290.635,18: diferencia de + $ 375.720,91. (Anexo {anexo}, Diferencias mes a mes)",
-            "El retroactivo de 01/2026 a 01/2026 suma + $ 306.087,30 de capital. (Anexo {anexo}, Diferencias mes a mes)",
+            "Las diferencias de 01/2026 a 01/2026 suman + $ 306.087,30. (Anexo {anexo}, Diferencias mes a mes)",
             "Los intereses al 31/10/2026 son $ 45.794,95; capital más intereses: + $ 351.882,25. (Anexo {anexo}, Intereses mes a mes)",
         ], parte.Frases);
         Assert.Equal(["no aplicado", "proporcional, 26/30 (solicitud 05/01/2026)", "6 %", "Tasa pasiva promedio del BCRA (Com. 14290), al 31/10/2026"],
@@ -174,7 +174,7 @@ public class ResumenDelCasoTests
     {
         var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 100m, 120m, 120m)], CriterioDelHaberMaximo.Aplicar);
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.Aplicar, Proporcional = false };
-        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null);
+        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
         var intereses = InteresesDelRetroactivo.Calcular(new DatosDeIntereses([new NetoDelMes(2026, 1, 20m)], new DateOnly(2026, 3, 31),
             new SerieDeTasaAcumulada("Ficticia", new Dictionary<DateOnly, decimal>())));
 
@@ -187,7 +187,7 @@ public class ResumenDelCasoTests
     {
         var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 100m, 90m, 90m), new MesAComparar(2026, 2, 100m, 120m, 120m)], CriterioDelHaberMaximo.Aplicar);
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.Aplicar, Proporcional = false };
-        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null);
+        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
 
         var parte = ResumenDelCaso.DeLasDiferencias(diferencias, null);
 

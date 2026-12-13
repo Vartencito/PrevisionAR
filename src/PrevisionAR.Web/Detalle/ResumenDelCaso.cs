@@ -198,9 +198,39 @@ public static class ResumenDelCaso
         List<string> frases =
         [
             $"El primer mes ({primero.MesYAnio}), el haber reclamado es {Pesos(primero.Reclamado)} y el percibido {Pesos(primero.Percibido)}: diferencia de {ConSigno(primero.Diferencia)}. (Anexo {MarcaDelAnexo}, Diferencias mes a mes)",
-            $"El retroactivo de {primero.MesYAnio} a {ultimo.MesYAnio} suma {ConSigno(d.Diferencias.Capital)} de capital{(negativos > 0 ? $", con {negativos} {(negativos == 1 ? "mes" : "meses")} en negativo" : "")}. (Anexo {MarcaDelAnexo}, Diferencias mes a mes)",
+            $"Las diferencias de {primero.MesYAnio} a {ultimo.MesYAnio} suman {ConSigno(d.Diferencias.Capital)}{(negativos > 0 ? $", con {negativos} {(negativos == 1 ? "mes" : "meses")} en negativo" : "")}. (Anexo {MarcaDelAnexo}, Diferencias mes a mes)",
         ];
         List<string> fichas = [Reglas.DiferenciasDeHaberes];
+        List<HojaDePlanilla> hojas = [CalculoEnPlanilla.Diferencias(d.Diferencias)];
+        if (d.Prescripcion is { } p)
+        {
+            var prescriptos = meses.Count(m => m.Prescripto);
+            parametros.Add(new("Prescripción", $"reclamo del {p.FechaDelReclamo:dd/MM/yyyy}: se cobra desde el {p.Limite:dd/MM/yyyy}"));
+            frases.Add($"La prescripción deja afuera lo devengado antes del {p.Limite:dd/MM/yyyy}: {(prescriptos == 0 ? "ningún mes del cuadro entero" : prescriptos == 1 ? "1 mes entero" : $"{prescriptos} meses enteros")}; quedan afuera {Pesos(d.Diferencias.Prescripto + (d.Aguinaldo?.Prescripto ?? 0m))}. (Anexo {MarcaDelAnexo}, Diferencias mes a mes)");
+            fichas.Add(Reglas.PrescripcionDelRetroactivo);
+        }
+
+        if (d.Aguinaldo is { } a)
+        {
+            parametros.Add(new("Aguinaldo", $"{TextoDeLaBase(a.Base)}; semestre del alta {TextoDelProporcional(a.Proporcional)}"));
+            frases.Add($"El aguinaldo de la diferencia suma {ConSigno(a.Total)} en {(a.Semestres.Count == 1 ? "1 semestre" : $"{a.Semestres.Count} semestres")}. (Anexo {MarcaDelAnexo}, Aguinaldo)");
+            fichas.Add(Reglas.AguinaldoDelRetroactivo);
+            hojas.Add(CalculoEnPlanilla.Aguinaldo(a));
+        }
+
+        if (d.Pagos is { } pagos)
+        {
+            parametros.Add(new("Pagos a cuenta", CalculoEnPlanilla.TextoDeLaImputacion(pagos.Imputacion)));
+            frases.Add($"Los pagos a cuenta suman {Pesos(pagos.Total)}. (Anexo {MarcaDelAnexo}, Pagos a cuenta)");
+            fichas.Add(Reglas.PagosACuenta);
+            hojas.Add(CalculoEnPlanilla.PagosACuenta(pagos));
+        }
+
+        if (d.Aguinaldo is not null || d.Pagos is not null)
+        {
+            frases.Add($"Capital del retroactivo (diferencias, aguinaldo y pagos a cuenta): {ConSigno(d.Retroactivo.Capital)}. (Anexo {MarcaDelAnexo})");
+        }
+
         if (intereses is { } i)
         {
             parametros.Add(new("Tasa de interés y cierre", $"{i.Tasa}, al {i.FechaDeCierre:dd/MM/yyyy}"));
@@ -210,11 +240,24 @@ public static class ResumenDelCaso
             fichas.Add(Reglas.InteresesDelRetroactivo);
         }
 
-        List<HojaDePlanilla> hojas = [CalculoEnPlanilla.Diferencias(d.Diferencias)];
         if (intereses is not null)
             hojas.Add(CalculoEnPlanilla.Intereses(intereses));
         return new ParteDelResumen(BloqueDelResumen.Diferencias, fichas, parametros, frases) { Hojas = hojas };
     }
+
+    public static string TextoDeLaBase(BaseDelAguinaldo baseDelAguinaldo) => baseDelAguinaldo switch
+    {
+        BaseDelAguinaldo.HaberDelMesDePago => "sobre el haber de junio y diciembre",
+        BaseDelAguinaldo.MayorHaberDelSemestre => "sobre el mayor haber del semestre",
+        _ => throw new System.Diagnostics.UnreachableException($"Base sin texto: {baseDelAguinaldo}."),
+    };
+
+    public static string TextoDelProporcional(ProporcionalDelAguinaldo proporcional) => proporcional switch
+    {
+        ProporcionalDelAguinaldo.MesesDe30Dias => "con meses de 30 días",
+        ProporcionalDelAguinaldo.DiasCorridos => "con días corridos",
+        _ => throw new System.Diagnostics.UnreachableException($"Proporcional sin texto: {proporcional}."),
+    };
 
     public static string TextoDelCriterio(CriterioDelHaberMaximo? criterio) => criterio switch
     {

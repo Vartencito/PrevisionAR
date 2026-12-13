@@ -28,7 +28,7 @@ public static class CriteriosPrecargados
     /// <summary>Lo que dicen las diferencias mientras sus criterios son los precargados.</summary>
     public const string AvisoDeLasDiferencias =
         "Criterios precargados al leer el PRPA (los del informe de referencia, ADR 0025): primer mes proporcional y sin el " +
-        "haber máximo, y desde el segundo el criterio del 15 %; obra social 6 %; intereses con la tasa pasiva del BCRA hasta " +
+        "haber máximo, y desde el segundo el criterio del 15 %; obra social 6 %; sin aguinaldo, prescripción ni pagos a cuenta; intereses con la tasa pasiva del BCRA hasta " +
         "el último día que trae el programa. Son criterios del abogado: cámbielos si su caso usa otros y vuelva a calcular.";
 
     /// <summary>Carga en <paramref name="datos"/> la cadena, el corte y el tope precargados para la solicitud dada.</summary>
@@ -63,7 +63,9 @@ public static class CriteriosPrecargados
         CargarDiferencias(precargados, tasas);
         return datos.Criterio == precargados.Criterio && datos.Proporcional == precargados.Proporcional
             && datos.PorcentajeDeObraSocial == precargados.PorcentajeDeObraSocial
-            && datos.TasaDeInteres == precargados.TasaDeInteres && datos.FechaDeCierre == precargados.FechaDeCierre;
+            && datos.TasaDeInteres == precargados.TasaDeInteres && datos.FechaDeCierre == precargados.FechaDeCierre
+            && datos.CalcularAguinaldo == precargados.CalcularAguinaldo
+            && datos.AplicarPrescripcion == precargados.AplicarPrescripcion && datos.Pagos.All(p => p.EstaVacio);
     }
 
     /// <summary>Carga los criterios de las diferencias y los intereses. La fecha de cierre es el último día de la tasa.</summary>
@@ -76,5 +78,13 @@ public static class CriteriosPrecargados
         datos.PorcentajeDeObraSocial = ObraSocial;
         datos.TasaDeInteres = CargaDeTasasDeInteres.TasaPasivaBcra;
         datos.FechaDeCierre = tasas.Buscar(CargaDeTasasDeInteres.TasaPasivaBcra)?.Hasta;
+
+        // Aguinaldo, prescripción y pagos a cuenta quedan apagados (ADR 0026): en CD-001 junio no tiene diferencia, así que
+        // el informe de referencia no muestra qué base ni qué proporcional usa (REA-19 y REA-20). Si el abogado prende el
+        // aguinaldo, arranca con la base del mes de pago y meses de 30 días.
+        datos.CalcularAguinaldo = false;
+        datos.BaseDelAguinaldo = BaseDelAguinaldo.HaberDelMesDePago;
+        datos.ProporcionalDelAguinaldo = ProporcionalDelAguinaldo.MesesDe30Dias;
+        datos.AplicarPrescripcion = false;
     }
 }

@@ -87,4 +87,17 @@ public class ReglasDeArquitecturaTests
 
         Assert.Equal(["MovilidadDelHaber.cs"], usos);
     }
+
+    [Fact]
+    public void Retroactivo_NetoDelMes_SoloLoArmaArmadoDelRetroactivo()
+    {
+        // ADR 0026: los intereses siempre reciben la lista armada, con aguinaldo, prescripción y pagos a cuenta. Nadie
+        // arma en la Web (ni en otra regla) una lista paralela que se los saltee.
+        var usos = Repositorio.ArchivosCs("src")
+            .Where(ruta => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ruta), @"new\s+NetoDelMes\s*\(|NetoDelMes\??\s+\w+\s*=\s*new\s*\("))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Equal(["ArmadoDelRetroactivo.cs"], usos);
+    }
 }

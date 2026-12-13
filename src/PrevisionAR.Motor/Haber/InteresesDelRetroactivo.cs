@@ -9,8 +9,24 @@ namespace PrevisionAR.Motor.Haber;
 /// </summary>
 public sealed record SerieDeTasaAcumulada(string Nombre, IReadOnlyDictionary<DateOnly, decimal> Valores);
 
-/// <summary>Un mes del retroactivo y su neto (R015).</summary>
-public sealed record NetoDelMes(int Anio, int Mes, decimal Neto);
+/// <summary>Qué es cada línea del retroactivo (ADR 0026). Un enum, no un texto: el comportamiento nunca compara cadenas.</summary>
+public enum ConceptoDelRetroactivo
+{
+    /// <summary>Neto de la diferencia del mes (R015).</summary>
+    HaberDelMes,
+
+    /// <summary>Neto del aguinaldo del semestre (R017).</summary>
+    Aguinaldo,
+
+    /// <summary>Pago a cuenta restado desde su mes, con intereses negativos (R019).</summary>
+    PagoACuentaAlMes,
+
+    /// <summary>Pago a cuenta restado al cierre, sin intereses (R019).</summary>
+    PagoACuentaAlCierre,
+}
+
+/// <summary>Una línea del retroactivo y su neto. Solo la arma ArmadoDelRetroactivo (ADR 0026).</summary>
+public sealed record NetoDelMes(int Anio, int Mes, decimal Neto, ConceptoDelRetroactivo Concepto = ConceptoDelRetroactivo.HaberDelMes);
 
 /// <summary>Datos de los intereses: los meses, la fecha de cierre y la serie que eligió el abogado.</summary>
 public sealed record DatosDeIntereses(IReadOnlyList<NetoDelMes> Meses, DateOnly FechaDeCierre, SerieDeTasaAcumulada Tasa);
@@ -23,6 +39,9 @@ public sealed record InteresesDelMes(
     int Anio, int Mes, decimal Neto, DateOnly DiaInicial, decimal? ValorInicial, decimal? ValorFinal, decimal? Porcentaje, decimal? Intereses,
     string? Motivo)
 {
+    /// <summary>Qué es la línea (ADR 0026).</summary>
+    public ConceptoDelRetroactivo Concepto { get; init; }
+
     public string MesYAnio => ValoresDelMes.FormatoDeMes(Anio, Mes);
 }
 
@@ -64,14 +83,22 @@ public static class InteresesDelRetroactivo
     private static InteresesDelMes DelMes(NetoDelMes m, DatosDeIntereses datos)
     {
         var diaInicial = new DateOnly(m.Anio, m.Mes, DateTime.DaysInMonth(m.Anio, m.Mes));
-        InteresesDelMes SinIntereses(string motivo) => new(m.Anio, m.Mes, m.Neto, diaInicial, null, null, null, 0m, motivo);
+        InteresesDelMes SinIntereses(string motivo) => new(m.Anio, m.Mes, m.Neto, diaInicial, null, null, null, 0m, motivo) { Concepto = m.Concepto };
+
+        if (m.Concepto == ConceptoDelRetroactivo.PagoACuentaAlCierre)
+        {
+            return SinIntereses("Pago a cuenta restado al cierre, sin intereses (ficha R019).");
+        }
 
         if (diaInicial >= datos.FechaDeCierre)
         {
-            return SinIntereses("Todavía no se debía a la fecha de cierre.");
+            return SinIntereses(m.Concepto == ConceptoDelRetroactivo.PagoACuentaAlMes
+                ? "Pago posterior al cierre: se resta sin intereses (ficha R019)."
+                : "Todavía no se debía a la fecha de cierre.");
         }
 
-        if (m.Neto <= 0m)
+        // Un pago a cuenta restado desde su mes gana intereses negativos (R019); los demás netos negativos no (REA-18).
+        if (m.Neto <= 0m && m.Concepto != ConceptoDelRetroactivo.PagoACuentaAlMes)
         {
             return SinIntereses("Neto negativo o cero: no gana intereses (A VALIDAR, pregunta REA-18).");
         }
@@ -82,13 +109,16 @@ public static class InteresesDelRetroactivo
             if (!tasa.ContainsKey(dia))
             {
                 return new InteresesDelMes(m.Anio, m.Mes, m.Neto, diaInicial, null, null, null, null,
-                    $"La serie \"{datos.Tasa.Nombre}\" no tiene el valor del {dia:dd/MM/yyyy}.");
+                    $"La serie \"{datos.Tasa.Nombre}\" no tiene el valor del {dia:dd/MM/yyyy}.") { Concepto = m.Concepto };
             }
         }
 
         var (inicial, final) = (tasa[diaInicial], tasa[datos.FechaDeCierre]);
         var factor = Math.Round(((100m + final) / (100m + inicial)) - 1m, DecimalesDeLaTasa, MidpointRounding.ToZero);
-        return new InteresesDelMes(m.Anio, m.Mes, m.Neto, diaInicial, inicial, final, factor * 100m, RedondearACentavos(m.Neto * factor), null);
+        return new InteresesDelMes(m.Anio, m.Mes, m.Neto, diaInicial, inicial, final, factor * 100m, RedondearACentavos(m.Neto * factor), null)
+        {
+            Concepto = m.Concepto,
+        };
     }
 
     /// <summary>
@@ -104,7 +134,7 @@ public static class InteresesDelRetroactivo
             "Cada mes gana intereses desde el mes siguiente al devengado (día anterior: el último del mes), como el informe de referencia (pregunta REA-5).",
             "La tasa se trunca a 4 decimales en % y los intereses se redondean a centavos, como el informe de referencia.",
         };
-        if (meses.Any(m => m.Neto <= 0m && m.DiaInicial < fechaDeCierre))
+        if (meses.Any(m => m.Neto <= 0m && m.DiaInicial < fechaDeCierre && m.Concepto is ConceptoDelRetroactivo.HaberDelMes or ConceptoDelRetroactivo.Aguinaldo))
         {
             lista.Add("Los meses con neto negativo o cero no ganan intereses (pregunta REA-18).");
         }
@@ -129,7 +159,8 @@ public static class InteresesDelRetroactivo
             throw new DatosDeInteresesInvalidosException($"La serie \"{d.Tasa.Nombre}\" tiene un valor menor o igual a −100: revise la serie.");
         }
 
-        var anterior = int.MinValue;
+        // En orden no decreciente; un mes puede repetirse con otro concepto (ADR 0026), nunca con el mismo.
+        var anterior = (Numero: int.MinValue, Conceptos: new HashSet<ConceptoDelRetroactivo>());
         foreach (var m in d.Meses)
         {
             ArgumentNullException.ThrowIfNull(m);
@@ -139,12 +170,20 @@ public static class InteresesDelRetroactivo
             }
 
             var numero = (m.Anio * 12) + m.Mes;
-            if (numero <= anterior)
+            if (numero < anterior.Numero)
             {
                 throw new DatosDeInteresesInvalidosException($"Los meses tienen que ir en orden y sin repetirse ({ValoresDelMes.FormatoDeMes(m.Anio, m.Mes)}).");
             }
 
-            anterior = numero;
+            if (numero > anterior.Numero)
+            {
+                anterior = (numero, []);
+            }
+
+            if (!anterior.Conceptos.Add(m.Concepto))
+            {
+                throw new DatosDeInteresesInvalidosException($"Los meses tienen que ir en orden y sin repetirse con el mismo concepto ({ValoresDelMes.FormatoDeMes(m.Anio, m.Mes)}).");
+            }
         }
     }
 }
