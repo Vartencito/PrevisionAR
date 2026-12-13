@@ -1,0 +1,56 @@
+categoria,desde,hasta,renta_de_referencia,unidad,tipo_de_fuente,norma,link,fecha_de_consulta,nota
+A,1994-03,,183,pesos,norma,"Decreto 433/94, reglamentación del art. 8 de la Ley 24.241, punto 1 (texto original)",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,"Renta imponible mensual del texto original. Vigencia exacta y fecha de fin sin confirmar: el Decreto 701/97 permitió ajustar los montos por AMPO."
+B,1994-03,,225,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+B',1994-03,,225,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+C,1994-03,,300,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+C',1994-03,,300,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+D,1994-03,,450,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+D',1994-03,,450,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+E,1994-03,,750,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+E',1994-03,,750,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+F,1994-03,,1050,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+G,1994-03,,1500,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+G',1994-03,,1500,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+H,1994-03,,2250,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+I,1994-03,,3000,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,"Ídem A. Es la categoría I vieja (letra), no la I nueva (romano) del Decreto 1866/2006."
+J,1994-03,,3660,pesos,norma,"Decreto 433/94, ídem",https://biblioteca.afip.gob.ar/dcp/DEC_C_000433_1994_03_24,2026-12-12,Ídem A.
+A,,2007-02-27,3.9,MOPRE,norma,"Res. SSS 27/2007, art. 1 (B.O. 27/02/2007)",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,"Equivalencia de la categoría vieja para calcular el haber (art. 24 inc. b y art. 97), en prestaciones pedidas desde la vigencia del Decreto 1866/2006 (art. 4)."
+B,,2007-02-27,4.7875,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+B',,2007-02-27,4.7875,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+C,,2007-02-27,6.4,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+C',,2007-02-27,6.4,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,"Ídem A. En InfoLEG figura ""6.4000"" (con punto, no coma): se toma como 6,4 por igualdad con C; confirmar en el B.O."
+D,,2007-02-27,9.575,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+D',,2007-02-27,9.575,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+E,,2007-02-27,15.9875,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+E',,2007-02-27,15.9875,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+F,,2007-02-27,22.3625,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+G,,2007-02-27,31.9625,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+G',,2007-02-27,31.9625,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+H,,2007-02-27,47.9625,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A.
+I,,2007-02-27,60,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,"Ídem A. Categoría I vieja (letra)."
+J,,2007-02-27,60,MOPRE,norma,"Res. SSS 27/2007, art. 1",https://servicios.infoleg.gob.ar/infolegInternet/anexos/125000-129999/125725/norma.htm,2026-12-12,Ídem A. Igual que I.
+I,2007-03-01,,5,MOPRE,norma,"Decreto 1866/2006, art. 1 y Anexo I (rige desde 01/03/2007, art. 3)",https://biblioteca.afip.gob.ar/dcp/DEC_C_001866_2006_12_12,2026-12-12,Categoría nueva (romano).
+II,2007-03-01,,7,MOPRE,norma,"Decreto 1866/2006, Anexo I",https://biblioteca.afip.gob.ar/dcp/DEC_C_001866_2006_12_12,2026-12-12,
+III,2007-03-01,,10,MOPRE,norma,"Decreto 1866/2006, Anexo I",https://biblioteca.afip.gob.ar/dcp/DEC_C_001866_2006_12_12,2026-12-12,
+IV,2007-03-01,,16,MOPRE,norma,"Decreto 1866/2006, Anexo I",https://biblioteca.afip.gob.ar/dcp/DEC_C_001866_2006_12_12,2026-12-12,
+V,2007-03-01,,22,MOPRE,norma,"Decreto 1866/2006, Anexo I",https://biblioteca.afip.gob.ar/dcp/DEC_C_001866_2006_12_12,2026-12-12,
+I,2015-03,2015-08,2215.49,pesos,publicacion_oficial_ARCA,"Ley 24.241, art. 8 (ajuste: Ley 26.417, art. 3). Importe: publicación de ARCA, sin resolución citada",https://www.afip.gob.ar/autonomos/documentos/ValoresAutonomos-2015-03.pdf,2026-12-12,"No es una norma. Período de vigencia según la página de ARCA de 2015 (marzo a agosto 2015)."
+II,2015-03,2015-08,3101.68,pesos,publicacion_oficial_ARCA,Ídem,https://www.afip.gob.ar/autonomos/documentos/ValoresAutonomos-2015-03.pdf,2026-12-12,Ídem.
+III,2015-03,2015-08,4430.99,pesos,publicacion_oficial_ARCA,Ídem,https://www.afip.gob.ar/autonomos/documentos/ValoresAutonomos-2015-03.pdf,2026-12-12,Ídem.
+IV,2015-03,2015-08,7089.58,pesos,publicacion_oficial_ARCA,Ídem,https://www.afip.gob.ar/autonomos/documentos/ValoresAutonomos-2015-03.pdf,2026-12-12,Ídem.
+V,2015-03,2015-08,9748.16,pesos,publicacion_oficial_ARCA,Ídem,https://www.afip.gob.ar/autonomos/documentos/ValoresAutonomos-2015-03.pdf,2026-12-12,Ídem.
+I,2025-07-15,,173616.39,pesos,publicacion_oficial_ARCA,"Ley 24.241, art. 8 (ajuste: Ley 26.417, art. 3). Importe: publicación de ARCA, sin resolución citada",https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-julio-2025.pdf,2026-12-12,"No es una norma. Rige desde las 00:00 del 15/07/2025 según el PDF. Fin no relevado (agosto 2025 no se abrió)."
+II,2025-07-15,,243059.23,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-julio-2025.pdf,2026-12-12,Ídem.
+III,2025-07-15,,347229.77,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-julio-2025.pdf,2026-12-12,Ídem.
+IV,2025-07-15,,555567.37,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-julio-2025.pdf,2026-12-12,Ídem.
+V,2025-07-15,,763902.09,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-julio-2025.pdf,2026-12-12,Ídem.
+I,2026-09-15,,240604.60,pesos,publicacion_oficial_ARCA,"Ley 24.241, art. 8 (ajuste: Ley 26.417, art. 3). Importe: publicación de ARCA, sin resolución citada",https://arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-septiembre-2026.pdf,2026-12-12,"No es una norma. Rige desde el 15/09/2026 según el PDF. Fin no relevado (octubre 2026 no se abrió)."
+II,2026-09-15,,336841.28,pesos,publicacion_oficial_ARCA,Ídem,https://arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-septiembre-2026.pdf,2026-12-12,Ídem.
+III,2026-09-15,,481204.97,pesos,publicacion_oficial_ARCA,Ídem,https://arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-septiembre-2026.pdf,2026-12-12,Ídem.
+IV,2026-09-15,,769927.62,pesos,publicacion_oficial_ARCA,Ídem,https://arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-septiembre-2026.pdf,2026-12-12,Ídem.
+V,2026-09-15,,1058646.30,pesos,publicacion_oficial_ARCA,Ídem,https://arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-septiembre-2026.pdf,2026-12-12,Ídem.
+I,2026-11-15,,249319.39,pesos,publicacion_oficial_ARCA,"Ley 24.241, art. 8 (ajuste: Ley 26.417, art. 3). Importe: publicación de ARCA, sin resolución citada",https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-noviembre-2026.pdf,2026-12-12,"No es una norma. Rige desde el 15/11/2026 según el PDF. Último publicado al 12/12/2026."
+II,2026-11-15,,349041.80,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-noviembre-2026.pdf,2026-12-12,Ídem.
+III,2026-11-15,,498634.39,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-noviembre-2026.pdf,2026-12-12,Ídem.
+IV,2026-11-15,,797814.69,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-noviembre-2026.pdf,2026-12-12,Ídem.
+V,2026-11-15,,1096990.87,pesos,publicacion_oficial_ARCA,Ídem,https://www.arca.gob.ar/autonomos/documentos/Valores-autonomos-desde-noviembre-2026.pdf,2026-12-12,Ídem.
