@@ -1,4 +1,6 @@
+using PrevisionAR.Motor;
 using PrevisionAR.Motor.Haber;
+using PrevisionAR.Web.Planillas;
 using PrevisionAR.Web.Detalle;
 using PrevisionAR.Web.ValoresOficiales;
 
@@ -152,5 +154,97 @@ public class DiferenciasDelReajusteTests
         elegido.Criterio = CriterioDelHaberMaximo.Aplicar;
 
         Assert.Equal(CriterioDelHaberMaximo.NoAplicar, r!.Datos.Criterio);
+    }
+
+    [Fact]
+    public void Calcular_Cd001ConElAguinaldo_DaCeroYElCapitalNoCambia()
+    {
+        // ADR 0026: en CD-001 junio no tiene diferencia (va con el tope), así que el aguinaldo prendido da 0.
+        var elegido = new DatosDeLasDiferenciasEnEdicion();
+        CriteriosPrecargados.CargarDiferencias(elegido, CargaDeTasasDeInteres.DelPrograma());
+        Assert.Null(DiferenciasDelReajuste.Calcular(elegido, Detalle, [dato privado]m, Percibido(), Tabla).Item1!.Aguinaldo);
+        elegido.CalcularAguinaldo = true;
+
+        var (r, error) = DiferenciasDelReajuste.Calcular(elegido, Detalle, [dato privado]m, Percibido(), Tabla);
+
+        Assert.Null(error);
+        var junio = Assert.Single(r!.Aguinaldo!.Semestres);
+        Assert.Equal("06/2026", junio.MesYAnio);
+        Assert.Equal("176/180", junio.Fraccion);
+        Assert.Equal(0m, junio.Neto);
+        Assert.Equal([dato privado]m, r.Diferencias.Capital);
+        Assert.Equal([dato privado]m, r.Retroactivo.Capital);
+        Assert.Null(r.Prescripcion);
+        Assert.Null(r.Pagos);
+    }
+
+    [Fact]
+    public void Calcular_ConPrescripcionYPagos_LosSumaAlRetroactivo()
+    {
+        var elegido = Elegido(CriterioDelHaberMaximo.NoAplicar);
+        elegido.AplicarPrescripcion = true;
+        elegido.FechaDelReclamo = new DateOnly(2028, 3, 15);
+        elegido.Pagos = [new PagoEnEdicion { Mes = new DateOnly(2026, 6, 1), Importe = 10_000m, Concepto = "Reajuste administrativo" }, new PagoEnEdicion()];
+
+        var (r, error) = DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioDelInforme, Percibido(), Tabla);
+
+        Assert.Null(error);
+        Assert.Equal(new DateOnly(2026, 3, 15), r!.Prescripcion!.Limite);
+        Assert.Equal([true, true, false], r.Diferencias.Meses.Take(3).Select(m => m.Prescripto));
+        Assert.Equal(10_000m, r.Pagos!.Total);
+        Assert.Equal(r.Diferencias.Capital - 10_000m, r.Retroactivo.Capital);
+        Assert.Contains(r.Retroactivo.Lineas, l => l.Concepto == ConceptoDelRetroactivo.PagoACuentaAlMes && l.Neto == -10_000m);
+        Assert.Equal(r.Diferencias.Meses.Take(2).Sum(m => m.NetoPrescripto), r.Diferencias.Prescripto);
+        Assert.True(r.Diferencias.Prescripto > 0m);
+        Assert.Contains("R018", r.Retroactivo.ReglasAplicadas);
+
+        // Resumen y planilla: una frase y una hoja por cada parte nueva.
+        var parte = ResumenDelCaso.DeLasDiferencias(r, null);
+        Assert.Contains(parte.Frases, f => f.StartsWith("La prescripción deja afuera lo devengado antes del 15/03/2026: 2 meses enteros; quedan afuera $ ", StringComparison.Ordinal));
+        Assert.Contains(parte.Frases, f => f.StartsWith("Capital del retroactivo", StringComparison.Ordinal));
+        Assert.Contains(parte.Parametros, x => x.Nombre == "Pagos a cuenta");
+        Assert.Contains(Reglas.PrescripcionDelRetroactivo, parte.Fichas);
+        Assert.Contains(Reglas.PagosACuenta, parte.Fichas);
+        var hoja = CalculoEnPlanilla.PagosACuenta(r.Pagos);
+        Assert.Equal([Celda.Texto("06/2026"), Celda.Texto("Reajuste administrativo"), Celda.Numero(10_000m)], hoja.Filas[0]);
+    }
+
+    [Fact]
+    public void Calcular_FaltaLaFechaDelReclamoOUnImporte_DiceQueYNoCalcula()
+    {
+        var sinFecha = Elegido(CriterioDelHaberMaximo.NoAplicar);
+        sinFecha.AplicarPrescripcion = true;
+        var pagoIncompleto = Elegido(CriterioDelHaberMaximo.NoAplicar);
+        pagoIncompleto.Pagos = [new PagoEnEdicion { Concepto = "Pago" }];
+
+        Assert.Contains("fecha del reclamo", DiferenciasDelReajuste.Calcular(sinFecha, Detalle, PromedioDelInforme, Percibido(), Tabla).Error, StringComparison.Ordinal);
+        Assert.Contains("pago a cuenta", DiferenciasDelReajuste.Calcular(pagoIncompleto, Detalle, PromedioDelInforme, Percibido(), Tabla).Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Copia_NoCompartaLaListaDePagos()
+    {
+        var elegido = Elegido(CriterioDelHaberMaximo.NoAplicar);
+        elegido.Pagos = [new PagoEnEdicion { Importe = 1m }];
+
+        var copia = elegido.Copia();
+        elegido.Pagos[0].Importe = 2m;
+        elegido.Pagos.Add(new PagoEnEdicion());
+
+        Assert.Single(copia.Pagos);
+        Assert.Equal(1m, copia.Pagos[0].Importe);
+    }
+
+    [Theory]
+    [InlineData("06/2026", true)]
+    [InlineData("6/2026", true)]
+    [InlineData(" 2026-06 ", true)]
+    [InlineData("13/2026", false)]
+    [InlineData("", false)]
+    public void PagoEnEdicion_MesEscrito_LoLeeComoPrimerDiaDelMes(string escrito, bool valido)
+    {
+        var pago = new PagoEnEdicion { MesTexto = escrito };
+
+        Assert.Equal(valido ? new DateOnly(2026, 6, 1) : null, pago.Mes);
     }
 }

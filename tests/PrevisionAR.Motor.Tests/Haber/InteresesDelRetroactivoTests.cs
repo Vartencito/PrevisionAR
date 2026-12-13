@@ -36,6 +36,17 @@ public class InteresesDelRetroactivoTests
     }
 
     [Fact]
+    public void Calcular_MismoMesConOtroConcepto_SeAdmite()
+    {
+        // Caso 8 (Criterio 8)
+        var r = Calcular(Cierre, new NetoDelMes(2030, 1, 100_000m), new NetoDelMes(2030, 1, 50_000m, ConceptoDelRetroactivo.Aguinaldo));
+
+        Assert.Equal([10_000m, 5_000m], r.Meses.Select(m => m.Intereses!.Value));
+        Assert.Equal(ConceptoDelRetroactivo.Aguinaldo, r.Meses[1].Concepto);
+        Assert.Throws<DatosDeInteresesInvalidosException>(() => Calcular(Cierre, new NetoDelMes(2030, 1, 1m), new NetoDelMes(2030, 1, 2m)));
+    }
+
+    [Fact]
     public void Calcular_VariosMeses_TruncaLaTasaYSumaElTotal()
     {
         // Caso 2 (Criterios 2 y 5)

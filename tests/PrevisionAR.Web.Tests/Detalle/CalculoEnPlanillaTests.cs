@@ -16,7 +16,7 @@ public class CalculoEnPlanillaTests
             PorcentajeDeObraSocial = 0.06m,
         };
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.NoAplicar, Proporcional = true, PorcentajeDeObraSocial = 6m };
-        return new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), [dato privado]m, [dato privado]m, [dato privado]m, DiferenciasDeHaberes.Calcular(datos), null);
+        return new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), [dato privado]m, [dato privado]m, [dato privado]m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
     }
 
     [Fact]
@@ -34,8 +34,8 @@ public class CalculoEnPlanillaTests
         // Con todos los decimales, no redondeado como en pantalla.
         Assert.Equal(Celda.Numero([dato privado]m), planilla.Hojas[1].Filas[0][3]);
         Assert.Equal(Celda.Numero([dato privado]m), planilla.Hojas[2].Filas[^1][^1]);
-        Assert.Equal(Celda.Numero([dato privado]m), planilla.Hojas[3].Filas[^2][6]);
-        Assert.Equal(Celda.Numero([dato privado]m), planilla.Hojas[3].Filas[^1][1]);
+        Assert.Equal(Celda.Numero([dato privado]m), planilla.Hojas[3].Filas[^2][7]);
+        Assert.Equal(Celda.Numero([dato privado]m), planilla.Hojas[3].Filas[^1][2]);
         Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("Resultado") && ((CeldaDeTexto)f[1]).Valor.StartsWith("Los intereses al 31/10/2026 son $ [dato privado]", StringComparison.Ordinal));
         Assert.Contains(planilla.Hojas[0].Filas, f => f[1] == Celda.Texto("Valores oficiales") && f[2] == Celda.Texto("Valores oficiales del programa: hasta 12/2026."));
         Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("A validar") && f[2] == Celda.Entero(anexos[1].Parte.CriteriosAValidar));
@@ -94,8 +94,8 @@ public class CalculoEnPlanillaTests
 
         var hoja = CalculoEnPlanilla.Intereses(intereses);
 
-        Assert.Equal(Celda.Vacia, hoja.Filas[^1][1]);
-        Assert.Equal("La serie \"Ficticia\" no tiene el valor del 31/01/2026.", ((CeldaDeTexto)hoja.Filas[0][7]).Valor);
+        Assert.Equal(Celda.Vacia, hoja.Filas[^1][2]);
+        Assert.Equal("La serie \"Ficticia\" no tiene el valor del 31/01/2026.", ((CeldaDeTexto)hoja.Filas[0][8]).Valor);
     }
 
     [Fact]

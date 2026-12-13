@@ -103,11 +103,11 @@ public static class CalculoEnPlanilla
         [
             Celda.Texto(m.MesYAnio), Celda.Numero(m.Percibido), Celda.Numero(m.ReclamadoSinTope), Celda.Numero(m.ReclamadoConTope), Celda.Numero(m.QuitaDelTope),
             Celda.SiNo(m.TopeAplicado), Celda.Numero(m.Reclamado), Celda.Numero(m.Diferencia), m.DiasDelProporcional is { } d ? Celda.Entero(d) : Celda.Vacia,
-            Celda.Numero(m.DiferenciaAPagar), Celda.Numero(m.ObraSocial), Celda.Numero(m.Neto),
+            Celda.Numero(m.DiferenciaAPagar), Celda.Numero(m.ObraSocial), Celda.Numero(m.Neto), Celda.SiNo(m.Prescripto),
         ]).ToList();
-        filas.Add([Celda.Texto("Capital"), .. Enumerable.Repeat(Celda.Vacia, 10), Celda.Numero(r.Capital)]);
+        filas.Add([Celda.Texto("Capital de las diferencias"), .. Enumerable.Repeat(Celda.Vacia, 10), Celda.Numero(r.Capital)]);
         return new HojaDePlanilla("Diferencias",
-            ["Mes", "Percibido", "Reclamado sin tope", "Reclamado con tope", "Quita del tope %", "Tope aplicado", "Reclamado", "Diferencia", "Días del proporcional", "A pagar", "Obra social", "Neto"],
+            ["Mes", "Percibido", "Reclamado sin tope", "Reclamado con tope", "Quita del tope %", "Tope aplicado", "Reclamado", "Diferencia", "Días pagados", "A pagar", "Obra social", "Neto", "Prescripto"],
             filas);
     }
 
@@ -117,12 +117,53 @@ public static class CalculoEnPlanilla
         ArgumentNullException.ThrowIfNull(r);
         var filas = r.Meses.Select(m => (IReadOnlyList<Celda>)
         [
-            Celda.Texto(m.MesYAnio), Celda.Numero(m.Neto), Celda.Fecha(m.DiaInicial), Celda.Numero(m.ValorInicial), Celda.Numero(m.ValorFinal),
-            Celda.Numero(m.Porcentaje), Celda.Numero(m.Intereses), Celda.Texto(m.Motivo),
+            Celda.Texto(m.MesYAnio), Celda.Texto(TextoDelConcepto(m.Concepto)), Celda.Numero(m.Neto), Celda.Fecha(m.DiaInicial), Celda.Numero(m.ValorInicial),
+            Celda.Numero(m.ValorFinal), Celda.Numero(m.Porcentaje), Celda.Numero(m.Intereses), Celda.Texto(m.Motivo),
         ]).ToList();
         // Sin total de intereses, las celdas quedan vacías: falta al menos un valor de la serie (ver Motivo).
-        filas.Add([Celda.Texto($"Capital e intereses al {r.FechaDeCierre:dd/MM/yyyy} ({r.Tasa})"), Celda.Numero(r.Capital), .. Enumerable.Repeat(Celda.Vacia, 4), Celda.Numero(r.Intereses)]);
-        filas.Add([Celda.Texto("Capital más intereses"), Celda.Numero(r.Total)]);
-        return new HojaDePlanilla("Intereses", ["Mes", "Neto", "Día inicial", "Valor de la serie al inicio", "Valor de la serie al cierre", "Tasa %", "Intereses", "Motivo"], filas);
+        filas.Add([Celda.Texto($"Capital e intereses al {r.FechaDeCierre:dd/MM/yyyy} ({r.Tasa})"), Celda.Vacia, Celda.Numero(r.Capital), .. Enumerable.Repeat(Celda.Vacia, 4), Celda.Numero(r.Intereses)]);
+        filas.Add([Celda.Texto("Capital más intereses"), Celda.Vacia, Celda.Numero(r.Total)]);
+        return new HojaDePlanilla("Intereses", ["Mes", "Concepto", "Neto", "Día inicial", "Valor de la serie al inicio", "Valor de la serie al cierre", "Tasa %", "Intereses", "Motivo"], filas);
     }
+
+    /// <summary>Aguinaldo por semestre (R017).</summary>
+    public static HojaDePlanilla Aguinaldo(ResultadoDelAguinaldo r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var filas = r.Semestres.Select(s => (IReadOnlyList<Celda>)
+        [
+            Celda.Texto(s.MesYAnio), Celda.Texto(s.Fraccion), Celda.Numero(s.BasePercibida), Celda.Numero(s.BaseReclamada), Celda.Numero(s.Percibido),
+            Celda.Numero(s.Reclamado), Celda.Numero(s.Diferencia), Celda.Numero(s.ObraSocial), Celda.SiNo(s.Prescripto), Celda.Numero(s.Neto),
+        ]).ToList();
+        filas.Add([Celda.Texto("Total del aguinaldo"), .. Enumerable.Repeat(Celda.Vacia, 8), Celda.Numero(r.Total)]);
+        return new HojaDePlanilla("Aguinaldo",
+            ["Mes de pago", "Semestre", "Base percibida", "Base reclamada", "Aguinaldo percibido", "Aguinaldo reclamado", "Diferencia", "Obra social", "Prescripto", "Neto"],
+            filas);
+    }
+
+    /// <summary>Pagos a cuenta (R019).</summary>
+    public static HojaDePlanilla PagosACuenta(ResultadoDePagosACuenta r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var filas = r.Pagos.Select(p => (IReadOnlyList<Celda>)[Celda.Texto(p.MesYAnio), Celda.Texto(p.Concepto), Celda.Numero(p.Importe)]).ToList();
+        filas.Add([Celda.Texto("Total de pagos a cuenta"), Celda.Texto(TextoDeLaImputacion(r.Imputacion)), Celda.Numero(r.Total)]);
+        return new HojaDePlanilla("Pagos a cuenta", ["Mes del pago", "Concepto", "Importe"], filas);
+    }
+
+    /// <summary>Texto de cada línea del retroactivo, para la pantalla y la planilla.</summary>
+    public static string TextoDelConcepto(ConceptoDelRetroactivo concepto) => concepto switch
+    {
+        ConceptoDelRetroactivo.HaberDelMes => "Haber del mes",
+        ConceptoDelRetroactivo.Aguinaldo => "Aguinaldo",
+        ConceptoDelRetroactivo.PagoACuentaAlMes => "Pago a cuenta",
+        ConceptoDelRetroactivo.PagoACuentaAlCierre => "Pago a cuenta (al cierre)",
+        _ => throw new System.Diagnostics.UnreachableException($"Concepto sin texto: {concepto}."),
+    };
+
+    public static string TextoDeLaImputacion(ImputacionDelPago imputacion) => imputacion switch
+    {
+        ImputacionDelPago.ConInteresesDesdeElMesDelPago => "restados desde el mes del pago, con intereses",
+        ImputacionDelPago.AlCierreSinIntereses => "restados al cierre, sin intereses",
+        _ => throw new System.Diagnostics.UnreachableException($"Imputación sin texto: {imputacion}."),
+    };
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using PrevisionAR.Motor.Haber;
 using PrevisionAR.Motor.ValoresOficiales;
 
@@ -26,16 +27,81 @@ public sealed class DatosDeLasDiferenciasEnEdicion
     /// </summary>
     public int? LecturaCalculada { get; set; }
 
-    public DatosDeLasDiferenciasEnEdicion Copia() => (DatosDeLasDiferenciasEnEdicion)MemberwiseClone();
+    // Aguinaldo (R017), prescripción (R018) y pagos a cuenta (R019): opcionales y apagados, no entran en FaltaElegir (ADR 0026).
+
+    /// <summary>Si se calcula el aguinaldo del percibido, del reclamado y de la diferencia (R017).</summary>
+    public bool CalcularAguinaldo { get; set; }
+
+    public BaseDelAguinaldo BaseDelAguinaldo { get; set; } = BaseDelAguinaldo.HaberDelMesDePago;
+
+    public ProporcionalDelAguinaldo ProporcionalDelAguinaldo { get; set; } = ProporcionalDelAguinaldo.MesesDe30Dias;
+
+    /// <summary>Si se aplica la prescripción de dos años antes del reclamo (R018).</summary>
+    public bool AplicarPrescripcion { get; set; }
+
+    /// <summary>Fecha del reclamo administrativo ante ANSES (R018).</summary>
+    public DateOnly? FechaDelReclamo { get; set; }
+
+    public MesDeCorteDeLaPrescripcion MesDeCorte { get; set; } = MesDeCorteDeLaPrescripcion.Completo;
+
+    /// <summary>Pagos a cuenta que cargó el abogado (R019). Una fila vacía no cuenta.</summary>
+    public List<PagoEnEdicion> Pagos { get; set; } = [];
+
+    public ImputacionDelPago Imputacion { get; set; } = ImputacionDelPago.ConInteresesDesdeElMesDelPago;
+
+    /// <summary>Copia con la lista de pagos copiada fila por fila: el MemberwiseClone solo la compartiría.</summary>
+    public DatosDeLasDiferenciasEnEdicion Copia()
+    {
+        var copia = (DatosDeLasDiferenciasEnEdicion)MemberwiseClone();
+        copia.Pagos = [.. Pagos.Select(p => p.Copia())];
+        return copia;
+    }
+}
+
+/// <summary>Un pago a cuenta como lo escribe el abogado (R019).</summary>
+public sealed class PagoEnEdicion
+{
+    private static readonly string[] FormatosDelMes = ["MM/yyyy", "M/yyyy", "yyyy-MM", "yyyy-MM-dd"];
+
+    /// <summary>Mes del pago como lo escribe el abogado: "MM/AAAA" (también acepta "AAAA-MM").</summary>
+    public string MesTexto { get; set; } = "";
+
+    /// <summary>Mes del pago (día 1), o null si el texto no es un mes válido.</summary>
+    public DateOnly? Mes
+    {
+        get => DateOnly.TryParseExact(MesTexto.Trim(), FormatosDelMes, CultureInfo.InvariantCulture, DateTimeStyles.None, out var mes)
+            ? new DateOnly(mes.Year, mes.Month, 1)
+            : null;
+        set => MesTexto = value?.ToString("MM/yyyy", CultureInfo.InvariantCulture) ?? "";
+    }
+
+    public decimal? Importe { get; set; }
+
+    public string Concepto { get; set; } = "";
+
+    public bool EstaVacio => string.IsNullOrWhiteSpace(MesTexto) && Importe is null && string.IsNullOrWhiteSpace(Concepto);
+
+    public PagoEnEdicion Copia() => (PagoEnEdicion)MemberwiseClone();
 }
 
 /// <summary>Haber reclamado (R007, R012 y R013 con el promedio reajustado) y diferencias mes a mes (R015).</summary>
 /// <param name="PcReclamada">PC del primer mes con el promedio reajustado (R007).</param>
 /// <param name="PapReclamada">PAP del primer mes con el promedio reajustado (R007).</param>
 /// <param name="Aviso">Si el cuadro quedó más corto que el de arriba, por qué.</param>
+/// <param name="Retroactivo">Diferencias, aguinaldo y pagos a cuenta en una lista: lo que reciben los intereses (ADR 0026).</param>
 public sealed record DiferenciasCalculadas(
     DatosDeLasDiferenciasEnEdicion Datos, DateOnly Solicitud, decimal PromedioReclamado, decimal PcReclamada, decimal PapReclamada,
-    ResultadoDeDiferencias Diferencias, string? Aviso);
+    ResultadoDeDiferencias Diferencias, string? Aviso, ResultadoDelRetroactivo Retroactivo)
+{
+    /// <summary>Prescripción aplicada (R018), o null.</summary>
+    public ResultadoDePrescripcion? Prescripcion { get; init; }
+
+    /// <summary>Aguinaldo calculado (R017), o null.</summary>
+    public ResultadoDelAguinaldo? Aguinaldo { get; init; }
+
+    /// <summary>Pagos a cuenta cargados (R019), o null si no hay ninguno.</summary>
+    public ResultadoDePagosACuenta? Pagos { get; init; }
+}
 
 /// <summary>
 /// Arma el haber reclamado y lo compara con el percibido del cuadro "Haber al pago y movilidad". Puro: recibe todo;
@@ -93,15 +159,50 @@ public static class DiferenciasDelReajuste
                 .Select(i => new MesAComparar(cuadro.Meses[i].Valores.Anio, cuadro.Meses[i].Valores.Mes, cuadro.Meses[i].Haber.HaberAntesDeObraSocial,
                     sinTope.Meses[i].Haber.HaberAntesDeObraSocial, conTope.Meses[i].Haber.HaberAntesDeObraSocial))
                 .ToList();
+            // Orden del ADR 0026: R018 → R015 (con la prescripción) → R017 → R019 → armado del retroactivo.
+            var prescripcion = d.AplicarPrescripcion
+                ? PrescripcionDelRetroactivo.Calcular(new DatosDePrescripcion(d.FechaDelReclamo!.Value, d.MesDeCorte))
+                : null;
+            var obraSocial = d.PorcentajeDeObraSocial / 100m;
             var diferencias = DiferenciasDeHaberes.Calcular(new DatosDeDiferencias(meses, d.Criterio!.Value)
             {
                 SolicitudParaElProporcional = d.Proporcional == true ? detalle.FechaDeSolicitud : null,
-                PorcentajeDeObraSocial = d.PorcentajeDeObraSocial / 100m,
+                PorcentajeDeObraSocial = obraSocial,
+                Prescripcion = prescripcion,
             });
+            var aguinaldo = d.CalcularAguinaldo
+                ? AguinaldoDelRetroactivo.Calcular(new DatosDelAguinaldo(
+                    [.. diferencias.Meses.Select(m => new MesDelAguinaldo(m.Anio, m.Mes, m.Percibido, m.Reclamado))], detalle.FechaDeSolicitud,
+                    d.BaseDelAguinaldo, d.ProporcionalDelAguinaldo, obraSocial) { Prescripcion = prescripcion })
+                : null;
+            var cargados = d.Pagos.Where(p => !p.EstaVacio).ToList();
+            var pagos = cargados.Count > 0
+                ? PagosACuenta.Calcular(new DatosDePagosACuenta(
+                    [.. cargados.Select(p => new PagoACuenta(p.Mes!.Value.Year, p.Mes.Value.Month, p.Importe!.Value, p.Concepto.Trim()))], d.Imputacion))
+                : null;
+            var retroactivo = ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(diferencias, aguinaldo, pagos));
             var aviso = cantidad < cuadro.Meses.Count
                 ? conTope.Motivo ?? sinTope.Motivo ?? "el programa no tiene valores oficiales para los meses siguientes."
                 : null;
-            return (new DiferenciasCalculadas(d.Copia(), detalle.FechaDeSolicitud, promedioReajustado!.Value, control.Pc.Calculada, control.Pap.Calculada, diferencias, aviso), null);
+            return (new DiferenciasCalculadas(d.Copia(), detalle.FechaDeSolicitud, promedioReajustado!.Value, control.Pc.Calculada, control.Pap.Calculada,
+                diferencias, aviso, retroactivo)
+            {
+                Prescripcion = prescripcion,
+                Aguinaldo = aguinaldo,
+                Pagos = pagos,
+            }, null);
+        }
+        catch (DatosDePrescripcionInvalidosException e)
+        {
+            return (null, e.Message);
+        }
+        catch (DatosDelAguinaldoInvalidosException e)
+        {
+            return (null, e.Message);
+        }
+        catch (DatosDePagosACuentaInvalidosException e)
+        {
+            return (null, e.Message);
         }
         catch (DatosDelHaberMensualInvalidosException e)
         {
@@ -128,5 +229,8 @@ public static class DiferenciasDelReajuste
     private static string? FaltaElegir(DatosDeLasDiferenciasEnEdicion d) =>
         d.Criterio is null ? "Elija qué hacer con el haber máximo en el haber reclamado."
         : d.Proporcional is null ? "Indique si el primer mes se paga proporcional desde la fecha de solicitud."
+        : d.AplicarPrescripcion && d.FechaDelReclamo is null ? "Escriba la fecha del reclamo administrativo para aplicar la prescripción."
+        : d.Pagos.Where(p => !p.EstaVacio).Any(p => p.Mes is null || p.Importe is null)
+            ? "Complete el mes y el importe de cada pago a cuenta (o quite la fila)."
         : null;
 }

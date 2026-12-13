@@ -261,6 +261,26 @@ public class DiferenciasDeHaberesTests
     }
 
     [Fact]
+    public void Calcular_ConPrescripcionYProporcional_UsaElMenorDeLosDias()
+    {
+        // Caso 12 (Criterio 10)
+        var prescripcion = PrescripcionDelRetroactivo.Calcular(new DatosDePrescripcion(new DateOnly(2032, 1, 15), MesDeCorteDeLaPrescripcion.Proporcional));
+        var datos = new DatosDeDiferencias(
+            [new MesAComparar(2030, 1, 1_000_000m, 1_300_000m, 1_300_000m), new MesAComparar(2030, 2, 1_000_000m, 1_300_000m, 1_300_000m)],
+            CriterioDelHaberMaximo.Aplicar)
+        {
+            SolicitudParaElProporcional = new DateOnly(2030, 1, 5),
+            Prescripcion = prescripcion,
+        };
+
+        var r = DiferenciasDeHaberes.Calcular(datos);
+
+        Assert.Equal(16, r.Meses[0].DiasDelProporcional);
+        Assert.Equal([160_000m, 300_000m], r.Meses.Select(m => m.Neto));
+        Assert.False(r.Meses[0].Prescripto);
+    }
+
+    [Fact]
     public void Calcular_QuinceDesdeElSegundoMesConUnSoloMes_VaSinTope()
     {
         // Caso 11 (Criterio 8)
