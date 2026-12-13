@@ -151,3 +151,16 @@ Son afirmaciones de un abogado, sin norma citada: sirven para preguntar e invest
 - **Pensión por fallecimiento y retiro por invalidez:** piden ser aportante "regular" o "irregular con derecho": por ejemplo, 30 de los últimos 36 meses, o 18 de 36 con los años mínimos, o 12 de 60 con la mitad de los años (Decretos 1120/94, 136/97 y 460/99). Para una ficha futura.
 - **Autónomos:** prescripción de deudas a los 10 años (Ley 14.236, art. 16); renuncia a meses de autónomo que sobran o son simultáneos (Ley 25.321, art. 1); padrón histórico de autónomos (PUC) y SICAM. Para R004 y para la idea de revisar el SICAM.
 - **Moratoria y PEA:** cita la Res. ANSES 540/2014 (ver R006-6, a verificar).
+
+## Reajuste completo: lo relevado el 2026-12-12 (detalle y fuentes en `investigacion-reajuste/`)
+
+- **Aguinaldo de jubilados:** art. 31 de la Ley 24.241 ("prestación anual complementaria"), 50 % en junio y diciembre,
+  proporcional en el semestre del alta. La base y su aplicación al retroactivo son preguntas (REA-19 a REA-22).
+- **Autónomos:** cada mes se valora con la renta de su categoría vigente a la solicitud (Decreto 679/95); categorías A–J
+  hasta 02/2007 e I–V en MOPRE después. En juicio: "Makler" (CSJN 2003). El detalle del beneficio trae solo el promedio.
+- **Bonos por decreto:** no se computan para ningún otro concepto (art. 7 de cada decreto).
+- **Prescripción:** art. 82 de la Ley 18.037, vigente; el reclamo administrativo la interrumpe desde 07/2024.
+- **"Marinati"** existe (CFSS Sala III, 14/07/2022, fuente secundaria): reajuste de la PBU si la merma supera el 15 % del
+  haber inicial reajustado.
+- **Piso del 82 % del SMVM:** art. 125 bis de la Ley 24.241, desde 01/2018. No se encontró un fallo que lo use en un
+  reajuste.

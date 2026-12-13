@@ -110,6 +110,10 @@ Lo que **falta** (fuentes en `fuentes-para-reajuste.md`; actualizado el 12/12/20
 
 ## Qué sigue (propuesta, en el orden del ADR 0024)
 
+**12/12/2026:** la investigación de lo que falta para un reajuste completo (aguinaldo, autónomos, pagos a cuenta,
+prescripción, PBU reajustada, 82 % del SMVM, pensión derivada, ejecución de sentencia) y el plan por bloques están en
+`investigacion-reajuste/README.md`.
+
 **Estado al 12/12/2026:** los pasos 2 a 6 están programados (R012 a R016, hoja de resumen, Excel del cálculo y carga
 automática); el 1 (R005) espera las respuestas del abogado. Lo pendiente de cada uno está en `hoja-reunion-v0.5.md`.
 
