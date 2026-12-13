@@ -20,6 +20,7 @@ norma encontrada. Lo que sale de fuentes secundarias está marcado en cada archi
 | [funciones-de-un-reajuste-completo.md](funciones-de-un-reajuste-completo.md) | Qué módulos ofrecen los programas de liquidación, pensión derivada, régimen 18.037, ejecución de sentencia, honorarios, y tabla función → ¿la tiene hoy? |
 | [bonos-previsionales.csv](bonos-previsionales.csv) | Bonos por decreto con su norma (parcial: faltan 2020-2025) |
 | [rentas-de-referencia-autonomos.csv](rentas-de-referencia-autonomos.csv) | Rentas de referencia de autónomos por categoría, con norma o publicación de ARCA por fila |
+| [smvm-2018-2024.csv](smvm-2018-2024.csv) | Salario mínimo vital y móvil de 01/2018 a 01/2024, con su resolución por fila; los 73 meses coinciden con la serie 57.1_SMVMM_0_M_34 de datos.gob.ar (12/12/2026). 09/2021 a validar (REA-45) |
 | [smvm-2024-2026.csv](smvm-2024-2026.csv) | Salario mínimo vital y móvil de 02/2024 a 04/2027, con su resolución por fila |
 | [ampo-mopre-pbu.csv](ampo-mopre-pbu.csv) | AMPO, MOPRE y PBU desde 1994: normas identificadas, solo 3 importes verificados |
 

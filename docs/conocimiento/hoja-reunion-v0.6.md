@@ -75,9 +75,11 @@ Para reajustar la PBU parten de: ☐ MOPRE $ 80 ☐ AMPO 1994-1995 ☐ Otro: ___
 reclamado?
 ☐ Sí, sin zona austral ☐ Sí, con zona austral ☐ No ☐ No sé
 Fallo que lo aplique en un reajuste: ________________
+**[REA-45]** El salario mínimo de 09/2021: dos resoluciones fijan montos distintos desde el 01/09/2021.
+☐ $ 31.104 (Res. 11/2021, la posterior) ☐ $ 29.160 (Res. 6/2021) ☐ No sé
 
 > **Qué cambia:** cada tope liberado y el piso del 82 % entran como opciones del abogado (no se aplican solos). La serie
-> del salario mínimo ya se está cargando desde 01/2018 con su resolución.
+> del salario mínimo ya está relevada desde 01/2018, con la resolución de cada mes.
 
 ### E. Intereses y cierre
 
