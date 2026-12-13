@@ -56,7 +56,8 @@ hay valores mensuales en el programa (R010).
 ## Excepciones (fuera de esta ficha)
 
 - **Intereses** del retroactivo: la tasa la fija la sentencia (REA-5). Necesita una serie nueva (tasa pasiva del BCRA).
-- **Aguinaldo** (REA-11), **pagos a cuenta**, **bonos** (REA-16) y **prescripción**.
+- **Aguinaldo** (R017), **pagos a cuenta** (R019) y **bonos** (REA-16). La **prescripción** (R018) entra en el paso 6:
+  recorta los días del mes (ADR 0026).
 - **Suplemento del 82 % del SMVM** en el reclamado.
 - **PBU reajustada** ("Marinati", REA-3).
 - **Obra social del haber percibido**: R012 muestra el haber antes de obra social; esta regla compara los dos haberes
@@ -102,6 +103,7 @@ capital y se avisa: puede pasar si el índice elegido creció menos que el de AN
 7. Dado un importe negativo, un año fuera del rango admitido, un reclamado con tope mayor que el sin tope, un porcentaje fuera de 0 a 100 %, meses repetidos o desordenados, o ningún mes, cuando se calcula, entonces se rechaza con un mensaje claro.
 8. Dado el criterio "primer mes sin tope y desde el segundo el 15 %", cuando se calcula, entonces el primer mes usa el reclamado sin tope y los demás siguen el criterio del 15 %.
 9. Cada resultado indica la regla R015, el criterio elegido y los puntos A VALIDAR.
+10. Dada una prescripción (R018), cuando se calcula, entonces los días de cada mes son el menor entre el proporcional de la solicitud y lo que deja la prescripción, se trunca una sola vez, y un mes prescripto queda con 0 y marcado.
 
 ## Casos de prueba
 
@@ -117,6 +119,7 @@ capital y se avisa: puede pasar si el índice elegido creció menos que el de AN
 | 8 | Diferencia 100.000,01 × 26/30 = 86.666,6753… y obra social 6 % de 86.666,67 = 5.200,0002 | Proporcional **86.666,67**; obra social **5.200,00**; neto **81.466,67** | Truncado a centavos (A VALIDAR, P-35) |
 | 10 | (a) Diferencia de −300.000 con proporcional, solicitud del 05/01/2030, obra social 6 %. (b) Obra social 0 %. (c) Solicitud del 29/02/2028, diferencia 300.000 | (a) −300.000 × 26/30 = **−260.000**, sin obra social. (b) Obra social **0**. (c) 31 − 29 = **2 días**: 300.000 × 2/30 = **20.000** (mes de 30 también en febrero, A VALIDAR, REA-17) | Bordes de los criterios 4 y 5 |
 | 11 | Criterio "primer mes sin tope y desde el segundo el 15 %". (a) Tres meses 01, 02 y 03/2030 con percibido 2.000.000 y con tope 2.000.000; sin tope 2.200.000 (quita 9,09 %) en 01 y 02, y 2.500.000 (quita 20 %) en 03. (b) Un solo mes, 01/2030, como el 01 de (a) | (a) 01/2030: sin tope, diferencia **200.000**. 02/2030: con tope, diferencia **0**. 03/2030: quita mayor al 15 %, sin tope, diferencia **500.000**. Capital **700.000**. (b) Sin tope, diferencia **200.000** | Criterio 8 (A VALIDAR, REA-17; así quedan los meses del informe "Diferencias" de CD-001) |
+| 12 | 01 y 02/2030 con diferencia 300.000 cada uno; proporcional, solicitud del 05/01/2030; prescripción con límite 15/01/2030 (reclamo 15/01/2032) y mes de corte proporcional | 01/2030: el menor entre 26 y 16 días → 300.000 × 16/30 = **160.000**; 02/2030: **300.000** | Criterio 10 (ADR 0026, ficha R018) |
 | 9 | Percibido −1; con tope mayor que sin tope; obra social 1,5 (150 %) o −1 %; año 0; meses 02/2030 y 01/2030 (desordenados) o 01/2030 dos veces; lista vacía | Se rechaza con un mensaje claro | Criterio 7 |
 
 ## Convenciones propuestas (A VALIDAR)

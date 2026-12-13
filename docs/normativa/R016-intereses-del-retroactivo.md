@@ -30,7 +30,8 @@ Desde el 01/04/1991 (base de la serie) hasta el último día publicado que trae 
 ## Excepciones (fuera de esta ficha)
 
 - Otras tasas (activa del Banco Nación, TIM, tasa de la Ley 27.802): el programa no tiene sus series todavía.
-- Intereses sobre intereses (capitalización), pagos a cuenta, aguinaldo y prescripción.
+- Intereses sobre intereses (capitalización). El aguinaldo (R017), la prescripción (R018) y los pagos a cuenta (R019)
+  llegan como líneas del retroactivo armadas por `ArmadoDelRetroactivo` (ADR 0026).
 - Intereses sobre la obra social: se calculan sobre el **neto** de R015, como el informe de referencia.
 
 ## Enunciado
@@ -57,6 +58,7 @@ Para cada mes del retroactivo con neto (R015):
 5. Dados varios meses, cuando se calcula, entonces el total es el capital más la suma de los intereses.
 6. Dada una serie con algún valor menor o igual a −100, meses desordenados o repetidos, o ningún mes, cuando se calcula, entonces se rechaza con un mensaje claro.
 7. El resultado indica la regla R016, el nombre de la serie elegida y los puntos A VALIDAR.
+8. Dadas líneas con concepto (ADR 0026), cuando se calcula, entonces un mes puede repetirse con otro concepto (aguinaldo, pago a cuenta) pero no con el mismo; un pago a cuenta restado desde su mes gana intereses negativos (R019) y uno restado al cierre tiene 0 de intereses con su motivo.
 
 ## Casos de prueba
 
@@ -71,6 +73,7 @@ Serie ficticia: 31/01/2030 = 100; 28/02/2030 = 110; 31/03/2030 = 120 (los demás
 | 5 | **CD-001**: neto de 01/2026 = 306.087,30 (informe "Diferencias"); cierre 31/10/2026; serie oficial | Día inicial 31/01/2026 = 24.057,1468; cierre = 27.671,4021; tasa **14,9614 %**; 306.087,30 × 0,149614 = 45.794,945 → intereses **45.794,95** (redondeado); total **351.882,25**, igual al informe | Informe "Diferencias" de CD-001 |
 | 6 | Serie con un valor −100; meses 02/2030 y 01/2030; sin meses | Se rechaza con un mensaje claro | Criterio 6 |
 | 7 | Neto de 02/2028 = 100.000 (bisiesto); serie con 29/02/2028 = 50 y 31/03/2028 = 65; cierre 31/03/2028 | Día inicial **29/02/2028**; 165 ÷ 150 − 1 = **10 %**; intereses **10.000** | Enunciado 1 |
+| 8 | (a) 01/2030 con dos líneas: haber del mes 100.000 y aguinaldo 50.000; serie ficticia del caso 1. (b) 01/2030 dos veces como haber del mes | (a) Intereses **10.000** y **5.000**. (b) Se rechaza | Criterio 8 (ADR 0026; pagos a cuenta en R019, casos 1 y 2) |
 
 ## Convenciones propuestas (A VALIDAR)
 

@@ -40,4 +40,13 @@ public static class Reglas
 
     /// <summary>R016 — Intereses del retroactivo con la tasa que elija el abogado.</summary>
     public const string InteresesDelRetroactivo = "R016";
+
+    /// <summary>R017 — Aguinaldo (prestación anual complementaria) del haber percibido, del reclamado y de la diferencia.</summary>
+    public const string AguinaldoDelRetroactivo = "R017";
+
+    /// <summary>R018 — Prescripción de las diferencias: dos años antes del reclamo.</summary>
+    public const string PrescripcionDelRetroactivo = "R018";
+
+    /// <summary>R019 — Pagos a cuenta del retroactivo.</summary>
+    public const string PagosACuenta = "R019";
 }

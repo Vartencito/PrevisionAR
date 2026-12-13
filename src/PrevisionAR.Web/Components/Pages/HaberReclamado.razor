@@ -15,7 +15,7 @@
         <p class="aviso">
             Versión de prueba, pendiente de validar por un previsionalista. Compara, mes a mes, el haber que debió cobrar (con el
             promedio reajustado de arriba) con el que cobró (el cuadro de "Haber al pago y movilidad"). Cada criterio lo elige
-            usted; al leer un PRPA se precargan los del informe de referencia (ADR 0025). Calcula el capital; los intereses se calculan aparte, abajo; no incluye aguinaldo. Usar datos ficticios.
+            usted; al leer un PRPA se precargan los del informe de referencia (ADR 0025). Calcula el capital, con aguinaldo, prescripción y pagos a cuenta si los elige; los intereses se calculan aparte, abajo. Usar datos ficticios.
         </p>
         @if (FaltaDeArriba is { } falta)
         {
@@ -53,6 +53,79 @@
         </p>
         <p class="nota" id="nota-obra-social">Vacío = no se descuenta. Escríbalo como número (por ejemplo, 6). Solo se descuenta de los meses con diferencia a favor.</p>
 
+        <fieldset aria-describedby="nota-aguinaldo">
+            <legend>Aguinaldo (opcional, ficha R017)</legend>
+            <label><input type="checkbox" checked="@_datos.CalcularAguinaldo" @onchange="e => Cambiar(() => _datos.CalcularAguinaldo = e.Value is true)" /> Calcular el aguinaldo del percibido, del reclamado y de la diferencia</label>
+            @if (_datos.CalcularAguinaldo)
+            {
+                <p>Base:
+                    <label><input type="radio" name="base-aguinaldo" checked="@(_datos.BaseDelAguinaldo == BaseDelAguinaldo.HaberDelMesDePago)" @onchange="() => Cambiar(() => _datos.BaseDelAguinaldo = BaseDelAguinaldo.HaberDelMesDePago)" /> haber de junio y de diciembre</label>
+                    <label><input type="radio" name="base-aguinaldo" checked="@(_datos.BaseDelAguinaldo == BaseDelAguinaldo.MayorHaberDelSemestre)" @onchange="() => Cambiar(() => _datos.BaseDelAguinaldo = BaseDelAguinaldo.MayorHaberDelSemestre)" /> mayor haber del semestre</label>
+                </p>
+                <p>Semestre del alta:
+                    <label><input type="radio" name="proporcional-aguinaldo" checked="@(_datos.ProporcionalDelAguinaldo == ProporcionalDelAguinaldo.MesesDe30Dias)" @onchange="() => Cambiar(() => _datos.ProporcionalDelAguinaldo = ProporcionalDelAguinaldo.MesesDe30Dias)" /> meses de 30 días</label>
+                    <label><input type="radio" name="proporcional-aguinaldo" checked="@(_datos.ProporcionalDelAguinaldo == ProporcionalDelAguinaldo.DiasCorridos)" @onchange="() => Cambiar(() => _datos.ProporcionalDelAguinaldo = ProporcionalDelAguinaldo.DiasCorridos)" /> días corridos</label>
+                </p>
+            }
+            <p class="nota" id="nota-aguinaldo">
+                Ley 24.241, art. 31: dos cuotas del 50 % en junio y diciembre, proporcional en el semestre del alta. La ley no dice
+                si la base es el haber del mes o el mayor del semestre, ni cómo se cuenta el proporcional (preguntas REA-19 y REA-20).
+                Lleva la misma obra social que la diferencia.
+            </p>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-prescripcion">
+            <legend>Prescripción (opcional, ficha R018)</legend>
+            <label><input type="checkbox" checked="@_datos.AplicarPrescripcion" @onchange="e => Cambiar(() => _datos.AplicarPrescripcion = e.Value is true)" /> Aplicar la prescripción de dos años antes del reclamo</label>
+            @if (_datos.AplicarPrescripcion)
+            {
+                <p>
+                    <label>Fecha del reclamo administrativo ante ANSES:
+                        <input type="date" @bind="_datos.FechaDelReclamo" @bind:after="Olvidar" />
+                    </label>
+                </p>
+                <p>Mes del límite:
+                    <label><input type="radio" name="corte-prescripcion" checked="@(_datos.MesDeCorte == MesDeCorteDeLaPrescripcion.Completo)" @onchange="() => Cambiar(() => _datos.MesDeCorte = MesDeCorteDeLaPrescripcion.Completo)" /> completo</label>
+                    <label><input type="radio" name="corte-prescripcion" checked="@(_datos.MesDeCorte == MesDeCorteDeLaPrescripcion.Proporcional)" @onchange="() => Cambiar(() => _datos.MesDeCorte = MesDeCorteDeLaPrescripcion.Proporcional)" /> proporcional (mes de 30 días)</label>
+                </p>
+            }
+            <p class="nota" id="nota-prescripcion">
+                Ley 18.037, art. 82: los haberes posteriores a la solicitud prescriben a los dos años. Contarlos hacia atrás desde el
+                reclamo administrativo es práctica judicial (pregunta REA-25). La prescripción la tiene que oponer ANSES: aplíquela solo
+                si corresponde en su caso.
+            </p>
+        </fieldset>
+
+        <fieldset aria-describedby="nota-pagos">
+            <legend>Pagos a cuenta (opcional, ficha R019)</legend>
+            @if (_datos.Pagos.Count > 0)
+            {
+                <table class="tabla">
+                    <thead><tr><th scope="col">Mes del pago</th><th scope="col">Importe</th><th scope="col">Concepto</th><th scope="col">Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var pago in _datos.Pagos)
+                        {
+                            <tr>
+                                <td><input type="text" inputmode="numeric" size="8" aria-label="Mes del pago" placeholder="MM/AAAA" @bind="pago.MesTexto" @bind:after="Olvidar" /></td>
+                                <td><input type="number" min="0" step="0.01" inputmode="decimal" aria-label="Importe del pago" @bind="pago.Importe" @bind:after="Olvidar" /></td>
+                                <td><input type="text" aria-label="Concepto del pago" placeholder="Ej.: reajuste administrativo" @bind="pago.Concepto" @bind:after="Olvidar" /></td>
+                                <td><button type="button" @onclick="() => QuitarPago(pago)">Quitar</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p>Cómo se restan:
+                    <label><input type="radio" name="imputacion-pagos" checked="@(_datos.Imputacion == ImputacionDelPago.ConInteresesDesdeElMesDelPago)" @onchange="() => Cambiar(() => _datos.Imputacion = ImputacionDelPago.ConInteresesDesdeElMesDelPago)" /> desde el mes del pago, con intereses</label>
+                    <label><input type="radio" name="imputacion-pagos" checked="@(_datos.Imputacion == ImputacionDelPago.AlCierreSinIntereses)" @onchange="() => Cambiar(() => _datos.Imputacion = ImputacionDelPago.AlCierreSinIntereses)" /> al cierre, sin intereses</label>
+                </p>
+            }
+            <p><button type="button" @onclick="AgregarPago">Agregar un pago a cuenta</button></p>
+            <p class="nota" id="nota-pagos">
+                Lo que ANSES ya pagó (un reajuste administrativo, un primer pago de la sentencia). No hay una norma general sobre cómo se
+                restan: elija la forma que pida su caso (pregunta REA-23). Los bonos por decreto no son pagos a cuenta.
+            </p>
+        </fieldset>
+
         <p><button type="button" class="principal" @onclick="Calcular">Calcular las diferencias</button></p>
         @if (_error is { } error)
         {
@@ -74,7 +147,11 @@
         </header>
 
         <div class="aviso" role="status">
-            <p>@(_intereses is null ? "Versión de prueba. Capital sin intereses ni aguinaldo: esos se calculan aparte." : "Versión de prueba. Capital sin aguinaldo. Los intereses, más abajo.")</p>
+            <p>@(_intereses is null ? "Versión de prueba. Capital sin intereses: se calculan aparte, más abajo." : "Versión de prueba. Los intereses, más abajo.")</p>
+            @if (r.Prescripcion is { } pr)
+            {
+                <p>Prescripción: reclamo del @pr.FechaDelReclamo.ToString("dd/MM/yyyy"); se cobra lo devengado desde el @pr.Limite.ToString("dd/MM/yyyy"). @(meses.Count(m => m.Prescripto) is var n && n > 0 ? $"{n} {(n == 1 ? "mes queda" : "meses quedan")} en 0 (marcados \"prescripto\")." : "Ningún mes del cuadro queda afuera entero.") Lo que deja afuera: @Numero(r.Diferencias.Prescripto + (r.Aguinaldo?.Prescripto ?? 0m)) (ficha R018).</p>
+            }
             @if (negativos > 0)
             {
                 <p>En @(negativos == 1 ? "1 mes" : $"{negativos} meses") el haber reclamado es menor que el percibido (diferencia negativa, con signo −). Se restan del capital. Si se restan o se dejan en cero está consultado con el previsionalista (pregunta REA-18).</p>
@@ -112,7 +189,7 @@
                         <th scope="col">Diferencia</th>
                         @if (conProporcional)
                         {
-                            <th scope="col">A pagar</th>
+                            <th scope="col">A pagar (días de 30)</th>
                         }
                         @if (conObraSocial)
                         {
@@ -124,8 +201,8 @@
                 <tbody>
                     @foreach (var m in meses)
                     {
-                        <tr class="@(m.Diferencia < 0m ? "mes-negativo" : null)">
-                            <th scope="row">@m.MesYAnio</th>
+                        <tr class="@(m.Diferencia < 0m || m.Prescripto ? "mes-negativo" : null)">
+                            <th scope="row">@m.MesYAnio@(m.Prescripto ? " (prescripto)" : "")</th>
                             <td class="numero">@Numero(m.Percibido)</td>
                             <td class="numero">@Numero(m.ReclamadoSinTope)</td>
                             <td class="numero">@Numero(m.ReclamadoConTope)</td>
@@ -146,13 +223,108 @@
                 </tbody>
                 <tfoot>
                     <tr class="total">
-                        <th scope="row" colspan="@(7 + (conProporcional ? 1 : 0) + (conObraSocial ? 1 : 0))">Capital (suma de los netos)</th>
+                        <th scope="row" colspan="@(7 + (conProporcional ? 1 : 0) + (conObraSocial ? 1 : 0))">Diferencias (suma de los netos)</th>
                         <td class="numero">@ConSigno(r.Diferencias.Capital)</td>
                     </tr>
                 </tfoot>
             </table>
             <p class="nota">La quita se muestra con 2 decimales; la comparación con el 15 % usa todos. Cada importe se trunca a centavos (a validar).</p>
         </section>
+
+        @if (r.Aguinaldo is { } ag)
+        {
+            <section>
+                <h3>Aguinaldo por semestre (ficha R017)</h3>
+                @if (ag.Semestres.Count == 0)
+                {
+                    <p>El cuadro no llega a junio ni a diciembre: todavía no se debe ningún aguinaldo.</p>
+                }
+                else
+                {
+                    <table class="tabla cuadro-mensual">
+                        <caption>@ResumenDelCaso.TextoDeLaBase(ag.Base); semestre del alta @ResumenDelCaso.TextoDelProporcional(ag.Proporcional). Importes en pesos.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Mes de pago</th>
+                                <th scope="col">Semestre</th>
+                                <th scope="col">Base percibida</th>
+                                <th scope="col">Base reclamada</th>
+                                <th scope="col">Aguinaldo percibido</th>
+                                <th scope="col">Aguinaldo reclamado</th>
+                                <th scope="col">Diferencia</th>
+                                @if (conObraSocial)
+                                {
+                                    <th scope="col">Obra social</th>
+                                }
+                                <th scope="col">Neto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sem in ag.Semestres)
+                            {
+                                <tr class="@(sem.Diferencia < 0m || sem.Prescripto ? "mes-negativo" : null)">
+                                    <th scope="row">@sem.MesYAnio@(sem.Prescripto ? " (prescripto)" : "")</th>
+                                    <td>@sem.Fraccion</td>
+                                    <td class="numero">@Numero(sem.BasePercibida)</td>
+                                    <td class="numero">@Numero(sem.BaseReclamada)</td>
+                                    <td class="numero">@Numero(sem.Percibido)</td>
+                                    <td class="numero">@Numero(sem.Reclamado)</td>
+                                    <td class="numero">@ConSigno(sem.Diferencia)</td>
+                                    @if (conObraSocial)
+                                    {
+                                        <td class="numero">@(sem.ObraSocial > 0m ? "− " + Numero(sem.ObraSocial) : "—")</td>
+                                    }
+                                    <td class="numero">@ConSigno(sem.Neto)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="total">
+                                <th scope="row" colspan="@(7 + (conObraSocial ? 1 : 0))">Aguinaldo (suma de los netos)</th>
+                                <td class="numero">@ConSigno(ag.Total)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                }
+            </section>
+        }
+
+        @if (r.Pagos is { } pg)
+        {
+            <section>
+                <h3>Pagos a cuenta (ficha R019)</h3>
+                <table class="tabla cuadro-mensual">
+                    <caption>@CalculoEnPlanilla.TextoDeLaImputacion(pg.Imputacion). Importes en pesos.</caption>
+                    <thead><tr><th scope="col">Mes del pago</th><th scope="col">Concepto</th><th scope="col">Importe</th></tr></thead>
+                    <tbody>
+                        @foreach (var pago in pg.Pagos)
+                        {
+                            <tr><th scope="row">@pago.MesYAnio</th><td>@pago.Concepto</td><td class="numero">− @Numero(pago.Importe)</td></tr>
+                        }
+                    </tbody>
+                    <tfoot><tr class="total"><th scope="row" colspan="2">Pagos a cuenta</th><td class="numero">− @Numero(pg.Total)</td></tr></tfoot>
+                </table>
+            </section>
+        }
+
+        @if (r.Aguinaldo is not null || r.Pagos is not null)
+        {
+            <table class="tabla cuadro-del-mes">
+                <caption>Capital del retroactivo</caption>
+                <tbody>
+                    <tr><th scope="row">Diferencias</th><td class="numero">@ConSigno(r.Diferencias.Capital)</td></tr>
+                    @if (r.Aguinaldo is { } agt)
+                    {
+                        <tr><th scope="row">Aguinaldo</th><td class="numero">@ConSigno(agt.Total)</td></tr>
+                    }
+                    @if (r.Pagos is { } pgt)
+                    {
+                        <tr><th scope="row">Pagos a cuenta</th><td class="numero">− @Numero(pgt.Total)</td></tr>
+                    }
+                    <tr class="total"><th scope="row">Capital</th><td class="numero">@ConSigno(r.Retroactivo.Capital)</td></tr>
+                </tbody>
+            </table>
+        }
 
         <div class="solo-pantalla">
             <section aria-labelledby="titulo-intereses">
@@ -203,7 +375,7 @@
                 <h3 id="titulo-informe-intereses" tabindex="-1" @ref="_tituloDeIntereses">Intereses mes a mes</h3>
                 <p>Ficha @ri.Regla · @ri.Tasa · Cierre: @ri.FechaDeCierre.ToString("dd/MM/yyyy")@(ri.Meses.FirstOrDefault(m => m.ValorFinal is not null)?.ValorFinal is { } vf ? $" (valor de la serie: {vf.ToString("#,0.0000", Argentino)})" : "")</p>
                 <div class="aviso" role="status">
-                    <p>Versión de prueba. Intereses simples sobre el neto de cada mes, desde el mes siguiente al devengado.</p>
+                    <p>Versión de prueba. Intereses simples sobre el neto de cada línea (mes, aguinaldo o pago a cuenta), desde el mes siguiente al devengado.</p>
                     @if (ri.Intereses is null)
                     {
                         <p>Falta al menos un valor de la serie (ver la columna Motivo): el total de intereses no se calcula. Elija otra fecha de cierre o espere la actualización de la serie.</p>
@@ -214,6 +386,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Mes</th>
+                            <th scope="col">Concepto</th>
                             <th scope="col">Neto</th>
                             <th scope="col">Día inicial</th>
                             <th scope="col">Valor de la serie</th>
@@ -230,11 +403,12 @@
                         {
                             <tr class="@(m.Intereses is null ? "mes-negativo" : null)">
                                 <th scope="row">@m.MesYAnio</th>
+                                <td>@CalculoEnPlanilla.TextoDelConcepto(m.Concepto)</td>
                                 <td class="numero">@ConSigno(m.Neto)</td>
                                 <td>@m.DiaInicial.ToString("dd/MM/yyyy")</td>
                                 <td class="numero">@(m.ValorInicial is { } vi ? vi.ToString("#,0.0000", Argentino) : "—")</td>
                                 <td class="numero">@(m.Porcentaje is { } pct ? pct.ToString("0.0000", Argentino) + " %" : "—")</td>
-                                <td class="numero">@(m.Intereses is { } im ? Numero(im) : "sin calcular")</td>
+                                <td class="numero">@(m.Intereses is { } im ? (im < 0m ? ConSigno(im) : Numero(im)) : "sin calcular")</td>
                                 @if (conMotivo)
                                 {
                                     <td>@m.Motivo</td>
@@ -246,8 +420,8 @@
                 <table class="tabla cuadro-del-mes">
                     <caption>Totales</caption>
                     <tbody>
-                        <tr><th scope="row">Capital (suma de los netos)</th><td class="numero">@ConSigno(ri.Capital)</td></tr>
-                        <tr><th scope="row">Intereses</th><td class="numero">@(ri.Intereses is { } ti ? Numero(ti) : "sin calcular")</td></tr>
+                        <tr><th scope="row">Capital (suma de las líneas)</th><td class="numero">@ConSigno(ri.Capital)</td></tr>
+                        <tr><th scope="row">Intereses</th><td class="numero">@(ri.Intereses is { } ti ? (ti < 0m ? ConSigno(ti) : Numero(ti)) : "sin calcular")</td></tr>
                         <tr class="total"><th scope="row">Total (capital más intereses)</th><td class="numero">@(ri.Total is { } tt ? ConSigno(tt) : "sin calcular")</td></tr>
                     </tbody>
                 </table>
@@ -264,6 +438,36 @@
                     <li>@r.Diferencias.Regla: @punto</li>
                 }
             </ul>
+            @if (r.Aguinaldo is { } aga)
+            {
+                <h4>Aguinaldo (R017)</h4>
+                <ul>
+                    @foreach (var punto in aga.AValidar)
+                    {
+                        <li>@aga.Regla: @punto</li>
+                    }
+                </ul>
+            }
+            @if (r.Prescripcion is { } pra)
+            {
+                <h4>Prescripción (R018)</h4>
+                <ul>
+                    @foreach (var punto in pra.AValidar)
+                    {
+                        <li>@pra.Regla: @punto</li>
+                    }
+                </ul>
+            }
+            @if (r.Pagos is { } pga)
+            {
+                <h4>Pagos a cuenta (R019)</h4>
+                <ul>
+                    @foreach (var punto in pga.AValidar)
+                    {
+                        <li>@pga.Regla: @punto</li>
+                    }
+                </ul>
+            }
             @if (_intereses is { } riv)
             {
                 <h4>Intereses (R016)</h4>
@@ -277,7 +481,7 @@
         </section>
 
         <footer>
-            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional. No incluye @(_intereses is null ? "intereses, " : "")aguinaldo, pagos a cuenta, bonos ni prescripción.</p>
+            <p class="nota">Herramienta de apoyo. No reemplaza el criterio profesional. No incluye @(_intereses is null ? "intereses, " : "")@(r.Aguinaldo is null ? "aguinaldo, " : "")@(r.Pagos is null ? "pagos a cuenta, " : "")@(r.Prescripcion is null ? "prescripción, " : "")bonos (no se computan, art. 7 de cada decreto), PBU reajustada ni el piso del 82 % del SMVM.</p>
         </footer>
     </article>
 }
@@ -391,6 +595,25 @@
         return Olvidar();
     }
 
+    private Task Cambiar(Action cambio)
+    {
+        cambio();
+        return Olvidar();
+    }
+
+
+    private Task AgregarPago()
+    {
+        _datos.Pagos.Add(new PagoEnEdicion());
+        return Olvidar();
+    }
+
+    private Task QuitarPago(PagoEnEdicion pago)
+    {
+        _datos.Pagos.Remove(pago);
+        return Olvidar();
+    }
+
     private Task ElegirProporcional(bool valor)
     {
         _datos.Proporcional = valor;
@@ -482,7 +705,11 @@
         var primero = r.Diferencias.Meses[0];
         var proporcional = primero.DiasDelProporcional is { } dias ? $"proporcional, {dias}/{DiferenciasDeHaberes.DiasDelMes} (solicitud {r.Solicitud:dd/MM/yyyy})" : "completo";
         var obraSocial = r.Datos.PorcentajeDeObraSocial is { } p ? $"{p.ToString("0.##", Argentino)} %" : "no se descuenta";
-        return $"Ficha R015 · Haber máximo: {criterio} · Primer mes: {proporcional} · Obra social: {obraSocial}";
+        var extras = string.Concat(
+            r.Aguinaldo is not null ? " · Aguinaldo (R017)" : "",
+            r.Prescripcion is { } p2 ? $" · Prescripción desde el {p2.Limite:dd/MM/yyyy} (R018)" : "",
+            r.Pagos is not null ? " · Pagos a cuenta (R019)" : "");
+        return $"Ficha R015 · Haber máximo: {criterio} · Primer mes: {proporcional} · Obra social: {obraSocial}{extras}";
     }
 
     private static string MarcaDelTope(DiferenciaDelMes m) =>

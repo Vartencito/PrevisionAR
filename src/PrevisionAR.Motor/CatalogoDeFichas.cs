@@ -188,9 +188,43 @@ public static class CatalogoDeFichas
             "Tasa truncada a 4 decimales en % e intereses redondeados a centavos, como el informe de referencia, y sin intereses sobre meses negativos (pregunta REA-18)",
         ]);
 
+    public static readonly FichaNormativa AguinaldoDelRetroactivo = new(
+        Reglas.AguinaldoDelRetroactivo,
+        "Aguinaldo (prestación anual complementaria) del haber percibido, del reclamado y de la diferencia",
+        [
+            "Ley 24.241, art. 31: prestación anual complementaria, dos cuotas del 50 % en junio y diciembre, proporcional en el semestre del alta",
+            "Ley 19.032, art. 8, inc. a: el aporte al INSSJP alcanza al haber complementario",
+        ],
+        [
+            "Base: haber de junio o diciembre, o el mayor del semestre (pregunta REA-19)",
+            "Semestre del alta con meses de 30 días o días corridos (pregunta REA-20)",
+            "Aguinaldo de la diferencia = reclamado − percibido, con la obra social pareja de R015 (preguntas REA-21 y REA-22)",
+        ]);
+
+    public static readonly FichaNormativa PrescripcionDelRetroactivo = new(
+        Reglas.PrescripcionDelRetroactivo,
+        "Prescripción de las diferencias: dos años antes del reclamo",
+        [
+            "Ley 18.037, art. 82 (vigente por el art. 168 de la Ley 24.241): los haberes posteriores a la solicitud prescriben a los dos años",
+            "Ley 19.549, art. 1 bis, inc. i (Ley 27.742): el reclamo administrativo interrumpe la prescripción",
+        ],
+        [
+            "Dos años hacia atrás desde el reclamo administrativo, y el mes del límite completo o proporcional (pregunta REA-25)",
+        ]);
+
+    public static readonly FichaNormativa PagosACuenta = new(
+        Reglas.PagosACuenta,
+        "Pagos a cuenta del retroactivo",
+        [
+            "Ley 27.260, art. 5: en los acuerdos de Reparación Histórica se descuenta lo ya cobrado; no hay norma general y el abogado elige cómo se resta",
+        ],
+        [
+            "Restar desde el mes del pago con intereses negativos, o al cierre sin intereses (pregunta REA-23)",
+        ]);
+
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes, InteresesDelRetroactivo];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes, InteresesDelRetroactivo, AguinaldoDelRetroactivo, PrescripcionDelRetroactivo, PagosACuenta];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

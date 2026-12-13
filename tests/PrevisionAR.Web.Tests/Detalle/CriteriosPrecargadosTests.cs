@@ -60,6 +60,27 @@ public class CriteriosPrecargadosTests
     }
 
     [Fact]
+    public void SonLosDeLasDiferencias_ElAbogadoPrendeUnaOpcionNueva_YaNoLoSon()
+    {
+        // ADR 0026: aguinaldo, prescripción y pagos a cuenta vienen apagados y prenderlos saca el aviso de precarga.
+        var tasas = CargaDeTasasDeInteres.DelPrograma();
+        var datos = new DatosDeLasDiferenciasEnEdicion();
+        CriteriosPrecargados.CargarDiferencias(datos, tasas);
+        Assert.False(datos.CalcularAguinaldo);
+        Assert.False(datos.AplicarPrescripcion);
+        Assert.Equal(BaseDelAguinaldo.HaberDelMesDePago, datos.BaseDelAguinaldo);
+
+        datos.AplicarPrescripcion = true;
+        Assert.False(CriteriosPrecargados.SonLosDeLasDiferencias(datos, tasas));
+        datos.AplicarPrescripcion = false;
+        datos.Pagos.Add(new PagoEnEdicion { Importe = 1m });
+        Assert.False(CriteriosPrecargados.SonLosDeLasDiferencias(datos, tasas));
+        datos.Pagos.Clear();
+        datos.CalcularAguinaldo = true;
+        Assert.False(CriteriosPrecargados.SonLosDeLasDiferencias(datos, tasas));
+    }
+
+    [Fact]
     public void TextoDelCriterio_DesdeElSegundoMes_TieneTexto()
     {
         Assert.Contains("primer mes", ResumenDelCaso.TextoDelCriterio(CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15DesdeElSegundoMes), StringComparison.Ordinal);

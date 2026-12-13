@@ -38,17 +38,26 @@ public sealed record DatosDeDiferencias(IReadOnlyList<MesAComparar> Meses, Crite
 
     /// <summary>Porcentaje de obra social sobre la diferencia, como fracción (6 % = 0,06). Sin él, no se descuenta.</summary>
     public decimal? PorcentajeDeObraSocial { get; init; }
+
+    /// <summary>Prescripción que eligió el abogado (R018, ADR 0026). Sin ella, se cobran todos los meses.</summary>
+    public ResultadoDePrescripcion? Prescripcion { get; init; }
 }
 
 /// <summary>Un mes de las diferencias (enunciado 1 a 8).</summary>
 /// <param name="QuitaDelTope">(sin tope − con tope) ÷ sin tope, en % y sin truncar.</param>
 /// <param name="TopeAplicado">Si el reclamado elegido es el con tope.</param>
-/// <param name="DiasDelProporcional">Días pagados del primer mes (de 30), o null si va completo.</param>
+/// <param name="DiasDelProporcional">Días pagados del mes (de 30), por el proporcional del primer mes o por la prescripción (R018); null si va completo.</param>
 /// <param name="DiferenciaAPagar">Diferencia después del proporcional.</param>
 public sealed record DiferenciaDelMes(
     int Anio, int Mes, decimal Percibido, decimal ReclamadoSinTope, decimal ReclamadoConTope, decimal QuitaDelTope, bool TopeAplicado,
     decimal Reclamado, decimal Diferencia, int? DiasDelProporcional, decimal DiferenciaAPagar, decimal ObraSocial, decimal Neto)
 {
+    /// <summary>El mes quedó entero afuera por la prescripción (R018): se muestra con 0 para que se vea por qué.</summary>
+    public bool Prescripto { get; init; }
+
+    /// <summary>Lo que la prescripción (R018) le quitó al neto del mes: neto sin prescripción − neto con ella.</summary>
+    public decimal NetoPrescripto { get; init; }
+
     public string MesYAnio => ValoresDelMes.FormatoDeMes(Anio, Mes);
 }
 
@@ -60,6 +69,12 @@ public sealed record ResultadoDeDiferencias(
 {
     /// <summary>Ficha normativa con la que se calculó.</summary>
     public string Regla { get; init; } = Reglas.DiferenciasDeHaberes;
+
+    /// <summary>Prescripción aplicada (R018), o null: para la trazabilidad del retroactivo.</summary>
+    public ResultadoDePrescripcion? Prescripcion { get; init; }
+
+    /// <summary>Suma de lo que quedó afuera por la prescripción (R018, enunciado 5).</summary>
+    public decimal Prescripto { get; init; }
 }
 
 /// <summary>Los datos no permiten calcular las diferencias (criterio 7).</summary>
@@ -85,7 +100,11 @@ public static class DiferenciasDeHaberes
 
         var meses = datos.Meses.Select((m, i) => Comparar(m, i == 0 ? DiasDelPrimerMes(m, datos.SolicitudParaElProporcional) : null, i == 0, datos)).ToList();
         var hayNegativos = meses.Any(m => m.Diferencia < 0m);
-        return new ResultadoDeDiferencias(meses, datos.Criterio, meses.Sum(m => m.Neto), hayNegativos, AValidar(datos, hayNegativos));
+        return new ResultadoDeDiferencias(meses, datos.Criterio, meses.Sum(m => m.Neto), hayNegativos, AValidar(datos, hayNegativos))
+        {
+            Prescripcion = datos.Prescripcion,
+            Prescripto = meses.Sum(m => m.NetoPrescripto),
+        };
     }
 
     private static DiferenciaDelMes Comparar(MesAComparar m, int? dias, bool esElPrimero, DatosDeDiferencias datos)
@@ -101,11 +120,37 @@ public static class DiferenciasDeHaberes
         };
         var reclamado = topeAplicado ? m.ReclamadoConTope : m.ReclamadoSinTope;
         var diferencia = reclamado - m.Percibido;
-        var aPagar = dias is { } d ? Centavos.Truncar(diferencia * d / DiasDelMes) : diferencia;
-        var obraSocial = datos.PorcentajeDeObraSocial is { } porcentaje && aPagar > 0m ? Centavos.Truncar(aPagar * porcentaje) : 0m;
+        // Días del mes: el menor entre el proporcional de la solicitud y lo que deja la prescripción (R018). Se trunca una
+        // sola vez, sobre la diferencia completa (ADR 0026).
+        var exigibles = datos.Prescripcion?.DiasExigibles(m.Anio, m.Mes);
+        var diasDelMes = (dias, exigibles) switch
+        {
+            (null, null) => (int?)null,
+            ({ } a, null) => a,
+            (null, { } b) => b,
+            ({ } a, { } b) => Math.Min(a, b),
+        };
+        var aPagar = APagar(diferencia, diasDelMes);
+        var obraSocial = ObraSocial(aPagar, datos.PorcentajeDeObraSocial);
+        var neto = aPagar - obraSocial;
+        var sinPrescripcion = APagar(diferencia, dias);
         return new DiferenciaDelMes(m.Anio, m.Mes, m.Percibido, m.ReclamadoSinTope, m.ReclamadoConTope, quita, topeAplicado,
-            reclamado, diferencia, dias, aPagar, obraSocial, aPagar - obraSocial);
+            reclamado, diferencia, diasDelMes, aPagar, obraSocial, neto)
+        {
+            Prescripto = datos.Prescripcion?.MesPrescripto(m.Anio, m.Mes) == true,
+            NetoPrescripto = exigibles is null ? 0m : sinPrescripcion - ObraSocial(sinPrescripcion, datos.PorcentajeDeObraSocial) - neto,
+        };
     }
+
+    private static decimal APagar(decimal diferencia, int? dias) =>
+        dias is { } d ? Centavos.Truncar(diferencia * d / DiasDelMes) : diferencia;
+
+    /// <summary>
+    /// Obra social de un importe a favor: porcentaje parejo truncado a centavos; nada si es negativo o no se eligió. Un
+    /// solo lugar para R015 y R017 (A VALIDAR, REA-10).
+    /// </summary>
+    public static decimal ObraSocial(decimal aPagar, decimal? porcentaje) =>
+        porcentaje is { } p && aPagar > 0m ? Centavos.Truncar(aPagar * p) : 0m;
 
     /// <summary>
     /// Días del primer mes: 31 − día de la solicitud, entre 0 y 30 (enunciado 6), solo si es el mes de la solicitud. En
