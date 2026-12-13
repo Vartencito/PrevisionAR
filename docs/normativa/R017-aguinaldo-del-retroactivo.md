@@ -86,6 +86,6 @@ Cada importe se trunca a centavos, como R015 (A VALIDAR, P-35). La fracción no 
 - **Aguinaldo sobre la diferencia:** calculado como aguinaldo reclamado − aguinaldo percibido (REA-21). Si la sentencia
   libera el haber máximo, el reclamado del mes ya lo trae liberado (R015).
 - **Obra social:** el mismo porcentaje parejo de R015 (REA-22).
-- **Precarga** (ADR 0025 y 0026): al leer un PRPA el aguinaldo queda **apagado**. En CD-001 la diferencia de junio es
+- **Precarga** (ADR 0025 y 0026): con "Empezar el reajuste" (ADR 0027) el aguinaldo queda **apagado**. En CD-001 la diferencia de junio es
   0 (va con el tope), así que el informe de referencia no muestra qué base ni qué proporcional usa (REA-19 y REA-20).
   Si el abogado lo prende, arranca con "mes de pago" y "meses de 30 días"; en CD-001 da 0 y no cambia el capital.

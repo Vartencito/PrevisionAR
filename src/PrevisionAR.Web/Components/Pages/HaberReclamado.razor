@@ -15,7 +15,7 @@
         <p class="aviso">
             Versión de prueba, pendiente de validar por un previsionalista. Compara, mes a mes, el haber que debió cobrar (con el
             promedio reajustado de arriba) con el que cobró (el cuadro de "Haber al pago y movilidad"). Cada criterio lo elige
-            usted; al leer un PRPA se precargan los del informe de referencia (ADR 0025). Calcula el capital, con aguinaldo, prescripción y pagos a cuenta si los elige; los intereses se calculan aparte, abajo. Usar datos ficticios.
+            usted; el botón "Empezar el reajuste" carga los del informe de referencia (ADR 0025 y 0027). Calcula el capital, con aguinaldo, prescripción y pagos a cuenta si los elige; los intereses se calculan aparte, abajo. Usar datos ficticios.
         </p>
         @if (FaltaDeArriba is { } falta)
         {
@@ -498,7 +498,7 @@
     ];
 
     /// <summary>
-    /// Número de lectura del PRPA con la que calcular solo, con los criterios precargados (ADR 0025), en cuanto estén el
+    /// Número de pedido de "Empezar el reajuste" con el que calcular solo, con los criterios precargados (ADR 0027), en cuanto estén el
     /// reajuste, el detalle y el haber percibido. Null: el abogado calcula con sus botones.
     /// </summary>
     [Parameter] public int? CalcularConLaLectura { get; set; }

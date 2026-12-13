@@ -205,6 +205,38 @@
     }
 </div>
 
+@if (_haberLeido is not null)
+{
+    var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _detalle.PcLiquidada, _detalle.PapLiquidada, _haberLeido.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
+    var (todoCoincide, resumen) = ComparacionConElPrpa.Resumen(renglones);
+    <section class="comparacion-prpa" aria-labelledby="titulo-comparacion-prpa">
+        <h2 id="titulo-comparacion-prpa">Lo que dice el PRPA y lo que calcula el programa</h2>
+        <p class="@(todoCoincide ? "resultado-ok" : "resultado-diferencia")" role="status">@resumen
+        </p>
+        <table class="tabla">
+            <thead>
+                <tr><th scope="col">Dato</th><th scope="col">PRPA (ANSES)</th><th scope="col">Programa</th><th scope="col">Cómo se calcula</th><th scope="col">Resultado</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in renglones)
+                {
+                    <tr>
+                        <th scope="row">@r.Dato</th>
+                        <td class="numero">@(r.Leido is { } l ? FormatoDeTexto.Pesos(l) : "—")</td>
+                        <td class="numero">@(r.Calculado is { } c ? FormatoDeTexto.Pesos(c) : "—")</td>
+                        <td>@r.Formula (ficha @r.Ficha)</td>
+                        <td class="@(r.Coincide ? "estado-coincide" : r.Diferencia is null ? "" : "estado-difiere")">@r.Estado</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="nota">
+            Primero se reproduce lo que liquidó ANSES. Cuando todo coincide, el reajuste se empieza más abajo, en
+            "Reajuste con los índices que elija", con el botón <strong>Empezar el reajuste</strong>.
+        </p>
+    </section>
+}
+
 <HojaDeResumen Anexos="Anexos" FechaDeSolicitud="FechaDelResumen" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)" />
 
 @if (_control is { } control)
@@ -660,7 +692,7 @@
         CompletarConElEncabezado(datos.Encabezado);
         CalcularPromedio();
         Controlar();
-        _haberLeido = new HaberLeidoDelPrpa(_intentosDeApertura, datos.Encabezado?.Liquidacion?.TieneZonaAustral, datos.Encabezado?.Liquidacion?.Completado);
+        _haberLeido = new HaberLeidoDelPrpa(_intentosDeApertura, datos.Encabezado?.Liquidacion?.TieneZonaAustral, datos.Encabezado?.Liquidacion?.Completado, datos.Encabezado?.Liquidacion);
     }
 
     // Un PRPA nuevo reemplaza todo lo que completa la lectura: si no trae un dato, el campo queda vacío (no con el del
