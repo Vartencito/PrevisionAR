@@ -168,6 +168,14 @@ public sealed class ActualizadorTests : IDisposable
     }
 
     [Fact]
+    public void PedirReabrirAlTerminarLaInstalacion_DejaLaMarcaQueLeeElInstalador()
+    {
+        Actualizador.PedirReabrirAlTerminarLaInstalacion(_carpeta);
+
+        Assert.True(File.Exists(Path.Combine(CarpetaDeActualizacion, Actualizador.MarcaParaReabrir)));
+    }
+
+    [Fact]
     public async Task InstalarPendienteAlArrancar_YaEnLaVersionNueva_LimpiaYConservaElRegistro()
     {
         await Crear(HuellaDe(Contenido)).Comprobar(CancellationToken.None);

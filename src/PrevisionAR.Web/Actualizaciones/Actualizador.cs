@@ -20,6 +20,12 @@ public sealed class Actualizador : BackgroundService
     public const string NombreDelRegistro = "instalacion.log";
 
     /// <summary>
+    /// Marca que deja una copia del programa abierta mientras se instala una versión nueva (ADR 0028, decisión 2): el
+    /// instalador la ve al terminar y abre la versión nueva. Tiene que coincidir con instalador/PrevisionAR.iss.
+    /// </summary>
+    public const string MarcaParaReabrir = "reabrir";
+
+    /// <summary>
     /// Junto al instalador, cuántas veces el arranque intentó instalarlo sin éxito. Al llegar a
     /// <see cref="IntentosAntesDeOmitir"/> se deja de intentar con esa versión (ADR 0028, decisión 9: un "archivo en
     /// uso" es pasajero, así que una sola falla no alcanza para omitirla).
@@ -91,6 +97,24 @@ public sealed class Actualizador : BackgroundService
         }
 
         return argumentos;
+    }
+
+    /// <summary>
+    /// Para la copia que se abre durante una instalación: deja la marca para que el instalador abra la versión nueva al
+    /// terminar. La copia sale enseguida, así no bloquea el .exe que el instalador tiene que reemplazar.
+    /// </summary>
+    public static void PedirReabrirAlTerminarLaInstalacion(string carpetaDeDatos)
+    {
+        try
+        {
+            var carpeta = Path.Combine(carpetaDeDatos, NombreDeLaCarpeta);
+            Directory.CreateDirectory(carpeta);
+            File.WriteAllText(Path.Combine(carpeta, MarcaParaReabrir), "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Sin la marca, el abogado tiene que volver a abrir el programa cuando termine la instalación.
+        }
     }
 
     /// <summary>Lanza el instalador desacoplado: sigue corriendo cuando el programa se cierra.</summary>

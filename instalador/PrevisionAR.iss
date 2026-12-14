@@ -17,6 +17,8 @@
 ; Tienen que coincidir con CopiaUnica.MutexDelPrograma y CopiaUnica.MutexDelInstalador de la Web (ADR 0028).
 #define MutexDelPrograma "Local\PrevisionAR-programa"
 #define MutexDelInstalador "PrevisionAR-instalador"
+; Tiene que coincidir con Actualizador.MarcaParaReabrir.
+#define MarcaParaReabrir "reabrir"
 
 [Setup]
 ; Ícono del instalador y del desinstalador: el mismo del programa (src/PrevisionAR.Web/icono.ico).
@@ -76,7 +78,8 @@ Name: "{userdesktop}\Previsión AR"; Filename: "{app}\PrevisionAR.Web.exe"; Work
 ; esperando a que termine la instalación (ADR 0028, decisión 2).
 Filename: "{app}\PrevisionAR.Web.exe"; Parameters: "--ReabiertoPorElInstalador=true"; Description: "Abrir Previsión AR"; Flags: nowait postinstall skipifsilent
 ; "Instalar ahora" de las actualizaciones automáticas (ADR 0015): la instalación es silenciosa y vuelve a abrir el programa.
-Filename: "{app}\PrevisionAR.Web.exe"; Parameters: "--ReabiertoPorElInstalador=true"; Flags: nowait; Check: AbrirAlTerminar
+; También si alguien intentó abrir el programa durante la instalación (dejó la marca "reabrir", ADR 0028).
+Filename: "{app}\PrevisionAR.Web.exe"; Parameters: "--ReabiertoPorElInstalador=true"; Flags: nowait; Check: AbrirAlTerminar or ReabrirPedido
 
 ; Sin sección [UninstallDelete]: el desinstalador borra solo lo que instaló. Los casos solo se borran con la pregunta de abajo.
 
@@ -121,9 +124,9 @@ end;
 // --- Esperar a que el programa se cierre (ADR 0028) ---
 // La actualización silenciosa la lanza el programa al cerrarse o al arrancar, y el proceso tarda unos segundos en
 // terminar; además el abogado puede volver a abrirlo mientras tanto. Antes de copiar nada, se espera hasta 60 segundos
-// a que no quede ninguna copia abierta. Si sigue abierta (por ejemplo, alguien instala encima del programa en uso), se
-// sigue igual: CloseApplications=force la cierra antes de reemplazar los archivos. Con ventanas no se espera: el
-// instalador muestra qué está abierto, como siempre.
+// a que no quede ninguna copia abierta (las que se abren durante la instalación salen solas). Si sigue abierta, se
+// cancela antes de tocar ningún archivo: el abogado lo está usando y no se le cierra; la actualización queda pendiente
+// para el próximo cierre. Con ventanas no se espera: el instalador muestra qué está abierto y lo cierra (force).
 const
   EsperaMaximaEnMedioSegundos = 120;
 
@@ -144,6 +147,19 @@ begin
 
   if Esperas > 0 then
     Log(Format('Se esperó %d medios segundos a que se cerrara Previsión AR.', [Esperas]));
+  if CheckForMutexes('{#MutexDelPrograma}') then
+    Result := 'Previsión AR está abierto: la actualización se instalará la próxima vez que lo cierre.';
+end;
+
+// La copia que se abrió durante la instalación dejó esta marca y se cerró (ADR 0028, decisión 2).
+function ReabrirPedido: Boolean;
+var
+  Marca: String;
+begin
+  Marca := ExpandConstant('{localappdata}\{#CarpetaDeDatos}\actualizacion\{#MarcaParaReabrir}');
+  Result := FileExists(Marca);
+  if Result then
+    DeleteFile(Marca);
 end;
 
 function AbrirAlTerminar: Boolean;

@@ -153,36 +153,55 @@ jobs:
           $base = "$env:LOCALAPPDATA\PrevisionAR\casos.db"
           if (-not (Test-Path $base)) { throw "El programa no creó la base de casos en $base" }
 
-          # Actualización como la hace el programa con "Instalar ahora" (ADR 0015, decisión 4): el abogado había
-          # desactivado las actualizaciones, el programa está abierto y se instala en silencio con /ABRIRALTERMINAR.
-          # Tiene que cerrar el programa, reemplazarlo, volver a abrirlo y no tocar ni la preferencia ni los casos.
-          Set-Content -Path $preferencias -Value '{"actualizacionesAutomaticas": false}' -NoNewline -Encoding ascii
-          # Sin -Wait: Start-Process -Wait espera también a los procesos hijos, y el programa que el instalador vuelve
-          # a abrir sigue corriendo. Se espera solo al instalador, con un tope de 5 minutos.
-          $actualizacion = Start-Process $instalador -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS','/ABRIRALTERMINAR' -PassThru
-          $null = $actualizacion.Handle # sin esto, PowerShell no guarda el código de salida
-          if (-not $actualizacion.WaitForExit(300000)) { throw 'La actualización silenciosa no terminó en 5 minutos' }
-          if ($actualizacion.ExitCode -ne 0) { throw "La actualización silenciosa terminó con el código $($actualizacion.ExitCode)" }
-          if (-not $proceso.HasExited) { Stop-Process -Id $proceso.Id -Force; throw 'La actualización no cerró el programa abierto' }
-          if (-not (Esperar-Respuesta)) { throw 'La actualización no volvió a abrir el programa' }
-          if ((Get-Content $preferencias -Raw) -ne '{"actualizacionesAutomaticas": false}') { throw 'La actualización silenciosa cambió la preferencia del abogado' }
-          if (-not (Test-Path $base)) { throw 'La actualización borró los casos' }
+          function Instalar-EnSilencio([string[]] $argumentos) {
+            # Sin -Wait: Start-Process -Wait espera también a los procesos hijos, y el programa que el instalador
+            # vuelve a abrir sigue corriendo. Se espera solo al instalador, con un tope de 5 minutos.
+            $instalacion = Start-Process $instalador -ArgumentList (@('/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS') + $argumentos) -PassThru
+            $null = $instalacion.Handle # sin esto, PowerShell no guarda el código de salida
+            return $instalacion
+          }
+          function Esperar-Instalacion($instalacion) {
+            if (-not $instalacion.WaitForExit(300000)) { throw 'La instalación silenciosa no terminó en 5 minutos' }
+            return $instalacion.ExitCode
+          }
 
-          # Lo que falló el 14/12/2026 (ADR 0028): el programa lanza el instalador al arrancar y el abogado, que no ve
-          # nada, vuelve a hacer doble clic un segundo después. El instalador tiene que esperar, no fallar, y al final
-          # tiene que quedar una sola copia del programa respondiendo.
-          Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue | Stop-Process -Force
+          # 1. ADR 0028: el abogado está usando el programa. La actualización silenciosa espera hasta 60 s y, como
+          #    sigue abierto, se cancela sin tocar nada (código 7 de Inno Setup): nunca le cierra el programa.
+          Set-Content -Path $preferencias -Value '{"actualizacionesAutomaticas": false}' -NoNewline -Encoding ascii
+          $codigo = Esperar-Instalacion (Instalar-EnSilencio @('/VERYSILENT'))
+          if ($codigo -ne 7) { throw "Con el programa abierto, la actualización silenciosa terminó con el código $codigo (se esperaba 7)" }
+          if ($proceso.HasExited) { throw 'La actualización silenciosa cerró el programa que se estaba usando' }
+          Stop-Process -Id $proceso.Id -Force
           Start-Sleep -Seconds 2
-          $carrera = Start-Process $instalador -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS','/ABRIRALTERMINAR' -PassThru
-          $null = $carrera.Handle
-          Start-Sleep -Seconds 1
-          Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' | Out-Null
-          if (-not $carrera.WaitForExit(300000)) { throw 'La instalación con una segunda copia abierta no terminó en 5 minutos' }
-          if ($carrera.ExitCode -ne 0) { throw "La instalación con una segunda copia abierta terminó con el código $($carrera.ExitCode)" }
-          if (-not (Esperar-Respuesta)) { throw 'Después de la instalación con una segunda copia, el programa no respondió' }
+
+          # 2. Lo que falló el 14/12/2026 (ADR 0028): se instala al cerrar (sin /ABRIRALTERMINAR) y el abogado hace
+          #    doble clic dos veces durante la instalación. Esas copias dejan la marca y salen solas; el instalador
+          #    termina bien y abre la versión nueva por la marca. Al final, una sola copia respondiendo.
+          $carrera = Instalar-EnSilencio @('/VERYSILENT')
+          $mutex = $null
+          for ($i = 0; $i -lt 100 -and -not [System.Threading.Mutex]::TryOpenExisting('PrevisionAR-instalador', [ref]$mutex); $i++) { Start-Sleep -Milliseconds 100 }
+          if ($mutex) { $mutex.Dispose() } else { throw 'El instalador no creó su marca (SetupMutex) en 10 segundos' }
+          foreach ($vez in 1..2) {
+            Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' | Out-Null
+            Start-Sleep -Seconds 2
+          }
+          $codigo = Esperar-Instalacion $carrera
+          if ($codigo -ne 0) { throw "La instalación con dobles clics durante la copia terminó con el código $codigo" }
+          if (-not (Esperar-Respuesta)) { throw 'Después de la instalación, el programa no se volvió a abrir por la marca' }
           Start-Sleep -Seconds 10
           $copias = @(Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue).Count
           if ($copias -ne 1) { throw "Después de la instalación quedaron $copias copias del programa (se esperaba una)" }
+          if (Test-Path "$env:LOCALAPPDATA\PrevisionAR\actualizacion\reabrir") { throw 'La marca para reabrir quedó sin borrar' }
+          Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+
+          # 3. "Instalar ahora" (ADR 0015, decisión 4): el programa ya se cerró, se instala con barra de progreso y
+          #    /ABRIRALTERMINAR, vuelve a abrirse y no toca ni la preferencia ni los casos.
+          $codigo = Esperar-Instalacion (Instalar-EnSilencio @('/SILENT','/ABRIRALTERMINAR'))
+          if ($codigo -ne 0) { throw "La actualización con /ABRIRALTERMINAR terminó con el código $codigo" }
+          if (-not (Esperar-Respuesta)) { throw 'La actualización no volvió a abrir el programa' }
+          if ((Get-Content $preferencias -Raw) -ne '{"actualizacionesAutomaticas": false}') { throw 'La actualización silenciosa cambió la preferencia del abogado' }
+          if (-not (Test-Path $base)) { throw 'La actualización borró los casos' }
           Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue | Stop-Process -Force
 
           Start-Sleep -Seconds 2

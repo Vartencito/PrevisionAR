@@ -110,6 +110,16 @@ public sealed class InstaladorTests
         Assert.Contains("function PrepareToInstall(var NeedsRestart: Boolean): String;", codigo, StringComparison.Ordinal);
         Assert.Contains("if not WizardSilent then", codigo, StringComparison.Ordinal);
         Assert.Contains("while CheckForMutexes('{#MutexDelPrograma}')", codigo, StringComparison.Ordinal);
+        Assert.Contains("Result := 'Previsión AR está abierto", codigo, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR 0028, decisión 2: la copia abierta durante la instalación deja una marca y el instalador reabre.</summary>
+    [Fact]
+    public void Script_MarcaParaReabrir_MismaRutaQueElPrograma()
+    {
+        Assert.Equal(Actualizador.MarcaParaReabrir, Regex.Match(Script, @"^#define MarcaParaReabrir ""(.+)""", RegexOptions.Multiline).Groups[1].Value);
+        Assert.Contains($@"{{localappdata}}\{{#CarpetaDeDatos}}\{Actualizador.NombreDeLaCarpeta}\{{#MarcaParaReabrir}}", Seccion("Code"), StringComparison.Ordinal);
+        Assert.Contains("Check: AbrirAlTerminar or ReabrirPedido", Seccion("Run"), StringComparison.Ordinal);
     }
 
     [Fact]

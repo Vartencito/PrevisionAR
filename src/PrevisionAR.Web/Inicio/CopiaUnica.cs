@@ -11,4 +11,7 @@ public static class CopiaUnica
 
     /// <summary>Existe mientras corre el instalador (SetupMutex). El programa no arranca encima de una instalación.</summary>
     public const string MutexDelInstalador = "PrevisionAR-instalador";
+
+    /// <summary>Señal que enciende la copia única cuando su servidor ya atiende (la espera una segunda copia).</summary>
+    public const string SenalYaAtiende = @"Local\PrevisionAR-ya-atiende";
 }

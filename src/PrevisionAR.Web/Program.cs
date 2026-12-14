@@ -44,13 +44,15 @@ if (esVersionDelAbogado)
     builder.Configuration["AllowedHosts"] = "127.0.0.1;localhost";
 
     // ADR 0028, decisión 2: si se está instalando una versión nueva, no arranca encima de archivos a medio reemplazar.
-    // Espera a que termine el instalador y abre la versión nueva (si el instalador no la abrió ya). La copia que abre
-    // el propio instalador al terminar viene con --ReabiertoPorElInstalador: esa arranca directamente.
+    // Deja la marca para que el instalador abra la versión nueva al terminar y sale ENSEGUIDA: mientras esta copia
+    // corre, su .exe queda bloqueado y el instalador no podría reemplazarlo (lo que pasó el 14/12/2026). Nada de
+    // esperas ni cuadros de mensaje acá. La copia que abre el propio instalador viene con --ReabiertoPorElInstalador.
     if (!builder.Configuration.GetValue("ReabiertoPorElInstalador", defaultValue: false)
         && Mutex.TryOpenExisting(CopiaUnica.MutexDelInstalador, out var instalando))
     {
         instalando.Dispose();
-        AbrirDespuesDeLaInstalacion();
+        Actualizador.PedirReabrirAlTerminarLaInstalacion(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), CarpetaDeDatos.NombreDeLaCarpeta));
         return;
     }
 }
@@ -66,8 +68,13 @@ builder.Services.AddRazorComponents()
 // Una sola copia del programa (ADR 0015 y 0028). Si ya hay una abierta en la dirección de siempre, un segundo doble
 // clic solo abre el navegador en esa copia. Con --urls (otra dirección, por ejemplo para pruebas) puede haber dos.
 using var copiaUnica = new Mutex(initiallyOwned: false, CopiaUnica.MutexDelPrograma, out var esLaUnicaCopia);
+// Señal "ya atiende": la copia única la enciende al arrancar el servidor; una segunda copia la espera antes de abrir el
+// navegador (sin ella, el abogado vería "no se puede acceder al sitio" si la primera todavía está arrancando).
+using var yaAtiende = new EventWaitHandle(initialState: false, EventResetMode.ManualReset, CopiaUnica.SenalYaAtiende);
 if (esVersionDelAbogado && !esLaUnicaCopia && string.IsNullOrEmpty(builder.Configuration["urls"]))
 {
+    // La otra copia puede estar arrancando todavía: se espera unos segundos a que atienda antes de abrir el navegador.
+    yaAtiende.WaitOne(TimeSpan.FromSeconds(15));
     AbrirNavegador(DireccionLocal);
     return;
 }
@@ -211,6 +218,12 @@ if (esVersionDelAbogado)
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
 
+    // La segunda copia que espera esta señal abre el navegador recién cuando el servidor atiende.
+    if (esLaUnicaCopia)
+    {
+        app.Lifetime.ApplicationStarted.Register(() => yaAtiende.Set());
+    }
+
     // Abre el navegador al arrancar, para que el abogado solo tenga que hacer doble clic en el programa.
     // Se puede desactivar con --AbrirNavegador=false (por ejemplo, para pruebas automáticas).
     if (app.Configuration.GetValue("AbrirNavegador", defaultValue: true))
@@ -250,38 +263,9 @@ static void AbrirNavegador(string url)
     }
     catch (System.ComponentModel.Win32Exception)
     {
-        // Sin navegador predeterminado: el abogado puede abrir la dirección a mano (la guía de uso lo explica).
-        AvisoAlArrancar.Informacion($"Previsión AR está abierto. Abra el navegador en {url}");
+        // Sin navegador predeterminado: el abogado puede abrir la dirección a mano (la guía de uso lo explica). El
+        // aviso va aparte para no frenar el arranque ni el cierre del programa mientras el cuadro sigue abierto.
+        _ = Task.Run(() => AvisoAlArrancar.Informacion($"Previsión AR está abierto. Abra el navegador en {url}"));
     }
 }
 
-// ADR 0028, decisión 2: espera hasta 3 minutos a que termine el instalador. Si el instalador ya volvió a abrir el
-// programa ("Instalar ahora" o la instalación al arrancar), no hace nada más; si no (la instalación al cerrar), lo abre.
-static void AbrirDespuesDeLaInstalacion()
-{
-    for (var segundos = 0; segundos < 180 && Mutex.TryOpenExisting(CopiaUnica.MutexDelInstalador, out var instalador); segundos++)
-    {
-        instalador.Dispose();
-        Thread.Sleep(TimeSpan.FromSeconds(1));
-    }
-
-    Thread.Sleep(TimeSpan.FromSeconds(3));
-    if (Mutex.TryOpenExisting(CopiaUnica.MutexDelPrograma, out var programa))
-    {
-        programa.Dispose();
-        AbrirNavegador(DireccionLocal);
-        return;
-    }
-
-    if (Environment.ProcessPath is { } programaActualizado)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(programaActualizado) { UseShellExecute = false })?.Dispose();
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            AvisoAlArrancar.Informacion("Previsión AR se actualizó. Vuelva a abrirlo.");
-        }
-    }
-}
