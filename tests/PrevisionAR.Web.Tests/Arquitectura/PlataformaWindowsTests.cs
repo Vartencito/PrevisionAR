@@ -64,7 +64,7 @@ public class PlataformaWindowsTests
 
         // WinExe haría que no se publique _framework/blazor.web.js: se marca solo el ejecutable (ver el .csproj).
         Assert.DoesNotContain("<OutputType>WinExe</OutputType>", contenido, StringComparison.Ordinal);
-        Assert.Matches(@"<Target Name=""ProgramaSinConsola"" AfterTargets=""_GetAppHostCreationConfiguration"" Condition=""'\$\(Configuration\)' == 'Release'"">\s*<PropertyGroup>\s*<_UseWindowsGraphicalUserInterface>true</_UseWindowsGraphicalUserInterface>", contenido);
+        Assert.Matches(@"<Target Name=""ProgramaSinConsola"" AfterTargets=""_GetAppHostCreationConfiguration"" Condition=""'\$\(Configuration\)' == 'Release' and [^""]*RuntimeIdentifier\.StartsWith\('win'\)[^""]*"">\s*<PropertyGroup>\s*<_UseWindowsGraphicalUserInterface>true</_UseWindowsGraphicalUserInterface>", contenido);
     }
 
     private static IEnumerable<string> ArchivosDeCodigo(string web) =>
