@@ -150,6 +150,14 @@ jobs:
           $proceso = Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' -PassThru
           if (-not (Esperar-Respuesta)) { throw 'El programa instalado no respondió en http://127.0.0.1:5064' }
 
+          # ADR 0028, decisión 3 (falló en 0.6.2): un segundo doble clic con el programa abierto no arranca otro
+          # servidor, solo abre el navegador en el que ya corre y sale enseguida, sin "puerto en uso".
+          $segunda = Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' -PassThru
+          if (-not $segunda.WaitForExit(30000)) { Stop-Process -Id $segunda.Id -Force; throw 'La segunda copia no salió: arrancó otro servidor' }
+          if ($proceso.HasExited) { throw 'La segunda copia cerró el programa abierto' }
+          $registroDeHoy = Get-ChildItem "$env:LOCALAPPDATA\PrevisionAR\registro" -Filter '*.log' | Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($registroDeHoy -and (Select-String -Path $registroDeHoy.FullName -Pattern 'No se pudo iniciar' -Quiet)) { throw 'La segunda copia intentó usar el puerto 5064' }
+
           $base = "$env:LOCALAPPDATA\PrevisionAR\casos.db"
           if (-not (Test-Path $base)) { throw "El programa no creó la base de casos en $base" }
 
