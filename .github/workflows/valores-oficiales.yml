@@ -9,8 +9,10 @@
 #   último día cargado, sin huecos ni bajas, y abre un PR (job "tasa").
 # - Si algo no cierra: abre un issue y no carga nada (regla 1: el dato vale por la fuente oficial).
 #
-# INTERRUPTOR: variable del repositorio CARGA_AUTOMATICA_DE_VALORES. Con "si" corre; con cualquier otro valor (o sin
-# la variable) no hace nada. Se cambia en GitHub → Settings → Secrets and variables → Actions → Variables.
+# INTERRUPTOR: variable del repositorio CARGA_AUTOMATICA_DE_VALORES. Encendida por defecto (decisión del responsable,
+# 14/12/2026): corre siempre, salvo que la variable valga "no". Para apagarla: GitHub → Settings → Secrets and
+# variables → Actions → Variables → crear CARGA_AUTOMATICA_DE_VALORES con el valor "no". Para volver a encenderla,
+# borrar la variable (o ponerle otro valor).
 # Para que pueda abrir el PR hace falta además, una vez: Settings → Actions → General → "Allow GitHub Actions to create
 # and approve pull requests". El token (GH_TOKEN) se da solo a los pasos que usan gh, no al que lee la web.
 name: Valores oficiales
@@ -30,7 +32,7 @@ concurrency: valores-oficiales
 
 jobs:
   buscar:
-    if: vars.CARGA_AUTOMATICA_DE_VALORES == 'si'
+    if: vars.CARGA_AUTOMATICA_DE_VALORES != 'no'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -151,7 +153,7 @@ jobs:
           fi
 
   tasa:
-    if: vars.CARGA_AUTOMATICA_DE_VALORES == 'si'
+    if: vars.CARGA_AUTOMATICA_DE_VALORES != 'no'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
