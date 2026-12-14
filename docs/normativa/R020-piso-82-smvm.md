@@ -1,6 +1,6 @@
 # R020 — Piso del 82 % del salario mínimo (SMVM) en el haber reclamado
 
-- **Estado:** Investigación (borrador), 2026-12-14. No implementada. Issue #155.
+- **Estado:** Investigación (borrador), 2026-12-14. Sin código todavía. Issue #155.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R015 (haber reclamado y percibido de cada mes), R012 (haber al pago) y R002 (años de servicios).
 - **Investigación:** `docs/conocimiento/investigacion-reajuste/pbu-minimos-movilidad-y-topes.md`, sección 2.
