@@ -14,6 +14,11 @@
 
 ; Tiene que coincidir con CarpetaDeDatos.NombreDeLaCarpeta de la Web (lo controla InstaladorTests).
 #define CarpetaDeDatos "PrevisionAR"
+; Tienen que coincidir con CopiaUnica.MutexDelPrograma y CopiaUnica.MutexDelInstalador de la Web (ADR 0028).
+#define MutexDelPrograma "Local\PrevisionAR-programa"
+#define MutexDelInstalador "PrevisionAR-instalador"
+; Tiene que coincidir con Actualizador.MarcaParaReabrir.
+#define MarcaParaReabrir "reabrir"
 
 [Setup]
 ; Ícono del instalador y del desinstalador: el mismo del programa (src/PrevisionAR.Web/icono.ico).
@@ -37,10 +42,13 @@ DisableDirPage=yes
 UninstallDisplayName=Previsión AR
 UninstallDisplayIcon={app}\PrevisionAR.Web.exe
 ; Si el programa está abierto, el instalador pide cerrarlo antes de reemplazarlo (en la actualización silenciosa lo
-; cierra solo, con /CLOSEAPPLICATIONS).
-CloseApplications=yes
-; Nunca dos instaladores a la vez (por ejemplo, la actualización al cerrar y una instalación a mano).
-SetupMutex=PrevisionAR-instalador
+; cierra solo, con /CLOSEAPPLICATIONS). "force" porque desde el ADR 0028 el programa no tiene ventana y Windows no
+; puede pedirle que se cierre con amabilidad. En la actualización silenciosa, antes espera a que se cierre solo
+; (PrepareToInstall, abajo).
+CloseApplications=force
+; Nunca dos instaladores a la vez (por ejemplo, la actualización al cerrar y una instalación a mano). El programa
+; también lo mira: si se abre mientras se instala, espera y abre la versión nueva (ADR 0028).
+SetupMutex={#MutexDelInstalador}
 RestartApplications=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -66,9 +74,12 @@ Name: "{userprograms}\Previsión AR"; Filename: "{app}\PrevisionAR.Web.exe"; Wor
 Name: "{userdesktop}\Previsión AR"; Filename: "{app}\PrevisionAR.Web.exe"; WorkingDir: "{app}"; Tasks: escritorio
 
 [Run]
-Filename: "{app}\PrevisionAR.Web.exe"; Description: "Abrir Previsión AR"; Flags: nowait postinstall skipifsilent
+; --ReabiertoPorElInstalador: el programa arranca mientras el instalador todavía corre; con esa marca no se queda
+; esperando a que termine la instalación (ADR 0028, decisión 2).
+Filename: "{app}\PrevisionAR.Web.exe"; Parameters: "--ReabiertoPorElInstalador=true"; Description: "Abrir Previsión AR"; Flags: nowait postinstall skipifsilent
 ; "Instalar ahora" de las actualizaciones automáticas (ADR 0015): la instalación es silenciosa y vuelve a abrir el programa.
-Filename: "{app}\PrevisionAR.Web.exe"; Flags: nowait; Check: AbrirAlTerminar
+; También si alguien intentó abrir el programa durante la instalación (dejó la marca "reabrir", ADR 0028).
+Filename: "{app}\PrevisionAR.Web.exe"; Parameters: "--ReabiertoPorElInstalador=true"; Flags: nowait; Check: AbrirAlTerminar or ReabrirPedido
 
 ; Sin sección [UninstallDelete]: el desinstalador borra solo lo que instaló. Los casos solo se borran con la pregunta de abajo.
 
@@ -108,6 +119,47 @@ procedure GuardarPreferencias(Activadas: Boolean);
 begin
   ForceDirectories(ExtractFileDir(RutaDePreferencias));
   SaveStringToFile(RutaDePreferencias, TextoDePreferencias(Activadas), False);
+end;
+
+// --- Esperar a que el programa se cierre (ADR 0028) ---
+// La actualización silenciosa la lanza el programa al cerrarse o al arrancar, y el proceso tarda unos segundos en
+// terminar; además el abogado puede volver a abrirlo mientras tanto. Antes de copiar nada, se espera hasta 60 segundos
+// a que no quede ninguna copia abierta (las que se abren durante la instalación salen solas). Si sigue abierta, se
+// cancela antes de tocar ningún archivo: el abogado lo está usando y no se le cierra; la actualización queda pendiente
+// para el próximo cierre. Con ventanas no se espera: el instalador muestra qué está abierto y lo cierra (force).
+const
+  EsperaMaximaEnMedioSegundos = 120;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Esperas: Integer;
+begin
+  Result := '';
+  if not WizardSilent then
+    Exit;
+
+  Esperas := 0;
+  while CheckForMutexes('{#MutexDelPrograma}') and (Esperas < EsperaMaximaEnMedioSegundos) do
+  begin
+    Sleep(500);
+    Esperas := Esperas + 1;
+  end;
+
+  if Esperas > 0 then
+    Log(Format('Se esperó %d medios segundos a que se cerrara Previsión AR.', [Esperas]));
+  if CheckForMutexes('{#MutexDelPrograma}') then
+    Result := 'Previsión AR está abierto: la actualización se instalará la próxima vez que lo cierre.';
+end;
+
+// La copia que se abrió durante la instalación dejó esta marca y se cerró (ADR 0028, decisión 2).
+function ReabrirPedido: Boolean;
+var
+  Marca: String;
+begin
+  Marca := ExpandConstant('{localappdata}\{#CarpetaDeDatos}\actualizacion\{#MarcaParaReabrir}');
+  Result := FileExists(Marca);
+  if Result then
+    DeleteFile(Marca);
 end;
 
 function AbrirAlTerminar: Boolean;

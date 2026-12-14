@@ -40,4 +40,15 @@
     <ApplicationIcon>icono.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- ADR 0028, decisión 1: la versión del abogado (Release, la que publica release.yml) no muestra la ventana negra.
+       No se usa OutputType=WinExe: con WinExe el paquete de Blazor deja de publicar _framework/blazor.web.js y la
+       pantalla queda sin botones. Se deja Exe y solo se marca el ejecutable como "de ventanas" (sin consola), con la
+       misma propiedad que usa el SDK para WinExe, y solo para un ejecutable de Windows (en Linux, CI, no aplica). En Debug (dotnet run) sigue la consola. release.yml comprueba las dos
+       cosas en el .exe publicado (sin consola y con blazor.web.js). -->
+  <Target Name="ProgramaSinConsola" AfterTargets="_GetAppHostCreationConfiguration" Condition="'$(Configuration)' == 'Release' and ($(RuntimeIdentifier.StartsWith('win')) or $(DefaultAppHostRuntimeIdentifier.StartsWith('win')))">
+    <PropertyGroup>
+      <_UseWindowsGraphicalUserInterface>true</_UseWindowsGraphicalUserInterface>
+    </PropertyGroup>
+  </Target>
+
 </Project>
