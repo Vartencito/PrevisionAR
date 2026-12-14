@@ -348,7 +348,7 @@ def buscar(hoy: dt.date, dias_hacia_atras: int) -> dict:
                 continue
             if resolucion := resolucion_del_smvm(titulo):
                 # Solo se avisa: cada resolución trae su cronograma y se transcribe a mano (README de la serie).
-                if resolucion not in smvm_cargadas:
+                if resolucion not in smvm_cargadas | {r["norma"] for r in smvm_nuevas}:
                     smvm_nuevas.append({"norma": resolucion, "fuente": link, "fecha": f"{dia:%d/%m/%Y}"})
                 continue
             if not cargando or "ADMINISTRACION NACIONAL DE LA SEGURIDAD SOCIAL" not in _sin_acentos(titulo):
@@ -372,7 +372,7 @@ def buscar(hoy: dt.date, dias_hacia_atras: int) -> dict:
         problemas.append(
             f"Ya empezó {buscado[5:]}/{buscado[:4]} y no apareció la resolución de ANSES con sus valores "
             "(o cambió su redacción y el programa no la reconoce). Buscarla y cargarla a mano.")
-    return _salida(filas_nuevas, problemas, disposiciones_nuevas, avisos, smvm_nuevas)
+    return _salida(filas_nuevas, problemas, disposiciones_nuevas, smvm_nuevas, avisos)
 
 
 def _ya_deberia_estar(mes: str, hoy: dt.date) -> bool:
@@ -380,14 +380,14 @@ def _ya_deberia_estar(mes: str, hoy: dt.date) -> bool:
     return hoy >= dt.date(anio, numero_de_mes, DIA_DEL_MES_PARA_AVISAR_FALTANTE)
 
 
-def _salida(filas: list[ValoresLeidos], problemas: list[str], disposiciones: list[dict[str, str]], avisos: list[str],
-            smvm: list[dict[str, str]] | None = None) -> dict:
+def _salida(filas: list[ValoresLeidos], problemas: list[str], disposiciones: list[dict[str, str]],
+            smvm: list[dict[str, str]], avisos: list[str]) -> dict:
     return {
         "avisos": avisos,
         "filas_nuevas": [{k: str(v) for k, v in asdict(f).items()} for f in filas],
         "problemas": problemas,
         "disposiciones_nuevas": disposiciones,
-        "smvm_nuevas": smvm or [],
+        "smvm_nuevas": smvm,
     }
 
 

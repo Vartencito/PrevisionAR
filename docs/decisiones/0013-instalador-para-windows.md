@@ -78,7 +78,7 @@ Conclusión: no cambia la arquitectura del código. Se agrega un script de insta
 |---------|----------|----------|
 | `publicar` | Ubuntu (como hoy) | Tests, `dotnet publish` autocontenido y el `.zip`. Sube la carpeta publicada y el zip como artefactos del workflow. |
 | `instalador` | Windows | Baja la carpeta publicada, instala Inno Setup con versión fija, compila `instalador/PrevisionAR.iss` pasándole la versión de la etiqueta y **prueba el instalador** (abajo). Sube el `.exe` del instalador como artefacto. |
-| `crear-version` | Ubuntu | Baja el zip y el instalador, calcula `SHA256SUMS.txt` y crea la versión en GitHub Releases con los tres archivos (versión preliminar, como hoy). |
+| `crear-version` | Ubuntu | Baja el zip y el instalador, calcula `SHA256SUMS.txt` y crea la versión en GitHub Releases con los tres archivos (versión preliminar hasta la v0.6.1; desde el 14/12/2026, la versión principal, salvo las etiquetas con sufijo). |
 
 Por qué tres trabajos: si falla el instalador, **no se publica nada a medias** y el zip sigue saliendo del mismo armado que hoy. El permiso `contents: write` queda solo en `crear-version`.
 

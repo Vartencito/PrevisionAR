@@ -69,7 +69,7 @@ Reglas:
 | Regla | Por qué |
 |-------|---------|
 | Solo etiquetas con forma exacta `vX.Y.Z` (números) | Son las que publica el responsable para los abogados |
-| **Se ignora la marca "versión preliminar" de GitHub** | Hasta la v0.6.1 `release.yml` publicaba todas con `--prerelease`; desde el 14/12/2026 cada versión nueva queda como la principal (`--latest`, decisión del responsable). Igual se sigue ignorando la marca, para no dejar afuera las viejas |
+| **Se ignora la marca "versión preliminar" de GitHub** | Hasta la v0.6.1 `release.yml` publicaba todas con `--prerelease`; desde el 14/12/2026 cada versión nueva queda como la principal (`--latest`, decisión del responsable), salvo las del canal de prueba (con sufijo). Igual se sigue ignorando la marca, para no dejar afuera las viejas |
 | **Se ignoran las etiquetas con sufijo** (`v0.5.0-rc.1`, `v0.5.0-beta.2`) | Le da al responsable un "canal de prueba": publica una versión con sufijo, la prueba él o un abogado a mano, y recién con `vX.Y.Z` llega a todos. `release.yml` no cambia |
 | Solo una versión **estrictamente mayor** que la actual, comparando los tres números (0.10.0 > 0.9.9) | **Nunca vuelve atrás** (ver decisión 7: una versión vieja no abre una base nueva) |
 | La versión tiene que traer `PrevisionAR-vX.Y.Z-instalador-windows.exe` y `SHA256SUMS.txt` | Si falta alguno, se salta esa versión y se mira la siguiente mayor que la actual |

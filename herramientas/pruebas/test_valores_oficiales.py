@@ -139,6 +139,7 @@ class Listado(unittest.TestCase):
                   "SALARIO MÍNIMO, VITAL Y MÓVIL Resolución 9/2025 RESOL-2025-9-APN-CNEPYSMVYM#MCH")
 
         self.assertEqual("Res. CNEPySMVM 9/2025", v.resolucion_del_smvm(titulo))
+        self.assertEqual("Res. CNEPySMVM 3-E/2017", v.resolucion_del_smvm(titulo.replace("9/2025", "3-E/2017")))
         self.assertIsNone(v.resolucion_del_smvm("ADMINISTRACIÓN NACIONAL DE LA SEGURIDAD SOCIAL Resolución 327/2026"))
 
     def test_resoluciones_del_salario_minimo_ya_cargadas(self):
@@ -238,6 +239,14 @@ class Recorrido(unittest.TestCase):
         self.assertEqual(["Res. CNEPySMVM 7/2026"], [s["norma"] for s in r["smvm_nuevas"]])
         self.assertTrue(r["smvm_nuevas"][0]["fuente"].endswith("/5/20261130"))
         self.assertEqual(["2026-12"], [f["mes"] for f in r["filas_nuevas"]])  # no se confunde con la de ANSES
+
+    def test_la_misma_resolucion_del_salario_minimo_en_dos_dias_se_avisa_una_vez(self):
+        self.dia("20261130", ("5", self.SMVM_TITULO.format("7/2026")))
+        self.dia("20261201", ("6", self.SMVM_TITULO.format("7/2026")))
+
+        r = v.buscar(dt.date(2026, 12, 1), 1)
+
+        self.assertEqual(["Res. CNEPySMVM 7/2026"], [s["norma"] for s in r["smvm_nuevas"]])
 
     def test_mes_empezado_sin_resolucion_es_un_problema(self):
         self.dia("20261207")

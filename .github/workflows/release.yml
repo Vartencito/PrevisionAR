@@ -215,6 +215,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           archivos=(*-instalador-windows.exe *-windows.zip SHA256SUMS.txt)
+          # Desde el 14/12/2026 cada versión queda como la principal ("Latest"), decisión del responsable. Las de canal
+          # de prueba (etiqueta con sufijo, como v0.7.0-rc.1, ADR 0015) siguen como preliminares.
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then marca=--prerelease; else marca=--latest; fi
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "${archivos[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
@@ -222,5 +225,5 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --title "Previsión AR $GITHUB_REF_NAME" \
               --notes "Versión de prueba para abogados. Lo más simple es el instalador (.exe); el .zip sirve para usarlo sin instalar. SHA256SUMS.txt tiene la huella de cada archivo. Instrucciones en docs/guia-de-uso.md (también incluidas como LEEME.md). Code signing policy: https://github.com/Vartencito/PrevisionAR/blob/main/docs/politica-de-firma.md" \
-              --latest
+              "$marca"
           fi
