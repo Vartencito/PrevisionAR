@@ -86,8 +86,11 @@ hoja de reunión; las fichas nuevas se escriben de a una a medida que el abogado
 - Pensión derivada (art. 98, Ley 24.241): el reajuste del causante pasa a la pensión.
 - Honorarios en UMA (Ley 27.423), si los abogados lo piden.
 
-**Fuera por ahora, salvo decisión del responsable:** beneficios de la Ley 18.037/18.038, regímenes especiales y
-moratorias (alcance del 12/12/2026).
+- **Beneficios de la Ley 18.037/18.038** (jubilaciones y pensiones anteriores al SIPA): **entran en el alcance**
+  (decisión del responsable, 14/12/2026, #162). Necesitan ficha propia, series viejas de movilidad e índices y los
+  casos de los abogados (REA-44).
+
+**Fuera por ahora, salvo decisión del responsable:** regímenes especiales y moratorias (alcance del 12/12/2026).
 
 Varios pasos cumplen disparadores de arquitectura (datos nuevos en el archivo de caso, combinar reglas): pasan por el
 agente `arquitecto-de-software` antes de programarse.

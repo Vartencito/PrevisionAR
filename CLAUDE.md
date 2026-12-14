@@ -178,6 +178,7 @@ Los comandos `/nueva-ficha`, `/implementar-ficha` y `/procesar-respuestas` detal
    que liquida ANSES (promedio, PBU, PC, PAP, haber al pago y movilidad) → pantalla e informe impreso al estilo del
    programa de referencia → reajuste con el índice que elija el abogado, diferencias e intereses.
 
+Entran también los beneficios de la Ley 18.037/18.038 (decisión del 14/12/2026, #162), con ficha propia.
 Fuera por ahora: moratorias y regímenes especiales. Todo criterio judicial (índice del reajuste, topes liberados) lo
 elige el abogado: el programa lo ofrece con su fuente. Al leer un PRPA se calcula solo lo que liquidó ANSES y se compara
 valor por valor con el PRPA (ADR 0027, 13/12/2026). El reajuste arranca vacío. El botón "Empezar el reajuste" carga
