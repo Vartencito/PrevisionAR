@@ -32,9 +32,12 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 // así nadie de la red local puede ver los datos de un caso. Si se pasa --urls, se respeta.
 var esVersionDelAbogado = !builder.Environment.IsDevelopment();
 const string DireccionLocal = "http://127.0.0.1:5064";
+// Se lee ANTES de UseUrls: UseUrls escribe la misma clave "urls" en la configuración, y después ya no se distingue
+// si la dirección la pidió el usuario (--urls) o es la de siempre. Así fallaba el segundo doble clic en 0.6.2.
+var usaLaDireccionDeSiempre = string.IsNullOrEmpty(builder.Configuration["urls"]);
 if (esVersionDelAbogado)
 {
-    if (string.IsNullOrEmpty(builder.Configuration["urls"]))
+    if (usaLaDireccionDeSiempre)
     {
         builder.WebHost.UseUrls(DireccionLocal);
     }
@@ -71,11 +74,15 @@ using var copiaUnica = new Mutex(initiallyOwned: false, CopiaUnica.MutexDelProgr
 // Señal "ya atiende": la copia única la enciende al arrancar el servidor; una segunda copia la espera antes de abrir el
 // navegador (sin ella, el abogado vería "no se puede acceder al sitio" si la primera todavía está arrancando).
 using var yaAtiende = new EventWaitHandle(initialState: false, EventResetMode.ManualReset, CopiaUnica.SenalYaAtiende);
-if (esVersionDelAbogado && !esLaUnicaCopia && string.IsNullOrEmpty(builder.Configuration["urls"]))
+if (esVersionDelAbogado && !esLaUnicaCopia && usaLaDireccionDeSiempre)
 {
     // La otra copia puede estar arrancando todavía: se espera unos segundos a que atienda antes de abrir el navegador.
     yaAtiende.WaitOne(TimeSpan.FromSeconds(15));
-    AbrirNavegador(DireccionLocal);
+    if (builder.Configuration.GetValue("AbrirNavegador", defaultValue: true))
+    {
+        AbrirNavegador(DireccionLocal);
+    }
+
     return;
 }
 
