@@ -100,7 +100,7 @@ que confirmarlo con el abogado (pregunta propuesta 1).
 | El SMVM al que remite es el del art. 116 de la Ley de Contrato de Trabajo | ídem | ✅ |
 | Reglamentación: rige desde **01/01/2018**; suma regímenes con menos de 30 años si se cumplieron la edad y los años que exigían (diferenciales, ex cajas transferidas, pensiones derivadas, entre otros); ANSES dicta el procedimiento | Res. SSS 25-E/2017 (B.O. 11/01/2018), arts. 1 a 3, [texto](https://www.argentina.gob.ar/normativa/nacional/resolución-25-2017-305749/texto). Ampliada por Res. SSS 3/2018 (no abierta) | ✅ |
 | El suplemento queda fuera de la movilidad del art. 32 y puede ser absorbido por ella | Según fuentes secundarias (blogdelcontador, microjuris), en el **Anexo** de la Res. 25-E/2017, que no se pudo leer | ⚠️ |
-| Cómo se calcula la diferencia (qué haber se compara: solo la jubilación, con o sin zona austral, con o sin otras prestaciones) | El texto principal no lo dice; estaría en el Anexo | ❓ |
+| Cómo se calcula la diferencia (qué haber se compara: solo la jubilación, con o sin zona austral, con o sin otras prestaciones) | El texto principal no lo dice; estaría en el Anexo. **14/12/2026:** la transcripción privada del Anexo (blogdelcontador) trae 6 puntos (zona austral, aporte al INSSJP, art. 19 y art. 38), resumidos en la ficha R020; el Anexo oficial sigue sin poder abrirse | ⚠️ (REA-46 a REA-48) |
 | Uso del 82 % como **piso del haber reclamado** en un reajuste judicial | **No se encontró fallo ni norma** que lo trate. El programa de referencia lo trae como parámetro en la hoja de resumen | ❓ |
 
 ### Serie oficial del SMVM
