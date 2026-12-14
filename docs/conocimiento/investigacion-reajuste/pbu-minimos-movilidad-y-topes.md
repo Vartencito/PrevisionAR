@@ -18,7 +18,7 @@ se dice de fallos sale de **fuentes secundarias** (sitios jurídicos privados, f
 | Archivo | Qué tiene |
 |---|---|
 | `pbu-minimos-movilidad-y-topes.md` | Este documento |
-| `smvm-2024-2026.csv` | SMVM mensual 02/2024 a 04/2027, una resolución del Consejo por fila, con link al texto oficial. Columnas `mes;smvm;norma;link` |
+| `../series-para-reajuste/smvm.csv` | SMVM mensual 01/2018 a 04/2027, una resolución del Consejo por fila, con link al texto oficial. Columnas `mes;smvm;norma;link` |
 | `ampo-mopre-pbu.csv` | AMPO, MOPRE y PBU con su norma. Solo 3 valores verificados; el resto son normas identificadas **sin importe** (para buscarlas) |
 
 ---
@@ -108,7 +108,7 @@ que confirmarlo con el abogado (pregunta propuesta 1).
 - **Quién lo fija:** el Consejo Nacional del Empleo, la Productividad y el SMVM (Ley 24.013, art. 135, inc. a, según
   la cita de la Res. 10/2024, [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/310324/20240711)). Cuando no
   hay acuerdo, la presidencia del Consejo dicta un laudo; igual sale como resolución del Consejo. ✅
-- **Transcripción con norma por fila:** `smvm-2024-2026.csv`, de 02/2024 a 04/2027, con 7 resoluciones abiertas en el
+- **Transcripción con norma por fila:** `../series-para-reajuste/smvm.csv` (antes `smvm-2024-2026.csv`), de 02/2024 a 04/2027, con 7 resoluciones abiertas en el
   B.O. o en argentina.gob.ar: 4/2024 (rectificada por 5/2024), 9/2024, 13/2024, 17/2024, 5/2025, 9/2025 y 4/2026. Los
   meses sin resolución nueva (06/2024, 11/2024, 09 y 10/2025) repiten el último valor y lo dicen en la columna `norma`.
 - **Control:** los 39 meses coinciden con la serie secundaria de datos.gob.ar `57.1_SMVMM_0_M_34`
@@ -266,7 +266,7 @@ que confirmarlo con el abogado (pregunta propuesta 1).
 
 | Serie | Para qué | Fuente | Estado |
 |---|---|---|---|
-| SMVM mensual | Piso del 82 % | Resoluciones del Consejo en el B.O.; `smvm-2024-2026.csv` (02/2024-04/2027) | Hecha desde 2024; falta 01/2018-01/2024, resolución por resolución |
+| SMVM mensual | Piso del 82 % | Resoluciones del Consejo en el B.O.; `../series-para-reajuste/smvm.csv` (01/2018-04/2027) | Hecha (14/12/2026, #146); las resoluciones nuevas las avisa la carga automática |
 | AMPO por semestre (1994-1997) y MOPRE por año (1997-2008) | Punto de partida de la PBU reajustada | Res. SSS de cada semestre y resoluciones conjuntas anuales | Solo $ 75 (10/1995) y $ 80 (1999) verificados; el resto, sin texto en línea |
 | Índice de salarios nivel general INDEC 2001-2012 | Badaro y, quizás, la PBU | INDEC, sitio anterior, `serie_is_2012.xls` | Sin abrir |
 | INGR e IPROM 1991-1995 | Sánchez | Anexo de la Res. SSS 23/2004 | No encontrado en línea |

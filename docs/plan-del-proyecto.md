@@ -67,6 +67,7 @@ Las fechas suponen 10 h por semana y **no incluyen esperas del abogado**: si una
 3. Si algo no cierra (números distintos de las letras, un importe que no sigue a la movilidad, el mes ya empezó y no apareció la resolución, o el Boletín no responde), el flujo abre el issue "Valores oficiales: la carga automática necesita revisión" y no carga lo que no cerró. Si el flujo falla, abre "Valores oficiales: el flujo automático falló": el agente `investigador-previsional` carga la fila a mano desde la fuente oficial, como antes.
 4. **Tasa pasiva del BCRA (R016):** el mismo flujo (job `tasa`) pide a la API oficial los días nuevos. Si los últimos 30 días cargados siguen igual, no hay huecos y el acumulado no baja, abre un PR con los días nuevos; si no, abre "Tasa pasiva del BCRA: la carga automática necesita revisión" (o "…: el flujo automático falló") y no carga nada. A mano: `python herramientas/tasa_pasiva.py --escribir`.
 5. Si sale una disposición nueva de índices de la Subsecretaría de Seguridad Social, el flujo abre el issue "Índices de actualización: Disp. SSSS N/AAAA" y se sigue la rutina trimestral del ADR 0024 (se transcribe lo impreso del anexo).
+   Lo mismo con el salario mínimo: si sale una resolución nueva del Consejo, el flujo abre "Salario mínimo: Res. CNEPySMVM N/AAAA" y se transcribe su cronograma en `docs/conocimiento/series-para-reajuste/smvm.csv` (#146).
 6. Con el interruptor apagado (variable `CARGA_AUTOMATICA_DE_VALORES` = `no`), todo esto lo hace la IA a mano, igual que antes.
 
 **Repaso semanal (15 minutos, el responsable con la IA):**

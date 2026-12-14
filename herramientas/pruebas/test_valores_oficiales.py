@@ -134,6 +134,21 @@ class Listado(unittest.TestCase):
         self.assertTrue(v.es_disposicion_de_indices(indices))
         self.assertFalse(v.es_disposicion_de_indices(tarifas))
 
+    def test_resolucion_del_salario_minimo(self):
+        titulo = ("SECRETARÍA DE TRABAJO, EMPLEO Y SEGURIDAD SOCIAL - CONSEJO NACIONAL DEL EMPLEO, LA PRODUCTIVIDAD Y EL "
+                  "SALARIO MÍNIMO, VITAL Y MÓVIL Resolución 9/2025 RESOL-2025-9-APN-CNEPYSMVYM#MCH")
+
+        self.assertEqual("Res. CNEPySMVM 9/2025", v.resolucion_del_smvm(titulo))
+        self.assertIsNone(v.resolucion_del_smvm("ADMINISTRACIÓN NACIONAL DE LA SEGURIDAD SOCIAL Resolución 327/2026"))
+
+    def test_resoluciones_del_salario_minimo_ya_cargadas(self):
+        filas = [{"norma": "Res. CNEPySMVM 3-E/2017 art. 1 inc. b (B.O. 28/06/2017)"},
+                 {"norma": "Res. CNEPySMVM 4/2024 art. 1 inc. b, fecha rectificada por Res. CNEPySMVM 5/2024 art. 1"},
+                 {"norma": "sin resolucion nueva: sigue Res. CNEPySMVM 4/2024"}]
+
+        self.assertEqual({"Res. CNEPySMVM 3-E/2017", "Res. CNEPySMVM 4/2024", "Res. CNEPySMVM 5/2024"},
+                         v.resoluciones_del_smvm_cargadas(filas))
+
     def test_mes_siguiente_cruza_el_anio(self):
         self.assertEqual("2027-01", v.mes_siguiente("2026-12"))
         self.assertEqual("2026-12", v.mes_siguiente("2026-11"))
@@ -151,13 +166,17 @@ class Recorrido(unittest.TestCase):
     DISPOSICIONES = ("norma;anexo;boletin_oficial;ceses_desde;solicitudes_desde;ultimo_mes;fuente\n"
                      "Disp. SSSS 15/2026;IF;2026-11-03;2026-11-30;2026-12-01;2027-02;https://x\n")
 
+    SMVM = ("mes;smvm;norma;link\n"
+            "2026-12;406400;Res. CNEPySMVM 4/2026 art. 1 (B.O. 02/09/2026);https://x\n")
+
     def setUp(self):
         import tempfile
         self.carpeta = Path(tempfile.mkdtemp())
         (self.carpeta / "v.csv").write_text(self.VALORES, encoding="utf-8")
         (self.carpeta / "d.csv").write_text(self.DISPOSICIONES, encoding="utf-8")
-        self.originales = (v.CSV_VALORES, v.CSV_DISPOSICIONES, v.bajar)
-        v.CSV_VALORES, v.CSV_DISPOSICIONES = self.carpeta / "v.csv", self.carpeta / "d.csv"
+        (self.carpeta / "s.csv").write_text(self.SMVM, encoding="utf-8")
+        self.originales = (v.CSV_VALORES, v.CSV_DISPOSICIONES, v.CSV_SMVM, v.bajar)
+        v.CSV_VALORES, v.CSV_DISPOSICIONES, v.CSV_SMVM = self.carpeta / "v.csv", self.carpeta / "d.csv", self.carpeta / "s.csv"
         self.paginas: dict[str, str] = {}
         self.pedidos: list[str] = []
 
@@ -170,7 +189,7 @@ class Recorrido(unittest.TestCase):
         v.bajar = bajar_falso
 
     def tearDown(self):
-        v.CSV_VALORES, v.CSV_DISPOSICIONES, v.bajar = self.originales
+        v.CSV_VALORES, v.CSV_DISPOSICIONES, v.CSV_SMVM, v.bajar = self.originales
 
     def dia(self, fecha, *avisos):
         enlaces = "".join(f'<a href="/detalleAviso/primera/{n}/{fecha}"><p>{t}</p></a>' for n, t in avisos)
@@ -205,6 +224,20 @@ class Recorrido(unittest.TestCase):
         self.assertEqual([], r["filas_nuevas"])
         self.assertIn("movilidad", r["problemas"][0])
         self.assertEqual(["Disp. SSSS 17/2026"], [d["norma"] for d in r["disposiciones_nuevas"]])
+
+    SMVM_TITULO = ("SECRETARÍA DE TRABAJO, EMPLEO Y SEGURIDAD SOCIAL - CONSEJO NACIONAL DEL EMPLEO, LA PRODUCTIVIDAD Y "
+                   "EL SALARIO MÍNIMO, VITAL Y MÓVIL Resolución {}")
+
+    def test_avisa_solo_las_resoluciones_nuevas_del_salario_minimo(self):
+        self.dia("20261130", ("1", self.ANSES), ("4", self.SMVM_TITULO.format("4/2026")),
+                 ("5", self.SMVM_TITULO.format("7/2026")))
+        self.aviso("1", "20261130", TEXTO_327)
+
+        r = v.buscar(dt.date(2026, 11, 30), 0)
+
+        self.assertEqual(["Res. CNEPySMVM 7/2026"], [s["norma"] for s in r["smvm_nuevas"]])
+        self.assertTrue(r["smvm_nuevas"][0]["fuente"].endswith("/5/20261130"))
+        self.assertEqual(["2026-12"], [f["mes"] for f in r["filas_nuevas"]])  # no se confunde con la de ANSES
 
     def test_mes_empezado_sin_resolucion_es_un_problema(self):
         self.dia("20261207")

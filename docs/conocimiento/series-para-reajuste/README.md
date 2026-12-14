@@ -256,3 +256,24 @@ base 01/04/1991, un valor por **día corrido**, del 01/04/1991 al 14/12/2026 (13
 Para actualizarla: `python herramientas/tasa_pasiva.py --escribir` baja de la API los días nuevos y los agrega al final
 solo si el último día cargado coincide, no hay huecos y el acumulado no baja (si no, informa y no escribe). Con el
 interruptor de la carga automática encendido, el flujo `valores-oficiales.yml` lo corre dos veces por semana y abre el PR.
+
+## smvm.csv
+
+- **Qué es:** salario mínimo, vital y móvil (SMVM) mensual, en pesos, que fija el Consejo Nacional del Empleo, la
+  Productividad y el Salario Mínimo, Vital y Móvil (CNEPySMVM) por resolución. Lo usa el piso del 82 % del SMVM en el
+  haber reclamado (art. 125 bis, Ley 24.241, desde 01/2018; ficha pendiente, #155).
+- **Columnas:** `mes;smvm;norma;link`. Una fila por mes con la resolución (y el inciso) que fija ese valor y el link al
+  texto oficial (Boletín Oficial o argentina.gob.ar). Si en un mes no hubo resolución nueva, la fila lo dice ("sin
+  resolucion nueva: sigue ...") y repite el valor.
+- **Rango:** 01/2018 a 04/2027, **112 meses**, sin huecos. Los meses futuros salen de resoluciones ya publicadas que
+  fijan el cronograma por adelantado (Res. 4/2026 llega hasta 04/2027).
+- **Origen:** une las dos transcripciones de `../investigacion-reajuste/` (01/2018-01/2024 y 02/2024-04/2027), hechas
+  resolución por resolución el 12/12/2026. Se unieron el 14/12/2026 (#146).
+- **Doble control (14/12/2026):** los 112 meses coinciden con la serie `57.1_SMVMM_0_M_34` de la API de series de
+  datos.gob.ar (fuente secundaria), sin ninguna diferencia.
+- **A validar:** 09/2021 (REA-45): la Res. 6/2021 y la Res. 11/2021 fijan valores distintos desde la misma fecha; el
+  CSV usa 31.104 (Res. 11/2021), como la serie oficial.
+- **Resoluciones nuevas:** el flujo `valores-oficiales.yml` (carga automática) busca en el Boletín Oficial las
+  resoluciones del Consejo que todavía no están en este CSV y abre un issue para transcribirlas. No las carga solo:
+  cada resolución trae su propio cronograma y se transcribe y controla a mano, igual que las disposiciones de índices.
+- Todavía **no** está embebido en el programa: se suma cuando lo use una regla (ficha del piso del 82 %).
