@@ -23,7 +23,7 @@ Para la v0.1 un abogado tiene que poder probar el programa en su PC sin instalar
 1. Fuera de desarrollo, el programa escucha **solo en 127.0.0.1** (la propia PC). Nadie de la red local (por ejemplo, el wifi del estudio) puede abrirlo ni ver los datos.
 2. Al arrancar abre el navegador solo, para que el abogado solo haga doble clic. Se desactiva con `--AbrirNavegador=false`.
 3. Sin HTTPS ni HSTS: los datos no viajan por la red, y un certificado local solo agregaría avisos del navegador.
-4. El workflow `.github/workflows/release.yml` arma el .zip y crea la versión en GitHub Releases (marcada como "versión preliminar") **solo cuando el responsable sube una etiqueta** `v*`. Antes corre los tests.
+4. El workflow `.github/workflows/release.yml` arma el .zip y crea la versión en GitHub Releases (marcada como "versión preliminar"; desde el 14/12/2026, como la versión principal, salvo las etiquetas con sufijo como `-rc.1`) **solo cuando el responsable sube una etiqueta** `v*`. Antes corre los tests.
 
 ## Consecuencias
 

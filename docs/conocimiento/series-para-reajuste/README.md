@@ -256,3 +256,109 @@ base 01/04/1991, un valor por **día corrido**, del 01/04/1991 al 14/12/2026 (13
 Para actualizarla: `python herramientas/tasa_pasiva.py --escribir` baja de la API los días nuevos y los agrega al final
 solo si el último día cargado coincide, no hay huecos y el acumulado no baja (si no, informa y no escribe). Con el
 interruptor de la carga automática encendido, el flujo `valores-oficiales.yml` lo corre dos veces por semana y abre el PR.
+
+## smvm.csv
+
+- **Qué es:** salario mínimo, vital y móvil (SMVM) mensual, en pesos, que fija el Consejo Nacional del Empleo, la
+  Productividad y el Salario Mínimo, Vital y Móvil (CNEPySMVM) por resolución. Lo usa el piso del 82 % del SMVM en el
+  haber reclamado (art. 125 bis, Ley 24.241, desde 01/2018; ficha pendiente, #155).
+- **Columnas:** `mes;smvm;norma;link`. Una fila por mes con la resolución (y el inciso) que fija ese valor y el link al
+  texto oficial (Boletín Oficial o argentina.gob.ar). Si en un mes no hubo resolución nueva, la fila lo dice ("sin
+  resolucion nueva: sigue ...") y repite el valor.
+- **Rango:** 01/2018 a 04/2027, **112 meses**, sin huecos. Los meses futuros salen de resoluciones ya publicadas que
+  fijan el cronograma por adelantado (Res. 4/2026 llega hasta 04/2027).
+- **Origen:** une las dos transcripciones de `../investigacion-reajuste/` (01/2018-01/2024 y 02/2024-04/2027), hechas
+  resolución por resolución el 12/12/2026. Se unieron el 14/12/2026 (#146).
+- **Doble control (14/12/2026):** los 112 meses coinciden con la serie `57.1_SMVMM_0_M_34` de la API de series de
+  datos.gob.ar (fuente secundaria), sin ninguna diferencia.
+- **A validar:** 09/2021 (REA-45): la Res. 6/2021 y la Res. 11/2021 fijan valores distintos desde la misma fecha; el
+  CSV usa 31.104 (Res. 11/2021), como la serie oficial.
+- **Resoluciones nuevas:** el flujo `valores-oficiales.yml` (carga automática) busca en el Boletín Oficial las
+  resoluciones del Consejo que todavía no están en este CSV y abre un issue para transcribirlas. No las carga solo:
+  cada resolución trae su propio cronograma y se transcribe y controla a mano, igual que las disposiciones de índices.
+- Todavía **no** está embebido en el programa: se suma cuando lo use una regla (ficha del piso del 82 %).
+
+## valores-mensuales-2009-2024.csv
+
+Transcripción hecha el 14/12/2026 por el investigador previsional (#147).
+
+- **Qué es:** los valores mensuales de ANSES de **03/2009 a 06/2024** inclusive: haber mínimo garantizado, haber
+  máximo, PBU y bases imponibles mínima y máxima (art. 9, Ley 24.241). Es el tramo anterior al CSV embebido de R010
+  (`src/PrevisionAR.Web/ValoresOficiales/valores-mensuales.csv`, que arranca en 07/2024). **No** está embebido en el
+  programa: se suma cuando lo pida una ficha.
+- **Columnas:** las mismas que el CSV de R010:
+  `mes;movilidad;haber_minimo;haber_maximo;pbu;base_imponible_minima;base_imponible_maxima;norma;fuente`.
+  - `movilidad`: porcentaje del aumento de ese mes, como lo escribe la norma (11,69 % → `11.69`). Vacío en los meses
+    sin aumento y en 03/2020 (ver abajo). Es la misma serie de `movilidad-2009-2024.csv`, pero en porcentaje y no en
+    fracción.
+  - Montos con punto decimal, sin separador de miles, con los decimales de la norma (03/2013: `2165`; 06/2018 PBU:
+    `3825.00`).
+  - `norma`: resolución y artículos que fijan los montos, con fecha del Boletín Oficial; desde 2018, también la norma
+    que fija el porcentaje. Meses sin resolución nueva: "sin resolucion nueva: sigue ..." y se repite el valor.
+  - `fuente`: la página oficial que se abrió para leer los montos.
+- **Rango:** 03/2009 a 06/2024, **184 filas**, sin huecos ni repetidos (se comprobó mes por mes). Sigue sin corte con
+  07/2024 del CSV de R010: 206.931,10 × 1,0418 = 215.580,82.
+- **Celdas vacías:** solo `movilidad` (meses sin aumento y 03/2020). **Ningún monto quedó vacío**: los 46 aumentos
+  tienen su resolución leída en fuente oficial.
+
+### Quién fija los montos, por época
+
+- **03/2009 a 09/2017:** la misma resolución de ANSES que fija la movilidad (arts. 4 a 8: movilidad, haber mínimo,
+  haber máximo, bases imponibles y PBU). En 2017 se usaron las resoluciones de jubilaciones (34-E y 176-E).
+- **03/2018 a 03/2024:** una resolución de ANSES propia (arts. 1 a 4: haber mínimo, haber máximo, bases imponibles,
+  PBU). El porcentaje sale de otra norma: Secretaría de Seguridad Social (2018-2019), decretos (2020) o resolución de
+  ANSES aparte (2021-2024). Las dos se citan en `norma`.
+- **04/2024 a 06/2024:** Res. ANSES 62/2024, 97/2024 y 188/2024, con los aumentos del DNU 274/2024.
+
+### Fuentes
+
+Todas consultadas el 14/12/2026, en argentina.gob.ar/normativa (InfoLEG), el Boletín Oficial o la biblioteca de ARCA.
+El link exacto de cada resolución está en la columna `fuente`. Los buscadores y sitios privados (Liga del Consorcista,
+blogs contables, prensa) se usaron solo para encontrar el número de la resolución de cada mes; ningún valor se tomó de
+ellos.
+
+### Cómo se controló
+
+1. **Continuidad:** 184 filas, de 2009-03 a 2024-06, cada mes en la línea que le corresponde; los meses de aumento
+   coinciden línea por línea con `movilidad-2009-2024.csv`.
+2. **Cadena con la movilidad (las cinco columnas, los 46 aumentos):** se comprobó a mano que cada valor nuevo sea el
+   anterior × (1 + movilidad). Todos cierran con diferencias de redondeo de **0 a 5 centavos** (las mayores, en la base
+   imponible máxima, que ANSES calcula sin redondear el valor anterior), salvo las excepciones de abajo. Es un control
+   independiente de la lectura: un dígito mal copiado rompe la cadena.
+3. **Sitios privados como segunda fuente (solo control):** para 2018-2024 los resúmenes de la Liga del Consorcista y
+   blogs contables coinciden con la norma. En 09/2018 (8.637,13), 03/2019 (10.410,37), 06/2020 (16.864,05), 09/2021
+   (25.922,42), 12/2022 (50.124,26), 09/2023 (87.459,76) y 03/2024 (134.445,30) la prensa había publicado cifras con
+   centavos distintos; se usó siempre la de la norma.
+4. **Pendiente para el doble control completo del ADR 0024:** no se pudo leer una tabla oficial completa de otra fuente
+   (los PDF de "Indicadores monetarios de la seguridad social" no se pudieron abrir con las herramientas disponibles).
+   Antes de embeber la serie conviene un script que compare los 184 meses contra esa tabla o que rehaga la cadena del
+   punto 2 con todos los decimales.
+
+### Excepciones a la cadena (no son errores de transcripción)
+
+- **03/2009 (inicio):** la PBU de 364,10 sale de 326 (Ley 26.417, art. 4; ver `../investigacion-reajuste/ampo-mopre-pbu.csv`)
+  × 1,1169 = 364,11. Diferencia de un centavo.
+- **03/2020, Decreto 163/2020:** haber mínimo y máximo = anterior × 1,023 **más $ 1.500** (cierran al centavo: 15.891,49
+  y 106.934,71). La PBU sube **solo el 2,3 %** (6.799,08), sin la suma fija. Las bases imponibles suben **9,38 %**: los
+  considerandos de la Res. ANSES 76/2020 dicen que se actualizan por la variación del RIPTE del tercer trimestre de
+  2019, según una resolución del MTEySS. La columna `movilidad` queda vacía, igual que en `movilidad-2009-2024.csv`.
+- **03/2021, PBU:** no sale de la PBU de 12/2020 (8.144,14) sino de **$ 8.707,78**, que fija el Decreto 104/2021 según los
+  considerandos de la Res. ANSES 48/2021; 8.707,78 × 1,0807 = 9.410,50. Las otras cuatro columnas siguen la cadena.
+- **03/2024, PBU:** la Res. ANSES 39/2024, art. 4, dice $ 61.502,69 (en letras y en números), pero 48.358,70 × 1,2718
+  da **61.502,59**. El mes siguiente confirma que ANSES calculó con 61.502,59: 61.502,59 × 1,2740 = 78.354,30, que es la
+  PBU de 04/2024 (con 61.502,69 daría 78.354,43). En el CSV quedó **61502.69, tal cual la norma**. Diez centavos.
+- **04/2024 a 06/2024:** los montos cierran con los porcentajes del CSV de movilidad (27,40 %, 11,01 % y 8,83 %), que
+  son los dudosos ya explicados en la sección de `movilidad-2009-2024.csv`.
+- **06/2024, haber máximo:** el art. 2 de la Res. ANSES 188/2024 dice que el haber máximo de $ 1.392.450,38 rige "a
+  partir del mes de mayo de 2024", mientras los otros artículos dicen junio. La cuenta (1.279.472,92 × 1,0883) indica
+  junio, y la Res. ANSES 97/2024 ya había fijado el de mayo. No se encontró fe de erratas. Se cargó en 06/2024.
+- **Cambios de tope:** fuera de los casos de arriba, no hubo cambios de tope ni de base que no siguieran la movilidad
+  en este período.
+
+### Dudas para el previsionalista
+
+- **03/2020:** qué porcentaje usar para ese mes cuando se necesite uno (ya planteado en `movilidad-2009-2024.csv`).
+- **03/2024, PBU:** si se usa 61.502,69 (texto de la norma) o 61.502,59 (lo que surge de la cuenta y usa ANSES el mes
+  siguiente).
+- **06/2024, haber máximo:** confirmar que el "mayo" del art. 2 de la Res. ANSES 188/2024 es un error material y que el
+  tope rige desde junio.

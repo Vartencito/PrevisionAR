@@ -1,7 +1,53 @@
-mes_de_pago,monto_maximo,tope_para_haberes_mayores,norma,articulo_no_computable,fecha_bo,link,consulta
-2019-12,5000.00,hasta completar 19067.93,Decreto 73/2019 art. 1 y 3,art. 7,2019-12-27,https://www.argentina.gob.ar/normativa/nacional/norma-333593/texto,2026-12-12
-2020-01,5000.00,hasta completar 19067.93,Decreto 73/2019 art. 1 y 3,art. 7,2019-12-27,https://www.argentina.gob.ar/normativa/nacional/norma-333593/texto,2026-12-12
-2026-01,70000.00,haber minimo garantizado + 70000,Decreto 918/2025 art. 1 y 4,art. 7,2025-12-24,https://www.argentina.gob.ar/normativa/nacional/decreto-918-2025-421763/texto,2026-12-12
-2026-02,70000.00,sin verificar (art. 4 no leido),Decreto 65/2026 art. 1,art. 7,2026-01-29,https://www.argentina.gob.ar/normativa/nacional/decreto-65-2026-422708/texto,2026-12-12
-2026-09,70000.00,sin verificar (art. 4 no leido),Decreto 824/2026 art. 1,art. 7,2026-08-31,https://www.argentina.gob.ar/normativa/nacional/norma-429379/texto,2026-12-12
-2026-12,70000.00,haber minimo garantizado + 70000,Decreto 1432/2026 art. 1 y 4,art. 7,2026-11-30,https://www.boletinoficial.gob.ar/detalleAviso/primera/351018/20261130,2026-12-12
+mes_de_pago;monto_maximo;tope_para_haberes_mayores;norma;articulo_no_computable;fecha_bo;link;consulta
+2019-12;5000.00;hasta completar 19067.93;Decreto 73/2019 art. 1 y 3;art. 7;2019-12-27;https://www.argentina.gob.ar/normativa/nacional/norma-333593/texto;2026-12-12
+2020-01;5000.00;hasta completar 19067.93;Decreto 73/2019 art. 1 y 3;art. 7;2019-12-27;https://www.argentina.gob.ar/normativa/nacional/norma-333593/texto;2026-12-12
+2020-04;3000.00;hasta completar 18891.49;Decreto 309/2020 art. 1 y 2 (subsidio extraordinario);art. 6;2020-03-24;https://www.boletinoficial.gob.ar/detalleAviso/primera/227114/20200324;2026-12-14
+2021-04;1500.00;hasta completar 32357.16;Decreto 218/2021 art. 1 y 2 (subsidio extraordinario, abril y mayo);art. 5;2021-03-26;https://www.argentina.gob.ar/normativa/nacional/norma-348231/texto;2026-12-14
+2021-05;1500.00;hasta completar 32357.16;Decreto 218/2021 art. 1 y 2 (subsidio extraordinario, abril y mayo);art. 5;2021-03-26;https://www.argentina.gob.ar/normativa/nacional/norma-348231/texto;2026-12-14
+2021-08;5000.00;hasta completar 51129.40;Decreto 481/2021 art. 1 y 2 (subsidio extraordinario);art. 5;2021-07-26;https://www.argentina.gob.ar/normativa/nacional/norma-352317/texto;2026-12-14
+2022-04;6000.00;hasta completar 38630.40;Decreto 180/2022 art. 1 y 2 (subsidio extraordinario);art. 5;2022-04-08;https://www.argentina.gob.ar/normativa/nacional/decreto-180-2022-363304/texto;2026-12-14
+2022-05;12000.00;hasta completar 77260.80;Decreto 215/2022 art. 1 y 2 (subsidio extraordinario);art. 5;2022-04-27;https://www.argentina.gob.ar/normativa/nacional/norma-363925/texto;2026-12-14
+2022-09;7000.00;escalonado: 7000 (art. 3 a), 4000 hasta 86705.18 (art. 3 b), tope 90705.18 (art. 5);Decreto 532/2022 art. 1 (refuerzo de ingreso previsional, sep. a nov.);art. 8;2022-08-25;https://www.argentina.gob.ar/normativa/nacional/norma-370319/texto;2026-12-14
+2022-10;7000.00;ídem 2022-09;Decreto 532/2022 art. 1 (refuerzo de ingreso previsional, sep. a nov.);art. 8;2022-08-25;https://www.argentina.gob.ar/normativa/nacional/norma-370319/texto;2026-12-14
+2022-11;7000.00;ídem 2022-09;Decreto 532/2022 art. 1 (refuerzo de ingreso previsional, sep. a nov.);art. 8;2022-08-25;https://www.argentina.gob.ar/normativa/nacional/norma-370319/texto;2026-12-14
+2022-12;10000.00;escalonado: 10000 hasta 50124.26, entre 50124.26 y 53124.26 completa 60124.26 (art. 4), 7000 hasta 100248.52, tope 107248.52 (art. 5);Decreto 788/2022 art. 1 (refuerzo de ingreso previsional, dic. 2022 a feb. 2023);art. 8;2022-11-30;https://www.argentina.gob.ar/normativa/nacional/norma-375746/texto;2026-12-14
+2023-01;10000.00;ídem 2022-12;Decreto 788/2022 art. 1 (refuerzo de ingreso previsional, dic. 2022 a feb. 2023);art. 8;2022-11-30;https://www.argentina.gob.ar/normativa/nacional/norma-375746/texto;2026-12-14
+2023-02;10000.00;ídem 2022-12;Decreto 788/2022 art. 1 (refuerzo de ingreso previsional, dic. 2022 a feb. 2023);art. 8;2022-11-30;https://www.argentina.gob.ar/normativa/nacional/norma-375746/texto;2026-12-14
+2023-03;15000.00;escalonado: 15000 hasta 58665.43, entre 58665.43 y 68665.43 completa 73665.43 (art. 4), 5000 hasta 117330.86, tope 122330.86 (art. 5);Decreto 105/2023 art. 1 (refuerzo de ingreso previsional, mar. a may.);art. 8;2023-03-01;https://www.argentina.gob.ar/normativa/nacional/norma-380078/texto;2026-12-14
+2023-04;15000.00;ídem 2023-03;Decreto 105/2023 art. 1 (refuerzo de ingreso previsional, mar. a may.);art. 8;2023-03-01;https://www.argentina.gob.ar/normativa/nacional/norma-380078/texto;2026-12-14
+2023-05;15000.00;ídem 2023-03;Decreto 105/2023 art. 1 (refuerzo de ingreso previsional, mar. a may.);art. 8;2023-03-01;https://www.argentina.gob.ar/normativa/nacional/norma-380078/texto;2026-12-14
+2023-06;15000.00;escalonado: 15000 hasta 70938.24, entre 70938.24 y 80938.24 completa 85938.24, 5000 hasta 141876.48, tope 146876.48 (arts. 3 a 5);Decreto 282/2023 art. 1 (refuerzo de ingreso previsional);art. 14;2023-05-29;https://www.argentina.gob.ar/normativa/nacional/norma-384270/texto;2026-12-14
+2023-07;17000.00;escalonado: 17000 hasta 70938.24, entre 70938.24 y 82938.24 completa 87938.24, 5000 hasta 141876.48, tope 146876.48 (arts. 6 a 8);Decreto 282/2023 art. 1 (refuerzo de ingreso previsional);art. 14;2023-05-29;https://www.argentina.gob.ar/normativa/nacional/norma-384270/texto;2026-12-14
+2023-08;20000.00;escalonado: 20000 hasta 70938.24, entre 70938.24 y 85938.24 completa 90938.24, 5000 hasta 141876.48, tope 146876.48 (arts. 9 a 11);Decreto 282/2023 art. 1 (refuerzo de ingreso previsional);art. 14;2023-05-29;https://www.argentina.gob.ar/normativa/nacional/norma-384270/texto;2026-12-14
+2023-09;37000.00;37000 hasta 87459.76, hasta completar 124459.76 (art. 3);Decreto 442/2023 art. 1 (refuerzo de ingreso previsional, sep. a nov.);art. 6;2023-08-31;https://www.argentina.gob.ar/normativa/nacional/norma-389128/texto;2026-12-14
+2023-10;37000.00;ídem 2023-09;Decreto 442/2023 art. 1 (refuerzo de ingreso previsional, sep. a nov.);art. 6;2023-08-31;https://www.argentina.gob.ar/normativa/nacional/norma-389128/texto;2026-12-14
+2023-11;37000.00;ídem 2023-09;Decreto 442/2023 art. 1 (refuerzo de ingreso previsional, sep. a nov.);art. 6;2023-08-31;https://www.argentina.gob.ar/normativa/nacional/norma-389128/texto;2026-12-14
+2023-12;55000.00;55000 hasta 105712.61, hasta completar 160712.61 (art. 3);Decreto 626/2023 art. 1 (refuerzo de ingreso previsional);art. 6;2023-11-28;https://www.boletinoficial.gob.ar/detalleAviso/primera/299186/20231128;2026-12-14
+2024-01;55000.00;hasta completar 160712.61 (art. 4);Decreto 116/2023 art. 1 (ayuda económica previsional);art. 7;2024-01-02;https://www.argentina.gob.ar/normativa/nacional/norma-395730/texto;2026-12-14
+2024-02;55000.00;hasta completar 160712.61 (art. 4);Decreto 81/2024 art. 1 (ayuda económica previsional);art. 7;2024-01-24;https://www.argentina.gob.ar/normativa/nacional/norma-396204/texto;2026-12-14
+2024-03;70000.00;hasta completar 204445.30 (art. 4);Decreto 177/2024 art. 1 (ayuda económica previsional);art. 7;2024-02-23;https://www.argentina.gob.ar/normativa/nacional/norma-396821/texto;2026-12-14
+2024-04;70000.00;hasta completar 204445.30 (art. 4);Decreto 268/2024 art. 1 (ayuda económica previsional);art. 7;2024-03-21;https://www.argentina.gob.ar/normativa/nacional/norma-397510/texto;2026-12-14
+2024-05;70000.00;hasta completar 260141.60 (art. 4);Decreto 340/2024 art. 1 (ayuda económica previsional);art. 7;2024-04-22;https://www.argentina.gob.ar/normativa/nacional/norma-398296/texto;2026-12-14
+2024-06;70000.00;hasta completar 276931.10 (art. 4);Decreto 440/2024 art. 1 (ayuda económica previsional);art. 7;2024-05-22;https://www.argentina.gob.ar/normativa/nacional/norma-399603/texto;2026-12-14
+2024-07;70000.00;haber minimo garantizado + 70000;Decreto 552/2024 art. 1 y 4 (bono extraordinario previsional);art. 7;2024-07-01;https://www.argentina.gob.ar/normativa/nacional/norma-400954/texto;2026-12-14
+2024-08;70000.00;haber minimo garantizado + 70000;Decreto 667/2024 art. 1 y 4;art. 7;2024-07-25;https://www.argentina.gob.ar/normativa/nacional/norma-402030/texto;2026-12-14
+2024-09;70000.00;haber minimo garantizado + 70000;Decreto 783/2024 art. 1 y 4;art. 7;2024-09-02;https://www.argentina.gob.ar/normativa/nacional/norma-403570/texto;2026-12-14
+2024-10;70000.00;haber minimo garantizado + 70000;Decreto 861/2024 art. 1 y 4;art. 7;2024-09-30;https://www.argentina.gob.ar/normativa/nacional/norma-404626/texto;2026-12-14
+2024-11;70000.00;haber minimo garantizado + 70000;Decreto 965/2024 art. 1 y 4;art. 7;2024-10-31;https://www.argentina.gob.ar/normativa/nacional/norma-405844/texto;2026-12-14
+2024-12;70000.00;haber minimo garantizado + 70000;Decreto 1050/2024 art. 1 y 4;art. 7;2024-11-29;https://www.argentina.gob.ar/normativa/nacional/norma-406654/texto;2026-12-14
+2025-01;70000.00;haber minimo garantizado + 70000;Decreto 1133/2024 art. 1 y 4;art. 7;2024-12-30;https://www.argentina.gob.ar/normativa/nacional/norma-407816/texto;2026-12-14
+2025-02;70000.00;haber minimo garantizado + 70000;Decreto 47/2025 art. 1 y 4;art. 7;2025-01-31;https://www.argentina.gob.ar/normativa/nacional/norma-408922/texto;2026-12-14
+2025-03;70000.00;haber minimo garantizado + 70000;Decreto 145/2025 art. 1 y 4;art. 7;2025-03-05;https://www.argentina.gob.ar/normativa/nacional/norma-410294/texto;2026-12-14
+2025-04;70000.00;haber minimo garantizado + 70000;Decreto 231/2025 art. 1 y 4;art. 7;2025-03-26;https://www.argentina.gob.ar/normativa/nacional/norma-410915/texto;2026-12-14
+2025-05;70000.00;haber minimo garantizado + 70000;Decreto 298/2025 art. 1 y 4;art. 7;2025-05-05;https://www.argentina.gob.ar/normativa/nacional/norma-412310/texto;2026-12-14
+2025-06;70000.00;haber minimo garantizado + 70000;Decreto 367/2025 art. 1 y 4;art. 7;2025-05-30;https://www.argentina.gob.ar/normativa/nacional/norma-413373/texto;2026-12-14
+2025-07;70000.00;haber minimo garantizado + 70000;Decreto 444/2025 art. 1 y 4;art. 7;2025-07-01;https://www.argentina.gob.ar/normativa/nacional/norma-414586/texto;2026-12-14
+2025-08;70000.00;haber minimo garantizado + 70000;Decreto 523/2025 art. 1 y 4;art. 7;2025-07-31;https://www.argentina.gob.ar/normativa/nacional/norma-415711/texto;2026-12-14
+2025-09;70000.00;haber minimo garantizado + 70000;Decreto 613/2025 art. 1 y 4;art. 7;2025-08-28;https://www.argentina.gob.ar/normativa/nacional/norma-416910/texto;2026-12-14
+2025-10;70000.00;haber minimo garantizado + 70000;Decreto 700/2025 art. 1 y 4;art. 7;2025-10-01;https://www.argentina.gob.ar/normativa/nacional/norma-418094/texto;2026-12-14
+2025-11;70000.00;haber minimo garantizado + 70000;Decreto 771/2025 art. 1 y 4;art. 7;2025-10-28;https://www.argentina.gob.ar/normativa/nacional/norma-419301/texto;2026-12-14
+2025-12;70000.00;haber minimo garantizado + 70000;Decreto 848/2025 art. 1 y 4;art. 7;2025-12-01;https://www.argentina.gob.ar/normativa/nacional/norma-420737/texto;2026-12-14
+2026-01;70000.00;haber minimo garantizado + 70000;Decreto 918/2025 art. 1 y 4;art. 7;2025-12-24;https://www.argentina.gob.ar/normativa/nacional/decreto-918-2025-421763/texto;2026-12-12
+2026-02;70000.00;haber minimo garantizado + 70000;Decreto 65/2026 art. 1 y 4;art. 7;2026-01-29;https://www.argentina.gob.ar/normativa/nacional/decreto-65-2026-422708/texto;2026-12-14
+2026-09;70000.00;haber minimo garantizado + 70000;Decreto 824/2026 art. 1 y 4;art. 7;2026-08-31;https://www.argentina.gob.ar/normativa/nacional/norma-429379/texto;2026-12-14
+2026-12;70000.00;haber minimo garantizado + 70000;Decreto 1432/2026 art. 1 y 4;art. 7;2026-11-30;https://www.boletinoficial.gob.ar/detalleAviso/primera/351018/20261130;2026-12-12

@@ -54,6 +54,7 @@ Fuentes: [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_19
 | 19 | Las referencias al MOPRE en las prestaciones se reemplazan por "una determinada proporción del haber mínimo garantizado"; la equivalencia la fija la autoridad que indique la reglamentación. | ✅ el texto; ⚠️ no se encontró la norma que fija esa proporción para las rentas de autónomos | Ley 26.417, art. 13 ([ARCA](https://biblioteca.afip.gob.ar/dcp/LEY_C_026417_2008_10_01)) |
 | 20 | ARCA publica cada mes un PDF "Valores vigentes" con: aportes de las categorías I a V (y prima), aportes de las categorías viejas A a J ("vigentes hasta febrero de 2007", que siguen pagando quienes no se reempadronaron) y la tabla de **rentas de referencia** de I a V (art. 8). Hay archivo por mes en [arca.gob.ar/autonomos/categorias-y-aportes](https://www.arca.gob.ar/autonomos/categorias-y-aportes/2026.asp) desde **marzo 2015** (en 2015, semestral). El PDF **no cita la resolución** que fija los importes. | ⚠️ publicación oficial, no norma | PDFs de 03/2015, 07/2025, 09/2026 y 11/2026, abiertos y transcriptos en el CSV |
 | 21 | Controles hechos con los PDF de ARCA (11/2026): II/I = 1,4000 (7/5), V/I = 4,3999 (≈ 22/5); aporte I ÷ renta I = 0,3200 (27 % SIPA + 5 % PAMI); aporte de la A vieja ÷ aporte de la I nueva = 0,7800 = 3,9/5, y lo mismo con la B (0,9575 = 4,7875/5). **Las tablas de ARCA son coherentes con los MOPRE del Decreto 1866/2006 y de la Res. SSS 27/2007.** | Cuenta propia, sobre datos oficiales | CSV |
+| 21 bis | Control con las RG de 2009 a 2013 (14/12/2026): en cada tabla II/I = 1,4 y V/I = 4,4, y el cociente entre una tabla y la anterior es igual a la movilidad del semestre de `../series-para-reajuste/movilidad-2009-2024.csv` (por ejemplo 446,76 ÷ 400 = 1,1169 en 03/2009 y 1.435,93 ÷ 1.255,07 = 1,1441 en 09/2013). Encadenando las movilidades de 03/2014, 09/2014 y 03/2015 desde la RG 3534/2013 se llega a 2.215,48, a un centavo del PDF de ARCA de 03/2015. Coincide con el art. 3 de la Ley 26.417 (las rentas se ajustan con la movilidad). | Cuenta propia, sobre datos oficiales | CSV |
 | 22 | Por lo tanto, **una lectura posible** (no escrita en ninguna norma leída): renta de una categoría vieja a la fecha de solicitud = MOPRE de la categoría × (renta I vigente ÷ 5). | ⚠️ inferencia: confirmar con un caso de ANSES | — |
 | 23 | **Prueba con CD-004** ([dato privado], 13 meses de autónomo de [dato privado], "Haber Autónomos" de ANSES [dato privado]): la renta I de ARCA desde el 15/07/2025 es 173.616,39; × 0,78 (categoría A) = 135.420,78. Difiere en $ 5,09 (0,004 %). **No cierra al centavo.** Además esos meses son anteriores a 1994 (categorías de la Ley 18.038, punto 16), así que no se sabe qué categoría tenía. Sirve como indicio de que ANSES usa valores del orden de la categoría mínima a la fecha de solicitud, no como prueba. | ⚠️ | `docs/conocimiento/casos-dorados.md` (CD-004) y PDF de ARCA 07/2025 |
 
@@ -73,7 +74,9 @@ Fuentes: [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_19
 | Para el haber, categorías viejas | Equivalencia en MOPRE | Res. SSS 27/2007, art. 1 (en el CSV) | ✅ |
 | Desde 03/2007 | Categorías I a V, en MOPRE | Decreto 1866/2006, Anexo I (en el CSV) | ✅ |
 | Desde 03/2015 | Rentas I a V y aportes en pesos, por mes | PDFs de ARCA (4 meses transcriptos en el CSV) | ⚠️ publicación oficial sin resolución citada |
-| 03/2007 – 02/2015 | Rentas en pesos | No se encontró en ARCA (la lista de años empieza en 2015) | ❓ |
+| 03/2007 – 02/2009 | Rentas en pesos | Anexo III original de la RG AFIP 2217/2007 (B.O. 23/02/2007): no está en texto en InfoLEG ni en argentina.gob.ar y el PDF de la biblioteca de ARCA no abrió. Solo la I ($ 400) está confirmada, por la RG AFIP 2249/2007, art. 1 inc. b) | ⚠️ II a V vacías en el CSV |
+| 03/2009 – 02/2014 | Rentas I a V en pesos, por semestre | RG AFIP 2585/2009, 2673/2009, 2800/2010, 2922/2010, 3063/2011, 3189/2011, 3305/2012, 3389/2012, 3453/2013 y 3534/2013, art. 1 de cada una (todas en el CSV, relevadas el 14/12/2026). Son las diez versiones del Anexo III de la RG 2217 que lista la biblioteca de ARCA | ✅ |
+| 03/2014 – 02/2015 | Rentas en pesos | No se encontró norma: después de la RG 3534/2013 ninguna RG sustituyó el Anexo III (la RG 3721/2015 lo eliminó) y ARCA publica PDF por año recién desde 2015. Solo fuentes privadas | ❓ vacías en el CSV |
 
 **¿Hay una tabla oficial descargable?** No como CSV o Excel. Lo más cercano es un **PDF por mes de ARCA**, con texto seleccionable, nombre predecible (`Valores-autonomos-desde-<mes>-<año>.pdf`) y sin login. Se podría cargar como los valores de ANSES (ADR 0024), con doble control: los cocientes del punto 21 sirven de verificación automática.
 
@@ -148,7 +151,7 @@ Fuentes: [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_19
 
 **Tablas (con fuente por fila, como el CSV de esta carpeta)**
 - Equivalencias en MOPRE: categorías I a V (Decreto 1866/2006) y A a J (Res. SSS 27/2007). Ya transcriptas. ✅
-- Rentas I a V en pesos por mes desde 2015 (PDF de ARCA), con controles automáticos de cocientes (punto 21). Falta 03/2007 a 02/2015 y las equivalencias anteriores a 1994.
+- Rentas I a V en pesos por mes desde 2015 (PDF de ARCA), con controles automáticos de cocientes (punto 21). De 03/2009 a 02/2014 ya están con su RG (punto 21 bis). Faltan II a V de 03/2007 a 02/2009, todo 2014 y las equivalencias anteriores a 1994.
 - Para Makler: rentas históricas de cada categoría **en cada mes** desde 1994 (y antes, si hay casos) y el **haber mínimo** histórico mes a mes. Desde 07/2024 el haber mínimo ya está (R010); 2009-2024 se puede armar con la movilidad del repo; antes de 2009 no está relevado.
 
 **Reglas que sí tienen norma (candidatas a ficha)**
@@ -170,5 +173,5 @@ Fuentes: [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_19
 - Texto oficial de "Makler" (CSJN, 20/05/2003) y de "Failembogen" (CFSS, Sala II, 11/03/2009).
 - RG AFIP 1624/04, Anexo I (valores a junio de 1994), y Decreto 1361/80 (equivalencias anteriores).
 - Norma que fija la proporción MOPRE/haber mínimo después de la Ley 26.417 (art. 13), si existe para autónomos.
-- Montos en pesos de 03/1994 a 02/2015 (ajustes por AMPO del Decreto 701/97 y resoluciones de 2007 a 2014).
+- Montos en pesos de 03/1994 a 02/2007 (ajustes por AMPO del Decreto 701/97), el Anexo III original de la RG AFIP 2217/2007 (categorías II a V de 03/2007 a 02/2009) y los valores de 03/2014 y 09/2014 (sin norma encontrada). Lo de 03/2009 a 02/2014 quedó relevado el 14/12/2026.
 - Formato de la sección de autónomos en la historia laboral y en el SICAM.

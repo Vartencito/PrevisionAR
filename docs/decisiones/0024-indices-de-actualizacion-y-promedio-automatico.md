@@ -25,7 +25,8 @@
    - Un flujo programado del repositorio (GitHub Actions, semanal) busca disposiciones y resoluciones nuevas y, si hay,
      abre un PR con las filas nuevas. El PR pasa por los controles del CI y la revisión delegada, y sale una versión
      de parche que la actualización automática (ADR 0015) reparte.
-   - **Interruptor:** una variable del repositorio que el responsable prende o apaga. El abogado ya tiene el suyo:
+   - **Interruptor:** una variable del repositorio que el responsable prende o apaga. Desde el 14/12/2026 está
+     prendido por defecto (decisión del responsable): se apaga creando `CARGA_AUTOMATICA_DE_VALORES` = `no`. El abogado ya tiene el suyo:
      "Actualizaciones automáticas" en Configuración.
    - **Fuente de los números:** la página de Jorge Vega que usa un previsionalista consultado
      (`jorgevega.com.ar`, con los valores como texto) sirve para **tomar** los números rápido. Cada número se

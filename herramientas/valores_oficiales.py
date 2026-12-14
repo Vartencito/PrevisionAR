@@ -1,7 +1,7 @@
 """Carga automática de valores oficiales nuevos (ADR 0024, decisión 3 y PR 8).
 
-Lo corre el flujo programado .github/workflows/valores-oficiales.yml (solo si el responsable prendió el interruptor,
-la variable del repositorio CARGA_AUTOMATICA_DE_VALORES = "si"). También se puede correr a mano:
+Lo corre el flujo programado .github/workflows/valores-oficiales.yml (encendido por defecto; se apaga con la
+variable del repositorio CARGA_AUTOMATICA_DE_VALORES = "no"). También se puede correr a mano:
 
     python herramientas/valores_oficiales.py              # solo informa
     python herramientas/valores_oficiales.py --escribir   # agrega las filas nuevas al CSV
@@ -15,9 +15,12 @@ Qué hace:
 2. Índices de actualización (R011): si aparece en el Boletín una disposición de la Subsecretaría de Seguridad Social
    que el CSV no tiene, lo informa para que se transcriba el anexo (rutina trimestral del ADR 0024): los índices vienen
    en un PDF y se carga lo impreso, no la capa de texto.
+3. Salario mínimo (docs/conocimiento/series-para-reajuste/smvm.csv, #146): si aparece una resolución del Consejo del
+   Salario Mínimo que el CSV no nombra, lo informa para transcribirla (trae su propio cronograma de meses).
 
 Regla 1 de CLAUDE.md: los números salen solo del Boletín Oficial; nada se supone. Sin dependencias externas.
-Salida: un JSON con "filas_nuevas", "problemas" (frenan la carga), "disposiciones_nuevas" y "avisos" (fallas de red).
+Salida: un JSON con "filas_nuevas", "problemas" (frenan la carga), "disposiciones_nuevas", "smvm_nuevas" y "avisos"
+(fallas de red).
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 CSV_VALORES = RAIZ / "src" / "PrevisionAR.Web" / "ValoresOficiales" / "valores-mensuales.csv"
 CSV_DISPOSICIONES = RAIZ / "src" / "PrevisionAR.Web" / "ValoresOficiales" / "disposiciones-de-indices.csv"
+CSV_SMVM = RAIZ / "docs" / "conocimiento" / "series-para-reajuste" / "smvm.csv"
 BOLETIN = "https://www.boletinoficial.gob.ar"
 AGENTE = "PrevisionAR-valores-oficiales/1.0"
 MARGEN_DE_REDONDEO = Decimal("0.02")
@@ -238,6 +242,18 @@ def disposicion_del_titulo(titulo: str) -> str | None:
     return f"Disp. SSSS {m.group(1)}" if m else None
 
 
+def resolucion_del_smvm(titulo: str) -> str | None:
+    """'Res. CNEPySMVM 9/2025' si el título es una resolución del Consejo del Salario Mínimo (smvm.csv, #146)."""
+    t = _sin_acentos(titulo)
+    m = re.search(r"SALARIO MINIMO,? VITAL Y MOVIL\s*RESOLUCION\s+(\d+(?:-E)?/\d{4})", t)
+    return f"Res. CNEPySMVM {m.group(1)}" if m else None
+
+
+def resoluciones_del_smvm_cargadas(filas: list[dict[str, str]]) -> set[str]:
+    """Todas las resoluciones que nombra la columna norma del CSV (también las que rectifican a otra)."""
+    return {f"Res. CNEPySMVM {n}" for fila in filas for n in re.findall(r"CNEPySMVM\s+(\d+(?:-E)?/\d{4})", fila["norma"])}
+
+
 def es_disposicion_de_indices(texto: str) -> bool:
     """La Subsecretaría también publica otras disposiciones (por ejemplo, tarifas de convenios): solo cuentan las que
     disponen el índice para la actualización de las remuneraciones."""
@@ -293,11 +309,13 @@ def buscar(hoy: dt.date, dias_hacia_atras: int) -> dict:
     (cada una se controla sola); un problema deja de cargar meses pero se sigue buscando disposiciones de índices."""
     valores = leer_csv(CSV_VALORES)
     disposiciones = {d["norma"] for d in leer_csv(CSV_DISPOSICIONES)}
+    smvm_cargadas = resoluciones_del_smvm_cargadas(leer_csv(CSV_SMVM))
     anterior = valores[-1]
     buscado = mes_siguiente(anterior["mes"])
     filas_nuevas: list[ValoresLeidos] = []
     problemas: list[str] = []
     disposiciones_nuevas: list[dict[str, str]] = []
+    smvm_nuevas: list[dict[str, str]] = []
     avisos: list[str] = []  # fallas de red de un día o un aviso: no frenan lo que sí se leyó bien
     vistos: set[str] = set()
     dias_leidos = 0
@@ -328,6 +346,11 @@ def buscar(hoy: dt.date, dias_hacia_atras: int) -> dict:
                 if disposicion not in disposiciones and (texto := leer_aviso(link)) and es_disposicion_de_indices(texto):
                     disposiciones_nuevas.append({"norma": disposicion, "fuente": link, "fecha": f"{dia:%d/%m/%Y}"})
                 continue
+            if resolucion := resolucion_del_smvm(titulo):
+                # Solo se avisa: cada resolución trae su cronograma y se transcribe a mano (README de la serie).
+                if resolucion not in smvm_cargadas | {r["norma"] for r in smvm_nuevas}:
+                    smvm_nuevas.append({"norma": resolucion, "fuente": link, "fecha": f"{dia:%d/%m/%Y}"})
+                continue
             if not cargando or "ADMINISTRACION NACIONAL DE LA SEGURIDAD SOCIAL" not in _sin_acentos(titulo):
                 continue
             texto = leer_aviso(link)
@@ -349,7 +372,7 @@ def buscar(hoy: dt.date, dias_hacia_atras: int) -> dict:
         problemas.append(
             f"Ya empezó {buscado[5:]}/{buscado[:4]} y no apareció la resolución de ANSES con sus valores "
             "(o cambió su redacción y el programa no la reconoce). Buscarla y cargarla a mano.")
-    return _salida(filas_nuevas, problemas, disposiciones_nuevas, avisos)
+    return _salida(filas_nuevas, problemas, disposiciones_nuevas, smvm_nuevas, avisos)
 
 
 def _ya_deberia_estar(mes: str, hoy: dt.date) -> bool:
@@ -357,12 +380,14 @@ def _ya_deberia_estar(mes: str, hoy: dt.date) -> bool:
     return hoy >= dt.date(anio, numero_de_mes, DIA_DEL_MES_PARA_AVISAR_FALTANTE)
 
 
-def _salida(filas: list[ValoresLeidos], problemas: list[str], disposiciones: list[dict[str, str]], avisos: list[str]) -> dict:
+def _salida(filas: list[ValoresLeidos], problemas: list[str], disposiciones: list[dict[str, str]],
+            smvm: list[dict[str, str]], avisos: list[str]) -> dict:
     return {
         "avisos": avisos,
         "filas_nuevas": [{k: str(v) for k, v in asdict(f).items()} for f in filas],
         "problemas": problemas,
         "disposiciones_nuevas": disposiciones,
+        "smvm_nuevas": smvm,
     }
 
 
