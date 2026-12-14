@@ -1,6 +1,6 @@
 # R004 — Moratorias previsionales (regularización de aportes faltantes)
 
-- **Estado:** Investigación (borrador)
+- **Estado:** Pausada (borrador de investigación). Moratorias quedan fuera del alcance (12/12/2026); se pausa el 14/12/2026 para liberar un lugar de "Investigación" (#162).
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R001 (cómputo de servicios) y R002 (requisitos de la PBU)
 - **Alcance:** fuera del MVP (CLAUDE.md lista moratorias como fuera del MVP). Esta ficha solo junta la normativa para decidir más adelante.

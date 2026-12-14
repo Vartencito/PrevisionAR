@@ -18,15 +18,14 @@ norma encontrada. Lo que sale de fuentes secundarias está marcado en cada archi
 | [pbu-minimos-movilidad-y-topes.md](pbu-minimos-movilidad-y-topes.md) | PBU reajustada ("Marinati"), piso del 82 % del SMVM, "Sánchez", "Badaro", movilidad 2020-2024 ("Galleta") y topes |
 | [indices-y-jurisprudencia.md](indices-y-jurisprudencia.md) | "Elliff", "Blanco", RIPTE, índice oficial R011 por tramos, series del INDEC que harían falta |
 | [funciones-de-un-reajuste-completo.md](funciones-de-un-reajuste-completo.md) | Qué módulos ofrecen los programas de liquidación, pensión derivada, régimen 18.037, ejecución de sentencia, honorarios, y tabla función → ¿la tiene hoy? |
-| [bonos-previsionales.csv](bonos-previsionales.csv) | Bonos por decreto con su norma (parcial: faltan 2020-2025) |
-| [rentas-de-referencia-autonomos.csv](rentas-de-referencia-autonomos.csv) | Rentas de referencia de autónomos por categoría, con norma o publicación de ARCA por fila |
-| [smvm-2018-2024.csv](smvm-2018-2024.csv) | Salario mínimo vital y móvil de 01/2018 a 01/2024, con su resolución por fila; los 73 meses coinciden con la serie 57.1_SMVMM_0_M_34 de datos.gob.ar (12/12/2026). 09/2021 a validar (REA-45) |
-| [smvm-2024-2026.csv](smvm-2024-2026.csv) | Salario mínimo vital y móvil de 02/2024 a 04/2027, con su resolución por fila |
+| [bonos-previsionales.csv](bonos-previsionales.csv) | Bonos, subsidios, refuerzos y ayudas por decreto, una fila por mes de pago, de 12/2019 a 12/2025 completo (relevado el 14/12/2026, #148) y algunos meses de 2026 (faltan 03 a 08, 10 y 11 de 2026). Cada fila con decreto, artículo del tope, artículo de "no computable", fecha de B.O. y link oficial |
+| [rentas-de-referencia-autonomos.csv](rentas-de-referencia-autonomos.csv) | Rentas de referencia de autónomos por categoría, con norma o publicación de ARCA por fila. De 03/2009 a 02/2014, las RG de AFIP que sustituyeron el Anexo III de la RG 2217/2007 (#148). Vacíos con nota: II a V de 03/2007 a 02/2009 y todo 2014 (sin fuente oficial encontrada) |
+| [../series-para-reajuste/smvm.csv](../series-para-reajuste/smvm.csv) | Salario mínimo vital y móvil de 01/2018 a 04/2027, con su resolución por fila (se unieron las dos transcripciones el 14/12/2026, #146). 09/2021 a validar (REA-45) |
 | [ampo-mopre-pbu.csv](ampo-mopre-pbu.csv) | AMPO, MOPRE y PBU desde 1994: normas identificadas, solo 3 importes verificados |
 
 Los CSV de esta carpeta son **material de trabajo**: todavía no los carga el programa. Cuando una ficha los necesite, se
-pasan a `series-para-reajuste/` (o a `ValoresOficiales/`) con el doble control del ADR 0024 y un mismo formato (hoy
-algunos usan `;` y otros `,`).
+pasan a `series-para-reajuste/` (o a `ValoresOficiales/`) con el doble control del ADR 0024. Todos usan `;` como
+separador y punto como separador decimal (unificado el 14/12/2026, #148). Ningún código ni test los lee hoy.
 
 Las preguntas que salieron de acá ya están en `../preguntas-previsionalista.md`: **REA-19 a REA-44** (y se actualizaron
 REA-3 "Marinati" y REA-11 aguinaldo, que ya tienen fuente). Una corrección quedó en `../fuentes-para-reajuste.md`, §8:
@@ -63,7 +62,8 @@ hoja de reunión; las fichas nuevas se escriben de a una a medida que el abogado
 - Serie del SMVM completa desde 01/2018, con resolución por fila y carga automática (ADR 0024).
 - Valores mensuales de ANSES antes de 07/2024 (haber mínimo y máximo, PBU, bases): la ficha R010 ya lo prevé en
   "Vigencia". Los usan el tope de la PC, el piso del 82 % y Makler.
-- Rentas de referencia de autónomos 03/2007-02/2015 y bonos 2020-2025, completando los CSV de acá.
+- Rentas de referencia de autónomos 03/2007-02/2015 y bonos 2020-2025, completando los CSV de acá. Hecho el
+  14/12/2026 (#148), salvo los vacíos con nota del CSV de rentas (II a V de 03/2007 a 02/2009 y 2014).
 
 **Bloque 1. Completar el retroactivo** (fichas nuevas, una por vez)
 - Aguinaldo del percibido, del reclamado y de la diferencia, con sus intereses (art. 31, Ley 24.241).
@@ -86,8 +86,11 @@ hoja de reunión; las fichas nuevas se escriben de a una a medida que el abogado
 - Pensión derivada (art. 98, Ley 24.241): el reajuste del causante pasa a la pensión.
 - Honorarios en UMA (Ley 27.423), si los abogados lo piden.
 
-**Fuera por ahora, salvo decisión del responsable:** beneficios de la Ley 18.037/18.038, regímenes especiales y
-moratorias (alcance del 12/12/2026).
+- **Beneficios de la Ley 18.037/18.038** (jubilaciones y pensiones anteriores al SIPA): **entran en el alcance**
+  (decisión del responsable, 14/12/2026, #162). Necesitan ficha propia, series viejas de movilidad e índices y los
+  casos de los abogados (REA-44).
+
+**Fuera por ahora, salvo decisión del responsable:** regímenes especiales y moratorias (alcance del 12/12/2026).
 
 Varios pasos cumplen disparadores de arquitectura (datos nuevos en el archivo de caso, combinar reglas): pasan por el
 agente `arquitecto-de-software` antes de programarse.

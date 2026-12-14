@@ -164,3 +164,9 @@ Son afirmaciones de un abogado, sin norma citada: sirven para preguntar e invest
   haber inicial reajustado.
 - **Piso del 82 % del SMVM:** art. 125 bis de la Ley 24.241, desde 01/2018. No se encontró un fallo que lo use en un
   reajuste.
+  - Ampliado el 14/12/2026 en la ficha R020.
+  - La Res. SSS 25-E/2017, art. 2, lo extiende a regímenes anteriores, diferenciales, invalidez, ex cajas y pensiones
+    derivadas. La Res. SSS 3/2018 lo extiende a los veteranos de Malvinas.
+  - El anexo de la Res. 25-E (fuera de la movilidad y absorbible, zona austral, aporte al INSSJP) solo se leyó en una
+    transcripción privada.
+  - Desde 07/2024 el haber mínimo de ANSES supera el 82 % del SMVM: el piso solo pesaría en meses anteriores.
