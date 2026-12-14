@@ -118,7 +118,10 @@ public sealed class ActualizadorTests : IDisposable
         Assert.True(actualizador.InstalarAhora());
         actualizador.AlCerrar();
 
-        Assert.Contains("/ABRIRALTERMINAR", Assert.Single(_lanzados).Argumentos);
+        var argumentos = Assert.Single(_lanzados).Argumentos;
+        Assert.Contains("/ABRIRALTERMINAR", argumentos);
+        Assert.Contains("/SILENT", argumentos);
+        Assert.DoesNotContain("/VERYSILENT", argumentos);
     }
 
     [Fact]
@@ -129,22 +132,39 @@ public sealed class ActualizadorTests : IDisposable
     }
 
     [Fact]
-    public async Task InstalarPendienteAlArrancar_PendienteMasNuevo_LoLanzaYSoloReintentaUnaVez()
+    public async Task InstalarPendienteAlArrancar_PendienteMasNuevo_LoLanzaConProgresoYReintentaHastaDosVeces()
     {
         await Crear(HuellaDe(Contenido)).Comprobar(CancellationToken.None);
 
         var primero = Crear(HuellaDe(Contenido)).InstalarPendienteAlArrancar();
         var segundo = Crear(HuellaDe(Contenido)).InstalarPendienteAlArrancar();
+        var tercero = Crear(HuellaDe(Contenido)).InstalarPendienteAlArrancar();
 
         Assert.Equal(new VersionPublicada(0, 5, 0), primero);
-        Assert.Null(segundo);
-        Assert.Contains("/ABRIRALTERMINAR", Assert.Single(_lanzados).Argumentos);
+        Assert.Equal(new VersionPublicada(0, 5, 0), segundo);
+        Assert.Null(tercero);
+        Assert.Equal(Actualizador.IntentosAntesDeOmitir, _lanzados.Count);
+        Assert.All(_lanzados, l => Assert.Contains("/ABRIRALTERMINAR", l.Argumentos));
+        Assert.All(_lanzados, l => Assert.Contains("/SILENT", l.Argumentos));
         Assert.False(File.Exists(Path.Combine(CarpetaDeActualizacion, Instalador)));
 
         // Esa versión queda omitida: no se vuelve a descargar.
         var otro = Crear(HuellaDe(Contenido));
         await otro.Comprobar(CancellationToken.None);
         Assert.IsType<EstadoDeLaActualizacion.SinNovedades>(otro.Estado);
+    }
+
+    [Fact]
+    public async Task InstalarPendienteAlArrancar_MarcaVaciaDeUnaVersionAnterior_CuentaComoUnIntento()
+    {
+        await Crear(HuellaDe(Contenido)).Comprobar(CancellationToken.None);
+        File.WriteAllText(Path.Combine(CarpetaDeActualizacion, Instalador + ".intento"), "");
+
+        var segundo = Crear(HuellaDe(Contenido)).InstalarPendienteAlArrancar();
+        var tercero = Crear(HuellaDe(Contenido)).InstalarPendienteAlArrancar();
+
+        Assert.NotNull(segundo);
+        Assert.Null(tercero);
     }
 
     [Fact]

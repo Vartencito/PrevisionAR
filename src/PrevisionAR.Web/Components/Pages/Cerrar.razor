@@ -1,0 +1,56 @@
+@page "/cerrar"
+@using PrevisionAR.Web.Actualizaciones
+@inject IHostApplicationLifetime Vida
+@inject Actualizador Actualizador
+
+<PageTitle>Previsión AR — Cerrar</PageTitle>
+
+@* ADR 0028, decisión 8: sin la ventana negra, el programa se cierra desde acá (o solo, a los 10 minutos sin pestañas). *@
+<h1>Cerrar Previsión AR</h1>
+
+@if (_cerrado)
+{
+    <p role="status">
+        Previsión AR se cerró. Puede cerrar esta pestaña del navegador.
+        Para volver a usarlo, ábralo desde el acceso directo.
+    </p>
+    @if (_versionAInstalar is not null)
+    {
+        <p class="nota">Se está instalando la versión @_versionAInstalar en segundo plano.</p>
+    }
+}
+else
+{
+    <section>
+        <p>
+            ¿Cerrar el programa? Lo que no guardó en <a href="casos">Mis casos</a> se pierde.
+        </p>
+        <p class="nota">
+            Si cierra solo el navegador, el programa se cierra solo a los @ControlDeCierreMinutos minutos.
+            @if (Actualizador.Estado is EstadoDeLaActualizacion.Pendiente pendiente)
+            {
+                <span>Al cerrar se instala la versión nueva (@pendiente.Version.Etiqueta).</span>
+            }
+        </p>
+        <button type="button" class="principal" @onclick="CerrarAsync">Cerrar Previsión AR</button>
+        <a href="">Seguir usándolo</a>
+    </section>
+}
+
+@code {
+    private const int ControlDeCierreMinutos = PrevisionAR.Web.Inicio.ControlDeCierre.ControlesPorDefecto;
+
+    private bool _cerrado;
+    private string? _versionAInstalar;
+
+    private async Task CerrarAsync()
+    {
+        _versionAInstalar = Actualizador.Estado is EstadoDeLaActualizacion.Pendiente pendiente ? pendiente.Version.Etiqueta : null;
+        _cerrado = true;
+        StateHasChanged();
+
+        // Un instante para que el mensaje llegue al navegador antes de cortar la conexión.
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        Vida.StopApplication();
+    }
+}

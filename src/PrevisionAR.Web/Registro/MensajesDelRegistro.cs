@@ -17,6 +17,13 @@ public static partial class MensajesDelRegistro
     [LoggerMessage(2, LogLevel.Information, "Cierre del programa.")]
     public static partial void Cierre(this ILogger registro);
 
+    // Inicio y cierre sin la ventana negra (ADR 0028).
+    [LoggerMessage(7, LogLevel.Information, "Cierre automático: {Controles} minutos sin ninguna pestaña abierta.")]
+    public static partial void CierreSinPestanas(this ILogger registro, int controles);
+
+    [LoggerMessage(8, LogLevel.Warning, "No se pudo iniciar: {Motivo}")]
+    public static partial void NoSePudoIniciar(this ILogger registro, string motivo);
+
     // Valores oficiales (ADR 0023): versión de los datos del programa o el problema del archivo, sin datos de casos.
     [LoggerMessage(3, LogLevel.Information, "Valores oficiales cargados: {Version}.")]
     public static partial void ValoresOficialesListos(this ILogger registro, string version);

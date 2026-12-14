@@ -57,6 +57,21 @@ jobs:
           --runtime win-x64 --self-contained true -p:PublishSingleFile=true
           --output ./publicar/PrevisionAR "-p:Version=$VERSION"
 
+      # ADR 0028: el .exe no abre la ventana negra (subsistema de ventanas = 2) y la pantalla tiene sus botones
+      # (_framework/blazor.web.js publicado). Con OutputType=WinExe se perdía lo segundo.
+      - name: Controlar el programa sin consola
+        run: |
+          python3 - <<'PY'
+          import json, struct
+          exe = open('publicar/PrevisionAR/PrevisionAR.Web.exe', 'rb').read()
+          pe = struct.unpack_from('<I', exe, 0x3c)[0]
+          subsistema = struct.unpack_from('<H', exe, pe + 24 + 68)[0]
+          assert subsistema == 2, f'El programa abriría la ventana negra (subsistema {subsistema})'
+          rutas = {e['Route'] for e in json.load(open('publicar/PrevisionAR/PrevisionAR.Web.staticwebassets.endpoints.json'))['Endpoints']}
+          assert '_framework/blazor.web.js' in rutas, 'Falta _framework/blazor.web.js: la pantalla quedaría sin botones'
+          print('Sin consola y con blazor.web.js.')
+          PY
+
       - name: Comprimir
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -152,6 +167,22 @@ jobs:
           if (-not (Esperar-Respuesta)) { throw 'La actualización no volvió a abrir el programa' }
           if ((Get-Content $preferencias -Raw) -ne '{"actualizacionesAutomaticas": false}') { throw 'La actualización silenciosa cambió la preferencia del abogado' }
           if (-not (Test-Path $base)) { throw 'La actualización borró los casos' }
+
+          # Lo que falló el 14/12/2026 (ADR 0028): el programa lanza el instalador al arrancar y el abogado, que no ve
+          # nada, vuelve a hacer doble clic un segundo después. El instalador tiene que esperar, no fallar, y al final
+          # tiene que quedar una sola copia del programa respondiendo.
+          Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $carrera = Start-Process $instalador -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER','/CLOSEAPPLICATIONS','/ABRIRALTERMINAR' -PassThru
+          $null = $carrera.Handle
+          Start-Sleep -Seconds 1
+          Start-Process "$programa\PrevisionAR.Web.exe" -ArgumentList '--AbrirNavegador=false' | Out-Null
+          if (-not $carrera.WaitForExit(300000)) { throw 'La instalación con una segunda copia abierta no terminó en 5 minutos' }
+          if ($carrera.ExitCode -ne 0) { throw "La instalación con una segunda copia abierta terminó con el código $($carrera.ExitCode)" }
+          if (-not (Esperar-Respuesta)) { throw 'Después de la instalación con una segunda copia, el programa no respondió' }
+          Start-Sleep -Seconds 10
+          $copias = @(Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue).Count
+          if ($copias -ne 1) { throw "Después de la instalación quedaron $copias copias del programa (se esperaba una)" }
           Get-Process -Name 'PrevisionAR.Web' -ErrorAction SilentlyContinue | Stop-Process -Force
 
           Start-Sleep -Seconds 2

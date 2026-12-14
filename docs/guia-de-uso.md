@@ -85,7 +85,7 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 ### Desinstalar
 
-1. Antes, descargue una copia de seguridad desde "Mis casos" y **cierre la ventana negra** del programa.
+1. Antes, descargue una copia de seguridad desde "Mis casos" y cierre el programa con **Cerrar Previsión AR** (arriba a la derecha).
 2. Configuración de Windows → Aplicaciones → "Previsión AR" → Desinstalar.
 3. Al final pregunta si también borra los casos guardados en esta PC. La respuesta por defecto es **No**: si elige No, al volver a instalar los encuentra como estaban.
 
@@ -93,9 +93,9 @@ Es una **herramienta de apoyo**: no reemplaza su criterio profesional ni la reso
 
 1. Busque **Previsión AR** en el menú Inicio o use el acceso directo del escritorio. Con el .zip, haga doble clic en **PrevisionAR.Web.exe**.
 2. La primera vez, Windows puede volver a mostrar "Windows protegió su PC": **Más información** → **Ejecutar de todas formas**.
-3. Se abre una **ventana negra**: es el programa funcionando, **no la cierre** mientras lo usa. También se abre el navegador con la pantalla de Previsión AR.
-4. Si el navegador no se abre solo, escriba en el navegador `http://127.0.0.1:5064`.
-5. **Para salir, cierre la ventana negra.** Cerrar solo la pestaña del navegador deja el programa abierto.
+3. Se abre el navegador con la pantalla de Previsión AR. El programa trabaja en segundo plano: no hay otra ventana.
+4. Si el navegador no se abre solo, escriba en el navegador `http://127.0.0.1:5064`. Si lo vuelve a abrir mientras ya está abierto, solo se abre otra pestaña con el mismo programa.
+5. **Para salir, toque "Cerrar Previsión AR"** (arriba a la derecha) y confirme. Si cierra solo el navegador, el programa se cierra solo **a los 10 minutos** sin ninguna pestaña abierta. Lo que no guardó en "Mis casos" se pierde al cerrar.
 
 **El menú de arriba** está en todas las pantallas:
 
@@ -512,7 +512,7 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 
 1. Al abrir el programa, unos segundos después, consulta si hay una versión nueva.
 2. Si la hay, la descarga y comprueba su huella. Arriba de todas las pantallas aparece **"Hay una versión nueva… Se instalará cuando cierre el programa"**.
-3. Al cerrar el programa (la ventana negra), se instala sola. La próxima vez que lo abra ya está actualizado, con sus casos intactos.
+3. Al cerrar el programa (con **Cerrar Previsión AR**, o solo a los 10 minutos de cerrar el navegador), se instala sola. Si en ese momento lo vuelve a abrir, espera a que termine la instalación y abre la versión nueva. La próxima vez que lo abra ya está actualizado, con sus casos intactos.
 4. Desde el aviso: **Qué cambió** abre la página de esa versión. **Instalar ahora** pide confirmación (**Instalar ahora** o **Cancelar**); al confirmar, cierra el programa, instala y lo vuelve a abrir en menos de un minuto: **guarde sus casos antes**.
 
 Si desactiva la casilla, se borra lo que se hubiera descargado y no se instala nada. La versión .zip no busca versiones nuevas.
@@ -540,10 +540,10 @@ Si en su versión no aparecen el campo **Su correo para responderle** ni el bot�
 | Qué pasa | Qué hacer |
 |---|---|
 | "Windows protegió su PC" | **Más información** → **Ejecutar de todas formas** (el programa no tiene firma comercial) |
-| "No se pudo iniciar Previsión AR: el programa ya está abierto o el puerto 5064 está en uso." | Ya hay una ventana negra abierta: use esa, o ciérrela y vuelva a abrir el programa |
+| "No se pudo iniciar Previsión AR: otro programa está usando el puerto 5064" | Otro programa de la PC ocupa esa dirección: ciérrelo o reinicie la PC y vuelva a abrir Previsión AR |
 | El navegador no se abre solo | Escriba `http://127.0.0.1:5064` en el navegador |
 | La pantalla se ve sin formato (versión .zip) | Extraiga el .zip completo antes de abrir el programa |
-| "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró la ventana negra o se cortó el programa: vuelva a abrir Previsión AR y recargue la página |
+| "Reconectando con el programa…" o "No se pudo reconectar" | Se cerró el programa (con el botón, o solo tras 10 minutos sin pestañas abiertas): vuelva a abrir Previsión AR y recargue la página |
 | "Mis casos" muestra un error de la base | La base puede ser de una versión más nueva del programa (instale la última) o estar dañada: restaure una copia de seguridad (sección 11) |
 | "Falta el idioma español" o el lector de Windows no está listo | Configuración de Windows → Hora e idioma → Idioma → agregar Español; después reinicie el programa |
 | El promedio del PRPA queda unos centavos arriba del de ANSES | Puede ser el tope de la base imponible: es una diferencia conocida que estamos consultando con abogados (pregunta R009-6). Revise el mes por mes |
