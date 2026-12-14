@@ -38,7 +38,7 @@ git push origin v0.2.0
 
 1. En la release v0.2.0, descargar `PrevisionAR-v0.2.0-instalador-windows.exe` y abrirlo. Si aparece "Windows protegió su PC", tocar **Más información** y después **Ejecutar de todas formas**.
 2. Seguir los pasos: no pide administrador. Dejar marcadas las actualizaciones automáticas.
-3. Abrir el programa. Se abren una ventana negra (no cerrarla) y el navegador. Si el navegador no se abre: `http://127.0.0.1:5064`.
+3. Abrir el programa. Se abre el navegador (desde la v0.6.2 no hay ventana negra; se cierra con "Cerrar Previsión AR"). Si el navegador no se abre: `http://127.0.0.1:5064`.
 4. En **Configuración**, la versión tiene que ser 0.2.0.
 
 ## 3. Instalar el asistente de IA (opcional)

@@ -19,8 +19,20 @@ public sealed class Actualizador : BackgroundService
 
     public const string NombreDelRegistro = "instalacion.log";
 
-    /// <summary>Si existe junto al instalador, el arranque ya intentó instalarlo una vez y falló: no se reintenta más.</summary>
+    /// <summary>
+    /// Marca que deja una copia del programa abierta mientras se instala una versión nueva (ADR 0028, decisión 2): el
+    /// instalador la ve al terminar y abre la versión nueva. Tiene que coincidir con instalador/PrevisionAR.iss.
+    /// </summary>
+    public const string MarcaParaReabrir = "reabrir";
+
+    /// <summary>
+    /// Junto al instalador, cuántas veces el arranque intentó instalarlo sin éxito. Al llegar a
+    /// <see cref="IntentosAntesDeOmitir"/> se deja de intentar con esa versión (ADR 0028, decisión 9: un "archivo en
+    /// uso" es pasajero, así que una sola falla no alcanza para omitirla).
+    /// </summary>
     private const string MarcaDeIntento = ".intento";
+
+    public const int IntentosAntesDeOmitir = 2;
 
     /// <summary>Versión que falló dos veces al instalarse: se deja de intentar con ella hasta que haya una más nueva.</summary>
     private const string PrefijoOmitir = "omitir-";
@@ -71,16 +83,38 @@ public sealed class Actualizador : BackgroundService
     /// <summary>Avisa a las pantallas que cambió <see cref="Estado"/>.</summary>
     public event Action? Cambio;
 
-    /// <summary>Argumentos de la instalación silenciosa, por usuario y sin preguntas (Inno Setup).</summary>
+    /// <summary>
+    /// Argumentos de la instalación silenciosa, por usuario y sin preguntas (Inno Setup). Si después se vuelve a abrir
+    /// el programa (al arrancar o con "Instalar ahora"), con /SILENT: se ve la barra de progreso y el abogado sabe que
+    /// se está instalando (ADR 0028, decisión 5). Al cerrar, /VERYSILENT: no se ve nada.
+    /// </summary>
     public IReadOnlyList<string> ArgumentosDeInstalacion(bool abrirAlTerminar)
     {
-        List<string> argumentos = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/CLOSEAPPLICATIONS", $"/LOG={Path.Combine(_carpeta, NombreDelRegistro)}"];
+        List<string> argumentos = [abrirAlTerminar ? "/SILENT" : "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/CLOSEAPPLICATIONS", $"/LOG={Path.Combine(_carpeta, NombreDelRegistro)}"];
         if (abrirAlTerminar)
         {
             argumentos.Add("/ABRIRALTERMINAR");
         }
 
         return argumentos;
+    }
+
+    /// <summary>
+    /// Para la copia que se abre durante una instalación: deja la marca para que el instalador abra la versión nueva al
+    /// terminar. La copia sale enseguida, así no bloquea el .exe que el instalador tiene que reemplazar.
+    /// </summary>
+    public static void PedirReabrirAlTerminarLaInstalacion(string carpetaDeDatos)
+    {
+        try
+        {
+            var carpeta = Path.Combine(carpetaDeDatos, NombreDeLaCarpeta);
+            Directory.CreateDirectory(carpeta);
+            File.WriteAllText(Path.Combine(carpeta, MarcaParaReabrir), "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Sin la marca, el abogado tiene que volver a abrir el programa cuando termine la instalación.
+        }
     }
 
     /// <summary>Lanza el instalador desacoplado: sigue corriendo cuando el programa se cierra.</summary>
@@ -124,14 +158,15 @@ public sealed class Actualizador : BackgroundService
             }
 
             var (version, ruta) = pendiente.Value;
-            if (File.Exists(ruta + MarcaDeIntento))
+            var intentos = IntentosAnteriores(ruta + MarcaDeIntento);
+            if (intentos >= IntentosAntesDeOmitir)
             {
                 LimpiarSalvo(null);
                 File.WriteAllText(Path.Combine(_carpeta, PrefijoOmitir + version), "");
                 return null;
             }
 
-            File.WriteAllText(ruta + MarcaDeIntento, "");
+            File.WriteAllText(ruta + MarcaDeIntento, (intentos + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             _lanzar(ruta, ArgumentosDeInstalacion(abrirAlTerminar: true));
             return version;
         }
@@ -139,6 +174,19 @@ public sealed class Actualizador : BackgroundService
         {
             return null;
         }
+    }
+
+    // La marca vacía es de una versión anterior del programa, que la escribía sin número: cuenta como un intento.
+    private static int IntentosAnteriores(string marca)
+    {
+        if (!File.Exists(marca))
+        {
+            return 0;
+        }
+
+        return int.TryParse(File.ReadAllText(marca), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var intentos)
+            ? intentos
+            : 1;
     }
 
     /// <summary>"Instalar ahora": lanza el instalador pendiente, que vuelve a abrir el programa, y cierra este.</summary>

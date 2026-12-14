@@ -1,18 +1,24 @@
 using System.Diagnostics;
 using System.Text;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using PrevisionAR.Asistente.Proveedores;
 using PrevisionAR.Web.Actualizaciones;
 using PrevisionAR.Web.Casos;
 using PrevisionAR.Web.Components;
 using PrevisionAR.Web.Guardado;
+using PrevisionAR.Web.Inicio;
+using PrevisionAR.Web.Inicio.Windows;
 using PrevisionAR.Web.Lectura;
 using PrevisionAR.Web.Lectura.Windows;
 using PrevisionAR.Web.Registro;
 using PrevisionAR.Web.Reportes;
 using PrevisionAR.Web.ValoresOficiales;
 
-// Para que los mensajes en español de la ventana del programa muestren bien los acentos.
+#if DEBUG
+// En desarrollo (dotnet run) hay consola: que los mensajes en español muestren bien los acentos. La versión del
+// abogado no tiene consola (ADR 0028): los problemas al abrir se muestran en un cuadro de mensaje.
 Console.OutputEncoding = Encoding.UTF8;
+#endif
 
 // La carpeta de contenido es la del programa, no la carpeta desde donde se lo lanza: así encuentra
 // wwwroot aunque se abra desde un acceso directo con otra carpeta de inicio.
@@ -36,6 +42,19 @@ if (esVersionDelAbogado)
     // Solo acepta pedidos dirigidos a esta PC por nombre: evita que una página web maliciosa
     // haga apuntar su dominio a 127.0.0.1 y lea la aplicación ("DNS rebinding").
     builder.Configuration["AllowedHosts"] = "127.0.0.1;localhost";
+
+    // ADR 0028, decisión 2: si se está instalando una versión nueva, no arranca encima de archivos a medio reemplazar.
+    // Deja la marca para que el instalador abra la versión nueva al terminar y sale ENSEGUIDA: mientras esta copia
+    // corre, su .exe queda bloqueado y el instalador no podría reemplazarlo (lo que pasó el 14/12/2026). Nada de
+    // esperas ni cuadros de mensaje acá. La copia que abre el propio instalador viene con --ReabiertoPorElInstalador.
+    if (!builder.Configuration.GetValue("ReabiertoPorElInstalador", defaultValue: false)
+        && Mutex.TryOpenExisting(CopiaUnica.MutexDelInstalador, out var instalando))
+    {
+        instalando.Dispose();
+        Actualizador.PedirReabrirAlTerminarLaInstalacion(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), CarpetaDeDatos.NombreDeLaCarpeta));
+        return;
+    }
 }
 
 builder.Services.AddRazorComponents()
@@ -45,6 +64,20 @@ builder.Services.AddRazorComponents()
     // 4 MB deja margen sobre el máximo del importador (1.000.000 de caracteres, que con acentos en UTF-8 y el JSON del
     // mensaje superan 1 MB). Es seguro subirlo: la app solo atiende a esta PC.
     .AddHubOptions(opciones => opciones.MaximumReceiveMessageSize = 4 * 1024 * 1024);
+
+// Una sola copia del programa (ADR 0015 y 0028). Si ya hay una abierta en la dirección de siempre, un segundo doble
+// clic solo abre el navegador en esa copia. Con --urls (otra dirección, por ejemplo para pruebas) puede haber dos.
+using var copiaUnica = new Mutex(initiallyOwned: false, CopiaUnica.MutexDelPrograma, out var esLaUnicaCopia);
+// Señal "ya atiende": la copia única la enciende al arrancar el servidor; una segunda copia la espera antes de abrir el
+// navegador (sin ella, el abogado vería "no se puede acceder al sitio" si la primera todavía está arrancando).
+using var yaAtiende = new EventWaitHandle(initialState: false, EventResetMode.ManualReset, CopiaUnica.SenalYaAtiende);
+if (esVersionDelAbogado && !esLaUnicaCopia && string.IsNullOrEmpty(builder.Configuration["urls"]))
+{
+    // La otra copia puede estar arrancando todavía: se espera unos segundos a que atienda antes de abrir el navegador.
+    yaAtiende.WaitOne(TimeSpan.FromSeconds(15));
+    AbrirNavegador(DireccionLocal);
+    return;
+}
 
 // Base de casos en la PC del abogado (ADR 0012). Se prepara una vez al arrancar; si no se puede usar (base de una
 // versión más nueva o ajena), la app sigue funcionando y lo avisa en "Mis casos" y al guardar.
@@ -56,14 +89,9 @@ var rutaDeLaBase = CarpetaDeDatos.RutaDeLaBase(
 if (CarpetaDeDatos.EstaDentroDe(rutaDeLaBase, AppContext.BaseDirectory))
 {
     // Ahí los casos se perderían o duplicarían al actualizar el programa (ADR 0012, decisión 4).
-    Console.WriteLine($"No se pudo iniciar Previsión AR: la carpeta de datos ({rutaDeLaBase}) está dentro de la carpeta del programa.");
-    Console.WriteLine("Elija otra carpeta con --CarpetaDeDatos o quite esa opción para usar la carpeta habitual.");
-    if (esVersionDelAbogado)
-    {
-        Console.WriteLine("Presione una tecla para cerrar.");
-        Console.ReadKey();
-    }
-
+    AvisoAlArrancar.Error(
+        $"No se pudo iniciar Previsión AR: la carpeta de datos ({rutaDeLaBase}) está dentro de la carpeta del programa.\n\n" +
+        "Elija otra carpeta con --CarpetaDeDatos o quite esa opción para usar la carpeta habitual.");
     Environment.ExitCode = 1;
     return;
 }
@@ -89,7 +117,6 @@ builder.Services.AddSingleton(baseDeCasos);
 // Actualizaciones automáticas (ADR 0015): la preferencia vive junto a la base y solo la versión instalada consulta.
 // Solo la primera copia abierta consulta, instala al arrancar e instala al cerrar: un segundo doble clic (o una copia
 // en otro puerto) no puede lanzar un instalador que cierre el programa que el abogado está usando.
-using var copiaUnica = new Mutex(initiallyOwned: false, @"Local\PrevisionAR-programa", out var esLaUnicaCopia);
 var carpetaDeDatos = Path.GetDirectoryName(rutaDeLaBase)!;
 var preferencias = new PreferenciasDelPrograma(carpetaDeDatos, builder.Environment.IsDevelopment());
 var ejecucion = new EjecucionDelPrograma(
@@ -131,6 +158,18 @@ if (esLaUnicaCopia)
     builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
 }
 
+// Sin la ventana negra (ADR 0028, decisión 8): el botón "Cerrar Previsión AR" y el cierre solo, a los 10 minutos sin
+// ninguna pestaña abierta. Los dos cierran en orden, así se instala la actualización pendiente.
+// La pestaña que tocó "Cerrar" sigue conectada: sin esto, el cierre espera 30 segundos a que se corte la conexión.
+// Guardar un caso no tarda tanto (SQLite local), y el instalador pendiente ya se lanzó al empezar el cierre.
+builder.Services.Configure<HostOptions>(opciones => opciones.ShutdownTimeout = TimeSpan.FromSeconds(5));
+builder.Services.AddSingleton<ControlDeCierre>();
+builder.Services.AddSingleton<CircuitHandler, ContadorDePestanas>();
+if (esVersionDelAbogado && esLaUnicaCopia)
+{
+    builder.Services.AddHostedService<CierreSinPestanas>();
+}
+
 // Valores mensuales de ANSES (ficha R010, ADR 0023), cargados una vez. Si el archivo tuviera un problema, el programa
 // abre igual y solo deja de sugerir valores.
 var valoresOficiales = CargaDeValoresOficiales.DelPrograma();
@@ -169,15 +208,21 @@ else
 // Si quedó descargada una versión nueva que el cierre anterior no llegó a instalar, se instala ahora y el instalador
 // vuelve a abrir el programa (ADR 0015, decisión 4). Es la única vez que el inicio espera por una actualización.
 // Solo si no hay otra copia abierta (ver arriba).
-if (esLaUnicaCopia && app.Services.GetRequiredService<Actualizador>().InstalarPendienteAlArrancar() is { } versionNueva)
+// El instalador muestra su barra de progreso y vuelve a abrir el programa (ADR 0028, decisión 5).
+if (esLaUnicaCopia && app.Services.GetRequiredService<Actualizador>().InstalarPendienteAlArrancar() is not null)
 {
-    Console.WriteLine($"Instalando la versión {versionNueva.Etiqueta}. El programa se abrirá solo en unos segundos.");
     return;
 }
 
 if (esVersionDelAbogado)
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
+
+    // La segunda copia que espera esta señal abre el navegador recién cuando el servidor atiende.
+    if (esLaUnicaCopia)
+    {
+        app.Lifetime.ApplicationStarted.Register(() => yaAtiende.Set());
+    }
 
     // Abre el navegador al arrancar, para que el abogado solo tenga que hacer doble clic en el programa.
     // Se puede desactivar con --AbrirNavegador=false (por ejemplo, para pruebas automáticas).
@@ -203,12 +248,11 @@ try
 }
 catch (IOException ex) when (esVersionDelAbogado)
 {
-    // El caso típico: el programa ya está abierto (doble clic dos veces) y el puerto está ocupado.
-    Console.WriteLine("No se pudo iniciar Previsión AR: el programa ya está abierto o el puerto 5064 está en uso.");
-    Console.WriteLine($"Si ya está abierto, use la ventana del navegador en {DireccionLocal}.");
-    Console.WriteLine($"Detalle técnico: {ex.Message}");
-    Console.WriteLine("Presione una tecla para cerrar.");
-    Console.ReadKey();
+    // Otra copia ya se resolvió arriba (abre el navegador): esto es otro programa usando el puerto 5064.
+    registroDelPrograma.NoSePudoIniciar("el puerto 5064 está en uso por otro programa.");
+    AvisoAlArrancar.Error(
+        "No se pudo iniciar Previsión AR: otro programa está usando el puerto 5064 de esta PC.\n\n" +
+        $"Cierre ese programa o reinicie la PC y vuelva a abrir Previsión AR.\n\nDetalle técnico: {ex.Message}");
 }
 
 static void AbrirNavegador(string url)
@@ -219,7 +263,9 @@ static void AbrirNavegador(string url)
     }
     catch (System.ComponentModel.Win32Exception)
     {
-        // Sin navegador predeterminado: el abogado puede abrir la dirección a mano (la guía de uso lo explica).
-        Console.WriteLine($"Abrí el navegador en {url}");
+        // Sin navegador predeterminado: el abogado puede abrir la dirección a mano (la guía de uso lo explica). El
+        // aviso va aparte para no frenar el arranque ni el cierre del programa mientras el cuadro sigue abierto.
+        _ = Task.Run(() => AvisoAlArrancar.Informacion($"Previsión AR está abierto. Abra el navegador en {url}"));
     }
 }
+

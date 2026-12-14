@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using PrevisionAR.Web.Actualizaciones;
 using PrevisionAR.Web.Guardado;
+using PrevisionAR.Web.Inicio;
 
 namespace PrevisionAR.Web.Tests.Arquitectura;
 
@@ -89,8 +90,36 @@ public sealed class InstaladorTests
         Assert.Equal(2, ejecutar.Count);
         Assert.Contains(ejecutar, l => l.Contains("postinstall skipifsilent", StringComparison.Ordinal));
         Assert.Contains(ejecutar, l => l.Contains("Check: AbrirAlTerminar", StringComparison.Ordinal));
+        Assert.All(ejecutar, l => Assert.Contains("--ReabiertoPorElInstalador=true", l, StringComparison.Ordinal));
         Assert.Contains("Pos('/ABRIRALTERMINAR', UpperCase(GetCmdTail)) > 0", Seccion("Code"), StringComparison.Ordinal);
-        Assert.Equal("yes", Valor("CloseApplications"));
+        Assert.Equal("force", Valor("CloseApplications"));
+    }
+
+    /// <summary>
+    /// ADR 0028, decisiones 2 y 6: el instalador silencioso espera a que se cierre el programa antes de copiar, y el
+    /// programa no arranca mientras se instala. Los dos usan los mismos nombres de mutex.
+    /// </summary>
+    [Fact]
+    public void Script_Mutex_MismosNombresQueElProgramaYEsperaAntesDeCopiar()
+    {
+        Assert.Equal(CopiaUnica.MutexDelPrograma, Regex.Match(Script, @"^#define MutexDelPrograma ""(.+)""", RegexOptions.Multiline).Groups[1].Value);
+        Assert.Equal(CopiaUnica.MutexDelInstalador, Regex.Match(Script, @"^#define MutexDelInstalador ""(.+)""", RegexOptions.Multiline).Groups[1].Value);
+        Assert.Equal("{#MutexDelInstalador}", Valor("SetupMutex"));
+
+        var codigo = Seccion("Code");
+        Assert.Contains("function PrepareToInstall(var NeedsRestart: Boolean): String;", codigo, StringComparison.Ordinal);
+        Assert.Contains("if not WizardSilent then", codigo, StringComparison.Ordinal);
+        Assert.Contains("while CheckForMutexes('{#MutexDelPrograma}')", codigo, StringComparison.Ordinal);
+        Assert.Contains("Result := 'Previsión AR está abierto", codigo, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR 0028, decisión 2: la copia abierta durante la instalación deja una marca y el instalador reabre.</summary>
+    [Fact]
+    public void Script_MarcaParaReabrir_MismaRutaQueElPrograma()
+    {
+        Assert.Equal(Actualizador.MarcaParaReabrir, Regex.Match(Script, @"^#define MarcaParaReabrir ""(.+)""", RegexOptions.Multiline).Groups[1].Value);
+        Assert.Contains($@"{{localappdata}}\{{#CarpetaDeDatos}}\{Actualizador.NombreDeLaCarpeta}\{{#MarcaParaReabrir}}", Seccion("Code"), StringComparison.Ordinal);
+        Assert.Contains("Check: AbrirAlTerminar or ReabrirPedido", Seccion("Run"), StringComparison.Ordinal);
     }
 
     [Fact]
