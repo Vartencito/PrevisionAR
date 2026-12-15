@@ -70,5 +70,12 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R012 — Haber mensual al pago: mínimo, zona austral y haber máximo (implementada en el motor; la obra social espera la pregunta REA-10)
 - [ ] R013 — Movilidad mensual del haber (implementada en el motor; igual al informe de referencia de CD-001 en 2026; redondeo A VALIDAR, REA-12)
 - [ ] R014 — Reajuste con una cadena de índices elegida por el abogado (implementada en el motor; reproduce el coeficiente del informe de referencia de CD-001; empalme A VALIDAR, REA-13)
+- [ ] R015 — Diferencias de haberes mes a mes (implementada en el motor; falta validar con previsionalista)
+- [ ] R016 — Intereses del retroactivo con la tasa pasiva del BCRA (implementada en el motor; falta validar con previsionalista)
+- [ ] R017 — Aguinaldo del retroactivo (implementada en el motor; falta validar con previsionalista)
+- [ ] R018 — Prescripción del retroactivo (implementada en el motor; falta validar con previsionalista)
+- [ ] R019 — Pagos a cuenta (implementada en el motor; falta validar con previsionalista)
+- [ ] R020 — Piso del 82 % del SMVM en el haber reclamado (en investigación)
+- [ ] R021 — Test de incidencia de la PBU reajustada, fallo "Quiroga" (borrador con criterios y casos; criterios judiciales a elección del abogado, REA-53 a REA-57)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.

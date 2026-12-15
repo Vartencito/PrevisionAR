@@ -101,7 +101,7 @@ Detalle, links y tabla resumen en `fuentes-para-reajuste.md`. Las dudas están e
   - Aporte al INSSJP: 3 % hasta el haber mínimo y 6 % sobre el excedente (Ley 19.032, art. 8, inc. a).
   - Haber máximo: Ley 24.463, art. 9, inc. 3.
 - **Aguinaldo de los jubilados:** no se encontró una norma propia.
-- **Fallos identificados:** Elliff (2009), Blanco (2018) y Quiroga (2014). Actis Caporale y Villanustre se vieron solo en fuentes secundarias. Marinati no se encontró.
+- **Fallos identificados:** Elliff (2009), Blanco (2018) y Quiroga (2014). Actis Caporale y Villanustre se vieron solo en fuentes secundarias. Marinati (CFSS Sala III, 14/07/2022) se vio solo en fuentes secundarias. Quiroga se leyó en texto oficial el 14/12/2026 (detalle en `investigacion-reajuste/pbu-minimos-movilidad-y-topes.md`, §6).
 
 ## Temas que vendrán (no son del MVP)
 
