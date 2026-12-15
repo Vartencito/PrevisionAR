@@ -27,6 +27,12 @@ public sealed class DetalleEnEdicion
     /// <summary>Haber mínimo vigente a la solicitud (opcional: sin él no se controla el tope de la PC).</summary>
     public decimal? HaberMinimo { get; set; }
 
+    /// <summary>Sumatoria de dependencia del detalle (la del campo de la pantalla). Ficha R007, criterio 13.</summary>
+    public decimal? SumatoriaDependencia { get; set; }
+
+    /// <summary>Sumatoria de autónomos leída del PRPA. Ficha R007, criterio 13.</summary>
+    public decimal? SumatoriaAutonomos { get; set; }
+
     public DetalleDelBeneficio ADetalle() => new(
         FechaDeSolicitud,
         HastaJunio1994.ATiempo(),
@@ -37,6 +43,8 @@ public sealed class DetalleEnEdicion
         PcLiquidada = PcLiquidada,
         PapLiquidada = PapLiquidada,
         HaberMinimo = HaberMinimo,
+        SumatoriaDependencia = SumatoriaDependencia,
+        SumatoriaAutonomos = SumatoriaAutonomos,
     };
 }
 

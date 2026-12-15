@@ -74,3 +74,23 @@ número. El **CSV** no tiene reglas de diseño.
 - Después del cambio se vuelve a medir y los números van al PR ("antes 9,4 pantallas → después 2,6").
 - Para que la medición encuentre las partes, el marcado usa estos atributos: `data-resultado-principal` en el bloque
   del resultado, `data-indice` en el índice de la página y `data-detalle` en cada tabla o anexo largo.
+
+## Mediciones
+
+### Control del detalle del beneficio ("haber caja"), 14/12/2026
+
+Caso de prueba ficticio de 120 meses, control y promedio calculados, 1366 × 768.
+
+| Límite | Antes | Después | Meta |
+|--------|-------|---------|------|
+| P1 Desplazamiento hasta el resultado | sin marcar | 0 cuando se abre un PRPA (la tabla "PRPA y programa" va en el paso 2, arriba de los datos); con datos pegados a mano no hay tabla | 0 |
+| P2 Alto de la página | 18,1 pantallas | 9,8 pantallas | ≤ 3 |
+| P3 Tablas largas abiertas | 1 (120 meses) | 0 | 0 |
+| P4 Índice | no | sí, fijo debajo del menú | sí |
+| P5 Secciones sin entrada en el índice | todas | 0 | 0 |
+| P6 Desplazamiento horizontal | sí (2882 px, tabla del reajuste) | no | no |
+
+Qué cambió: índice fijo; pasos 1 (abrir el PRPA), 2 (resultado) y 3 (datos, plegados una vez controlado, salvo errores);
+la tabla de 120 meses cerrada en pantalla y completa al imprimir; las tablas anchas del reajuste se desplazan dentro de
+su caja. **Sin cumplir todavía:** P2 (9,8 > 3; lo que queda son los anexos, el haber al pago y el reajuste, que van
+abiertos) y los límites del PDF, que no se midieron en este cambio (falta imprimir un caso con el contador de hojas).

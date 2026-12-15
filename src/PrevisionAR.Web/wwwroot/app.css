@@ -233,6 +233,62 @@ small {
 
 /* ---------- 3. Componentes ---------- */
 
+/* Índice fijo de una página larga (docs/experiencia-de-uso.md, P4 y P5). Queda debajo del menú, que también es fijo:
+   --alto-del-menu lo mide js/indice.js. Los destinos dejan ese mismo margen para que el título no quede tapado. */
+.indice-de-la-pagina {
+    position: sticky;
+    top: var(--alto-del-menu, 4rem);
+    z-index: 90;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-1) var(--e-3);
+    margin: 0 0 var(--e-4);
+    padding: var(--e-2) var(--e-3);
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+}
+
+.indice-de-la-pagina a {
+    white-space: nowrap;
+}
+
+[id] {
+    scroll-margin-top: calc(var(--alto-del-menu, 4rem) + 4rem);
+}
+
+/* Botón con aspecto de enlace, para mostrar u ocultar un detalle sin cambiar de pantalla. */
+.enlace-boton {
+    margin-left: var(--e-2);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--enlace);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+}
+
+.acciones-del-informe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-2);
+}
+
+/* Tablas largas cerradas en pantalla y completas al imprimir (P3 e I3). */
+@media screen {
+    /* !important: las tablas del informe tienen su propio display (desplazamiento horizontal) con más especificidad. */
+    .plegada-en-pantalla {
+        display: none !important;
+    }
+}
+
+/* El reajuste arma tablas anchas: se desplazan dentro de su caja, no la página entera (P6). */
+.tramo-de-la-cadena {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
 /* Menú: barra superior fija con la marca a la izquierda y Configuración / Reportar a la derecha.
    Ocupa todo el ancho de la ventana aunque el contenido esté centrado (márgenes negativos = relleno del body). */
 .menu {
@@ -490,6 +546,8 @@ textarea.texto-reporte {
 }
 
 fieldset {
+    /* Sin esto un fieldset no se achica por debajo de su contenido y una tabla ancha agranda toda la página (P6). */
+    min-width: 0;
     margin: 0 0 var(--e-4);
     padding: var(--e-3) var(--e-4) var(--e-1);
     border: 1px solid var(--borde);
@@ -1285,5 +1343,15 @@ span.error::before {
 
     .hoja-de-resumen .cuadro-del-mes {
         font-size: 10pt;
+    }
+
+    /* Las 120 remuneraciones, compactas: entran en menos hojas (I3). */
+    .mes-por-mes {
+        font-size: 9pt;
+    }
+
+    .mes-por-mes th,
+    .mes-por-mes td {
+        padding: 1pt 4pt;
     }
 }

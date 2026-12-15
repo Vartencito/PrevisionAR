@@ -40,6 +40,9 @@ public sealed record EncabezadoLeido(
     decimal? HaberAutonomos,
     LiquidacionLeida? Liquidacion)
 {
+    /// <summary>"Sumatoria de Remuneraciones - Autonomos": con ella el promedio de autónomos se calcula redondeado (R007, criterio 13).</summary>
+    public decimal? SumatoriaAutonomos { get; init; }
+
     /// <summary>Lo que el lector dejó dudoso (por ejemplo, un tramo del tiempo que aparece dos veces).</summary>
     public IReadOnlyList<string> Avisos { get; init; } = [];
 }
@@ -63,6 +66,7 @@ public static partial class EncabezadoDelPrpa
         var (antes, despues) = TiempoTomado(lineas, avisos);
         return new EncabezadoLeido(FechaInicialDePago(lineas), antes, despues, HaberAutonomos(lineas), Liquidacion(lineas))
         {
+            SumatoriaAutonomos = SumatoriaAutonomos(lineas),
             Avisos = avisos,
         };
     }
@@ -201,6 +205,14 @@ public static partial class EncabezadoDelPrpa
         return importes.Count == 1 ? importes[0] : null;
     }
 
+    // "- Autonomos : 11918548,20  Periodo Dde: 08-1992 ..." (el renglón de la sumatoria, con guion; no el del tiempo).
+    private static decimal? SumatoriaAutonomos(IReadOnlyList<string> lineas)
+    {
+        var importes = lineas.Select(l => SumatoriaAutonomosRotulo().Match(l)).Where(m => m.Success)
+            .Select(m => RemuneracionesPegadas.Importe(m.Groups["importe"].Value)).OfType<decimal>().Distinct().ToList();
+        return importes.Count == 1 ? importes[0] : null;
+    }
+
     private sealed record Concepto(string Nombre, bool EsDescuento, decimal? Importe);
 
     // Los conceptos que se pueden completar con el total: los que se vieron en un PRPA real, con su signo conocido.
@@ -322,7 +334,11 @@ public static partial class EncabezadoDelPrpa
     [GeneratedRegex(@"Haber\s+Aut[oó]nomos\s*:?(?<resto>.*)$", RegexOptions.IgnoreCase)]
     private static partial Regex HaberAutonomosRotulo();
 
-    [GeneratedRegex(@"LIQUIDACI[OÓ]N\s+DESDE\s+MENSUAL", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*-\s*Aut[oó]nomos\s*:\s*(?<importe>\d[\d.]*,\d{2,4})(?![\d,])", RegexOptions.IgnoreCase)]
+    private static partial Regex SumatoriaAutonomosRotulo();
+
+    // Algunos PRPA ponen un guion: "DETALLE DE LIQUIDACION DESDE  - MENSUAL".
+    [GeneratedRegex(@"LIQUIDACI[OÓ]N\s+DESDE\s+(?:-\s*)?MENSUAL", RegexOptions.IgnoreCase)]
     private static partial Regex LiquidacionMensual();
 
     [GeneratedRegex(@"^\s*TOTAL\s*:?(?<resto>.*)$", RegexOptions.IgnoreCase)]
@@ -331,6 +347,7 @@ public static partial class EncabezadoDelPrpa
     [GeneratedRegex(@"^\s*(?<codigo>\d{3})(?!\d)(?<resto>.*)$")]
     private static partial Regex CodigoDeConcepto();
 
-    [GeneratedRegex(@"(?<![\d.,])\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,])")]
+    // Con o sin puntos de miles: el PRPA de ANSES imprime "397284,93" y las copias, a veces, "397.284,93".
+    [GeneratedRegex(@"(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?![\d,])")]
     private static partial Regex ImporteConDosDecimales();
 }

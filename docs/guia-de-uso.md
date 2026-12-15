@@ -355,7 +355,14 @@ Toque **Agregar N casos a Mis casos**. Cada uno entra como caso **nuevo**: ning�
 
 Sirve para revisar la PC y la PAP de un beneficio ya otorgado, con los datos del "detalle del beneficio" de ANSES.
 
-**La forma más rápida: abra el PRPA y listo.** En **Probar el promedio de dependencia con las 120 remuneraciones**, toque
+**Cómo está armada la pantalla.** Arriba hay un **índice fijo** que se ve siempre, aunque baje: con un clic lleva a cada
+parte (Abrir el PRPA, Resultado, Datos, Resumen, PC y PAP, Promedio, Haber al pago, Reajuste). Los pasos van en orden:
+**1. Abrir el PRPA**, **2. Resultado** (la tabla que compara el PRPA con el programa) y **3. Datos del PRPA**. Una vez
+controlado, los datos se pliegan para que no estorben: toque **Ver y corregir los datos** para abrirlos (si algo no se
+pudo leer, quedan abiertos). En el promedio, las 120 remuneraciones mes por mes quedan cerradas: toque **Ver las 120
+remuneraciones**. Al imprimir salen siempre completas.
+
+**La forma más rápida: abra el PRPA y listo.** En **1. Abrir el PRPA**, toque
 **Abrir el PDF del PRPA** y elíjalo (con texto o escaneado). El programa lee las 120 remuneraciones y, además, la fecha
 de solicitud (la fecha inicial de pago), el tiempo tomado, el Haber Rel. Dep. y el de autónomos, la liquidación mensual
 (PBU, PC, PAP y zona austral) y el tope que aplicó ANSES. Con eso **calcula solo**, en unos segundos, lo que liquidó
@@ -382,9 +389,9 @@ con el lector de Windows y se lo dice. Los pasos que siguen son para cargar o co
 2. Copie del detalle:
    - **Solicitud:** la fecha de solicitud.
    - **Tiempo tomado:** años y meses antes y después de julio de 1994, en relación de dependencia, autónomos y simultáneos, como figura en el detalle. Los vacíos valen cero.
-   - **Importes del detalle:** "Haber Rel. Dep." y "Haber Autónomos" (los promedios), la PC y la PAP liquidadas y, si lo tiene, el haber mínimo vigente a la solicitud. Sin el haber mínimo no se controla el tope de la PC.
+   - **Importes del detalle:** "Haber Rel. Dep." y "Haber Autónomos" (los promedios) y, si los tiene, las sumatorias de dependencia y de autónomos (con ellas el programa calcula cada promedio como sumatoria ÷ meses **redondeado** al centavo, como hace ANSES; el detalle imprime el promedio truncado y en los casos mixtos eso puede dar un centavo de diferencia), la PC y la PAP liquidadas y, si lo tiene, el haber mínimo vigente a la solicitud. Sin el haber mínimo no se controla el tope de la PC.
      - **Valores oficiales:** debajo del haber mínimo, el programa muestra el que fijó ANSES para el mes de la solicitud, con su resolución (por ejemplo, "Haber mínimo de 11/2026: $ 444.158,46 (Res. ANSES 304/2026)"). Toque **Usar** para cargarlo: nunca se carga solo. Si después cambia la fecha a otro mes, un aviso se lo recuerda, también en el informe impreso. El informe dice de qué resolución salió, o "cargado por el abogado" si lo escribió usted. Para solicitudes anteriores al 01/03/2009 no se muestra (no hay tope que controlar). Debajo de la fecha de solicitud figura hasta qué mes trae valores el programa; para un mes posterior, cargue el valor de la resolución a mano o actualice el programa.
-3. Toque **Controlar**. Aparece:
+3. Toque **Controlar** (al final de los datos). Aparece:
    - una tabla con lo que calcula el programa, lo liquidado y la **diferencia**, a favor o en contra del beneficiario;
    - **Cómo se calculó**, paso a paso con las normas;
    - **Normas y criterios todavía no confirmados**.
@@ -396,7 +403,7 @@ con el lector de Windows y se lo dice. Los pasos que siguen son para cargar o co
 Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual que el de ANSES. Se puede probar las veces que haga falta: todo corre en su PC.
 
 1. En la misma pantalla, cargue el **"Haber Rel. Dep."** del detalle: es el promedio de ANSES contra el que se compara.
-2. En **Probar el promedio de dependencia con las 120 remuneraciones**, toque **Abrir el PDF del PRPA** y elija el PDF (con texto o escaneado: las fotos se leen con el lector elegido en **Configuración**, sección 13). El programa completa los meses, el Haber Rel. Dep. y la sumatoria si los encuentra, calcula el promedio y le avisa los renglones que no pudo leer y los meses que faltan. Además **controla cada mes con el índice oficial**: le dice cuántos cierran, cuáles completó con el índice porque el lector no leyó un importe, cuáles no cierran (con el valor que da el índice al lado) y si la suma de los meses da la "Sumatoria de Remuneraciones" del PRPA, con el tope que aplicó ANSES. Lo que el programa arregló al leer (una fecha con coma, una letra O en lugar de un cero) también se avisa, mes por mes. **Revise siempre lo leído contra el PDF** y corrija en el cuadro lo marcado; después toque **Calcular el promedio**. El PDF no se guarda.
+2. En **1. Abrir el PRPA**, toque **Abrir el PDF del PRPA** y elija el PDF (con texto o escaneado: las fotos se leen con el lector elegido en **Configuración**, sección 13). El programa completa los meses, el Haber Rel. Dep. y la sumatoria si los encuentra, calcula el promedio y le avisa los renglones que no pudo leer y los meses que faltan. Además **controla cada mes con el índice oficial**: le dice cuántos cierran, cuáles completó con el índice porque el lector no leyó un importe, cuáles no cierran (con el valor que da el índice al lado) y si la suma de los meses da la "Sumatoria de Remuneraciones" del PRPA, con el tope que aplicó ANSES. Lo que el programa arregló al leer (una fecha con coma, una letra O en lugar de un cero) también se avisa, mes por mes. **Revise siempre lo leído contra el PDF** y corrija en el cuadro lo marcado; después toque **Calcular el promedio**. El PDF no se guarda.
 
    Si prefiere, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
 3. Si lo tiene, cargue el **tope**: la base imponible máxima. El programa le muestra la del mes de la solicitud y, si carga la **fecha de cese** (solo sirve para esto), la del mes del cese; también puede elegir **otro mes**. Toque **Usar** en la que corresponda: el programa no elige, porque qué mes usa ANSES es una pregunta abierta a los previsionalistas (R009-2). El informe del promedio muestra el tope con su resolución, o "cargado por el abogado" si lo escribió usted. Si quiere, cargue también la **sumatoria de remuneraciones** de relación de dependencia que figura en el detalle del beneficio: si el promedio no coincide, el programa le dice si la diferencia ya está en la suma (algún mes mal cargado).
