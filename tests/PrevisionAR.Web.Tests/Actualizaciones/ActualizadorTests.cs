@@ -26,7 +26,7 @@ public sealed class ActualizadorTests : IDisposable
     private string CarpetaDeActualizacion => Path.Combine(_carpeta, Actualizador.NombreDeLaCarpeta);
 
     [Fact]
-    public async Task VolverAComprobar_RecienComprobado_NoConsultaDeNuevo()
+    public async Task VolverAComprobarSiCorresponde_RecienComprobado_NoConsultaDeNuevo()
     {
         var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
         var actualizador = Crear(HuellaDe(Contenido), versionActual: "0.5.0", reloj: reloj);
@@ -41,7 +41,7 @@ public sealed class ActualizadorTests : IDisposable
     }
 
     [Fact]
-    public async Task VolverAComprobar_ProgramaAbiertoYSaleUnaVersion_LaDescarga()
+    public async Task VolverAComprobarSiCorresponde_ProgramaAbiertoYSaleUnaVersion_LaDescarga()
     {
         // El caso del responsable (14/12/2026): el programa quedó abierto desde antes de publicar la versión nueva.
         var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
@@ -59,7 +59,7 @@ public sealed class ActualizadorTests : IDisposable
     }
 
     [Fact]
-    public async Task VolverAComprobar_PasadaLaEspera_ConsultaOtraVez()
+    public async Task VolverAComprobarSiCorresponde_PasadaLaEspera_ConsultaOtraVez()
     {
         var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
         var actualizador = Crear(HuellaDe(Contenido), versionActual: "0.5.0", reloj: reloj);
@@ -74,7 +74,7 @@ public sealed class ActualizadorTests : IDisposable
     }
 
     [Fact]
-    public async Task VolverAComprobar_ConUnaVersionPendiente_NoConsulta()
+    public async Task VolverAComprobarSiCorresponde_ConUnaVersionPendiente_NoConsulta()
     {
         var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
         var actualizador = Crear(HuellaDe(Contenido), reloj: reloj);
@@ -84,6 +84,47 @@ public sealed class ActualizadorTests : IDisposable
         reloj.Ahora += TimeSpan.FromHours(7);
 
         Assert.False(actualizador.CorrespondeVolverAComprobar());
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_FalloSinAvisoPasadaLaEspera_ConsultaOtraVez()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Contenido), versionActual: "0.5.0", reloj: reloj, jsonDeVersiones: "esto no es JSON");
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado);
+
+        reloj.Ahora += Actualizador.EsperaEntreComprobaciones;
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        Assert.Equal(2, _clientesCreados);
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_HuellaDistinta_NoVuelveAConsultar()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Encoding.UTF8.GetBytes("otro contenido")), reloj: reloj);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.True(Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado).Aviso);
+
+        reloj.Ahora += TimeSpan.FromHours(7);
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        Assert.Equal(1, _clientesCreados);
+    }
+
+    [Fact]
+    public async Task ComprobarAlReactivar_DespuesDeNoConsultar_ConsultaYa()
+    {
+        var actualizador = Crear(HuellaDe(Contenido), activadas: false);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.NoConsulta>(actualizador.Estado);
+
+        new PreferenciasDelPrograma(_carpeta).CambiarActualizacionesAutomaticas(true);
+        await actualizador.ComprobarAlReactivar(CancellationToken.None);
+
+        Assert.IsType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado);
     }
 
     [Fact]
@@ -350,9 +391,15 @@ public sealed class ActualizadorTests : IDisposable
             espera: TimeSpan.Zero);
 
         await actualizador.StartAsync(CancellationToken.None);
-        await actualizador.ExecuteTask!;
+        // El servicio ya no termina después de la primera consulta: sigue esperando la siguiente (cada 6 horas).
+        for (var intentos = 0; actualizador.Estado is not EstadoDeLaActualizacion.Fallo && intentos < 200; intentos++)
+        {
+            await Task.Delay(10);
+        }
 
         Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado);
+        Assert.False(actualizador.ExecuteTask!.IsFaulted); // el error no tumbó el servicio
+        await actualizador.StopAsync(CancellationToken.None);
         Assert.Empty(_lanzados);
     }
 

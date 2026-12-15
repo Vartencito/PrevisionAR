@@ -104,16 +104,29 @@ public sealed class Actualizador : BackgroundService
     };
 
     /// <summary>Vuelve a comprobar si corresponde; nunca dos a la vez y nunca cierra el programa por un imprevisto.</summary>
-    public async Task VolverAComprobarSiCorresponde(CancellationToken cancelar)
+    public Task VolverAComprobarSiCorresponde(CancellationToken cancelar) => ComprobarSinSuperponer(CorrespondeVolverAComprobar, cancelar);
+
+    /// <summary>
+    /// El abogado volvió a activar la casilla con el programa abierto: se comprueba ya, sin esperar al próximo arranque.
+    /// </summary>
+    public Task ComprobarAlReactivar(CancellationToken cancelar) =>
+        ComprobarSinSuperponer(() => Estado is EstadoDeLaActualizacion.NoConsulta || CorrespondeVolverAComprobar(), cancelar);
+
+    // Primero se toma el cerrojo y después se mira el estado: así una consulta que termina justo en el medio no dispara
+    // otra enseguida.
+    private async Task ComprobarSinSuperponer(Func<bool> corresponde, CancellationToken cancelar)
     {
-        if (!CorrespondeVolverAComprobar() || Interlocked.Exchange(ref _comprobandoDeNuevo, 1) == 1)
+        if (Interlocked.Exchange(ref _comprobandoDeNuevo, 1) == 1)
         {
             return;
         }
 
         try
         {
-            await Comprobar(cancelar);
+            if (corresponde())
+            {
+                await Comprobar(cancelar);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -327,7 +340,7 @@ public sealed class Actualizador : BackgroundService
         try
         {
             await Task.Delay(_espera, _reloj, stoppingToken);
-            await Comprobar(stoppingToken);
+            await ComprobarSinSuperponer(() => true, stoppingToken); // si falla, el bucle sigue
             while (true)
             {
                 await Task.Delay(ComprobacionPeriodica, _reloj, stoppingToken);
