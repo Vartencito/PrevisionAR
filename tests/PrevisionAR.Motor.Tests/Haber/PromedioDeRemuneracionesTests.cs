@@ -218,7 +218,7 @@ public class PromedioDeRemuneracionesTests
 
         Assert.Contains("Ley 24.241, art. 24 inc. a)", explicacion, StringComparison.Ordinal);
         Assert.Contains("Decreto 679/95", explicacion, StringComparison.Ordinal);
-        Assert.Contains("Res. SSS 6/2009, art. 14", explicacion, StringComparison.Ordinal);
+        Assert.Contains("Res. SSS 3/2021, art. 4, ap. 4", explicacion, StringComparison.Ordinal);
         Assert.Contains("aguinaldo", explicacion, StringComparison.Ordinal);
     }
 

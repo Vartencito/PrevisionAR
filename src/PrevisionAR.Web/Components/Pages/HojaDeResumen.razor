@@ -21,6 +21,30 @@
         </div>
         <p class="referencia-del-caso solo-impresion">Referencia: @(string.IsNullOrWhiteSpace(_referencia) ? "______________________________" : _referencia)</p>
 
+        @if (Comparacion is not null)
+        {
+            <section class="solo-impresion">
+                <h3>Lo que dice el PRPA y lo que calcula el programa</h3>
+                @Comparacion
+            </section>
+        }
+
+        @* Primero el veredicto (resultados) y después los parámetros: así la primera hoja impresa tiene la comparación con
+           el PRPA y los resultados (límite I1 de experiencia-de-uso.md). *@
+        <section>
+            <h3>Resultados</h3>
+            <ol class="frases-del-resumen">
+                @foreach (var frase in Anexos.SelectMany(a => a.Frases))
+                {
+                    <li>@frase</li>
+                }
+            </ol>
+            @if (ResumenDelCaso.NoCalculado(Anexos) is { } falta)
+            {
+                <p class="nota">@falta</p>
+            }
+        </section>
+
         @if (Anexos.SelectMany(a => a.Parte.Parametros).ToList() is { Count: > 0 } parametros)
         {
             <section>
@@ -35,20 +59,6 @@
                 </table>
             </section>
         }
-
-        <section>
-            <h3>Resultados</h3>
-            <ol class="frases-del-resumen">
-                @foreach (var frase in Anexos.SelectMany(a => a.Frases))
-                {
-                    <li>@frase</li>
-                }
-            </ol>
-            @if (ResumenDelCaso.NoCalculado(Anexos) is { } falta)
-            {
-                <p class="nota">@falta</p>
-            }
-        </section>
 
         <section class="a-validar">
             <h3>Criterios todavía no confirmados</h3>
@@ -72,6 +82,9 @@
 
     /// <summary>Texto de la versión de los valores oficiales, el mismo que muestran los anexos.</summary>
     [Parameter, EditorRequired] public string ValoresOficiales { get; set; } = "";
+
+    /// <summary>Tabla de la comparación con el PRPA. Solo se imprime: en pantalla está en el paso 2 de la página.</summary>
+    [Parameter] public RenderFragment? Comparacion { get; set; }
 
     private static readonly string Version = PrevisionAR.Web.Casos.VersionDeLaApp.Actual;
 

@@ -1341,6 +1341,24 @@ span.error::before {
         break-before: page;
     }
 
+    /* Resumen, comparación con el PRPA y parámetros en una sola hoja (I1): letra y tablas compactas. */
+    .hoja-de-resumen {
+        font-size: 10pt;
+    }
+
+    .hoja-de-resumen h3 {
+        margin: .7em 0 .3em;
+    }
+
+    .hoja-de-resumen .tabla th,
+    .hoja-de-resumen .tabla td {
+        padding: 2pt 5pt;
+    }
+
+    .hoja-de-resumen .frases-del-resumen li {
+        margin-bottom: .2em;
+    }
+
     .hoja-de-resumen .cuadro-del-mes {
         font-size: 10pt;
     }
@@ -1348,6 +1366,7 @@ span.error::before {
     /* Las 120 remuneraciones, compactas: entran en menos hojas (I3). */
     .mes-por-mes {
         font-size: 9pt;
+        line-height: 1.2;
     }
 
     .mes-por-mes th,

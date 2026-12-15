@@ -93,4 +93,22 @@ Caso de prueba ficticio de 120 meses, control y promedio calculados, 1366 × 768
 Qué cambió: índice fijo; pasos 1 (abrir el PRPA), 2 (resultado) y 3 (datos, plegados una vez controlado, salvo errores);
 la tabla de 120 meses cerrada en pantalla y completa al imprimir; las tablas anchas del reajuste se desplazan dentro de
 su caja. **Sin cumplir todavía:** P2 (9,8 > 3; lo que queda son los anexos, el haber al pago y el reajuste, que van
-abiertos) y los límites del PDF, que no se midieron en este cambio (falta imprimir un caso con el contador de hojas).
+abiertos).
+
+### Informe impreso del haber caja, 14/12/2026
+
+"Antes": el PDF que imprimió el responsable con v0.6.4 (caso real, no está en el repo), contado con
+`herramientas/contar_paginas_pdf.ps1`. "Después": una copia del mismo informe con importes ficticios, impresa con Edge
+(`--print-to-pdf`) y la hoja de estilos nueva.
+
+| Límite | Antes (v0.6.4, 14 hojas) | Después | Meta |
+|--------|--------------------------|---------|------|
+| I1 Primera hoja | solo la tabla "2. Resultado", sin datos del caso; el resumen en la hoja 2 | resumen, comparación con el PRPA y resultados en la hoja 1; los parámetros y los criterios siguen en la 2 | 1 hoja |
+| I2 Anexos en hoja nueva | sí | sí | siempre |
+| I3 Las 120 remuneraciones | 3 hojas (Anexo II); el Anexo IV en 4 hojas (los tramos repetidos en cada fila) | Anexo IV en 3 hojas (los tramos se dicen una vez; letra de 9 pt) | ≤ 3 |
+| I4 Filas cortadas | 0 | 0 | 0 |
+| I5 Partes de pantalla | 0 (la fecha y la dirección "127.0.0.1" las agrega el navegador: se quitan desmarcando "Encabezados y pies de página") | igual | 0 |
+| I6 Blanco y negro | sí | sí | sí |
+
+También: "(deducido)" va una vez en el encabezado y no en las 120 filas, y las líneas de intereses con neto cero no
+se imprimen (una nota dice cuántas son).

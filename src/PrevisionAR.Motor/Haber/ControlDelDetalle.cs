@@ -239,10 +239,18 @@ public static class ControlDelDetalle
                    "se usa el promedio impreso. Revise la sumatoria.";
         }
 
-        return meses is { } k
-            ? $"Promedio de {clase}: sumatoria {Pesos(sumatoria!.Value)} ÷ {k} meses = {Pesos(promedio)}, redondeado a centavos " +
-              $"(el detalle lo imprime truncado: {Pesos(impreso!.Value)}; criterio observado en ANSES, a validar)."
-            : string.Empty;
+        // Truncar (R009, casos dorados) y redondear (R007 criterio 13, PRPA del curso) suelen dar lo mismo: solo se
+        // explica la diferencia cuando la hay, para no contradecir al anexo del promedio (pregunta R009-1).
+        if (meses is not { } k)
+        {
+            return string.Empty;
+        }
+
+        var cuenta = $"Promedio de {clase}: sumatoria {Pesos(sumatoria!.Value)} ÷ {k} meses = {Pesos(promedio)}";
+        return promedio == impreso
+            ? $"{cuenta}, igual al que imprime el detalle (truncar o redondear a centavos da lo mismo)."
+            : $"{cuenta}, redondeado a centavos; el detalle imprime {Pesos(impreso!.Value)}, truncado " +
+              "(criterio observado en ANSES, a validar: pregunta R009-1).";
     }
 
     private static string ExplicarPrestacion(PrestacionRecalculada p, string norma)

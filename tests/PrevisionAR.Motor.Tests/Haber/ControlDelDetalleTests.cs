@@ -442,7 +442,27 @@ public class ControlDelDetalleTests
 
         Assert.Equal(4_000_000.03m, resultado.Pap!.Promedio);
         Assert.Equal(1_680_000.01m, resultado.Pap.Calculada);
-        Assert.Contains(resultado.Explicacion, l => l.Contains("480.000.003,48") && l.Contains("120"));
+        Assert.Contains(resultado.Explicacion, l => l.Contains("480.000.003,48") && l.Contains("120")
+            && l.Contains("imprime $ 4.000.000,02, truncado", StringComparison.Ordinal));
+    }
+
+    // Criterio 13 (explicación cuando truncar y redondear dan lo mismo).
+    [Fact]
+    public void Controlar_SumatoriaQueDaElPromedioImpreso_NoHablaDeTruncarORedondear()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Dependencia(28, 0),
+            PromedioDependencia: [dato privado]m,
+            PromedioAutonomos: null)
+        { SumatoriaDependencia = [dato privado]m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        var linea = Assert.Single(resultado.Explicacion, l => l.Contains("[dato privado]", StringComparison.Ordinal));
+        Assert.Contains("igual al que imprime el detalle", linea, StringComparison.Ordinal);
+        Assert.DoesNotContain("redondeado a centavos;", linea, StringComparison.Ordinal);
     }
 
     // Caso 14 — Criterio 13.

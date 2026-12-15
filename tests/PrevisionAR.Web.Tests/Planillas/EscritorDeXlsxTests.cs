@@ -67,8 +67,23 @@ public class EscritorDeXlsxTests
         var celda = CeldaXml(Xml(zip, "xl/worksheets/sheet1.xml"), "C2");
         Assert.Equal("21916", celda.Element(Principal + "v")!.Value); // 01/01/1960 en Excel
         Assert.Equal("2", (string?)celda.Attribute("s"));
-        var formatos = Xml(zip, "xl/styles.xml").Descendants(Principal + "numFmt").Single();
-        Assert.Equal("dd/mm/yyyy", (string?)formatos.Attribute("formatCode"));
+        var formatos = Xml(zip, "xl/styles.xml").Descendants(Principal + "numFmt").Select(f => (string?)f.Attribute("formatCode"));
+        Assert.Contains("dd/mm/yyyy", formatos);
+    }
+
+    [Fact]
+    public void Escribir_Importe_ConSeparadorDeMilesYDosDecimales()
+    {
+        var planilla = new Planilla([new HojaDePlanilla("Haber", ["Importe"], [[Celda.Numero(3_290_635.18m)]])]);
+
+        using var zip = Abrir(EscritorDeXlsx.Escribir(planilla));
+
+        var celda = CeldaXml(Xml(zip, "xl/worksheets/sheet1.xml"), "A2");
+        Assert.Equal("3290635.18", celda.Element(Principal + "v")!.Value); // el valor no cambia
+        var estilos = Xml(zip, "xl/styles.xml");
+        var xf = estilos.Descendants(Principal + "cellXfs").Single().Elements(Principal + "xf").ElementAt(int.Parse((string)celda.Attribute("s")!, System.Globalization.CultureInfo.InvariantCulture));
+        var formato = estilos.Descendants(Principal + "numFmt").Single(f => (string?)f.Attribute("numFmtId") == (string?)xf.Attribute("numFmtId"));
+        Assert.Equal("#,##0.00##########", (string?)formato.Attribute("formatCode"));
     }
 
     [Fact]

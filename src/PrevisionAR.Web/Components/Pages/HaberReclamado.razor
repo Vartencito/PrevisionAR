@@ -401,7 +401,8 @@
                     <tbody>
                         @foreach (var m in ri.Meses)
                         {
-                            <tr class="@(m.Intereses is null ? "mes-negativo" : null)">
+                            @* Impresas, las líneas con neto cero no van (no ganan intereses): se cuentan en una nota. *@
+                            <tr class="@(m.Intereses is null ? "mes-negativo" : null) @(m.Neto == 0m ? "solo-pantalla" : null)">
                                 <th scope="row">@m.MesYAnio</th>
                                 <td>@CalculoEnPlanilla.TextoDelConcepto(m.Concepto)</td>
                                 <td class="numero">@ConSigno(m.Neto)</td>
@@ -417,6 +418,10 @@
                         }
                     </tbody>
                 </table>
+                @if (ri.Meses.Count(m => m.Neto == 0m) is > 0 and var enCero)
+                {
+                    <p class="nota solo-impresion">@(enCero == 1 ? "1 línea con neto cero no se muestra" : $"{enCero} líneas con neto cero no se muestran") (por ejemplo, meses sin diferencia o prescriptos): no ganan intereses. Están en la pantalla y en la planilla.</p>
+                }
                 <table class="tabla cuadro-del-mes">
                     <caption>Totales</caption>
                     <tbody>
