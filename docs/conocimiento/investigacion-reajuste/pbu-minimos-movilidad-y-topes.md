@@ -64,7 +64,7 @@ que confirmarlo con el abogado (pregunta propuesta 1).
   `../fuentes-para-reajuste.md`, sección 8): habilita pedir el reajuste de la PBU en la ejecución si se prueba el
   perjuicio, **sin fijar porcentaje**. La cita CSJ 68/2010 (46-Q) y Fallos 337:1277 sale de fuentes secundarias
   (resultado de búsqueda; el PDF del [repositorio del MPD](https://repositorio.mpd.gov.ar/documentos/Quiroga,%20Carlos%20Alberto%20c.%20ANSES.pdf)
-  no respondió). ⚠️
+  no respondió). ⚠️ **14/12/2026: el texto oficial ya se leyó; ver §6.1.**
 - **CFSS, Sala III, 2010** (nota CIJ 4306, ya relevada): actualiza con el ISBIC hasta 28/05/2003 la PBU congelada
   (el resumen ya relevado habla de "$ 80", que es el valor del MOPRE; no se volvió a abrir la nota), por analogía con Elliff. Es otro criterio de índice. ⚠️
 - **El programa de referencia** agregó una opción "Marinati" al reajuste de la PBU en 2022, según un fragmento de
@@ -289,3 +289,113 @@ que confirmarlo con el abogado (pregunta propuesta 1).
   tramo 2021-06/2024 (Ley 27.609 o Ley 27.426).
 - Topes liberados: haber máximo, remuneración actualizada y PC, cada uno con o sin el 15 %.
 - Piso del 82 % del SMVM: aplicar o no.
+
+---
+
+## 6. Test de incidencia de la PBU (para R021)
+
+Investigación del 14/12/2026 (investigador previsional). Todas las páginas se abrieron ese día. Completa el §1 sin
+repetirlo. Acá: ✅ = texto oficial abierto · ⚠️ = fuente secundaria, o fallo oficial que hay que confirmar cómo se
+aplica · ❓ = no encontrado.
+
+### 6.1 "Quiroga" (CSJN): texto oficial leído
+
+Fuente: la sentencia firmada, escaneada, en el [repositorio del MPD](https://repositorio.mpd.gov.ar/documentos/Quiroga,%20Carlos%20Alberto%20c.%20ANSES.pdf)
+(6 páginas, más un link al dictamen de la Procuración). Esta vez se pudo leer la imagen de cada página.
+
+| Punto | Qué dice (palabras propias; citas cortas) | Estado |
+|---|---|---|
+| Datos | CSJ 68/2010 (46-Q)/CS1, **11/11/2014**. Firman Lorenzetti, Fayt, Maqueda y Zaffaroni. Viene de la CFSS Sala I (antes, Juzgado Federal de la Seguridad Social N.º 1). La cita **Fallos 337:1277** no figura en el PDF: sale de un fallo de cámara citado por microjuris (abajo) | ✅ datos · ⚠️ tomo de Fallos |
+| Qué había hecho la Cámara | Ordenó ajustar la PBU con los parámetros de "Badaro" hasta la adquisición (c. 1). Fundamento: desde la **Res. SSS 27/97**, que llevó el AMPO a **$ 80**, la PBU no se movió en más de diez años (c. 2) | ✅ |
+| Naturaleza de la PBU | Rechaza que la PBU esté desvinculada de los salarios: el art. 20 original la ataba al AMPO, que reflejaba variaciones salariales (c. 4 a 6) | ✅ |
+| Qué PBU se compara | La Cámara prescindió "del monto de la PBU vigente a la fecha" de adquisición y la reemplazó por otra (c. 7) | ✅ |
+| **Sobre qué se mide** | La incidencia de la falta de aumentos de un componente se mide "sobre el total del haber inicial -pues es éste el que goza de protección-" (c. 10) | ✅ |
+| **Umbral** | **No fija porcentaje.** Pide constatar si la quita es "confiscatoria" (c. 10). En el c. 8, entre los precedentes sobre resultados confiscatorios, cita **Fallos 323:4216** (el de "Actis Caporale", según §5) | ✅ que no fija número |
+| **Índice** | **No fija índice.** Revoca la sustitución por "Badaro" porque faltó el análisis de incidencia (c. 7, 10 y 11) | ✅ |
+| **Ejecución** | Revoca ese punto, pero deja a salvo el derecho: si "al tiempo de la liquidación" se prueban los hechos, se puede replantear (c. 11, doctrina "Tudor", Fallos 327:3251) | ✅ |
+| PC, PAP y movilidad | Remite a "Elliff" y "Badaro" (c. 12) | ✅ |
+
+**Qué no dice Quiroga:** la fórmula de la incidencia, si el "haber inicial total" lleva la PBU de la caja o la
+reajustada, el índice ni el porcentaje. Eso viene de los fallos de cámara y primera instancia (6.2).
+
+### 6.2 El 15 %: fuentes además de "Marinati"
+
+| Fuente | Qué dice | Estado |
+|---|---|---|
+| **Juzgado Federal de la Seguridad Social N.º 6, "Guerrero, Joaquín Juan Carlos c/ ANSES s/ reajustes varios"**, expte. 52823/2015, sentencia definitiva firmada el **16/09/2026** (jueza subrogante). Publicada por el CIJ: [PDF oficial](https://www.csjn.gov.ar/archivo-cij/d/sentencia-SGU-78c0e37b-4986-4db5-ba48-401b9b804a6f.pdf) | Fija en la sentencia, "por razones de economía procesal", el índice y el método para la liquidación (c. III): | ✅ texto oficial; es criterio de **primera instancia** |
+| | 1) Índice: el de **"Badaro"** (CSJN 26/11/2007), **hasta la adquisición del derecho**, "con más los incrementos" de la Ley 26.198 y los Dtos. 1346/07 y 279/08 "según corresponda". La jueza dice que antes usaba el ISBIC, pero que las **tres Salas** de la CFSS se unificaron en Badaro | ✅ lo que dice el juzgado |
+| | 2) Fórmula en tres pasos: (PBU actualizada − PBU originaria) ÷ haber inicial total × 100. El haber inicial total es **PBU originaria + PC reajustada + PAP reajustada** | ✅ |
+| | 3) Si el porcentaje "supere el 15%", se paga la PBU reajustada. El 15 % sale de **"Actis Caporale"** (CSJN 19/08/1999), aplicado por analogía | ✅ |
+| | 4) Dice seguir a "Marinati" (Sala III, 14/07/2022) y **"Battipede, Carlos Omar"** (Sala II, **26/10/2022**) | ✅ la cita · ⚠️ los fallos no se abrieron |
+| Fallos de las Salas que cita Guerrero para Badaro en la PBU | Sala I: "Dupin, Juan Pablo" (10/03/2014) y "Mobilia, María Elena" (04/08/2021). Sala II: "Santiago, Fermín Antonio" (22/02/2023). Sala III: "Sadofschi, Carlos Alberto" (21/10/2021) y "Vera, Héctor Isidro" (13/10/2022) | ⚠️ citados en fuente oficial, no abiertos |
+| **CFSS Sala II, "Vargas, Aníbal Federico c/ ANSES s/ reajustes varios"**, 12/04/2022 ([microjuris](https://aldiaargentina.microjuris.com/2022/05/03/fallos-jubilaciones-para-fijar-el-limite-de-confiscatoriedad-se-debe-comparar-el-porcentaje-que-representa-la-pbu-respecto-del-haber-total-debiendo-respetarse-la-incidencia-porcentual-una-vez-actua/)) | **Otro método:** compara cuánto pesaba la PBU en el haber al inicio (19,24 %) y cuánto pesa con PC y PAP redeterminadas (7,18 %); la caída relativa (62,68 %) supera el 15 %. Índice: **ISBIC** (Res. ANSES 140/95) hasta la adquisición o hasta la Ley 26.417. Un voto limita la PBU a su peso inicial; otro no. Según el foro de abajo, Sala II lo dejó en "Battipede" | ⚠️ secundaria |
+| [Foro de Portal de Abogados](https://portaldeabogados.com/foros/viewtopic.php?p=1471516) | Opiniones: las tres Salas se habrían unificado en "PBU de la caja + PC y PAP reajustadas" como divisor ("Colao", Sala I, 08/2022; "Battipede"); Sala III no reajustaría la PBU si no hay reajuste del haber; la CFSS habría convocado a **plenario** (Acta 406, 12/2025) sobre índice, procedencia y método | ⚠️ foro · ❓ plenario: no se encontró en fuentes oficiales |
+| [Diario Judicial, 11/11/2014](https://www.diariojudicial.com/news-71569-un-badaro-para-la-pbu-pero-en-la-ejecucion) | Nota sobre Quiroga; coincide con 6.1 | ⚠️ (confirma, no agrega) |
+
+**Conclusión del punto 2:** el 15 % tiene una segunda fuente **oficial**: "Guerrero" (JFSS 6, 2026), que lo toma de
+"Actis Caporale" por analogía y dice seguir a Marinati y Battipede. Quiroga cita Fallos 323:4216 entre los
+precedentes de confiscatoriedad, pero no dice 15 %. El texto de Actis Caporale sigue sin abrirse (REA-4).
+
+### 6.3 Índices para actualizar la PBU (AMPO/MOPRE $ 80)
+
+**Valor de partida:** la Res. Conj. SSS 29/97 y SH 178/97 (B.O. 28/04/1997), en los considerandos, dice que la Res.
+SSS 27/97 fijó el AMPO en "OCHENTA PESOS ($ 80,00)" para el semestre abril-septiembre 1997
+([texto](https://www.argentina.gob.ar/normativa/nacional/norma-42956/texto)). ✅ (el texto propio de la 27/97 sigue sin
+abrirse; Quiroga c. 2 dice lo mismo). Esto adelanta a **04/1997** el $ 80 que en §1.4 figuraba desde 1999.
+
+**(a) Camino "Badaro" + aumentos legales**
+
+| Tramo | Qué hace falta | Fuente oficial | ¿Está en el repo? |
+|---|---|---|---|
+| 01/2002 a 12/2006 | Índice de salarios **nivel general** del INDEC | Archivo `serie_is_2012.xls`, en la sección "Series históricas" de la [página de salarios del INDEC](https://www.indec.gob.ar/Nivel4/Tema/4/31/61): <https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls> (también responde en `sitioanterior.indec.gob.ar/ftp/cuadros/economia/`). Se bajó el 14/12/2026 (55,5 KB). Tiene dos hojas: "Serie histórica IS" (desde **10/2001**, valor al último día de cada mes; nivel general, privado registrado, no registrado y público) y "Coeficiente de empalme" (base IV trim. 2001 = 100 con base abril 2012 = 100) | **No.** ✅ fuente ubicada · ❓ valores: el XLS es binario y no se pudo leer con las herramientas del investigador. Hay que abrirlo en Excel o LibreOffice y transcribir la columna "Nivel general" 10/2001-12/2006 |
+| 01/2007 | **13 %** sobre los haberes al 31/12/2006 | Ley 26.198, art. 45 (B.O. 10/01/2007), [texto](https://www.argentina.gob.ar/normativa/nacional/ley-26198-123956/texto). El art. 51 dice que es la movilidad mínima garantizada de 2007 | No ✅ |
+| 09/2007 | **12,50 %** sobre los haberes al 31/08/2007, con el suplemento del Dto. 1199/04 si corresponde | Dto. 1346/2007, art. 1 (B.O. 05/10/2007), [texto](https://www.argentina.gob.ar/normativa/nacional/norma-133008/texto) | No ✅ |
+| 03/2008 y 07/2008 | **7,50 %** desde el 01/03/2008 y **7,50 %** desde el 01/07/2008 (sobre los haberes al 29/02 y al 30/06), con el suplemento del Dto. 1199/04 | Dto. 279/2008, art. 1 (B.O. 21/02/2008), [texto](https://www.argentina.gob.ar/normativa/nacional/norma-137885/texto). Ojo: son **dos** aumentos | No ✅ |
+| Desde 03/2009 | Movilidad del art. 32 | `../series-para-reajuste/movilidad-2009-2024.csv` y R010 | Sí ✅ |
+
+- "Guerrero" actualiza la PBU **solo hasta la adquisición**, así que los aumentos de 2007-2008 entran "según
+  corresponda" (lectura posible: solo los anteriores a la adquisición). No está dicho. ⚠️
+- El Dto. 764/06 (aumento general de 2006, convalidado por el art. 48 de la Ley 26.198) cae dentro del tramo Badaro.
+  Si se descuenta es la duda ya abierta en REA-40. No se abrió. ❓
+
+**(b) Camino ISBIC + movilidad**
+
+| Tramo | Serie | ¿Está en el repo? |
+|---|---|---|
+| Hasta 02/2009 (o la adquisición) | ISBIC **no calificado**, 01/1988 a 09/2016 | Sí: `../series-para-reajuste/isbic.csv`, con doble control ✅ |
+| Desde 03/2009 | Movilidad Ley 26.417 y siguientes | Sí: `../series-para-reajuste/movilidad-2009-2024.csv` ✅ |
+
+**Qué falta, exactamente:**
+
+1. El **índice de salarios del INDEC, nivel general, de 10/2001 a 12/2006** (de `serie_is_2012.xls`, hoja "Serie
+   histórica IS"). Alcanza con ese tramo porque el fallo Badaro usa variaciones dentro de 2002-2006. Qué meses forman
+   cada "variación anual" (diciembre contra diciembre u otro) lo confirma el abogado (REA-40).
+2. Una tabla chica (cuatro filas) con los **aumentos legales 2007-2008** de arriba, con su norma. Los textos ya están
+   abiertos; falta volcarlos a un CSV si la ficha lo pide.
+3. Para el camino ISBIC **no falta nada**.
+
+### 6.4 Ley 26.417, art. 14 (suplementos dentro de la PBU de $ 326)
+
+- **Texto** ([ARCA](https://biblioteca.afip.gob.ar/dcp/LEY_C_026417_2008_10_01), B.O. 16/10/2008): lo que a la
+  entrada en vigencia se liquidaba como "Suplemento por Movilidad" y otros incrementos pasa a integrar la PBU "en la
+  medida necesaria" para llegar a los $ 326 del art. 4; el resto va a la PC y a la PAP. El art. 15 pone el primer
+  ajuste el 01/03/2009. ✅
+- **Lo que la ley no dice:** nada sobre el reajuste judicial de la PBU ni sobre si, al medir la incidencia, la "PBU
+  originaria" es $ 200 sola o $ 200 más la parte de los suplementos. La pregunta sigue abierta. ⚠️
+- **Dato relacionado:** los Dtos. 1346/07 y 279/08 aplican el aumento sobre el haber **con** el suplemento del Dto.
+  1199/04, y "Guerrero" suma esos aumentos del lado de la **PBU actualizada**. Del lado de la PBU originaria, el fallo
+  no aclara. ⚠️
+
+### 6.5 Preguntas para el abogado (amplían REA-37; no se crean códigos nuevos)
+
+1. ⚠️ ¿Usa la fórmula de "Guerrero"/"Marinati": (PBU actualizada − PBU originaria) ÷ (PBU originaria + PC y PAP
+   reajustadas) × 100? ¿O la de "Vargas" (caída del peso de la PBU en el haber)?
+2. ⚠️ El 15 %: ¿"más del 15 %" (Guerrero: "supere") o "15 % o más" (como en "Galleta" para el tope)?
+3. ⚠️ Índice: ¿Badaro, como dice Guerrero que unificaron las tres Salas, o ISBIC? ¿Hasta la adquisición o hasta
+   02/2009?
+4. ⚠️ Aumentos 2007-2008 (Ley 26.198 art. 45, Dtos. 1346/07 y 279/08): ¿solo los anteriores a la adquisición?
+5. ⚠️ PBU originaria: ¿$ 200, o $ 200 más los suplementos 2004-2008 (Ley 26.417 art. 14)?
+6. ⚠️ Badaro: ¿qué meses forman cada variación anual y se descuenta el Dto. 764/06? (REA-40)
+7. ❓ ¿Conoce el plenario de la CFSS sobre la PBU (Acta 406, 12/2025, según un foro)? ¿Se dictó?
+8. ⚠️ Si la incidencia supera el 15 %, ¿se paga la PBU reajustada entera (Guerrero) o limitada a su peso inicial (un
+   voto en "Vargas")? ¿Sala III la rechaza si no hay reajuste del resto del haber?
