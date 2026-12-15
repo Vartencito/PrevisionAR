@@ -66,9 +66,36 @@ public class CalculoEnPlanillaTests
         var fila = CalculoEnPlanilla.Movilidad(movilidad).Filas.Single();
 
         Assert.Equal(Celda.Texto("01/2026"), fila[0]);
-        Assert.Equal(Celda.Numero(2.5m), fila[1]);
+        Assert.Equal(Celda.Vacia, fila[1]); // el primer mes ya trae su aumento, como en la pantalla
         Assert.Equal(Celda.Numero(371_302.56m), fila[8]);
         Assert.Equal(Celda.Numero(3_290_635.18m), fila[9]);
+    }
+
+    [Fact]
+    public void Movilidad_SegundoMes_LlevaElAumentoDelMes()
+    {
+        var enero = new PrevisionAR.Motor.ValoresOficiales.ValoresDelMes(2026, 1, 2.5m, 349_299.32m, 2_350_453.70m, 159_788.50m, 1m, 2m, "Norma ficticia", "https://ejemplo");
+        var febrero = enero with { Mes = 2, MovilidadPorcentaje = 2.85m };
+        var haber = new ResultadoDelHaberMensual(1m, 0m, 0m, 1m, 0m, 1m, []);
+        var movilidad = new ResultadoDeMovilidad([new MesDeMovilidad(1m, 1m, 1m, enero, haber), new MesDeMovilidad(1.0285m, 1m, 1m, febrero, haber)], null, "ficticia");
+
+        var filas = CalculoEnPlanilla.Movilidad(movilidad).Filas;
+
+        Assert.Equal(Celda.Vacia, filas[0][1]);
+        Assert.Equal(Celda.Numero(2.85m), filas[1][1]);
+    }
+
+    [Fact]
+    public void Reajuste_CoeficienteConMuchosDecimales_SeExportaConDiez()
+    {
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste(
+            [new RemuneracionReajustada(2015, 12, 1m, 108.67265485329453308332346368m, 108.67265485329453308332346368m, "RIPTE", null)]),
+            new ResultadoDelPromedio(1m, null, [], [], []), null, []);
+
+        var fila = CalculoEnPlanilla.Reajuste(reajuste).Filas[0];
+
+        Assert.Equal(Celda.Numero(108.6726548533m), fila[2]);
+        Assert.Equal(Celda.Numero(108.67265485329453308332346368m), fila[3]); // el importe va completo, como en "Promedio ANSES"
     }
 
     [Fact]

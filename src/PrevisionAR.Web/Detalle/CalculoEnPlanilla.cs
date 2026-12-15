@@ -64,7 +64,7 @@ public static class CalculoEnPlanilla
         return new HojaDePlanilla("Promedio ANSES", ["Mes", "Remuneración", "Coeficiente", "Actualizada", "Computada (entra en el promedio)", "Tope aplicado"],
             r.Detalle.Select(m => (IReadOnlyList<Celda>)
             [
-                Celda.Texto(m.Mes.MesYAnio), Celda.Numero(m.Mes.Remuneracion), Celda.Numero(m.Mes.Coeficiente),
+                Celda.Texto(m.Mes.MesYAnio), Celda.Numero(m.Mes.Remuneracion), Celda.Numero(DiezDecimales(m.Mes.Coeficiente)),
                 Celda.Numero(m.Actualizada), Celda.Numero(m.Computada), Celda.SiNo(m.TopeAplicado),
             ]).Append([Celda.Texto("Promedio"), Celda.Vacia, Celda.Vacia, Celda.Vacia, Celda.Numero(r.Promedio)]).ToList());
     }
@@ -74,10 +74,11 @@ public static class CalculoEnPlanilla
     {
         ArgumentNullException.ThrowIfNull(r);
         return new HojaDePlanilla("Haber y movilidad",
-            ["Mes", "Movilidad %", "PBU", "PC", "PAP", "Haber puro", "Complemento al mínimo", "Zona austral", "Descuento haber máximo", "Haber antes de obra social"],
-            r.Meses.Select(m => (IReadOnlyList<Celda>)
+            ["Mes", "Aumento del mes %", "PBU", "PC", "PAP", "Haber puro", "Complemento al mínimo", "Zona austral", "Descuento haber máximo", "Haber antes de obra social"],
+            // El primer mes ya trae su aumento en la PC y la PAP que liquidó ANSES: va vacío, como en la pantalla y el PDF.
+            r.Meses.Select((m, i) => (IReadOnlyList<Celda>)
             [
-                Celda.Texto(m.MesYAnio), Celda.Numero(m.Valores.MovilidadPorcentaje), Celda.Numero(m.Valores.Pbu), Celda.Numero(m.Pc), Celda.Numero(m.Pap),
+                Celda.Texto(m.MesYAnio), i == 0 ? Celda.Vacia : Celda.Numero(m.Valores.MovilidadPorcentaje), Celda.Numero(m.Valores.Pbu), Celda.Numero(m.Pc), Celda.Numero(m.Pap),
                 Celda.Numero(m.Haber.HaberPuro), Celda.Numero(m.Haber.ComplementoAlMinimo), Celda.Numero(m.Haber.BonificacionZonaAustral),
                 Celda.Numero(m.Haber.DescuentoTopeMaximo), Celda.Numero(m.Haber.HaberAntesDeObraSocial),
             ]).ToList());
@@ -89,7 +90,7 @@ public static class CalculoEnPlanilla
         ArgumentNullException.ThrowIfNull(r);
         var filas = (r.Reajuste?.Meses ?? []).Select(m => (IReadOnlyList<Celda>)
         [
-            Celda.Texto(m.MesYAnio), Celda.Numero(m.Remuneracion), Celda.Numero(m.Coeficiente), Celda.Numero(m.Actualizada), Celda.Texto(m.Tramos), Celda.Texto(m.Motivo),
+            Celda.Texto(m.MesYAnio), Celda.Numero(m.Remuneracion), Celda.Numero(DiezDecimales(m.Coeficiente)), Celda.Numero(m.Actualizada), Celda.Texto(m.Tramos), Celda.Texto(m.Motivo),
         ]).ToList();
         filas.Add([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(r.Promedio?.Promedio)]);
         return new HojaDePlanilla("Reajuste", ["Mes", "Remuneración", "Coeficiente", "Reajustada", "Tramos", "Motivo"], filas);
@@ -101,7 +102,7 @@ public static class CalculoEnPlanilla
         ArgumentNullException.ThrowIfNull(r);
         var filas = r.Meses.Select(m => (IReadOnlyList<Celda>)
         [
-            Celda.Texto(m.MesYAnio), Celda.Numero(m.Percibido), Celda.Numero(m.ReclamadoSinTope), Celda.Numero(m.ReclamadoConTope), Celda.Numero(m.QuitaDelTope),
+            Celda.Texto(m.MesYAnio), Celda.Numero(m.Percibido), Celda.Numero(m.ReclamadoSinTope), Celda.Numero(m.ReclamadoConTope), Celda.Numero(DiezDecimales(m.QuitaDelTope)),
             Celda.SiNo(m.TopeAplicado), Celda.Numero(m.Reclamado), Celda.Numero(m.Diferencia), m.DiasDelProporcional is { } d ? Celda.Entero(d) : Celda.Vacia,
             Celda.Numero(m.DiferenciaAPagar), Celda.Numero(m.ObraSocial), Celda.Numero(m.Neto), Celda.SiNo(m.Prescripto),
         ]).ToList();
@@ -166,4 +167,7 @@ public static class CalculoEnPlanilla
         ImputacionDelPago.AlCierreSinIntereses => "restados al cierre, sin intereses",
         _ => throw new System.Diagnostics.UnreachableException($"Imputación sin texto: {imputacion}."),
     };
+
+    // Los coeficientes y la quita salen de divisiones con 28 decimales: en la planilla bastan 10 (el cálculo usa todos).
+    private static decimal? DiezDecimales(decimal? valor) => valor is { } v ? Math.Round(v, 10, MidpointRounding.AwayFromZero) : null;
 }

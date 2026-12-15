@@ -27,6 +27,10 @@ public static class EscritorDeXlsx
     private const string EstiloTitulo = "1";
     private const string EstiloFecha = "2";
 
+    // Importes y coeficientes: separador de miles y al menos 2 decimales; Excel usa los símbolos de la configuración
+    // regional (en Argentina, 3.290.635,18). El valor guardado no cambia.
+    private const string EstiloNumero = "3";
+
     // Excel cuenta los días desde el 30/12/1899 (con su error histórico de 1900, que no afecta fechas desde 01/03/1900).
     private static readonly DateOnly OrigenDeFechasDeExcel = new(1899, 12, 30);
 
@@ -209,8 +213,9 @@ public static class EscritorDeXlsx
         x.WriteStartElement("styleSheet", EspacioPrincipal);
 
         x.WriteStartElement("numFmts", EspacioPrincipal);
-        x.WriteAttributeString("count", "1");
+        x.WriteAttributeString("count", "2");
         Elemento(x, "numFmt", ("numFmtId", "164"), ("formatCode", "dd/mm/yyyy"));
+        Elemento(x, "numFmt", ("numFmtId", "165"), ("formatCode", "#,##0.00##########"));
         x.WriteEndElement();
 
         x.WriteStartElement("fonts", EspacioPrincipal);
@@ -247,10 +252,11 @@ public static class EscritorDeXlsx
         x.WriteEndElement();
 
         x.WriteStartElement("cellXfs", EspacioPrincipal);
-        x.WriteAttributeString("count", "3");
+        x.WriteAttributeString("count", "4");
         Elemento(x, "xf", ("numFmtId", "0"), ("fontId", "0"), ("fillId", "0"), ("borderId", "0"), ("xfId", "0"));
         Elemento(x, "xf", ("numFmtId", "0"), ("fontId", "1"), ("fillId", "0"), ("borderId", "0"), ("xfId", "0"), ("applyFont", "1"));
         Elemento(x, "xf", ("numFmtId", "164"), ("fontId", "0"), ("fillId", "0"), ("borderId", "0"), ("xfId", "0"), ("applyNumberFormat", "1"));
+        Elemento(x, "xf", ("numFmtId", "165"), ("fontId", "0"), ("fillId", "0"), ("borderId", "0"), ("xfId", "0"), ("applyNumberFormat", "1"));
         x.WriteEndElement();
 
         x.WriteStartElement("cellStyles", EspacioPrincipal);
@@ -331,7 +337,7 @@ public static class EscritorDeXlsx
                     break;
                 case CeldaDecimal conDecimales:
                     // Con todos los decimales y punto decimal, como pide el formato; Excel lo muestra con la configuración regional.
-                    CeldaNumerica(x, referencia, conDecimales.Valor.ToString(CultureInfo.InvariantCulture), null);
+                    CeldaNumerica(x, referencia, conDecimales.Valor.ToString(CultureInfo.InvariantCulture), EstiloNumero);
                     break;
                 case CeldaDeFecha fecha when fecha.Valor < PrimeraFechaSegura:
                     // Excel corre un día las fechas antes del 01/03/1900 y no muestra las anteriores a 1900: van como texto.
