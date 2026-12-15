@@ -181,4 +181,51 @@ public class EncabezadoDelPrpaTests
         Assert.Equal(new TiempoLeido(20, 7, null, null, null, null), e.HastaJunio1994);
         Assert.Single(e.Avisos);
     }
+
+    [Fact]
+    public void Extraer_HaberYSumatoriaDeAutonomosSinPuntosDeMiles_LosLee()
+    {
+        string[] prpa =
+        [
+            "Haber Rel. Dep:    4000000,02          Haber Autonomos:    300000,01",
+            "Sumatoria de Remuneraciones:",
+            " - Relacion Dep. :    480000003,4800    Periodo Dde: 02-2016  Hasta: 01-2026",
+            " - Autonomos     :      9000000,48      Periodo Dde: 08-1992  Hasta: 01-1997",
+            "Aportes Autonomos    :    2 aa.    6 mm.    dd.  Despues del 7/94",
+        ];
+
+        var e = EncabezadoDelPrpa.Extraer(prpa);
+
+        Assert.Equal(300_000.01m, e.HaberAutonomos);
+        Assert.Equal(9_000_000.48m, e.SumatoriaAutonomos);
+    }
+
+    [Fact]
+    public void Extraer_SumatoriaDeAutonomosConCuatroDecimales_LaLee()
+    {
+        string[] prpa = [" - Autonomos     :      9000000,4800      Periodo Dde: 08-1992  Hasta: 01-1997"];
+
+        Assert.Equal(9_000_000.48m, EncabezadoDelPrpa.Extraer(prpa).SumatoriaAutonomos);
+    }
+
+    [Fact]
+    public void Extraer_LiquidacionSinPuntosDeMiles_LeeLosConceptosYElTotal()
+    {
+        string[] prpa =
+        [
+            "-DETALLE DE LIQUIDACION DESDE                   - MENSUAL",
+            "CONCEPTO    LIQUIDADO                         IMPORTE",
+            " 930   P.B.U.                                  169075,53",
+            " 931   P.C.                                    168083,33",
+            " 932   P.A.P                                  1634322,15",
+            "       TOTAL:                                 1971481,01",
+        ];
+
+        var liquidacion = EncabezadoDelPrpa.Extraer(prpa).Liquidacion!;
+
+        Assert.Equal(169_075.53m, liquidacion.Pbu);
+        Assert.Equal(168_083.33m, liquidacion.Pc);
+        Assert.Equal(1_634_322.15m, liquidacion.Pap);
+        Assert.Equal(1_971_481.01m, liquidacion.Total);
+    }
 }

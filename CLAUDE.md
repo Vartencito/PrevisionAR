@@ -81,6 +81,7 @@ docs/
   estado-del-proyecto.md     Avance, pronóstico y qué hacer ahora (generado)
   arquitectura.md            Mapa, principios, buenas prácticas y evolución por disparadores
   vision.md                  Visión, etapas, alcance
+  experiencia-de-uso.md      Reglas y límites medibles de pantallas y PDF (tarea repetitiva del abogado)
   guia-de-uso.md             Guía para abogados: instalar y usar la versión de prueba
   roadmap-tecnico.md         Piezas técnicas actuales y cuándo se suman las próximas
   decisiones/                ADR numerados (0001, 0002, ...)
@@ -88,7 +89,7 @@ docs/
   conocimiento/              Notas de dominio (no normativa) y preguntas para el previsionalista
 .claude/
   agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software, disenador-ux-ui
-  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes, /verificar-con-pdf-real
+  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes, /verificar-con-pdf-real, /revisar-experiencia
 instalador/
   PrevisionAR.iss            Instalador de Windows (Inno Setup, por usuario, ADR 0013). Lo compila release.yml
 herramientas/
@@ -96,6 +97,8 @@ herramientas/
   generar_icono.py           Genera icono.ico, favicon.ico e icono-256.png desde wwwroot/icono.svg
   valores_oficiales.py       Lee del Boletín Oficial los valores mensuales nuevos de ANSES (lo usa valores-oficiales.yml; pruebas en pruebas/)
   tasa_pasiva.py             Agrega los días nuevos de la tasa pasiva del BCRA (R016) desde su API, con controles (lo usa valores-oficiales.yml)
+  medir_pantalla.js          Mide una pantalla contra los límites de docs/experiencia-de-uso.md (lo usa /revisar-experiencia)
+  contar_paginas_pdf.ps1     Cuenta las hojas de un PDF impreso y las pasa a imagen (límites del informe, mismo comando)
 .github/
   workflows/ci.yml           Compila y corre tests en cada push y PR
   workflows/valores-oficiales.yml  Carga automática de valores oficiales, con interruptor (ADR 0024, PR 8)
@@ -126,7 +129,7 @@ dotnet run --project src/PrevisionAR.Web
 - **Arquitectura verificada por tests:** las reglas de este archivo que se puedan comprobar con código tienen su test en `tests/PrevisionAR.Motor.Tests/Arquitectura/`.
 - **Cuatro capas de tests** (ADR 0004): casos de la ficha, invariantes (`Invariantes/`, con semilla fija), trazabilidad ficha ↔ tests y arquitectura. Una ficha con "implementada" en su Estado activa el control de trazabilidad.
 - **Revisión:** antes de cerrar una funcionalidad, pedir revisión al agente `revisor-de-codigo`.
-- **Diseño:** antes de cambiar el aspecto de una pantalla o sumar una nueva, pedir diseño al agente `disenador-ux-ui` (estilos en `wwwroot/app.css` con variables, sin fuentes ni paquetes externos; el ícono sale de `wwwroot/icono.svg`).
+- **Diseño:** antes de cambiar el aspecto de una pantalla o sumar una nueva, correr `/revisar-experiencia` (mide contra `docs/experiencia-de-uso.md`) y pedir diseño al agente `disenador-ux-ui` (estilos en `wwwroot/app.css` con variables, sin fuentes ni paquetes externos; el ícono sale de `wwwroot/icono.svg`).
 - **Permisos:** la IA no edita `.claude/settings.json` ni ninguna configuración de permisos; eso lo decide el responsable.
 
 ## Evolución técnica
