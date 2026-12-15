@@ -80,6 +80,57 @@ public sealed class Actualizador : BackgroundService
 
     public EstadoDeLaActualizacion Estado { get; private set; } = new EstadoDeLaActualizacion.SinComprobar();
 
+    /// <summary>
+    /// El abogado suele dejar el programa abierto (un segundo doble clic solo abre otra pestaña, ADR 0028): si se
+    /// comprobara solo al arrancar, no vería las versiones que salen mientras tanto. Por eso se vuelve a comprobar al
+    /// abrir una pestaña, si pasó este tiempo desde la última vez (no más de 6 consultas por hora a GitHub).
+    /// </summary>
+    public static readonly TimeSpan EsperaEntreComprobaciones = TimeSpan.FromMinutes(10);
+
+    /// <summary>Y, aunque no se abra ninguna pestaña, cada tanto mientras el programa sigue abierto.</summary>
+    public static readonly TimeSpan ComprobacionPeriodica = TimeSpan.FromHours(6);
+
+    private int _comprobandoDeNuevo;
+
+    /// <summary>
+    /// Si conviene volver a comprobar: solo después de "sin novedades" o de un fallo sin aviso, y pasada la espera. Una
+    /// versión pendiente, una descarga en curso, una huella distinta o las actualizaciones apagadas no se tocan.
+    /// </summary>
+    public bool CorrespondeVolverAComprobar() => Estado switch
+    {
+        EstadoDeLaActualizacion.SinNovedades s => Ahora() - s.ComprobadoEl >= EsperaEntreComprobaciones,
+        EstadoDeLaActualizacion.Fallo { Aviso: false } f => Ahora() - f.ComprobadoEl >= EsperaEntreComprobaciones,
+        _ => false,
+    };
+
+    /// <summary>Vuelve a comprobar si corresponde; nunca dos a la vez y nunca cierra el programa por un imprevisto.</summary>
+    public async Task VolverAComprobarSiCorresponde(CancellationToken cancelar)
+    {
+        if (!CorrespondeVolverAComprobar() || Interlocked.Exchange(ref _comprobandoDeNuevo, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            await Comprobar(cancelar);
+        }
+        catch (OperationCanceledException)
+        {
+            // Se cerró el programa: se intenta en el próximo arranque.
+        }
+#pragma warning disable CA1031 // Una actualización nunca puede cerrar el programa: cualquier imprevisto queda como "no se pudo".
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            CambiarEstado(new EstadoDeLaActualizacion.Fallo("No se pudo comprobar si hay versiones nuevas. Se volverá a intentar más tarde.", Ahora()));
+        }
+        finally
+        {
+            Volatile.Write(ref _comprobandoDeNuevo, 0);
+        }
+    }
+
     /// <summary>Avisa a las pantallas que cambió <see cref="Estado"/>.</summary>
     public event Action? Cambio;
 
@@ -277,6 +328,11 @@ public sealed class Actualizador : BackgroundService
         {
             await Task.Delay(_espera, _reloj, stoppingToken);
             await Comprobar(stoppingToken);
+            while (true)
+            {
+                await Task.Delay(ComprobacionPeriodica, _reloj, stoppingToken);
+                await VolverAComprobarSiCorresponde(stoppingToken);
+            }
         }
         catch (OperationCanceledException)
         {

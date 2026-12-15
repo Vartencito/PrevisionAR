@@ -210,7 +210,7 @@
 
     private static string TextoDelEstado(EstadoDeLaActualizacion estado) => estado switch
     {
-        EstadoDeLaActualizacion.SinComprobar => "Se comprueba unos segundos después de abrir el programa.",
+        EstadoDeLaActualizacion.SinComprobar => "Se comprueba unos segundos después de abrir el programa y, si sigue abierto, al abrir otra pestaña (cada 10 minutos como máximo).",
         EstadoDeLaActualizacion.NoConsulta noConsulta => noConsulta.Motivo,
         EstadoDeLaActualizacion.Comprobando => "Comprobando si hay versiones nuevas…",
         EstadoDeLaActualizacion.SinNovedades sinNovedades => $"Última comprobación: {sinNovedades.ComprobadoEl:dd/MM/yyyy HH:mm}. Tiene la última versión.",
