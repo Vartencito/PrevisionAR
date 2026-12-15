@@ -213,7 +213,14 @@
 
         <section>
             <h3>Mes a mes</h3>
-            <table class="tabla cuadro-mensual">
+            @* Impresa, la columna de tramos solo va si algún mes quedó sin coeficiente: si no, repite la cadena en las 120
+               filas y el anexo pasa de 3 hojas (límite I3 de experiencia-de-uso.md). *@
+            @{ var tramosSoloEnPantalla = reajuste.Meses.All(m => m.Motivo is null) ? "solo-pantalla" : null; }
+            @if (tramosSoloEnPantalla is not null)
+            {
+                <p class="nota solo-impresion">Cada mes usa los tramos de la cadena elegida desde su propio mes.</p>
+            }
+            <table class="tabla cuadro-mensual mes-por-mes">
                 <caption>Remuneraciones actualizadas con la cadena elegida y con los índices de ANSES. Importes en pesos.</caption>
                 <thead>
                     <tr>
@@ -222,7 +229,7 @@
                         <th scope="col">Coeficiente reajustado</th>
                         <th scope="col">Actualizada reajustada</th>
                         <th scope="col">Actualizada de ANSES</th>
-                        <th scope="col">Tramos usados</th>
+                        <th scope="col" class="@tramosSoloEnPantalla">Tramos usados</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -236,7 +243,7 @@
                             <td class="numero">@(mes.Coeficiente is { } k ? k.ToString("#,0.000000", Argentino) : "—")</td>
                             <td class="numero">@(ajustado is not null ? Computada(ajustado) : mes.Actualizada is { } act ? act.ToString("#,0.0000", Argentino) : "—")</td>
                             <td class="numero">@(anses is not null ? Computada(anses) : "—")</td>
-                            <td class="tramos-usados">
+                            <td class="tramos-usados @tramosSoloEnPantalla">
                                 @if (mes.Motivo is { } motivo)
                                 {
                                     <span class="error">Sin coeficiente:</span>@(" " + motivo)

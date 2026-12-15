@@ -98,29 +98,11 @@
 
 @if (_haberLeido is not null)
 {
-    var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _detalle.PcLiquidada, _detalle.PapLiquidada, _haberLeido.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
-    var (todoCoincide, resumen) = ComparacionConElPrpa.Resumen(renglones);
-    <section id="resultado" class="comparacion-prpa" data-resultado-principal aria-labelledby="titulo-comparacion-prpa">
+    @* En pantalla, el paso 2. Al imprimir, la misma tabla va en la hoja de resumen (límite I1 de experiencia-de-uso.md). *@
+    @* Sin anexos no hay hoja de resumen: entonces la tabla también se imprime acá, para que no falte en el papel. *@
+    <section id="resultado" class="comparacion-prpa @(Anexos.Count > 0 ? "solo-pantalla" : null)" data-resultado-principal aria-labelledby="titulo-comparacion-prpa">
         <h2 id="titulo-comparacion-prpa">2. Resultado: lo que dice el PRPA y lo que calcula el programa</h2>
-        <p class="@(todoCoincide ? "resultado-ok" : "resultado-diferencia")" role="status">@resumen
-        </p>
-        <table class="tabla">
-            <thead>
-                <tr><th scope="col">Dato</th><th scope="col">PRPA (ANSES)</th><th scope="col">Programa</th><th scope="col">Cómo se calcula</th><th scope="col">Resultado</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var r in renglones)
-                {
-                    <tr>
-                        <th scope="row">@r.Dato</th>
-                        <td class="numero">@(r.Leido is { } l ? FormatoDeTexto.Pesos(l) : "—")</td>
-                        <td class="numero">@(r.Calculado is { } c ? FormatoDeTexto.Pesos(c) : "—")</td>
-                        <td>@r.Formula (ficha @r.Ficha)</td>
-                        <td class="@(r.Coincide ? "estado-coincide" : r.Diferencia is null ? "" : "estado-difiere")">@r.Estado</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        @TablaDeComparacion(conFormula: true)
         <p class="nota">
             Primero se reproduce lo que liquidó ANSES. Cuando todo coincide, el reajuste se empieza en
             <a href="control-del-detalle#reajuste">"Reajuste con los índices que elija"</a>, con el botón <strong>Empezar el reajuste</strong>.
@@ -290,7 +272,8 @@
 </div>
 
 <div id="resumen"></div>
-<HojaDeResumen Anexos="Anexos" FechaDeSolicitud="FechaDelResumen" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)" />
+<HojaDeResumen Anexos="Anexos" FechaDeSolicitud="FechaDelResumen" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)"
+               Comparacion="@(_haberLeido is null ? null : TablaDeComparacion(conFormula: false))" />
 
 @if (_control is { } control)
 {
@@ -467,7 +450,7 @@
                     <tr>
                         <th>Mes</th>
                         <th>Remuneración</th>
-                        <th>Coeficiente</th>
+                        <th>@(TodosDeducidos(calculo) ? "Coeficiente (deducido)" : "Coeficiente")</th>
                         <th>Actualizada</th>
                         <th>Entra en el promedio</th>
                     </tr>
@@ -478,7 +461,7 @@
                         <tr>
                             <td>@mes.Mes.MesYAnio</td>
                             <td>@FormatoDeTexto.Pesos(mes.Mes.Remuneracion)</td>
-                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))@(mes.Mes.ActualizadaInformada is null ? "" : " (deducido)")</td>
+                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))@(mes.Mes.ActualizadaInformada is null || TodosDeducidos(calculo) ? "" : " (deducido)")</td>
                             <td>@ConTodasLasCifras(mes.Actualizada)</td>
                             <td>@ConTodasLasCifras(mes.Computada)@(mes.TopeAplicado ? " (tope)" : "")</td>
                         </tr>
@@ -522,6 +505,40 @@
           AlCambiarLaParte="parte => _parteDelReajuste = parte" AlCambiarLasDiferencias="parte => _parteDeLasDiferencias = parte" />
 
 @code {
+    // Si todos los coeficientes se deducen del PRPA, se dice una vez en el encabezado y no en las 120 filas.
+    private static bool TodosDeducidos(ResultadoDelPromedio calculo) =>
+        calculo.Detalle.All(m => m.Mes.ActualizadaInformada is not null);
+
+    /// <summary>
+    /// La tabla "lo que dice el PRPA y lo que calcula el programa". En pantalla lleva la columna con la cuenta; impresa en
+    /// la hoja de resumen va sin ella (la cuenta está en los anexos), para que el resumen entre en la primera hoja.
+    /// </summary>
+    private RenderFragment TablaDeComparacion(bool conFormula) => __builder =>
+    {
+        var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _detalle.PcLiquidada, _detalle.PapLiquidada, _haberLeido!.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
+        var (todoCoincide, resumen) = ComparacionConElPrpa.Resumen(renglones);
+        <p class="@(todoCoincide ? "resultado-ok" : "resultado-diferencia")" role="@(conFormula ? "status" : null)">@resumen</p>
+        <table class="tabla @(conFormula ? "" : "comparacion-impresa")">
+            <thead>
+                <tr><th scope="col">Dato</th><th scope="col">PRPA (ANSES)</th><th scope="col">Programa</th>
+                    @if (conFormula) { <th scope="col">Cómo se calcula</th> }
+                    <th scope="col">Resultado</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in renglones)
+                {
+                    <tr>
+                        <th scope="row">@r.Dato</th>
+                        <td class="numero">@(r.Leido is { } l ? FormatoDeTexto.Pesos(l) : "—")</td>
+                        <td class="numero">@(r.Calculado is { } c ? FormatoDeTexto.Pesos(c) : "—")</td>
+                        @if (conFormula) { <td>@r.Formula (ficha @r.Ficha)</td> }
+                        <td class="@(r.Coincide ? "estado-coincide" : r.Diferencia is null ? "" : "estado-difiere")">@r.Estado</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    };
+
     // Experiencia de uso (docs/experiencia-de-uso.md): los datos se pliegan una vez calculado el control, salvo que
     // haya algo que corregir; el mes por mes del promedio empieza cerrado en pantalla (al imprimir sale completo).
     private bool? _datosAbiertos;

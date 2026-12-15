@@ -153,12 +153,12 @@ public static class PromedioDeRemuneraciones
         {
             var conTope = r.Detalle.Count(m => m.TopeAplicado);
             lineas.Add(conTope == 0
-                ? $"Ninguna remuneración actualizada supera el tope de {Pesos(tope)} (Res. SSS 6/2009, art. 14)."
-                : $"{(conTope == 1 ? "1 mes supera" : $"{conTope} meses superan")} el tope de {Pesos(tope)} y se toma el tope (Res. SSS 6/2009, art. 14).");
+                ? $"Ninguna remuneración actualizada supera el tope de {Pesos(tope)} (Res. SSS 3/2021, art. 4, ap. 4)."
+                : $"{(conTope == 1 ? "1 mes supera" : $"{conTope} meses superan")} el tope de {Pesos(tope)} y se toma el tope (Res. SSS 3/2021, art. 4, ap. 4).");
         }
         else
         {
-            lineas.Add("No se informó el tope (base imponible máxima vigente al cese): no se controló (Res. SSS 6/2009, art. 14).");
+            lineas.Add("No se informó el tope (base imponible máxima vigente al cese): no se controló (Res. SSS 3/2021, art. 4, ap. 4).");
         }
 
         lineas.Add($"Promedio = suma de las remuneraciones actualizadas ÷ {MesesDelPromedio} = {Pesos(r.Promedio!.Value)}, truncado a centavos (criterio observado en ANSES, a validar).");

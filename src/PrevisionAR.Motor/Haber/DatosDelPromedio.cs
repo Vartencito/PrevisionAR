@@ -31,7 +31,7 @@ public sealed record RemuneracionMensual(int Anio, int Mes, decimal Remuneracion
 /// <param name="Meses">Los meses cargados del PRPA. Tienen que ser 120, sin repetir.</param>
 public sealed record DatosDelPromedio(IReadOnlyList<RemuneracionMensual> Meses)
 {
-    /// <summary>Base imponible máxima vigente al cese (Res. SSS 6/2009, art. 14). Opcional: sin ella no se aplica tope.</summary>
+    /// <summary>Base imponible máxima vigente al cese (Res. SSS 3/2021, art. 4, ap. 4). Opcional: sin ella no se aplica tope.</summary>
     public decimal? Tope { get; init; }
 
     /// <summary>Promedio que informa ANSES. Opcional: sin él, solo se calcula.</summary>
