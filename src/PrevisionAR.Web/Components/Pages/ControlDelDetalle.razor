@@ -23,64 +23,37 @@
         datos del "detalle del beneficio" de ANSES y los compara con lo liquidado. No calcula la PBU ni el promedio
         de remuneraciones: el promedio se copia del detalle. Usar datos ficticios.
     </p>
+</div>
 
-    <section>
-        <h2>Solicitud</h2>
-        <label>
-            Fecha de solicitud:
-            <input type="date" @bind="_detalle.FechaDeSolicitud" />
-        </label>
-        <p class="nota">@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)</p>
-    </section>
+@* Índice fijo para llegar a cualquier parte con un clic (docs/experiencia-de-uso.md, P4 y P5). *@
+<nav class="indice-de-la-pagina solo-pantalla" data-indice aria-label="Partes de esta página">
+    <a href="control-del-detalle#abrir-prpa">1. Abrir el PRPA</a>
+    @if (_haberLeido is not null)
+    {
+        <a href="control-del-detalle#resultado">2. Resultado</a>
+    }
+    <a href="control-del-detalle#datos-del-prpa">3. Datos</a>
+    @if (Anexos.Count > 0)
+    {
+        <a href="control-del-detalle#resumen">Resumen</a>
+    }
+    @if (_control is not null)
+    {
+        <a href="control-del-detalle#anexo-control">PC y PAP</a>
+    }
+    @if (_promedio?.Promedio is not null)
+    {
+        <a href="control-del-detalle#anexo-promedio">Promedio</a>
+    }
+    <a href="control-del-detalle#haber-al-pago">Haber al pago</a>
+    <a href="control-del-detalle#reajuste">Reajuste</a>
+</nav>
 
-    <section>
-        <h2>Tiempo tomado (años y meses, como figura en el detalle)</h2>
-        <table class="tabla">
-            <thead>
-                <tr>
-                    <th>Tramo</th>
-                    <th>Rel. dependencia</th>
-                    <th>Autónomos</th>
-                    <th>Simultáneos</th>
-                </tr>
-            </thead>
-            <tbody>
-                <FilaTramo Nombre="Hasta el 30/06/1994 (PC)" Tramo="_detalle.HastaJunio1994" />
-                <FilaTramo Nombre="Desde el 01/07/1994 (PAP)" Tramo="_detalle.DesdeJulio1994" />
-            </tbody>
-        </table>
-    </section>
+<div class="solo-pantalla">
 
-    <section>
-        <h2>Importes del detalle</h2>
-        <p>
-            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" @bind:after="OlvidarPromedio" /></label>
-            <label>Haber Autónomos (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioAutonomos" /></label>
-        </p>
-        <p>
-            <label>PC liquidada: <input type="number" step="0.01" @bind="_detalle.PcLiquidada" /></label>
-            <label>PAP liquidada: <input type="number" step="0.01" @bind="_detalle.PapLiquidada" /></label>
-        </p>
-        <div class="campo-con-sugerencia">
-            <label>Haber mínimo a la solicitud (opcional): <input type="number" step="0.01" @bind="_detalle.HaberMinimo" /></label>
-            @if (SugerenciasDeValoresOficiales.HaberMinimo(ValoresOficiales.Tabla, _detalle.FechaDeSolicitud) is { } haberMinimo)
-            {
-                <ul class="sugerencias" aria-label="Valor oficial del haber mínimo">
-                    <FilaDeSugerencia Sugerencia="haberMinimo" Campo="haber mínimo" AlUsar="() => UsarHaberMinimo(haberMinimo)" />
-                </ul>
-            }
-            <div role="status">
-                @if (SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, _detalle.HaberMinimo, _detalle.FechaDeSolicitud) is { } avisoDeMes)
-                {
-                    <p class="aviso">@avisoDeMes</p>
-                }
-            </div>
-        </div>
-        <p class="nota">Sin el haber mínimo no se controla el tope de la PC en haberes mínimos (Res. SSS 6/2009, art. 14).</p>
-    </section>
 
-    <section>
-        <h2>Probar el promedio de dependencia con las 120 remuneraciones (opcional, ficha R009)</h2>
+    <section id="abrir-prpa" class="paso">
+        <h2>1. Abrir el PRPA</h2>
         <p>
             <label>
                 Abrir el PDF del PRPA (con texto o escaneado):
@@ -120,6 +93,124 @@
                 </ul>
             </div>
         }
+    </section>
+</div>
+
+@if (_haberLeido is not null)
+{
+    var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _detalle.PcLiquidada, _detalle.PapLiquidada, _haberLeido.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
+    var (todoCoincide, resumen) = ComparacionConElPrpa.Resumen(renglones);
+    <section id="resultado" class="comparacion-prpa" data-resultado-principal aria-labelledby="titulo-comparacion-prpa">
+        <h2 id="titulo-comparacion-prpa">2. Resultado: lo que dice el PRPA y lo que calcula el programa</h2>
+        <p class="@(todoCoincide ? "resultado-ok" : "resultado-diferencia")" role="status">@resumen
+        </p>
+        <table class="tabla">
+            <thead>
+                <tr><th scope="col">Dato</th><th scope="col">PRPA (ANSES)</th><th scope="col">Programa</th><th scope="col">Cómo se calcula</th><th scope="col">Resultado</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in renglones)
+                {
+                    <tr>
+                        <th scope="row">@r.Dato</th>
+                        <td class="numero">@(r.Leido is { } l ? FormatoDeTexto.Pesos(l) : "—")</td>
+                        <td class="numero">@(r.Calculado is { } c ? FormatoDeTexto.Pesos(c) : "—")</td>
+                        <td>@r.Formula (ficha @r.Ficha)</td>
+                        <td class="@(r.Coincide ? "estado-coincide" : r.Diferencia is null ? "" : "estado-difiere")">@r.Estado</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="nota">
+            Primero se reproduce lo que liquidó ANSES. Cuando todo coincide, el reajuste se empieza en
+            <a href="control-del-detalle#reajuste">"Reajuste con los índices que elija"</a>, con el botón <strong>Empezar el reajuste</strong>.
+        </p>
+    </section>
+}
+
+<div class="solo-pantalla">
+    @if (_control is not null || _promedio?.Promedio is not null || _hayHaber || _hayReajuste)
+    {
+        <p class="acciones-del-informe">
+            <button type="button" @onclick="Imprimir">Imprimir informe o guardar como PDF</button>
+            @if (Anexos.Count > 0)
+            {
+                <button type="button" @onclick="ExportarAExcel">Exportar el cálculo a Excel</button>
+                <button type="button" @onclick="ExportarACsv">Exportar el cálculo a CSV</button>
+            }
+        </p>
+    }
+
+    <section id="datos-del-prpa" class="paso datos-del-prpa">
+        <h2>3. Datos del PRPA</h2>
+        <p class="nota">
+            @(_haberLeido is null ? "Complételos a mano o abra el PRPA arriba." : "Se completaron con lo leído del PRPA: revíselos contra el PDF y corrija lo que haga falta.")
+            @if (!HayQueCorregirDatos)
+            {
+                <button type="button" class="enlace-boton" aria-expanded="@(DatosPlegados ? "false" : "true")" aria-controls="contenido-de-los-datos" @onclick="AlternarDatos">
+                    @(DatosPlegados ? "Ver y corregir los datos" : "Ocultar los datos")
+                </button>
+            }
+        </p>
+        <div id="contenido-de-los-datos" hidden="@DatosPlegados">
+    <section>
+        <h3>Solicitud</h3>
+        <label>
+            Fecha de solicitud:
+            <input type="date" @bind="_detalle.FechaDeSolicitud" />
+        </label>
+        <p class="nota">@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)</p>
+    </section>
+
+    <section>
+        <h3>Tiempo tomado (años y meses, como figura en el detalle)</h3>
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Tramo</th>
+                    <th>Rel. dependencia</th>
+                    <th>Autónomos</th>
+                    <th>Simultáneos</th>
+                </tr>
+            </thead>
+            <tbody>
+                <FilaTramo Nombre="Hasta el 30/06/1994 (PC)" Tramo="_detalle.HastaJunio1994" />
+                <FilaTramo Nombre="Desde el 01/07/1994 (PAP)" Tramo="_detalle.DesdeJulio1994" />
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h3>Importes del detalle</h3>
+        <p>
+            <label>Haber Rel. Dep. (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioDependencia" @bind:after="OlvidarPromedio" /></label>
+            <label>Haber Autónomos (promedio): <input type="number" step="0.01" @bind="_detalle.PromedioAutonomos" /></label>
+            <label>Sumatoria de autónomos (opcional; con ella el promedio se calcula redondeado, ficha R007): <input type="number" step="0.0001" @bind="_detalle.SumatoriaAutonomos" /></label>
+        </p>
+        <p>
+            <label>PC liquidada: <input type="number" step="0.01" @bind="_detalle.PcLiquidada" /></label>
+            <label>PAP liquidada: <input type="number" step="0.01" @bind="_detalle.PapLiquidada" /></label>
+        </p>
+        <div class="campo-con-sugerencia">
+            <label>Haber mínimo a la solicitud (opcional): <input type="number" step="0.01" @bind="_detalle.HaberMinimo" /></label>
+            @if (SugerenciasDeValoresOficiales.HaberMinimo(ValoresOficiales.Tabla, _detalle.FechaDeSolicitud) is { } haberMinimo)
+            {
+                <ul class="sugerencias" aria-label="Valor oficial del haber mínimo">
+                    <FilaDeSugerencia Sugerencia="haberMinimo" Campo="haber mínimo" AlUsar="() => UsarHaberMinimo(haberMinimo)" />
+                </ul>
+            }
+            <div role="status">
+                @if (SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, _detalle.HaberMinimo, _detalle.FechaDeSolicitud) is { } avisoDeMes)
+                {
+                    <p class="aviso">@avisoDeMes</p>
+                }
+            </div>
+        </div>
+        <p class="nota">Sin el haber mínimo no se controla el tope de la PC en haberes mínimos (Res. SSS 6/2009, art. 14).</p>
+    </section>
+
+    <section>
+        <h3>Las 120 remuneraciones (para el promedio, ficha R009)</h3>
         <p class="nota">
             O pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea, tal como vienen
             (por ejemplo: <code>2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000</code>): se usa el importe actualizado de ANSES.
@@ -186,17 +277,10 @@
         }
     </section>
 
-    <section>
+    <p>
         <button type="button" class="principal" @onclick="Controlar">Controlar</button>
-        @if (_control is not null || _promedio?.Promedio is not null || _hayHaber || _hayReajuste)
-        {
-            <button type="button" @onclick="Imprimir">Imprimir informe o guardar como PDF</button>
-        }
-        @if (Anexos.Count > 0)
-        {
-            <button type="button" @onclick="ExportarAExcel">Exportar el cálculo a Excel</button>
-            <button type="button" @onclick="ExportarACsv">Exportar el cálculo a CSV</button>
-        }
+    </p>
+        </div>
     </section>
 
     @if (_error is not null)
@@ -205,43 +289,12 @@
     }
 </div>
 
-@if (_haberLeido is not null)
-{
-    var renglones = ComparacionConElPrpa.Armar(_sumatoria, _detalle.PromedioDependencia, _detalle.PcLiquidada, _detalle.PapLiquidada, _haberLeido.Liquidacion, _promedio, _control?.Resultado, _haberPercibido);
-    var (todoCoincide, resumen) = ComparacionConElPrpa.Resumen(renglones);
-    <section class="comparacion-prpa" aria-labelledby="titulo-comparacion-prpa">
-        <h2 id="titulo-comparacion-prpa">Lo que dice el PRPA y lo que calcula el programa</h2>
-        <p class="@(todoCoincide ? "resultado-ok" : "resultado-diferencia")" role="status">@resumen
-        </p>
-        <table class="tabla">
-            <thead>
-                <tr><th scope="col">Dato</th><th scope="col">PRPA (ANSES)</th><th scope="col">Programa</th><th scope="col">Cómo se calcula</th><th scope="col">Resultado</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var r in renglones)
-                {
-                    <tr>
-                        <th scope="row">@r.Dato</th>
-                        <td class="numero">@(r.Leido is { } l ? FormatoDeTexto.Pesos(l) : "—")</td>
-                        <td class="numero">@(r.Calculado is { } c ? FormatoDeTexto.Pesos(c) : "—")</td>
-                        <td>@r.Formula (ficha @r.Ficha)</td>
-                        <td class="@(r.Coincide ? "estado-coincide" : r.Diferencia is null ? "" : "estado-difiere")">@r.Estado</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        <p class="nota">
-            Primero se reproduce lo que liquidó ANSES. Cuando todo coincide, el reajuste se empieza más abajo, en
-            "Reajuste con los índices que elija", con el botón <strong>Empezar el reajuste</strong>.
-        </p>
-    </section>
-}
-
+<div id="resumen"></div>
 <HojaDeResumen Anexos="Anexos" FechaDeSolicitud="FechaDelResumen" ValoresOficiales="@SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla)" />
 
 @if (_control is { } control)
 {
-    <article class="informe">
+    <article id="anexo-control" class="informe">
         <header>
             <h2>@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Control, NumeroDe(BloqueDelResumen.Control))</h2>
             <p>Solicitud del @Formato.Fecha(control.Detalle.FechaDeSolicitud) · Ficha @control.Resultado.Regla</p>
@@ -355,7 +408,7 @@
 
 @if (_promedio is { Promedio: { } promedio } calculo)
 {
-    <article class="informe">
+    <article id="anexo-promedio" class="informe">
         <header>
             <h2>@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Promedio, NumeroDe(BloqueDelResumen.Promedio))</h2>
             <p>Ficha @calculo.Regla</p>
@@ -400,9 +453,16 @@
             </ol>
         </section>
 
-        <section>
+        <section data-detalle>
             <h3>Mes por mes</h3>
-            <table class="tabla">
+            <p class="solo-pantalla">
+                @calculo.Detalle.Count meses, @calculo.Detalle.Count(m => m.TopeAplicado) con el tope.
+                <button type="button" class="enlace-boton" aria-expanded="@(_verMesPorMes ? "true" : "false")" aria-controls="tabla-mes-por-mes" @onclick="() => _verMesPorMes = !_verMesPorMes">
+                    @(_verMesPorMes ? "Ocultar el mes por mes" : $"Ver las {calculo.Detalle.Count} remuneraciones")
+                </button>
+            </p>
+            @* Cerrada en pantalla y completa al imprimir (docs/experiencia-de-uso.md, P3 e I3). *@
+            <table id="tabla-mes-por-mes" class="tabla mes-por-mes @(_verMesPorMes ? "" : "plegada-en-pantalla")">
                 <thead>
                     <tr>
                         <th>Mes</th>
@@ -446,12 +506,14 @@
     </article>
 }
 
+<div id="haber-al-pago"></div>
 <HaberAlPagoYMovilidad FechaDeSolicitud="_detalle.FechaDeSolicitud"
                       PcCalculada="@(_control?.Resultado.Pc?.Calculada)" PapCalculada="@(_control?.Resultado.Pap?.Calculada)"
                       PcLiquidada="_detalle.PcLiquidada" PapLiquidada="_detalle.PapLiquidada"
                       AlCambiarElResultado="hay => _hayHaber = hay" AlCalcularElHaber="haber => _haberPercibido = haber"
                       Anexo="@NumeroDe(BloqueDelResumen.HaberAlPago)" LeidoDelPrpa="_haberLeido" />
 
+<div id="reajuste"></div>
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
           Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
           Detalle="_control?.Detalle" HaberPercibido="_haberPercibido"
@@ -460,6 +522,17 @@
           AlCambiarLaParte="parte => _parteDelReajuste = parte" AlCambiarLasDiferencias="parte => _parteDeLasDiferencias = parte" />
 
 @code {
+    // Experiencia de uso (docs/experiencia-de-uso.md): los datos se pliegan una vez calculado el control, salvo que
+    // haya algo que corregir; el mes por mes del promedio empieza cerrado en pantalla (al imprimir sale completo).
+    private bool? _datosAbiertos;
+    private bool _verMesPorMes;
+
+    private bool HayQueCorregirDatos => _error is not null || _noLeidas.Count > 0 || _promedio is { Problemas.Count: > 0 };
+
+    private bool DatosPlegados => !HayQueCorregirDatos && !(_datosAbiertos ?? _control is null);
+
+    private void AlternarDatos() => _datosAbiertos = DatosPlegados;
+
     private bool _hayHaber;
     private bool _hayReajuste;
     private HaberAlPagoCalculado? _haberPercibido;
@@ -708,6 +781,9 @@
         _error = null;
         _detalle.PromedioDependencia = null;
         _detalle.PromedioAutonomos = null;
+        _detalle.SumatoriaAutonomos = null;
+        _datosAbiertos = null;
+        _verMesPorMes = false;
         _detalle.PcLiquidada = null;
         _detalle.PapLiquidada = null;
         _detalle.HaberMinimo = null;
@@ -751,6 +827,11 @@
 
         // "Haber Autónomos: 0,00" quiere decir que no hay aportes autónomos: el campo queda vacío, como lo dejaría el abogado.
         _detalle.PromedioAutonomos = encabezado.HaberAutonomos is > 0m ? encabezado.HaberAutonomos : null;
+        _detalle.SumatoriaAutonomos = encabezado.SumatoriaAutonomos;
+        if (encabezado.SumatoriaAutonomos is { } sumatoriaAutonomos)
+        {
+            _lecturaDelPdf.Add($"Sumatoria de autónomos leída: {ConTodasLasCifras(sumatoriaAutonomos)}. Revísela.");
+        }
 
         if (SugerenciasDeValoresOficiales.HaberMinimo(ValoresOficiales.Tabla, _detalle.FechaDeSolicitud) is { } haberMinimo)
         {
@@ -835,6 +916,7 @@
         _control = null;
         try
         {
+            _detalle.SumatoriaDependencia = _sumatoria;
             var detalle = _detalle.ADetalle();
             _control = new ControlHecho(detalle, Control.Controlar(detalle), SugerenciasDeValoresOficiales.CitaDelImporte(detalle.HaberMinimo, _haberMinimoUsado),
                 SugerenciasDeValoresOficiales.AvisoDeOtroMes(_haberMinimoUsado, _mesDelHaberMinimoUsado, detalle.HaberMinimo, detalle.FechaDeSolicitud));

@@ -86,7 +86,8 @@ public static class ControlDelDetalle
 
         var aniosDelTramo = (meses / MesesPorAnio) + (meses % MesesPorAnio > MesesDeFraccionQueNoSuman ? 1 : 0);
         var anios = topeDeAnios is { } t ? Math.Min(aniosDelTramo, t) : aniosDelTramo;
-        var promedio = Promedio(tiempo, detalle.PromedioDependencia ?? 0m, detalle.PromedioAutonomos ?? 0m);
+        var promedio = Promedio(tiempo, PromedioDeLaClase(detalle.PromedioDependencia, detalle.SumatoriaDependencia).Promedio,
+            PromedioDeLaClase(detalle.PromedioAutonomos, detalle.SumatoriaAutonomos).Promedio);
         var sinTope = PorcentajePorAnio * anios * promedio;
         decimal? tope = haberMinimo is { } minimo ? HaberesMinimosPorAnioTopePc * minimo * anios : null;
 
@@ -116,6 +117,31 @@ public static class ControlDelDetalle
         var m = t.Autonomos.TotalMeses;
         var p = t.Simultaneos.TotalMeses;
         return ((n * dependencia) + (m * autonomos) + (p * (dependencia + autonomos))) / (n + m + p);
+    }
+
+    /// <summary>
+    /// Ficha R007, criterio 13 (A VALIDAR). El detalle imprime el promedio truncado a centavos; ANSES calcula con
+    /// sumatoria ÷ meses redondeado. Los meses son los que, al truncar el cociente, dan el promedio impreso: así no hace
+    /// falta saber si fueron 120 remuneraciones o 30 rentas. Si ninguno lo da, la sumatoria no corresponde y se usa el impreso.
+    /// </summary>
+    private const decimal MaximoDeMesesDeUnaSumatoria = 50 * 12;
+
+    internal static (decimal Promedio, int? Meses, bool SumatoriaNoCorresponde) PromedioDeLaClase(decimal? impreso, decimal? sumatoria)
+    {
+        if (impreso is not { } p || p <= 0m || sumatoria is not { } s || s <= 0m)
+        {
+            return (impreso ?? 0m, null, false);
+        }
+
+        // Un dato mal tipeado (promedio 0,10) daría un cociente enorme: más meses que una vida laboral = no corresponde.
+        var cociente = Math.Round(s / p, MidpointRounding.AwayFromZero);
+        var meses = cociente is >= 1m and <= MaximoDeMesesDeUnaSumatoria ? (int)cociente : 0;
+        if (meses > 0 && Truncar(s / meses) == p)
+        {
+            return (Math.Round(s / meses, 2, MidpointRounding.AwayFromZero), meses, false);
+        }
+
+        return (p, null, true);
     }
 
     private static decimal Truncar(decimal importe) => Centavos.Truncar(importe);
@@ -179,6 +205,8 @@ public static class ControlDelDetalle
         var lineas = new List<string>
         {
             "Se toman el tiempo y los promedios tal como figuran en el detalle del beneficio; no se actualizan remuneraciones.",
+            ExplicarSumatoria("dependencia", d.PromedioDependencia, d.SumatoriaDependencia),
+            ExplicarSumatoria("autónomos", d.PromedioAutonomos, d.SumatoriaAutonomos),
             ExplicarPrestacion(pc, "Ley 24.241, art. 24 inc. a) a c): 1,5 % por año con aportes, fracción mayor de 6 meses = 1 año, máximo 35 años"),
         };
 
@@ -200,6 +228,21 @@ public static class ControlDelDetalle
         lineas.Add("Los importes se truncan a centavos (criterio observado en ANSES, a validar).");
         lineas.RemoveAll(string.IsNullOrEmpty);
         return lineas;
+    }
+
+    private static string ExplicarSumatoria(string clase, decimal? impreso, decimal? sumatoria)
+    {
+        var (promedio, meses, noCorresponde) = PromedioDeLaClase(impreso, sumatoria);
+        if (noCorresponde)
+        {
+            return $"La sumatoria de {clase} ({Pesos(sumatoria!.Value)}) no corresponde al promedio impreso ({Pesos(impreso!.Value)}): " +
+                   "se usa el promedio impreso. Revise la sumatoria.";
+        }
+
+        return meses is { } k
+            ? $"Promedio de {clase}: sumatoria {Pesos(sumatoria!.Value)} ÷ {k} meses = {Pesos(promedio)}, redondeado a centavos " +
+              $"(el detalle lo imprime truncado: {Pesos(impreso!.Value)}; criterio observado en ANSES, a validar)."
+            : string.Empty;
     }
 
     private static string ExplicarPrestacion(PrestacionRecalculada p, string norma)

@@ -425,4 +425,95 @@ public class ControlDelDetalleTests
         Assert.Equal(0, resultado.Pc!.Meses);
         Assert.Equal(0m, resultado.Pc.Calculada);
     }
+
+    // Caso 13 — Criterio 13.
+    [Fact]
+    public void Controlar_ConSumatoriaQueCorresponde_UsaElCocienteRedondeado()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Dependencia(28, 0),
+            PromedioDependencia: 4_000_000.02m,
+            PromedioAutonomos: null)
+        { SumatoriaDependencia = 480_000_003.48m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        Assert.Equal(4_000_000.03m, resultado.Pap!.Promedio);
+        Assert.Equal(1_680_000.01m, resultado.Pap.Calculada);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("480.000.003,48") && l.Contains("120"));
+    }
+
+    // Caso 14 — Criterio 13.
+    [Fact]
+    public void Controlar_ConSumatoriaQueNoCorresponde_UsaElPromedioImpresoYAvisa()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Dependencia(28, 0),
+            PromedioDependencia: 4_000_000.02m,
+            PromedioAutonomos: null)
+        { SumatoriaDependencia = 500_000_000m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        Assert.Equal(1_680_000.00m, resultado.Pap!.Calculada);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("no corresponde"));
+    }
+
+    // Criterio 13: el caso mixto con simultáneos usa los dos cocientes (autónomos con su propia sumatoria).
+    [Fact]
+    public void Controlar_MixtoConLasDosSumatorias_UsaLosDosCocientes()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(10, 0), Autonomos = new AniosYMeses(2, 6) },
+            PromedioDependencia: 4_000_000.02m,
+            PromedioAutonomos: 300_000.01m)
+        { SumatoriaDependencia = 480_000_003.48m, SumatoriaAutonomos = 9_000_000.48m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        // Autónomos: 9.000.000,48 ÷ 30 = 300.000,016 → 300.000,02. Promedio = (120 × 4.000.000,03 + 30 × 300.000,02) ÷ 150.
+        Assert.Equal(((120m * 4_000_000.03m) + (30m * 300_000.02m)) / 150m, resultado.Pap!.Promedio);
+        // 12 años (12a 6m: 6 meses exactos no suman) × 1,5 % × 3.260.000,028 = 586.800,0050 → truncado.
+        Assert.Equal(586_800.00m, resultado.Pap.Calculada);
+    }
+
+    // Criterio 13: un promedio mal tipeado no rompe el cálculo; la sumatoria se trata como "no corresponde".
+    [Theory]
+    [InlineData("0.10")]
+    [InlineData("0.01")]
+    public void Controlar_PromedioMalTipeadoConSumatoria_NoLanzaYUsaElImpreso(string promedio)
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Dependencia(28, 0),
+            PromedioDependencia: decimal.Parse(promedio, System.Globalization.CultureInfo.InvariantCulture),
+            PromedioAutonomos: null)
+        { SumatoriaDependencia = 480_000_003.48m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        Assert.Contains(resultado.Explicacion, l => l.Contains("no corresponde"));
+    }
+
+    // Criterio 13: el punto medio exacto del centavo se redondea hacia arriba.
+    [Fact]
+    public void Controlar_SumatoriaConMedioCentavo_RedondeaHaciaArriba()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Dependencia(28, 0),
+            PromedioDependencia: 1_000.00m,
+            PromedioAutonomos: null)
+        { SumatoriaDependencia = 120_000.60m }; // ÷ 120 = 1.000,005
+
+        Assert.Equal(1_000.01m, ControlDelDetalle.Controlar(detalle).Pap!.Promedio);
+    }
 }

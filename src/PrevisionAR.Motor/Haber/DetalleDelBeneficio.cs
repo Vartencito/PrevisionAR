@@ -47,4 +47,13 @@ public sealed record DetalleDelBeneficio(
 
     /// <summary>Haber mínimo vigente a la solicitud. Opcional: sin él, no se controla el tope de la PC.</summary>
     public decimal? HaberMinimo { get; init; }
+
+    /// <summary>
+    /// "Sumatoria de Remuneraciones" de relación de dependencia del detalle. Opcional: con ella, el promedio se recalcula
+    /// redondeado a centavos (el detalle lo imprime truncado). Ficha R007, criterio 13.
+    /// </summary>
+    public decimal? SumatoriaDependencia { get; init; }
+
+    /// <summary>"Sumatoria de Remuneraciones" de autónomos del detalle. Opcional, igual que la de dependencia.</summary>
+    public decimal? SumatoriaAutonomos { get; init; }
 }

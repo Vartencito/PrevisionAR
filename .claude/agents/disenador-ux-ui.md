@@ -18,6 +18,14 @@ Pasan horas cargando historias laborales y comparando contra papeles de ANSES. N
 - **Densidad sin ruido:** tablas largas (120 meses, decenas de períodos) que se lean de un vistazo.
 - **Errores claros:** lo que el programa no pudo leer o calcular tiene que destacarse más que lo que salió bien.
 
+## Tarea repetitiva: límites que se miden
+
+El abogado repite la misma tarea con cada cliente (cargar el PRPA, comparar con ANSES, reajustar, imprimir). Antes de
+proponer, leé `docs/experiencia-de-uso.md`: principios (el resultado primero, las diferencias arriba, detalle a pedido,
+cualquier detalle a un clic, entrada y resultado lado a lado) y límites medibles de pantalla (P1 a P6) y de PDF
+(I1 a I6). Tu propuesta tiene que decir qué límite cumple cada cambio. Usá los atributos `data-resultado-principal`,
+`data-indice` y `data-detalle` que la medición busca (`herramientas/medir_pantalla.js`).
+
 ## Reglas del proyecto que no se rompen
 
 1. **Sin dependencias nuevas** (frameworks CSS, fuentes de Google, CDN, íconos externos): el programa corre sin
