@@ -517,7 +517,7 @@ Si todavía no calculó, o cambió algún dato después de calcular, el chat dic
 
 **Cómo funcionan las actualizaciones automáticas:**
 
-1. Al abrir el programa, unos segundos después, consulta si hay una versión nueva.
+1. Al abrir el programa, unos segundos después, consulta si hay una versión nueva. Si lo deja abierto, vuelve a consultar cuando abre otra pestaña (por ejemplo, con un nuevo doble clic en el ícono), si pasaron 10 minutos, y cada 6 horas.
 2. Si la hay, la descarga y comprueba su huella. Arriba de todas las pantallas aparece **"Hay una versión nueva… Se instalará cuando cierre el programa"**.
 3. Al cerrar el programa (con **Cerrar Previsión AR**, o solo a los 10 minutos de cerrar el navegador), se instala sola. Si en ese momento lo vuelve a abrir, no pasa nada malo: al terminar la instalación se abre solo, ya en la versión nueva. La próxima vez que lo abra ya está actualizado, con sus casos intactos.
 4. Desde el aviso: **Qué cambió** abre la página de esa versión. **Instalar ahora** pide confirmación (**Instalar ahora** o **Cancelar**); al confirmar, cierra el programa, instala y lo vuelve a abrir en menos de un minuto: **guarde sus casos antes**.

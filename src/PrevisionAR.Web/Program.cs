@@ -163,6 +163,7 @@ builder.Services.AddSingleton(servicios => new Actualizador(
 if (esLaUnicaCopia)
 {
     builder.Services.AddHostedService(servicios => servicios.GetRequiredService<Actualizador>());
+    builder.Services.AddSingleton<CircuitHandler, ComprobacionAlAbrirUnaPestana>();
 }
 
 // Sin la ventana negra (ADR 0028, decisión 8): el botón "Cerrar Previsión AR" y el cierre solo, a los 10 minutos sin

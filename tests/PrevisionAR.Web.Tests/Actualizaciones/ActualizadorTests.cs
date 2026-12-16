@@ -26,6 +26,108 @@ public sealed class ActualizadorTests : IDisposable
     private string CarpetaDeActualizacion => Path.Combine(_carpeta, Actualizador.NombreDeLaCarpeta);
 
     [Fact]
+    public async Task VolverAComprobarSiCorresponde_RecienComprobado_NoConsultaDeNuevo()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Contenido), versionActual: "0.5.0", reloj: reloj);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.SinNovedades>(actualizador.Estado);
+
+        reloj.Ahora += TimeSpan.FromMinutes(9);
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        Assert.False(actualizador.CorrespondeVolverAComprobar());
+        Assert.Equal(1, _clientesCreados);
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_ProgramaAbiertoYSaleUnaVersion_LaDescarga()
+    {
+        // El caso del responsable (14/12/2026): el programa quedó abierto desde antes de publicar la versión nueva.
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        string[] publicadas = ["v0.4.1"];
+        var actualizador = Crear(HuellaDe(Contenido), reloj: reloj, versiones: publicadas);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.SinNovedades>(actualizador.Estado);
+
+        publicadas[0] = "v0.5.0";
+        reloj.Ahora += TimeSpan.FromMinutes(35);
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        var pendiente = Assert.IsType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado);
+        Assert.Equal(new VersionPublicada(0, 5, 0), pendiente.Version);
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_PasadaLaEspera_ConsultaOtraVez()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Contenido), versionActual: "0.5.0", reloj: reloj);
+        await actualizador.Comprobar(CancellationToken.None);
+
+        reloj.Ahora += Actualizador.EsperaEntreComprobaciones;
+        Assert.True(actualizador.CorrespondeVolverAComprobar());
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        Assert.Equal(2, _clientesCreados);
+        Assert.IsType<EstadoDeLaActualizacion.SinNovedades>(actualizador.Estado);
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_ConUnaVersionPendiente_NoConsulta()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Contenido), reloj: reloj);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado);
+
+        reloj.Ahora += TimeSpan.FromHours(7);
+
+        Assert.False(actualizador.CorrespondeVolverAComprobar());
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_FalloSinAvisoPasadaLaEspera_ConsultaOtraVez()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Contenido), versionActual: "0.5.0", reloj: reloj, jsonDeVersiones: "esto no es JSON");
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado);
+
+        reloj.Ahora += Actualizador.EsperaEntreComprobaciones;
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        Assert.Equal(2, _clientesCreados);
+    }
+
+    [Fact]
+    public async Task VolverAComprobarSiCorresponde_HuellaDistinta_NoVuelveAConsultar()
+    {
+        var reloj = new RelojManual(new DateTimeOffset(2026, 12, 14, 23, 20, 0, TimeSpan.Zero));
+        var actualizador = Crear(HuellaDe(Encoding.UTF8.GetBytes("otro contenido")), reloj: reloj);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.True(Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado).Aviso);
+
+        reloj.Ahora += TimeSpan.FromHours(7);
+        await actualizador.VolverAComprobarSiCorresponde(CancellationToken.None);
+
+        Assert.Equal(1, _clientesCreados);
+    }
+
+    [Fact]
+    public async Task ComprobarAlReactivar_DespuesDeNoConsultar_ConsultaYa()
+    {
+        var actualizador = Crear(HuellaDe(Contenido), activadas: false);
+        await actualizador.Comprobar(CancellationToken.None);
+        Assert.IsType<EstadoDeLaActualizacion.NoConsulta>(actualizador.Estado);
+
+        new PreferenciasDelPrograma(_carpeta).CambiarActualizacionesAutomaticas(true);
+        await actualizador.ComprobarAlReactivar(CancellationToken.None);
+
+        Assert.IsType<EstadoDeLaActualizacion.Pendiente>(actualizador.Estado);
+    }
+
+    [Fact]
     public async Task Comprobar_HuellaCorrecta_QuedaPendienteConElNombreFinal()
     {
         var actualizador = Crear(HuellaDe(Contenido));
@@ -289,9 +391,15 @@ public sealed class ActualizadorTests : IDisposable
             espera: TimeSpan.Zero);
 
         await actualizador.StartAsync(CancellationToken.None);
-        await actualizador.ExecuteTask!;
+        // El servicio ya no termina después de la primera consulta: sigue esperando la siguiente (cada 6 horas).
+        for (var intentos = 0; actualizador.Estado is not EstadoDeLaActualizacion.Fallo && intentos < 200; intentos++)
+        {
+            await Task.Delay(10);
+        }
 
         Assert.IsType<EstadoDeLaActualizacion.Fallo>(actualizador.Estado);
+        Assert.False(actualizador.ExecuteTask!.IsFaulted); // el error no tumbó el servicio
+        await actualizador.StopAsync(CancellationToken.None);
         Assert.Empty(_lanzados);
     }
 
@@ -308,7 +416,8 @@ public sealed class ActualizadorTests : IDisposable
         Action<string, IReadOnlyList<string>>? lanzar = null,
         string[]? versiones = null,
         string? jsonDeVersiones = null,
-        Action? alDescargar = null)
+        Action? alDescargar = null,
+        TimeProvider? reloj = null)
     {
         var preferencias = new PreferenciasDelPrograma(_carpeta);
         preferencias.CambiarActualizacionesAutomaticas(activadas);
@@ -321,7 +430,17 @@ public sealed class ActualizadorTests : IDisposable
             preferencias,
             new EjecucionDelPrograma(modo, versionActual),
             _carpeta,
-            lanzar ?? ((ruta, argumentos) => _lanzados.Add((ruta, argumentos))));
+            lanzar ?? ((ruta, argumentos) => _lanzados.Add((ruta, argumentos))),
+            reloj: reloj);
+    }
+
+    private sealed class RelojManual(DateTimeOffset inicio) : TimeProvider
+    {
+        public DateTimeOffset Ahora { get; set; } = inicio;
+
+        public override DateTimeOffset GetUtcNow() => Ahora;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     // Cada versión publica su instalador (con el mismo contenido ficticio) y un SHA256SUMS.txt con la huella dada.
