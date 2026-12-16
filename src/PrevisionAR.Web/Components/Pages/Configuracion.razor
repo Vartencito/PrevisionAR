@@ -213,7 +213,7 @@
         EstadoDeLaActualizacion.SinComprobar => "Se comprueba unos segundos después de abrir el programa.",
         EstadoDeLaActualizacion.NoConsulta noConsulta => noConsulta.Motivo,
         EstadoDeLaActualizacion.Comprobando => "Comprobando si hay versiones nuevas…",
-        EstadoDeLaActualizacion.SinNovedades sinNovedades => $"Última comprobación: {sinNovedades.ComprobadoEl:dd/MM/yyyy HH:mm}. Tiene la última versión.",
+        EstadoDeLaActualizacion.SinNovedades sinNovedades => $"Última comprobación: {sinNovedades.ComprobadoEl:dd/MM/yyyy HH:mm}. Tiene la última versión. Si deja el programa abierto, se vuelve a comprobar al abrir otra pestaña (cada 10 minutos como máximo) y cada 6 horas.",
         EstadoDeLaActualizacion.Descargando descargando => $"Descargando la versión {descargando.Version.Etiqueta}…",
         EstadoDeLaActualizacion.Pendiente pendiente => $"La versión {pendiente.Version.Etiqueta} está lista: se instalará cuando cierre el programa.",
         EstadoDeLaActualizacion.Fallo fallo => $"Última comprobación: {fallo.ComprobadoEl:dd/MM/yyyy HH:mm}. {fallo.Mensaje}",
@@ -321,6 +321,10 @@
             if (!activadas)
             {
                 Actualizador.Desactivar();
+            }
+            else
+            {
+                _ = Task.Run(() => Actualizador.ComprobarAlReactivar(CancellationToken.None), CancellationToken.None);
             }
             _error = null;
             _guardado = true;
