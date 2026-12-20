@@ -50,6 +50,63 @@ public class LecturaDelPrpaTests
     }
 
     [Fact]
+    public void Extraer_DosEmpleadoresEnUnMes_ElTopeVaSobreLaSumaDelMes()
+    {
+        // Pluriempleo (Decreto 679/95, art. 24, ap. 3): 02/2016 suma 1.200.000 + 1.300.000 = 2.500.000 y se topea a
+        // 1.750.000 como un solo mes. Con el tope por renglón la suma no cerraría: 1.000.000 + 1.200.000 + 1.300.000.
+        string[] texto =
+        [
+            "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1000000,0000",
+            "2016 01.02.2016 29.02.2016 1 PESOS 120000,000000 1200000,0000",
+            "2016 01.02.2016 29.02.2016 1 PESOS 130000,000000 1300000,0000",
+            "2016 01.03.2016 31.03.2016 1 PESOS 250000,000000 2500000,0000",
+            "Sumatoria de Remuneraciones $ 4.500.000,0000",
+        ];
+
+        var datos = LecturaDelPrpa.Extraer(texto);
+
+        Assert.Equal(1_750_000m, datos.TopeDeAnses);
+        Assert.Equal(3, datos.MesesLeidos);
+        Assert.Equal(4, datos.RenglonesLeidos);
+        Assert.Contains(datos.Avisos, a => a.Contains("3 meses (4 renglones", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Extraer_DetalleDeAportesAutonomos_LoSeparaParaSuCuadro()
+    {
+        string[] texto =
+        [
+            "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1000000,0000",
+            "Detalle de aportes autonomos",
+            "Periodo Desde Hasta Categoria Cantidad Importe",
+            "03-2001 08-2004 B 42 12345,67",
+            "05-2017 10-2019 01 30 23456,78",
+        ];
+
+        var datos = LecturaDelPrpa.Extraer(texto);
+
+        Assert.Equal("03-2001 08-2004 B 42 12345,67\n05-2017 10-2019 01 30 23456,78", datos.Autonomos);
+        Assert.Equal(1, datos.MesesLeidos);
+    }
+
+    [Fact]
+    public void Extraer_SumaQueNoCierraConAutonomos_AvisaDelRecorteProporcional()
+    {
+        string[] texto =
+        [
+            "2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1000000,0000",
+            "2016 01.02.2016 29.02.2016 1 PESOS 100000,000000 1000000,0000",
+            "Sumatoria de Remuneraciones $ 2.100.000,0000",
+            "01-2016 02-2016 C 2 500000,00",
+        ];
+
+        var datos = LecturaDelPrpa.Extraer(texto);
+
+        Assert.Null(datos.TopeDeAnses);
+        Assert.Contains(datos.Avisos, a => a.Contains("R022", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Extraer_SumaSinTope_SinTopeDeAnses()
     {
         Assert.Null(LecturaDelPrpa.Extraer(Texto).TopeDeAnses);

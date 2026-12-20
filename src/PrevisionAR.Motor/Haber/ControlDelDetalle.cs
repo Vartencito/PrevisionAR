@@ -86,8 +86,7 @@ public static class ControlDelDetalle
 
         var aniosDelTramo = (meses / MesesPorAnio) + (meses % MesesPorAnio > MesesDeFraccionQueNoSuman ? 1 : 0);
         var anios = topeDeAnios is { } t ? Math.Min(aniosDelTramo, t) : aniosDelTramo;
-        var promedio = Promedio(tiempo, PromedioDeLaClase(detalle.PromedioDependencia, detalle.SumatoriaDependencia).Promedio,
-            PromedioDeLaClase(detalle.PromedioAutonomos, detalle.SumatoriaAutonomos).Promedio);
+        var promedio = Promedio(tiempo, detalle.PromedioDependencia ?? 0m, PromedioDeAutonomos(detalle).Promedio);
         var sinTope = PorcentajePorAnio * anios * promedio;
         decimal? tope = haberMinimo is { } minimo ? HaberesMinimosPorAnioTopePc * minimo * anios : null;
 
@@ -120,23 +119,28 @@ public static class ControlDelDetalle
     }
 
     /// <summary>
-    /// Ficha R007, criterio 13 (A VALIDAR). El detalle imprime el promedio truncado a centavos; ANSES calcula con
-    /// sumatoria ÷ meses redondeado. Los meses son los que, al truncar el cociente, dan el promedio impreso: así no hace
-    /// falta saber si fueron 120 remuneraciones o 30 rentas. Si ninguno lo da, la sumatoria no corresponde y se usa el impreso.
+    /// Ficha R007, criterio 13 (A VALIDAR, pregunta R009-1). El promedio de dependencia (W) es el que imprime el detalle,
+    /// truncado como en R009. El de autónomos (R) sale de su sumatoria ÷ meses de autónomo del detalle (m + p de los dos
+    /// tramos), redondeado, si corresponde al impreso: el impreso es ese cociente truncado, o un centavo menos cuando la
+    /// sumatoria impresa quedó redondeada hacia arriba. Es la única combinación que da lo liquidado por ANSES en los dos
+    /// casos mixtos conocidos (el del curso y un PRPA real; ver la ficha).
     /// </summary>
-    private const decimal MaximoDeMesesDeUnaSumatoria = 50 * 12;
-
-    internal static (decimal Promedio, int? Meses, bool SumatoriaNoCorresponde) PromedioDeLaClase(decimal? impreso, decimal? sumatoria)
+    public static (decimal Promedio, int? Meses, bool SumatoriaNoCorresponde) PromedioDeAutonomos(DetalleDelBeneficio detalle)
     {
-        if (impreso is not { } p || p <= 0m || sumatoria is not { } s || s <= 0m)
+        var meses = detalle.HastaJunio1994.Autonomos.TotalMeses + detalle.HastaJunio1994.Simultaneos.TotalMeses
+                    + detalle.DesdeJulio1994.Autonomos.TotalMeses + detalle.DesdeJulio1994.Simultaneos.TotalMeses;
+        return PromedioDeLaClase(detalle.PromedioAutonomos, detalle.SumatoriaAutonomos, meses);
+    }
+
+    internal static (decimal Promedio, int? Meses, bool SumatoriaNoCorresponde) PromedioDeLaClase(decimal? impreso, decimal? sumatoria, int meses)
+    {
+        if (impreso is not { } p || p <= 0m || sumatoria is not { } s || s <= 0m || meses <= 0)
         {
             return (impreso ?? 0m, null, false);
         }
 
-        // Un dato mal tipeado (promedio 0,10) daría un cociente enorme: más meses que una vida laboral = no corresponde.
-        var cociente = Math.Round(s / p, MidpointRounding.AwayFromZero);
-        var meses = cociente is >= 1m and <= MaximoDeMesesDeUnaSumatoria ? (int)cociente : 0;
-        if (meses > 0 && Truncar(s / meses) == p)
+        var cociente = Truncar(s / meses);
+        if (cociente == p || cociente - 0.01m == p)
         {
             return (Math.Round(s / meses, 2, MidpointRounding.AwayFromZero), meses, false);
         }
@@ -205,8 +209,9 @@ public static class ControlDelDetalle
         var lineas = new List<string>
         {
             "Se toman el tiempo y los promedios tal como figuran en el detalle del beneficio; no se actualizan remuneraciones.",
-            ExplicarSumatoria("dependencia", d.PromedioDependencia, d.SumatoriaDependencia),
-            ExplicarSumatoria("autónomos", d.PromedioAutonomos, d.SumatoriaAutonomos),
+            d.SumatoriaDependencia is null || d.PromedioDependencia is null ? string.Empty
+                : $"Promedio de dependencia: el que imprime el detalle, {Pesos(d.PromedioDependencia.Value)}, truncado como en el promedio de las 120 remuneraciones (criterio observado en ANSES, a validar: pregunta R009-1).",
+            ExplicarSumatoria(d),
             ExplicarPrestacion(pc, "Ley 24.241, art. 24 inc. a) a c): 1,5 % por año con aportes, fracción mayor de 6 meses = 1 año, máximo 35 años"),
         };
 
@@ -230,26 +235,24 @@ public static class ControlDelDetalle
         return lineas;
     }
 
-    private static string ExplicarSumatoria(string clase, decimal? impreso, decimal? sumatoria)
+    private static string ExplicarSumatoria(DetalleDelBeneficio d)
     {
-        var (promedio, meses, noCorresponde) = PromedioDeLaClase(impreso, sumatoria);
+        var (promedio, meses, noCorresponde) = PromedioDeAutonomos(d);
         if (noCorresponde)
         {
-            return $"La sumatoria de {clase} ({Pesos(sumatoria!.Value)}) no corresponde al promedio impreso ({Pesos(impreso!.Value)}): " +
-                   "se usa el promedio impreso. Revise la sumatoria.";
+            return $"La sumatoria de autónomos ({Pesos(d.SumatoriaAutonomos!.Value)}) no corresponde al promedio impreso ({Pesos(d.PromedioAutonomos!.Value)}) " +
+                   "con los meses de autónomo del detalle: se usa el promedio impreso. Revise la sumatoria y el tiempo.";
         }
 
-        // Truncar (R009, casos dorados) y redondear (R007 criterio 13, PRPA del curso) suelen dar lo mismo: solo se
-        // explica la diferencia cuando la hay, para no contradecir al anexo del promedio (pregunta R009-1).
         if (meses is not { } k)
         {
             return string.Empty;
         }
 
-        var cuenta = $"Promedio de {clase}: sumatoria {Pesos(sumatoria!.Value)} ÷ {k} meses = {Pesos(promedio)}";
-        return promedio == impreso
-            ? $"{cuenta}, igual al que imprime el detalle (truncar o redondear a centavos da lo mismo)."
-            : $"{cuenta}, redondeado a centavos; el detalle imprime {Pesos(impreso!.Value)}, truncado " +
+        var cuenta = $"Promedio de autónomos: sumatoria {Pesos(d.SumatoriaAutonomos!.Value)} ÷ {k} meses de autónomo = {Pesos(promedio)}";
+        return promedio == d.PromedioAutonomos
+            ? $"{cuenta}, igual al que imprime el detalle."
+            : $"{cuenta}, redondeado a centavos; el detalle imprime {Pesos(d.PromedioAutonomos!.Value)} " +
               "(criterio observado en ANSES, a validar: pregunta R009-1).";
     }
 

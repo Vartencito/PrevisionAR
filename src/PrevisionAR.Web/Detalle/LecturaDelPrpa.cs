@@ -30,6 +30,15 @@ public sealed record DatosDelPrpa(
     /// ANSES (puede no ser la base publicada, pregunta R009-6). Null si la suma da sin tope o no da con ninguno.
     /// </summary>
     public decimal? TopeDeAnses { get; init; }
+
+    /// <summary>Renglones completos leídos: más que <see cref="MesesLeidos"/> cuando hay meses con más de una remuneración.</summary>
+    public int RenglonesLeidos { get; init; }
+
+    /// <summary>Cuántos renglones del "Detalle de aportes autónomos" se leyeron.</summary>
+    public int PeriodosDeAutonomos { get; init; }
+
+    /// <summary>Renglones del "Detalle de aportes autónomos", uno por línea, para el cuadro de autónomos (ficha R022). Vacío si no hay.</summary>
+    public string Autonomos { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -65,7 +74,8 @@ public static partial class LecturaDelPrpa
         avisos.AddRange(control?.Renglones
             .Where(c => c.Estado != EstadoDelRenglon.Verificado && c.Renglon.Arreglos.Count > 0)
             .Select(c => $"{c.Renglon.MesYAnio}, leído con arreglos (revíselo contra el PDF): {string.Join("; ", c.Renglon.Arreglos)}.") ?? []);
-        var (suma, tope) = ControlDeLaSuma(completos, sumatoria);
+        var autonomos = todas.Where(AportesAutonomosPegados.EsRenglon).ToList();
+        var (suma, tope) = ControlDeLaSuma(completos, sumatoria, hayAutonomos: autonomos.Count > 0);
         if (suma is not null)
         {
             avisos.Add(suma);
@@ -73,7 +83,7 @@ public static partial class LecturaDelPrpa
 
         return new DatosDelPrpa(
             string.Join('\n', cuadro),
-            completos.Count,
+            completos.Select(r => (r.Anio, r.Mes)).Distinct().Count(),
             MesesQueFaltan(finales.Select(r => (r.Anio, r.Mes))),
             haber,
             sumatoria,
@@ -82,14 +92,18 @@ public static partial class LecturaDelPrpa
         {
             Encabezado = EncabezadoDelPrpa.Extraer(todas),
             TopeDeAnses = tope,
+            Autonomos = string.Join('\n', autonomos),
+            RenglonesLeidos = completos.Count,
+            PeriodosDeAutonomos = autonomos.Count,
         };
     }
 
-    // Control barato y fuerte: la "Sumatoria de Remuneraciones" es la suma de los actualizados, con los que pasan el tope
-    // limitados al tope (R009). Se busca el tope, en centavos, con el que la suma da exacta; si no hay ninguno, algo se
-    // leyó mal o falta un mes. El tope encontrado se devuelve para completar el campo del tope (el abogado lo puede
-    // cambiar por la base publicada; pregunta R009-6).
-    private static (string? Aviso, decimal? Tope) ControlDeLaSuma(List<RenglonDelPrpa> completos, decimal? sumatoria)
+    // Control barato y fuerte: la "Sumatoria de Remuneraciones" es la suma de los actualizados de cada mes, con los meses
+    // que pasan el tope limitados al tope (R009; con pluriempleo, el tope va sobre la suma del mes: Decreto 679/95,
+    // art. 24, ap. 3). Se busca el tope, en centavos, con el que la suma da exacta; si no hay ninguno, algo se leyó mal o
+    // falta un mes, salvo que haya autónomos simultáneos, que ANSES recorta en proporción (R022). El tope encontrado se
+    // devuelve para completar el campo del tope (el abogado lo puede cambiar por la base publicada; pregunta R009-6).
+    private static (string? Aviso, decimal? Tope) ControlDeLaSuma(List<RenglonDelPrpa> completos, decimal? sumatoria, bool hayAutonomos)
     {
         if (sumatoria is not { } objetivo || completos.Count == 0)
         {
@@ -97,19 +111,26 @@ public static partial class LecturaDelPrpa
         }
 
         var cultura = CultureInfo.GetCultureInfo("es-AR");
-        var importes = completos.Select(r => r.Actualizado!.Value).Order().ToList();
+        var importes = completos.GroupBy(r => (r.Anio, r.Mes)).Select(g => g.Sum(r => r.Actualizado!.Value)).Order().ToList();
+        var cuales = importes.Count == completos.Count
+            ? $"los {importes.Count} importes actualizados"
+            : $"los importes actualizados de los {importes.Count} meses ({completos.Count} renglones: hay meses con más de una remuneración, que se suman)";
         if (Centavos(importes.Sum()) == Centavos(objetivo))
         {
-            return ($"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}).", null);
+            return ($"La suma de {cuales} da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}).", null);
         }
 
         if (TopeQueCierra(importes, objetivo) is { } tope)
         {
-            return ($"La suma de los {importes.Count} importes actualizados da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}) " +
-                    $"si los que pasan {tope.ToString("N2", cultura)} se toman por ese importe: es el tope que aplicó ANSES.", tope);
+            return ($"La suma de {cuales} da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}) " +
+                    $"si los meses que pasan {tope.ToString("N2", cultura)} se toman por ese importe: es el tope que aplicó ANSES.", tope);
         }
 
-        return ($"La suma de los {importes.Count} importes actualizados no da la Sumatoria de Remuneraciones del PRPA " +
+        return hayAutonomos
+            ? ($"La suma de {cuales} no da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}) con un tope solo. " +
+               "Hay aportes autónomos: en los meses simultáneos ANSES recorta la remuneración y la renta en proporción (ficha R022). " +
+               "Cargue el tope y calcule el promedio: el control se hace ahí.", null)
+            : ($"La suma de {cuales} no da la Sumatoria de Remuneraciones del PRPA " +
                $"({objetivo.ToString("N4", cultura)}) con ningún tope: falta un mes o hay un importe mal leído.", null);
     }
 

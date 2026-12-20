@@ -426,9 +426,67 @@ public class ControlDelDetalleTests
         Assert.Equal(0m, resultado.Pc.Calculada);
     }
 
+    private static TiempoDelDetalle Autonomos(int anios, int meses) => TiempoDelDetalle.Vacio with { Autonomos = new AniosYMeses(anios, meses) };
+
     // Caso 13 — Criterio 13.
     [Fact]
-    public void Controlar_ConSumatoriaQueCorresponde_UsaElCocienteRedondeado()
+    public void Controlar_ConSumatoriaDeAutonomosQueCorresponde_UsaElCocienteRedondeado()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Autonomos(28, 0),
+            PromedioDependencia: null,
+            PromedioAutonomos: 4_000_000.02m)
+        { SumatoriaAutonomos = 1_344_000_008.40m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        Assert.Equal(4_000_000.03m, resultado.Pap!.Promedio);
+        Assert.Equal(1_680_000.01m, resultado.Pap.Calculada);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("1.344.000.008,40") && l.Contains("336 meses de autónomo")
+            && l.Contains("imprime $ 4.000.000,02", StringComparison.Ordinal));
+    }
+
+    // Criterio 13 (explicación cuando el cociente es el impreso).
+    [Fact]
+    public void Controlar_SumatoriaDeAutonomosQueDaElPromedioImpreso_DiceQueEsIgual()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Autonomos(2, 6),
+            PromedioDependencia: null,
+            PromedioAutonomos: [dato privado]m)
+        { SumatoriaAutonomos = 11_918_548.20m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        var linea = Assert.Single(resultado.Explicacion, l => l.Contains("11.918.548,20", StringComparison.Ordinal));
+        Assert.Contains("igual al que imprime el detalle", linea, StringComparison.Ordinal);
+    }
+
+    // Caso 14 — Criterio 13.
+    [Fact]
+    public void Controlar_ConSumatoriaDeAutonomosQueNoCorresponde_UsaElPromedioImpresoYAvisa()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Autonomos(28, 0),
+            PromedioDependencia: null,
+            PromedioAutonomos: 4_000_000.02m)
+        { SumatoriaAutonomos = 1_400_000_000m };
+
+        var resultado = ControlDelDetalle.Controlar(detalle);
+
+        Assert.Equal(1_680_000.00m, resultado.Pap!.Calculada);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("no corresponde"));
+    }
+
+    // Caso 15 — Criterio 13: el promedio de dependencia es siempre el impreso, aunque haya sumatoria.
+    [Fact]
+    public void Controlar_ConSumatoriaDeDependencia_UsaElPromedioImpreso()
     {
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
@@ -440,52 +498,14 @@ public class ControlDelDetalleTests
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        Assert.Equal(4_000_000.03m, resultado.Pap!.Promedio);
-        Assert.Equal(1_680_000.01m, resultado.Pap.Calculada);
-        Assert.Contains(resultado.Explicacion, l => l.Contains("480.000.003,48") && l.Contains("120")
-            && l.Contains("imprime $ 4.000.000,02, truncado", StringComparison.Ordinal));
+        Assert.Equal(4_000_000.02m, resultado.Pap!.Promedio);
+        Assert.Equal(1_680_000.00m, resultado.Pap.Calculada);
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("Promedio de dependencia: el que imprime el detalle, $ 4.000.000,02", StringComparison.Ordinal));
     }
 
-    // Criterio 13 (explicación cuando truncar y redondear dan lo mismo).
+    // Caso 16 — Criterio 13: el impreso es un centavo menos que el cociente (sumatoria impresa redondeada hacia arriba).
     [Fact]
-    public void Controlar_SumatoriaQueDaElPromedioImpreso_NoHablaDeTruncarORedondear()
-    {
-        var detalle = new DetalleDelBeneficio(
-            Solicitud2025,
-            HastaJunio1994: TiempoDelDetalle.Vacio,
-            DesdeJulio1994: Dependencia(28, 0),
-            PromedioDependencia: [dato privado]m,
-            PromedioAutonomos: null)
-        { SumatoriaDependencia = [dato privado]m };
-
-        var resultado = ControlDelDetalle.Controlar(detalle);
-
-        var linea = Assert.Single(resultado.Explicacion, l => l.Contains("[dato privado]", StringComparison.Ordinal));
-        Assert.Contains("igual al que imprime el detalle", linea, StringComparison.Ordinal);
-        Assert.DoesNotContain("redondeado a centavos;", linea, StringComparison.Ordinal);
-    }
-
-    // Caso 14 — Criterio 13.
-    [Fact]
-    public void Controlar_ConSumatoriaQueNoCorresponde_UsaElPromedioImpresoYAvisa()
-    {
-        var detalle = new DetalleDelBeneficio(
-            Solicitud2025,
-            HastaJunio1994: TiempoDelDetalle.Vacio,
-            DesdeJulio1994: Dependencia(28, 0),
-            PromedioDependencia: 4_000_000.02m,
-            PromedioAutonomos: null)
-        { SumatoriaDependencia = 500_000_000m };
-
-        var resultado = ControlDelDetalle.Controlar(detalle);
-
-        Assert.Equal(1_680_000.00m, resultado.Pap!.Calculada);
-        Assert.Contains(resultado.Explicacion, l => l.Contains("no corresponde"));
-    }
-
-    // Criterio 13: el caso mixto con simultáneos usa los dos cocientes (autónomos con su propia sumatoria).
-    [Fact]
-    public void Controlar_MixtoConLasDosSumatorias_UsaLosDosCocientes()
+    public void Controlar_MixtoConAutonomosUnCentavoMenos_UsaElCociente()
     {
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
@@ -493,14 +513,31 @@ public class ControlDelDetalleTests
             DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(10, 0), Autonomos = new AniosYMeses(2, 6) },
             PromedioDependencia: 4_000_000.02m,
             PromedioAutonomos: 300_000.01m)
-        { SumatoriaDependencia = 480_000_003.48m, SumatoriaAutonomos = 9_000_000.48m };
+        { SumatoriaDependencia = 480_000_003.48m, SumatoriaAutonomos = 9_000_000.60m };
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        // Autónomos: 9.000.000,48 ÷ 30 = 300.000,016 → 300.000,02. Promedio = (120 × 4.000.000,03 + 30 × 300.000,02) ÷ 150.
-        Assert.Equal(((120m * 4_000_000.03m) + (30m * 300_000.02m)) / 150m, resultado.Pap!.Promedio);
-        // 12 años (12a 6m: 6 meses exactos no suman) × 1,5 % × 3.260.000,028 = 586.800,0050 → truncado.
-        Assert.Equal(586_800.00m, resultado.Pap.Calculada);
+        Assert.Equal(((120m * 4_000_000.02m) + (30m * 300_000.02m)) / 150m, resultado.Pap!.Promedio);
+        Assert.Equal(3_260_000.02m, Math.Round(resultado.Pap.Promedio, 2));
+    }
+
+    // Criterio 13: los meses de autónomo son los de los dos tramos, autónomos más simultáneos.
+    [Fact]
+    public void Controlar_AutonomosEnLosDosTramos_DivideLaSumatoriaPorTodosLosMeses()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(3, 0), Autonomos = new AniosYMeses(0, 2), Simultaneos = new AniosYMeses(0, 8) },
+            DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(15, 0), Autonomos = new AniosYMeses(1, 6), Simultaneos = new AniosYMeses(9, 0) },
+            PromedioDependencia: 1_000m,
+            PromedioAutonomos: 99.99m)
+        { SumatoriaAutonomos = 13_600.00m }; // 136 meses: 2 + 8 + 18 + 108; ÷ 136 = 100,00, el impreso es un centavo menos
+
+        var (promedio, meses, noCorresponde) = ControlDelDetalle.PromedioDeAutonomos(detalle);
+
+        Assert.Equal(100.00m, promedio);
+        Assert.Equal(136, meses);
+        Assert.False(noCorresponde);
     }
 
     // Criterio 13: un promedio mal tipeado no rompe el cálculo; la sumatoria se trata como "no corresponde".
@@ -512,10 +549,10 @@ public class ControlDelDetalleTests
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
             HastaJunio1994: TiempoDelDetalle.Vacio,
-            DesdeJulio1994: Dependencia(28, 0),
-            PromedioDependencia: decimal.Parse(promedio, System.Globalization.CultureInfo.InvariantCulture),
-            PromedioAutonomos: null)
-        { SumatoriaDependencia = 480_000_003.48m };
+            DesdeJulio1994: Autonomos(28, 0),
+            PromedioDependencia: null,
+            PromedioAutonomos: decimal.Parse(promedio, System.Globalization.CultureInfo.InvariantCulture))
+        { SumatoriaAutonomos = 480_000_003.48m };
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
@@ -529,11 +566,30 @@ public class ControlDelDetalleTests
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
             HastaJunio1994: TiempoDelDetalle.Vacio,
-            DesdeJulio1994: Dependencia(28, 0),
-            PromedioDependencia: 1_000.00m,
-            PromedioAutonomos: null)
-        { SumatoriaDependencia = 120_000.60m }; // ÷ 120 = 1.000,005
+            DesdeJulio1994: Autonomos(10, 0),
+            PromedioDependencia: null,
+            PromedioAutonomos: 1_000.00m)
+        { SumatoriaAutonomos = 120_000.60m }; // ÷ 120 = 1.000,005
 
         Assert.Equal(1_000.01m, ControlDelDetalle.Controlar(detalle).Pap!.Promedio);
+    }
+
+    // Criterio 13: dos centavos menos que el cociente ya no es el truncado ni "un centavo menos": no corresponde.
+    [Fact]
+    public void Controlar_ImpresoDosCentavosMenos_LaSumatoriaNoCorresponde()
+    {
+        var detalle = new DetalleDelBeneficio(
+            Solicitud2025,
+            HastaJunio1994: TiempoDelDetalle.Vacio,
+            DesdeJulio1994: Autonomos(11, 4),
+            PromedioDependencia: null,
+            PromedioAutonomos: 99.98m)
+        { SumatoriaAutonomos = 13_600.00m }; // ÷ 136 = 100,00
+
+        var (promedio, meses, noCorresponde) = ControlDelDetalle.PromedioDeAutonomos(detalle);
+
+        Assert.Equal(99.98m, promedio);
+        Assert.Null(meses);
+        Assert.True(noCorresponde);
     }
 }

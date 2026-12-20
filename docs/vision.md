@@ -77,5 +77,6 @@ Fuera del MVP: cálculo del haber, moratorias, regímenes especiales, OCR/IA, ba
 - [ ] R019 — Pagos a cuenta (implementada en el motor; falta validar con previsionalista)
 - [ ] R020 — Piso del 82 % del SMVM en el haber reclamado (en investigación)
 - [ ] R021 — Test de incidencia de la PBU reajustada, fallo "Quiroga" (borrador con criterios y casos; criterios judiciales a elección del abogado, REA-53 a REA-57)
+- [ ] R022 — Rentas de autónomos del PRPA y tope proporcional de los meses simultáneos (implementada en el motor; convenciones A VALIDAR, R009-13 a R009-15)
 
 Conocimiento del dominio y dudas abiertas: `docs/conocimiento/`.

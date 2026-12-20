@@ -70,6 +70,7 @@ public static class CatalogoDeFichas
             "Los simultáneos pesan con la suma de los dos promedios (pregunta R005-P5)",
             "Los simultáneos cuentan una sola vez como tiempo (Ley 18.037, art. 16, supletoria)",
             "La PAP no tiene tope de años (pregunta P-36)",
+            "Promedio de dependencia: el impreso (truncado); promedio de autónomos: sumatoria ÷ meses de autónomo, redondeado (pregunta R009-1)",
         ]);
 
     public static readonly FichaNormativa AvisoRegimenDiferencial = new(
@@ -92,6 +93,7 @@ public static class CatalogoDeFichas
             "Ley 24.241, art. 24 inc. a) (según Ley 26.417, art. 12): promedio de las remuneraciones actualizadas de los 10 años anteriores al cese",
             "Ley 24.241, art. 25: el promedio no incluye el aguinaldo (SAC)",
             "Decreto 679/95, reglamentación del art. 24: los 10 años son 120 meses con remuneraciones",
+            "Decreto 679/95, reglamentación del art. 24, ap. 3: con pluriempleo se suman las remuneraciones del mes y el tope se aplica a la suma; sin tope antes del 01/02/1994",
             "Ley 26.417, art. 2 (según Ley 27.609, art. 4): actualización de las remuneraciones con el índice trimestral",
             "Res. SSS 3/2021, art. 4, ap. 4: la remuneración actualizada no supera la base imponible máxima vigente a la cesación",
         ],
@@ -100,6 +102,21 @@ public static class CatalogoDeFichas
             "El tope se aplica a cada remuneración ya actualizada; falta confirmar si es el vigente al cese o a la solicitud (pregunta R009-2)",
             "El aguinaldo no se carga: se supone que el PRPA lo trae aparte o ya sin él (pregunta R009-3)",
             "Con menos de 120 meses no se calcula (preguntas R005-P4 y P-45)",
+        ]);
+
+    public static readonly FichaNormativa MesesSimultaneos = new(
+        Reglas.MesesSimultaneos,
+        "Rentas de autónomos del PRPA y tope proporcional de los meses simultáneos",
+        [
+            "Ley 24.241, art. 24 inc. b) y c): promedio de las rentas de las categorías y servicios mixtos proporcionales",
+            "Decreto 679/95, reglamentación del art. 24, ap. 4: rentas de las categorías a valores de la solicitud",
+            "Decreto 679/95, reglamentación del art. 24, ap. 5 c): en los meses simultáneos el excedente sobre el máximo se descuenta en proporción, salvo antes del 01/02/1994",
+            "Decreto 679/95, reglamentación del art. 24, ap. 5 d): no más de 420 meses computables",
+        ],
+        [
+            "El recorte usa la suma de las remuneraciones del mes sin topear (lo que reproduce un PRPA real)",
+            "La dependencia y la renta recortadas no se redondean mes a mes",
+            "El importe actualizado de cada período del PRPA es la renta de un mes",
         ]);
 
     public static readonly FichaNormativa ValoresMensuales = new(
@@ -224,7 +241,7 @@ public static class CatalogoDeFichas
 
     /// <summary>Todas las fichas del catálogo, en orden de código.</summary>
     public static IReadOnlyList<FichaNormativa> Todas { get; } =
-        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes, InteresesDelRetroactivo, AguinaldoDelRetroactivo, PrescripcionDelRetroactivo, PagosACuenta];
+        [ComputoDeServicios, RequisitosPbu, ControlDelDetalle, AvisoRegimenDiferencial, PromedioDeRemuneraciones, ValoresMensuales, ActualizacionDeRemuneraciones, HaberMensual, MovilidadDelHaber, ReajusteConCadenaDeIndices, DiferenciasDeHaberes, InteresesDelRetroactivo, AguinaldoDelRetroactivo, PrescripcionDelRetroactivo, PagosACuenta, MesesSimultaneos];
 
     /// <summary>Busca una ficha por código.</summary>
     /// <exception cref="KeyNotFoundException">Si el código no está en el catálogo.</exception>

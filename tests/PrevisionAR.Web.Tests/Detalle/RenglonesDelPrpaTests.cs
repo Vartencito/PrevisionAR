@@ -142,7 +142,7 @@ public class RenglonesDelPrpaTests
             "Sumatoria de Remuneraciones $ 450,5000",
         ]);
 
-        Assert.Contains(datos.Avisos, a => a.Contains("si los que pasan 250,00 se toman por ese importe", StringComparison.Ordinal));
+        Assert.Contains(datos.Avisos, a => a.Contains("si los meses que pasan 250,00 se toman por ese importe", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -306,7 +306,7 @@ public class ControlDeLaLecturaTests
             .Select(m => (m.Anio, m.Mes, m.Remuneracion, m.ActualizadaInformada!.Value)).ToList();
         Assert.Equal(PrevisionAR.Tests.Compartido.PrpaCd001.Meses, leidos);
         Assert.Equal("12/2025", datos.Control!.MesDelIndice);
-        Assert.Contains(datos.Avisos, a => a.Contains("si los que pasan [dato privado] se toman por ese importe", StringComparison.Ordinal));
+        Assert.Contains(datos.Avisos, a => a.Contains("si los meses que pasan [dato privado] se toman por ese importe", StringComparison.Ordinal));
         Assert.Equal(["09/2019", "10/2019", "11/2019"], datos.Control.Renglones.Where(r => r.Estado == EstadoDelRenglon.NoCierra).Select(r => r.Renglon.MesYAnio));
     }
 }

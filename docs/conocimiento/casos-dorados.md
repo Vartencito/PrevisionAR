@@ -42,6 +42,7 @@ Un caso dorado que coincide, más la confirmación de un abogado, alcanza para m
 | CD-001 | Jubilación PBU/PC/PAP otorgada por ANSES en 2026. Varón, todos los servicios en relación de dependencia | **Parcial:** tiene el cómputo de ANSES, la fecha de cese y **las 120 remuneraciones del PRPA** (promedio, PC y PAP al centavo, test `CasoDoradoCd001Tests`). Faltan los períodos de la historia laboral |
 | CD-002 | Prestación PBU/PC/PAP otorgada por ANSES en 2009. Varón, relación de dependencia con dos meses simultáneos de autónomo después de 7/94 | **Parcial:** tiene el cómputo de ANSES pero no los períodos. Probablemente no es del régimen general común (ver P-32) |
 | CD-003 | Jubilación ordinaria de 2017, con [dato privado] de autónomo antes de 7/94. **Solo hay un cálculo de BlueCorp** y una página de remuneraciones: no es evidencia de ANSES | **Referencia:** sirve para ver la fórmula de servicios mixtos y para preguntar; no valida nada |
+| CD-005 | Jubilación PBU/PC/PAP otorgada por ANSES en 2023 (solicitud 10/2021). Servicios **mixtos**: pluriempleo en relación de dependencia y aportes autónomos simultáneos | **Parcial:** tiene el PRPA completo (220 renglones de remuneraciones, detalle de aportes autónomos, tiempos, promedios, sumatorias y haber al alta). PC y PAP al centavo; las sumatorias, a $ [dato privado] y $ 8,41 (test `CasoDoradoCd005Tests`). Faltan los períodos de la historia laboral |
 | CD-004 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2025. Mujer, autónomo antes de 7/94 y relación de dependencia después | **Parcial:** tiene el cómputo de ANSES pero no los períodos. La edad no cierra con la jubilación ordinaria (P-34) |
 
 ### CD-001 (parcial) — aprobado por el responsable el 2026-11-27
@@ -187,3 +188,33 @@ Lo más fácil es pegar en el chat el PDF o la captura **con los datos personale
 Agregar debajo: el **total de años, meses y días** que informó ANSES (antes y después del 7/94), la fecha de solicitud y, para la edad, el mes y el año de nacimiento más cuántos días antes o después del cumpleaños se pidió.
 
 **Cómo se compara:** la IA carga los períodos en el programa con la misma fecha de cálculo y compara tramo por tramo los años, meses y días contra ANSES. Si coinciden, el caso pasa a ser un test permanente. Si no coinciden, se anota la diferencia y se pregunta: no se cambia el código para forzar que coincida.
+
+### CD-005 (parcial, mixto) — aprobado por el responsable el 2026-12-20
+
+Origen: PRPA de ANSES con los datos personales tapados y el informe "Haber Caja" del programa de referencia del mismo caso,
+traídos por el responsable (fotos del 20/12/2026, fuera del repositorio). Se registran, en
+`tests/PrevisionAR.Motor.Tests/Haber/CasoDoradoCd005Tests.cs`, los 220 renglones de remuneraciones (año, mes, importe
+original e importe actualizado), el detalle de aportes autónomos, los tiempos tomados, los promedios, las sumatorias y la
+PC y la PAP del alta. **No se guardan** el nombre, los documentos, el domicilio, los empleadores ni los números de
+beneficio, expediente o cuenta.
+
+**Fechas y tiempos**
+
+- Cese [dato privado], solicitud y adquisición del derecho [dato privado], acuerdo [dato privado], alta 12/2023.
+- Tiempo tomado: dependencia [dato privado] antes del 7/94 y [dato privado] después; autónomos [dato privado] y [dato privado]; simultáneos [dato privado] y [dato privado].
+
+**Lo que se pudo comprobar**
+
+1. **Pluriempleo (R009, criterio 11):** 99 de los 120 meses tienen dos o tres remuneraciones (un renglón cubre solo del 10
+   al 28 de febrero). ANSES las suma y topea la suma del mes.
+2. **Meses simultáneos (R022):** en 59 meses hay remuneración y renta a la vez. Descontando el excedente sobre el tope en
+   proporción, con la remuneración del mes sin topear antes, la sumatoria de dependencia queda $ [dato privado] por encima de la de
+   ANSES (sobre $ 30,7 millones) y la de autónomos $ 8,41. Las otras lecturas (prioridad a la dependencia, al autónomo o
+   topear antes) erran por cientos de miles. La diferencia que queda no se explica: preguntas R009-13 y R009-14.
+3. **PC y PAP (R007, criterio 13):** con el "Haber Rel. Dep." impreso y el promedio de autónomos calculado como sumatoria ÷
+   140 meses redondeado (el detalle lo imprime un centavo menos), la PC y la PAP de origen son $ [dato privado] y $ [dato privado].
+   Con los ocho aumentos de la Ley 27.609 hasta 09/2023, truncando en cada uno, dan $ [dato privado] y $ [dato privado]: lo que
+   liquidó ANSES al alta, al centavo. Con el promedio de dependencia redondeado la PAP no cierra (pregunta R009-15).
+4. El programa de referencia reparte los meses simultáneos de otra forma y sus sumatorias no coinciden con las de ANSES.
+
+**Qué hace falta para completarlo:** la historia laboral con los períodos, para comparar el cómputo de servicios.
