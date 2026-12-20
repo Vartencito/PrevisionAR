@@ -96,6 +96,9 @@ public sealed record DiferenciasCalculadas(
     /// <summary>Promedio de autónomos reajustado con el que se calcularon la PC y la PAP (R014, enunciado 9), o null.</summary>
     public decimal? PromedioDeAutonomosReclamado { get; init; }
 
+    /// <summary>Aviso si el caso es mixto pero no se rehízo el recorte de los meses simultáneos (R014, criterio 10), o null.</summary>
+    public string? AvisoDeAutonomos { get; init; }
+
     /// <summary>Prescripción aplicada (R018), o null.</summary>
     public ResultadoDePrescripcion? Prescripcion { get; init; }
 
@@ -112,6 +115,11 @@ public sealed record DiferenciasCalculadas(
 /// </summary>
 public static class DiferenciasDelReajuste
 {
+    public const string AvisoSinPeriodosDeAutonomo =
+        "El detalle tiene meses de autónomo, pero en la sección del promedio no se cargaron los aportes autónomos del PRPA: la PC y la PAP " +
+        "reclamadas usan el promedio de autónomos de ANSES, sin rehacer el recorte de los meses simultáneos con la remuneración reajustada (ficha R014). " +
+        "Para rehacerlo, cárguelos y vuelva a calcular el promedio y el reajuste.";
+
     /// <param name="autonomosReajustados">
     /// Lado de autónomos del promedio reajustado (R014, enunciado 9), o null si no se cargaron períodos de autónomo: entonces
     /// la PC y la PAP usan el promedio de autónomos del detalle.
@@ -202,6 +210,7 @@ public static class DiferenciasDelReajuste
                 diferencias, aviso, retroactivo)
             {
                 PromedioDeAutonomosReclamado = autonomosReajustados?.Promedio,
+                AvisoDeAutonomos = autonomosReajustados is null && TieneAutonomos(detalle) ? AvisoSinPeriodosDeAutonomo : null,
                 Prescripcion = prescripcion,
                 Aguinaldo = aguinaldo,
                 Pagos = pagos,
@@ -234,6 +243,10 @@ public static class DiferenciasDelReajuste
     }
 
     /// <summary>Lo que falta calcular en las secciones de arriba, o null. La pantalla lo muestra antes de que se pida el cálculo.</summary>
+    private static bool TieneAutonomos(DetalleDelBeneficio d) =>
+        d.HastaJunio1994.Autonomos.TotalMeses + d.HastaJunio1994.Simultaneos.TotalMeses
+        + d.DesdeJulio1994.Autonomos.TotalMeses + d.DesdeJulio1994.Simultaneos.TotalMeses > 0;
+
     public static string? FaltaDeArriba(DetalleDelBeneficio? detalle, decimal? promedio, HaberAlPagoCalculado? percibido, TablaDeValoresMensuales? tabla) =>
         promedio is null ? "Primero calcule el promedio reajustado (arriba, en esta misma sección)."
         : detalle is null ? "Primero haga el control del detalle del beneficio (botón \"Controlar\" de arriba): de ahí salen los años de servicio."

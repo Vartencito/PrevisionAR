@@ -88,14 +88,25 @@ public static class CalculoEnPlanilla
     public static HojaDePlanilla Reajuste(ReajusteCalculado r)
     {
         ArgumentNullException.ThrowIfNull(r);
-        var filas = (r.Reajuste?.Meses ?? []).Select(m => (IReadOnlyList<Celda>)
-        [
-            Celda.Texto(m.MesYAnio), Celda.Numero(m.Remuneracion), Celda.Numero(DiezDecimales(m.Coeficiente)), Celda.Numero(m.Actualizada), Celda.Texto(m.Tramos), Celda.Texto(m.Motivo),
-        ]).ToList();
+        // Caso mixto (R014, enunciado 8): dos columnas más con lo que entra al promedio después del recorte de los meses simultáneos.
+        var autonomos = r.Promedio?.Autonomos;
+        var computados = r.Promedio?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
+        var filas = (r.Reajuste?.Meses ?? []).Select(m =>
+        {
+            IReadOnlyList<Celda> fila =
+            [
+                Celda.Texto(m.MesYAnio), Celda.Numero(m.Remuneracion), Celda.Numero(DiezDecimales(m.Coeficiente)), Celda.Numero(m.Actualizada), Celda.Texto(m.Tramos), Celda.Texto(m.Motivo),
+            ];
+            if (autonomos is null)
+                return fila;
+            var computado = computados.GetValueOrDefault((m.Anio, m.Mes));
+            return [.. fila, Celda.Numero(computado?.Computada), Celda.Numero(computado?.RentaComputada)];
+        }).ToList();
         filas.Add([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(r.Promedio?.Promedio)]);
-        if (r.Promedio?.Autonomos is { } autonomos)
+        if (autonomos is not null)
             filas.Add([Celda.Texto("Promedio de autónomos reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(autonomos.Promedio)]);
-        return new HojaDePlanilla("Reajuste", ["Mes", "Remuneración", "Coeficiente", "Reajustada", "Tramos", "Motivo"], filas);
+        string[] columnas = ["Mes", "Remuneración", "Coeficiente", "Reajustada", "Tramos", "Motivo"];
+        return new HojaDePlanilla("Reajuste", autonomos is null ? columnas : [.. columnas, "Computada en el promedio", "Renta de autónomo computada"], filas);
     }
 
     /// <summary>Diferencias mes a mes (R015).</summary>

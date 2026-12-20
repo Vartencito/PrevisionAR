@@ -226,7 +226,7 @@
                     {
                         @(autonomos.MesesConRecorte == 0
                             ? " En ninguno la reajustada más la renta pasa el tope: no hay recorte."
-                            : $" En {(autonomos.MesesConRecorte == 1 ? "1" : autonomos.MesesConRecorte.ToString(Argentino))} la reajustada más la renta pasa el tope y las dos se recortan en proporción (Decreto 679/95, art. 24, ap. 5 c): con una reajustada más alta el recorte crece y el promedio de autónomos puede bajar.")
+                            : $" En {(autonomos.MesesConRecorte == 1 ? "uno" : $"{autonomos.MesesConRecorte.ToString(Argentino)} de ellos")} la reajustada más la renta pasa el tope y las dos se recortan en proporción (Decreto 679/95, art. 24, ap. 5 c): con una reajustada más alta el recorte crece y el promedio de autónomos puede bajar.")
                     }
                     else
                     {
@@ -275,7 +275,7 @@
                             <td class="numero">@(anses is not null ? Computada(anses) : "—")</td>
                             @if (hayRentas)
                             {
-                                <td class="numero">@(ajustado?.RentaComputada is { } renta ? renta.ToString("#,0.0000", Argentino) + (ajustado.RecorteSimultaneo ? " (recorte por autónomo)" : "") : "—")</td>
+                                <td class="numero">@(ajustado?.RentaComputada is { } renta ? renta.ToString("#,0.0000", Argentino) : "—")</td>
                             }
                             <td class="tramos-usados @tramosSoloEnPantalla">
                                 @if (mes.Motivo is { } motivo)
@@ -292,6 +292,10 @@
                 </tbody>
             </table>
             <p class="nota">El coeficiente se muestra con 6 decimales, pero el cálculo usa todos.</p>
+            @if (hayRentas)
+            {
+                <p class="nota">"(recorte)": mes con dependencia y autónomo a la vez en que las dos juntas pasan el tope; el excedente se descuenta de las dos en proporción (Decreto 679/95, art. 24, ap. 5 c).</p>
+            }
         </section>
 
         <section class="a-validar">
@@ -534,7 +538,7 @@
         c.AplicarTope == true ? $"sí ({FormatoDeTexto.Pesos(Tope!.Value)}{(CitaDelTope is { } cita ? " — " + cita : "")})" : "no (tope liberado)";
 
     private static string Computada(MesActualizado mes) =>
-        mes.Computada.ToString("#,0.0000", Argentino) + (mes.TopeAplicado ? " (tope)" : mes.RecorteSimultaneo ? " (recorte por autónomo)" : "");
+        mes.Computada.ToString("#,0.0000", Argentino) + (mes.TopeAplicado ? " (tope)" : mes.RecorteSimultaneo ? " (recorte)" : "");
 
     private static string ConSigno(decimal d) => $"{(d > 0m ? "+ " : d < 0m ? "− " : "")}{FormatoDeTexto.Pesos(Math.Abs(d))}";
 

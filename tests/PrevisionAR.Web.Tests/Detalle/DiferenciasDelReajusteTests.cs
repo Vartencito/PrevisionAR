@@ -251,29 +251,57 @@ public class DiferenciasDelReajusteTests
         Assert.Equal(valido ? new DateOnly(2026, 6, 1) : null, pago.Mes);
     }
 
+    // Caso 15 de la ficha R014: detalle ficticio con 10 años hasta 06/1994 y, desde 07/1994, 19 de dependencia y 1 simultáneo.
+    private static readonly DetalleDelBeneficio DetalleMixto = Detalle with
+    {
+        HastaJunio1994 = TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(10, 0) },
+        DesdeJulio1994 = TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(19, 0), Simultaneos = new AniosYMeses(1, 0) },
+        PromedioAutonomos = 300m,
+    };
+
+    // El promedio reajustado del caso 13: W 885,00 y R 250,00 (motor, R014 → R009 con R022).
+    private static ResultadoDelPromedio PromedioDelCaso13()
+    {
+        var meses = Enumerable.Range(0, 121).Select(i => (Anio: 2020 + (i + 3) / 12, Mes: (i + 3) % 12 + 1)).ToList();
+        var e = new SerieParaReajuste("E", meses.ToDictionary(m => (m.Anio, m.Mes), m => m == (2030, 4) ? 200m : 100m));
+        var reajuste = ReajusteConCadenaDeIndices.Calcular(new DatosDeReajuste(2030, 4, CorteDeDecimales.SinCortar, [new(e, 2030, 4)],
+            meses.Take(120).Select(m => new RemuneracionAReajustar(m.Anio, m.Mes, 450m)).ToList()));
+        return ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, 1_000m, [new(2029, 4, 2030, 3, "C", 12, 300m)])!;
+    }
+
     [Fact]
     public void Calcular_ConAutonomosReajustados_UsaSuPromedioEnLaPcYLaPap()
     {
-        // Caso 15 de la ficha R014 (Criterio 10): un caso mixto ficticio sobre CD-001, con un año de autónomo y R de ANSES 300;
-        // el reajuste lo recortó a 250 (sumatoria 3.000).
-        var mixto = Detalle with
-        {
-            DesdeJulio1994 = Detalle.DesdeJulio1994 with { Autonomos = new AniosYMeses(1, 0) },
-            PromedioAutonomos = 300m,
-        };
-        var reajustados = new ResultadoDeAutonomos(3_000m, 12, 250m, MesesSimultaneos: 12, MesesConRecorte: 12);
+        // Caso 15 (Criterio 10)
+        var promedio = PromedioDelCaso13();
 
-        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), mixto, PromedioDelInforme, Percibido(), Tabla, reajustados);
-        var (conAnses, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), mixto, PromedioDelInforme, Percibido(), Tabla);
+        var (r, error) = DiferenciasDelReajuste.Calcular(
+            Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleMixto, promedio.Promedio, Percibido(), Tabla, promedio.Autonomos);
 
         Assert.Null(error);
-        var esperado = ControlDelDetalle.Controlar(mixto with
-        {
-            PromedioDependencia = PromedioDelInforme, PromedioAutonomos = 250m, SumatoriaAutonomos = 3_000m, PcLiquidada = null, PapLiquidada = null,
-        });
-        Assert.Equal(esperado.Pc!.Calculada, r!.PcReclamada);
-        Assert.Equal(esperado.Pap!.Calculada, r.PapReclamada);
-        Assert.Equal(250m, r.PromedioDeAutonomosReclamado);
-        Assert.True(conAnses!.PapReclamada > r.PapReclamada);
+        Assert.Equal(885.00m, r!.PromedioReclamado);
+        Assert.Equal(250.00m, r.PromedioDeAutonomosReclamado);
+        Assert.Equal(132.75m, r.PcReclamada);
+        Assert.Equal(269.25m, r.PapReclamada);
+        Assert.Null(r.AvisoDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_CasoMixtoSinPeriodosDeAutonomo_UsaElDeAnsesYLoAvisa()
+    {
+        // Criterio 10: sin los períodos no se rehace el recorte.
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleMixto, 885m, Percibido(), Tabla);
+
+        Assert.Null(error);
+        Assert.Equal(270.00m, r!.PapReclamada);
+        Assert.Equal(DiferenciasDelReajuste.AvisoSinPeriodosDeAutonomo, r.AvisoDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_SoloDependencia_NoAvisaPorAutonomos()
+    {
+        var (r, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioDelInforme, Percibido(), Tabla);
+
+        Assert.Null(r!.AvisoDeAutonomos);
     }
 }

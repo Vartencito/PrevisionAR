@@ -285,6 +285,7 @@ public class ReajusteConCadenaDeIndicesTests
         Assert.Equal(885.00m, promedio.Promedio);
         Assert.Equal(3_000m, promedio.Autonomos!.Suma);
         Assert.Equal(250.00m, promedio.Autonomos.Promedio);
+        Assert.Equal(12, promedio.Autonomos.MesesSimultaneos);
         Assert.Equal(12, promedio.Autonomos.MesesConRecorte);
         var abril2029 = promedio.Detalle.Single(m => (m.Mes.Anio, m.Mes.Mes) == (2029, 4));
         Assert.Equal(900m, abril2029.Actualizada);
@@ -302,6 +303,30 @@ public class ReajusteConCadenaDeIndicesTests
         Assert.Equal(900.00m, promedio.Promedio);
         Assert.Equal(300.00m, promedio.Autonomos!.Promedio);
         Assert.Equal(0, promedio.Autonomos.MesesConRecorte);
+    }
+
+    [Fact]
+    public void PromedioReajustado_SumaIgualAlTope_NoRecorta()
+    {
+        // Criterio 9: 900 + 300 = 1.200 no pasa un tope de 1.200.
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(ReajusteDelCaso13(), tope: 1_200m, AutonomoDelCaso13)!;
+
+        Assert.Equal(900.00m, promedio.Promedio);
+        Assert.Equal(300.00m, promedio.Autonomos!.Promedio);
+        Assert.Equal(0, promedio.Autonomos.MesesConRecorte);
+    }
+
+    [Fact]
+    public void PromedioReajustado_RentaFueraDeLos120Meses_EntraEntera()
+    {
+        // Criterio 9: 01 a 03/2020 no tienen dependencia en el promedio; sus rentas no se recortan.
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(
+            ReajusteDelCaso13(), tope: 1_000m, [new(2020, 1, 2020, 3, "C", 3, 300m), .. AutonomoDelCaso13])!;
+
+        Assert.Equal(885.00m, promedio.Promedio);
+        Assert.Equal(15, promedio.Autonomos!.Meses);
+        Assert.Equal(12, promedio.Autonomos.MesesSimultaneos);
+        Assert.Equal(260.00m, promedio.Autonomos.Promedio); // (3 × 300 + 12 × 250) ÷ 15
     }
 
     [Fact]

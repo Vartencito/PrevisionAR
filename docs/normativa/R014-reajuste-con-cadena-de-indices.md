@@ -8,7 +8,7 @@
   embebidas desde `docs/conocimiento/series-para-reajuste/`. Con CD-001 y la cadena del informe da el promedio sin tope
   3.563.822,07 con corte "sin cortar" e ISBIC no calificado (el informe: 3.563.822,15; la diferencia sale del centavo del RIPTE 12/2019, caso 12).
   Si en el promedio se cargaron aportes autónomos, muestra el promedio de autónomos reajustado contra el de la sección
-  del promedio y, mes a mes, la renta computada con la marca "(recorte por autónomo)".
+  del promedio y, mes a mes, la renta computada, con la marca "(recorte)" en los meses recortados.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R009 (promedio de las 120, que recibe las actualizadas de esta regla), R022 (recorte de los meses
   simultáneos con autónomo), R007 (PC y PAP), R012 y R013 (haber al pago y movilidad del haber reajustado).
@@ -89,7 +89,8 @@ de cada mes, para comparar el promedio reajustado con el de ANSES.
    desde 02/1994 cuya reajustada más la renta pasa el tope, las dos se recortan en proporción (enunciado 8); sin tope
    elegido no se recorta, y la renta no se reajusta.
 10. Dado un promedio reajustado con autónomos, cuando se calcula el haber reclamado, entonces la PC y la PAP usan el
-    promedio de autónomos reajustado y no el de ANSES.
+    promedio de autónomos reajustado y no el de ANSES. Si el detalle tiene meses de autónomo pero no se cargaron los
+    períodos en el promedio, se usa el de ANSES y se avisa que el recorte no se rehízo.
 
 ## Casos de prueba
 
@@ -112,7 +113,7 @@ a 04/2030; C = porcentajes 0; 0,10; 0,10; 0,10 de 01 a 04/2030; D = porcentajes 
 | 12 | **CD-001** con la cadena del informe "Haber Reajustado": ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026 (mes de adquisición). Series de `series-para-reajuste/` | Coeficiente de 12/2015 = **108,672655** con el RIPTE 12/2019 del PDF oficial actual (49.574,33). Con 49.574,34 da **108,672633**, exacto el informe: el informe usó una publicación anterior del RIPTE con un centavo más | 2, 3 |
 | 13 | Serie E (ficticia): 100 en cada mes de 04/2020 a 03/2030 y 200 en 04/2030. Cadena: E hasta 04/2030 (adquisición). 120 meses de 04/2020 a 03/2030 con remuneración 450. Autónomo 04/2029 a 03/2030, 12 meses, renta 300. Tope elegido 1.000 | Coeficiente 2: reajustada 900. En los 12 meses simultáneos 900 + 300 = 1.200 > 1.000: dependencia 750, renta 250. W = (108 × 900 + 12 × 750) ÷ 120 = **885,00**; sumatoria de autónomos 3.000, R = **250,00**. (Con las actualizadas de ANSES, 450 + 300 no pasa el tope y R da 300: el reajuste baja R) | 9 |
 | 14 | Caso 13 sin tope elegido | Sin recorte: W **900,00**, R **300,00** | 9 |
-| 15 | Caso 13 en el haber reclamado | La PC y la PAP reclamadas se calculan con W 885,00 y R 250,00 (sumatoria 3.000,00): las mismas que da R007 con esos dos promedios | 10 |
+| 15 | Caso 13 en el haber reclamado, con un detalle ficticio: hasta 06/1994, 10 años de dependencia; desde 07/1994, 19 años de dependencia y 1 año simultáneo (los 12 meses del caso 13); sin haber mínimo | PC = 1,5 % × 10 × 885 = **132,75**. PAP: promedio (228 × 885 + 12 × (885 + 250)) ÷ 240 = 897,50; 1,5 % × 20 × 897,50 = **269,25**. Con el R de ANSES (300) la PAP daría 270,00 | 10 |
 
 ## Convenciones propuestas (A VALIDAR)
 

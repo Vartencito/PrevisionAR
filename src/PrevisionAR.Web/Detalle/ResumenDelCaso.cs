@@ -175,7 +175,11 @@ public static class ResumenDelCaso
                 0m => ": igual que con el índice de ANSES",
                 { } d => $": {Pesos(Math.Abs(d))}{(r.DiferenciaPorcentual is { } p ? $" ({Math.Abs(p).ToString("0.00", Argentino)} %)" : "")} {(d > 0m ? "más" : "menos")} que con el índice de ANSES",
             };
-            frase = $"Con los índices elegidos, el promedio reajustado es {Pesos(promedio)}{comparacion}. (Anexo {MarcaDelAnexo}, Promedio reajustado)";
+            var autonomos = r.Promedio.Autonomos is { } a
+                ? $" El promedio de autónomos, con el recorte de los meses simultáneos rehecho con la reajustada, es {Pesos(a.Promedio)}" +
+                  (r.DiferenciaDeAutonomos is { } da && da != 0m ? $" ({Pesos(Math.Abs(da))} {(da > 0m ? "más" : "menos")} que en la sección del promedio)." : ".")
+                : "";
+            frase = $"Con los índices elegidos, el promedio reajustado es {Pesos(promedio)}{comparacion}.{autonomos} (Anexo {MarcaDelAnexo}, Promedio reajustado)";
         }
 
         return new ParteDelResumen(BloqueDelResumen.Reajuste, [Reglas.ReajusteConCadenaDeIndices],

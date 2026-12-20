@@ -114,6 +114,24 @@ public class CalculoEnPlanillaTests
     }
 
     [Fact]
+    public void Reajuste_CasoMixto_AgregaLaComputadaLaRentaYElPromedioDeAutonomos()
+    {
+        var mes = RemuneracionMensual.DelPrpa(2029, 4, 450m, 900m);
+        var promedio = new ResultadoDelPromedio(885m, null, [new MesActualizado(mes, 900m, 750m, false) { Renta = 300m, RentaComputada = 250m, RecorteSimultaneo = true }], [], [])
+        {
+            Autonomos = new ResultadoDeAutonomos(3_000m, 12, 250m, 12, 12),
+        };
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([new RemuneracionReajustada(2029, 4, 450m, 2m, 900m, "E", null)]), promedio, null, []);
+
+        var hoja = CalculoEnPlanilla.Reajuste(reajuste);
+
+        Assert.Equal(["Computada en el promedio", "Renta de autónomo computada"], hoja.Columnas.Skip(6));
+        Assert.Equal(Celda.Numero(750m), hoja.Filas[0][6]);
+        Assert.Equal(Celda.Numero(250m), hoja.Filas[0][7]);
+        Assert.Equal([Celda.Texto("Promedio de autónomos reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(250m)], hoja.Filas[^1]);
+    }
+
+    [Fact]
     public void Intereses_SinTotal_DejaLasCeldasVacias()
     {
         var intereses = InteresesDelRetroactivo.Calcular(new DatosDeIntereses([new NetoDelMes(2026, 1, 20m)], new DateOnly(2026, 3, 31),

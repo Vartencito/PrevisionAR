@@ -156,6 +156,10 @@
             {
                 <p>En @(negativos == 1 ? "1 mes" : $"{negativos} meses") el haber reclamado es menor que el percibido (diferencia negativa, con signo −). Se restan del capital. Si se restan o se dejan en cero está consultado con el previsionalista (pregunta REA-18).</p>
             }
+            @if (r.AvisoDeAutonomos is { } avisoDeAutonomos)
+            {
+                <p>@avisoDeAutonomos</p>
+            }
             @if (r.Aviso is { } aviso)
             {
                 <p>El cuadro de diferencias llega hasta @meses[^1].MesYAnio, más corto que el del haber percibido: @aviso</p>
