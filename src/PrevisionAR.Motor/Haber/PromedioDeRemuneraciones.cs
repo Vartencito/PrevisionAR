@@ -32,7 +32,8 @@ public static class PromedioDeRemuneraciones
         }
 
         var (rentas, _) = MesesSimultaneos.RentasPorMes(datos.Autonomos);
-        var detalle = datos.Meses
+        var (usados, afuera) = MasRecientes(datos.Meses);
+        var detalle = usados
             .GroupBy(m => (m.Anio, m.Mes))
             .OrderBy(g => g.Key.Anio).ThenBy(g => g.Key.Mes)
             .Select(g => Actualizar(g.ToList(), datos.Tope, rentas.TryGetValue(g.Key, out var renta) ? renta : null))
@@ -45,7 +46,20 @@ public static class PromedioDeRemuneraciones
             SumatoriaAnses = datos.SumatoriaAnses,
             Autonomos = rentas.Count == 0 ? null : Autonomos(datos, detalle, rentas),
         };
-        return resultado with { Explicacion = Explicar(datos, resultado) };
+        return resultado with { Explicacion = Explicar(datos, resultado, afuera) };
+    }
+
+    /// <summary>
+    /// Ficha R009, criterio 5: el promedio es de los diez años inmediatamente anteriores al cese (Ley 24.241, art. 24
+    /// inc. a). Si se cargan más de 120 meses distintos (el PRPA puede listar uno de más), se usan los 120 más recientes
+    /// y se dice cuáles quedan afuera.
+    /// </summary>
+    private static (IReadOnlyList<RemuneracionMensual> Usados, IReadOnlyList<(int Anio, int Mes)> Afuera) MasRecientes(IReadOnlyList<RemuneracionMensual> meses)
+    {
+        var distintos = meses.Select(m => (m.Anio, m.Mes)).Distinct().OrderBy(m => m.Anio).ThenBy(m => m.Mes).ToList();
+        var afuera = distintos.Take(Math.Max(0, distintos.Count - MesesDelPromedio)).ToList();
+        var fuera = afuera.ToHashSet();
+        return (meses.Where(m => !fuera.Contains((m.Anio, m.Mes))).ToList(), afuera);
     }
 
     /// <summary>
@@ -111,10 +125,6 @@ public static class PromedioDeRemuneraciones
             // Pregunta R005-P4 y P-45: no hay criterio confirmado para dividir con menos de 120 meses, así que no se calcula.
             problemas.Add($"{(faltan == 1 ? "Falta 1 mes" : $"Faltan {faltan} meses")} para llegar a {MesesDelPromedio} " +
                           "(pregunta R005-P4: con menos de 120 meses no se supone cómo divide ANSES).");
-        }
-        else if (cantidad > MesesDelPromedio)
-        {
-            problemas.Add($"Hay {cantidad} meses; el promedio usa {MesesDelPromedio}.");
         }
 
         foreach (var mes in datos.Meses.Where(m => m.Mes is < 1 or > 12))
@@ -199,14 +209,21 @@ public static class PromedioDeRemuneraciones
             : $"Revise {string.Join(", ", meses)}: {(meses.Count == 1 ? "tiene" : "tienen")} dos renglones iguales. Si es la misma línea pegada dos veces, borre una: el programa las suma como dos remuneraciones.";
     }
 
-    private static List<string> Explicar(DatosDelPromedio datos, ResultadoDelPromedio r)
+    private static string MesesAfuera(IReadOnlyList<(int Anio, int Mes)> afuera) => afuera.Count == 0
+            ? string.Empty
+            : $"Se cargaron {MesesDelPromedio + afuera.Count} meses: se usan los {MesesDelPromedio} más recientes, los inmediatamente anteriores al cese " +
+              $"(Ley 24.241, art. 24 inc. a). {(afuera.Count == 1 ? "Queda" : "Quedan")} afuera: {string.Join(", ", afuera.Select(m => $"{m.Mes:00}/{m.Anio}"))}. " +
+              "Revise que el último mes cargado sea el del cese.";
+
+    private static List<string> Explicar(DatosDelPromedio datos, ResultadoDelPromedio r, IReadOnlyList<(int Anio, int Mes)> afuera)
     {
         var desde = r.Detalle[0].Mes.MesYAnio;
         var hasta = r.Detalle[^1].Mes.MesYAnio;
         var conVarias = r.Detalle.Count(m => m.Lineas.Count > 1);
         var lineas = new List<string>
         {
-            $"Se toman los {MesesDelPromedio} meses cargados, de {desde} a {hasta} (Ley 24.241, art. 24 inc. a); Decreto 679/95, reglamentación del art. 24: 120 meses con remuneraciones).",
+            $"Se toman los {MesesDelPromedio} meses {(afuera.Count == 0 ? "cargados" : "usados")}, de {desde} a {hasta} (Ley 24.241, art. 24 inc. a); Decreto 679/95, reglamentación del art. 24: 120 meses con remuneraciones).",
+            MesesAfuera(afuera),
             conVarias == 0 ? string.Empty
                 : $"{(conVarias == 1 ? "1 mes tiene" : $"{conVarias} meses tienen")} más de una remuneración (pluriempleo): se suman las del mes y el tope se aplica a la suma (Decreto 679/95, art. 24, ap. 3).",
             "No se incluye el aguinaldo (SAC): no debe cargarse (Ley 24.241, art. 25).",

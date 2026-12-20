@@ -43,6 +43,7 @@ Un caso dorado que coincide, más la confirmación de un abogado, alcanza para m
 | CD-002 | Prestación PBU/PC/PAP otorgada por ANSES en 2009. Varón, relación de dependencia con dos meses simultáneos de autónomo después de 7/94 | **Parcial:** tiene el cómputo de ANSES pero no los períodos. Probablemente no es del régimen general común (ver P-32) |
 | CD-003 | Jubilación ordinaria de 2017, con 17a 8m de autónomo antes de 7/94. **Solo hay un cálculo de BlueCorp** y una página de remuneraciones: no es evidencia de ANSES | **Referencia:** sirve para ver la fórmula de servicios mixtos y para preguntar; no valida nada |
 | CD-005 | Jubilación PBU/PC/PAP otorgada por ANSES en 2023 (solicitud 10/2021). Servicios **mixtos**: pluriempleo en relación de dependencia y aportes autónomos simultáneos | **Parcial:** tiene el PRPA completo (220 renglones de remuneraciones, detalle de aportes autónomos, tiempos, promedios, sumatorias y haber al alta). PC y PAP al centavo; las sumatorias, a $ 256,85 y $ 8,41 (test `CasoDoradoCd005Tests`). Faltan los períodos de la historia laboral |
+| CD-006 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2017. Relación de dependencia y 212 meses de autónomo antes de 7/94, sin simultáneos | **Parcial:** tiene el PRPA (121 renglones de remuneraciones, detalle de aportes autónomos, tiempos, promedios, sumatorias, PC y PAP). Sumatoria, promedio de dependencia, PC y PAP al centavo (test `CasoDoradoCd006Tests`). Faltan los períodos de la historia laboral |
 | CD-004 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2025. Mujer, autónomo antes de 7/94 y relación de dependencia después | **Parcial:** tiene el cómputo de ANSES pero no los períodos. La edad no cierra con la jubilación ordinaria (P-34) |
 
 ### CD-001 (parcial) — aprobado por el responsable el 2026-11-27
@@ -218,3 +219,33 @@ beneficio, expediente o cuenta.
 4. El programa de referencia reparte los meses simultáneos de otra forma y sus sumatorias no coinciden con las de ANSES.
 
 **Qué hace falta para completarlo:** la historia laboral con los períodos, para comparar el cómputo de servicios.
+
+### CD-006 (parcial, con moratoria) — aprobado por el responsable el 2026-12-20
+
+Origen: PRPA de ANSES de 2017 con los datos personales tapados y los informes del programa de referencia del mismo caso
+("Ejemplo 3", fotos fuera del repositorio). Se registran, en `tests/PrevisionAR.Motor.Tests/Haber/CasoDoradoCd006Tests.cs`,
+los 121 renglones de remuneraciones (año, mes, importe original e importe actualizado), el detalle de aportes autónomos,
+los tiempos tomados, los promedios, las sumatorias y la PC y la PAP liquidadas. **No se guardan** el nombre, los
+documentos, la fecha de nacimiento, el domicilio, la obra social, el banco ni los números de beneficio o expediente.
+
+**Fechas y tiempos**
+
+- Cese 31/07/2017; solicitud, adquisición del derecho e inicial de pago 05/09/2017; alta al mensual 11/2017.
+- Prestación "PBU/PC/PAP - MORATORIA", con una deuda en 59 cuotas (la moratoria está fuera del alcance actual).
+- Tiempo tomado: dependencia 0a 10m antes del 7/94 y 17a 6m después; autónomos 17a 8m antes del 7/94 (categoría A,
+  04/1974 a 08/1980 y 07/1981 a 09/1992); sin simultáneos.
+
+**Lo que se pudo comprobar**
+
+1. **121 meses en el PRPA, 120 en el promedio (R009, criterio 5):** el detalle lista de 07/2007 a 07/2017; la sumatoria de
+   ANSES es exactamente la de los 120 más recientes. Con este caso se cambió el criterio: antes el programa no calculaba.
+2. **Promedio de dependencia truncado:** el Haber Rel. Dep. es la sumatoria ÷ 120 truncada, y la PAP liquidada sale de
+   ese valor. El programa de referencia lo redondea y su PAP da un centavo más.
+3. **Promedio de autónomos impreso un centavo menos (pregunta R009-15):** la sumatoria ÷ 212 da un importe exacto y el
+   detalle imprime un centavo menos. La PC da igual con los dos valores.
+4. **PC y PAP al centavo (R007):** con 18 años para la PC (0a 10m + 17a 8m) y 17 para la PAP.
+5. **Junio y diciembre** traen importes con fracciones de 1/13 que, desde fines de 2009, quedan casi a la mitad del
+   sueldo (pregunta R009-16). Al pie hay un bloque "RESOL. 298" con otro cálculo (pregunta R009-17).
+6. El programa de referencia toma 80 meses de autónomo en lugar de 212; no cambia el promedio porque es una sola categoría.
+
+**Qué hace falta para completarlo:** la historia laboral con los períodos.
