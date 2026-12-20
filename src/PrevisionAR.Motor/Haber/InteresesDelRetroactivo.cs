@@ -122,7 +122,7 @@ public static class InteresesDelRetroactivo
     }
 
     /// <summary>
-    /// A VALIDAR: los intereses se redondean, como el informe de referencia de CD-001 (45.794,945 → 45.794,95). No hay un
+    /// A VALIDAR: los intereses se redondean, como el informe de referencia de CD-001 (un interés que termina en ,945 queda en ,95). No hay un
     /// cálculo de ANSES para comparar; el resto del programa trunca (P-35).
     /// </summary>
     private static decimal RedondearACentavos(decimal importe) => Math.Round(importe, 2, MidpointRounding.AwayFromZero);

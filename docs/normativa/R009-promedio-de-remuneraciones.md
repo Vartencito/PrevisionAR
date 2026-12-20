@@ -25,7 +25,7 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 | Decreto 679/95, reglamentación del art. 24, ap. 5 c) | En los meses con dependencia y autónomo a la vez, el excedente sobre el máximo se descuenta en proporción de las dos: ficha R022 |
 | Res. SSS 3/2021, art. 4, ap. 4 | La remuneración actualizada no puede superar la base imponible máxima del art. 9 vigente a la cesación, salvo lo devengado antes del 01/02/1994. (Hasta el 2026-12-09 esta ficha citaba el art. 14 de la Res. SSS 6/2009, que derogó el art. 5 de la Res. SSS 3/2021: `docs/conocimiento/indices-de-actualizacion.md`) |
 
-**Caso dorado CD-001** (desde el 2026-12-06, test `CasoDoradoCd001Tests`): con las 120 remuneraciones del PRPA y el tope por mes, el promedio coincide al centavo con ANSES.
+**Caso dorado CD-001** (desde el 2026-12-06, test `CasosDoradosTests`, datos fuera del repositorio): con las 120 remuneraciones del PRPA y el tope por mes, el promedio coincide al centavo con ANSES.
 
 **Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-001 divide la suma de las 120 remuneraciones actualizadas por 120. CD-001, CD-002 y CD-004 truncan los centavos. CD-004 trunca también un promedio.
 
@@ -34,14 +34,14 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 **Prueba de punta a punta con ese PRPA (2026-12-06; los datos no están en el repo y se borraron después de la prueba):**
 - Las 120 líneas, transcriptas desde las fotos y pegadas en el programa, se leyeron todas.
 - **Sin tope**, la suma da unos 31 millones más que la sumatoria de ANSES: el tope **sí** se aplica.
-- Con un tope de **$ 3.823.372,80 aplicado a cada remuneración ya actualizada** (74 de los 120 meses lo superan), la suma coincide con la sumatoria de ANSES (diferencia menor a un centavo) y el promedio **coincide al centavo** con el Haber Rel. Dep. Respalda la convención R009-2.
-- La base imponible máxima oficial para el devengado enero 2026 es **$ 3.823.372,95** (Res. ANSES 381/2025, en el mes del cese y la solicitud). Con esa cifra el promedio daría 9 centavos más que el de ANSES. **ANSES usó 15 centavos menos que la cifra publicada**: no se supone por qué (pregunta R009-6).
+- Con un tope **aplicado a cada remuneración ya actualizada** (la mayoría de los meses lo superan), la suma coincide con la sumatoria de ANSES (diferencia menor a un centavo) y el promedio **coincide al centavo** con el Haber Rel. Dep. Respalda la convención R009-2.
+- Con la base imponible máxima oficial del mes del cese y la solicitud (Res. ANSES 381/2025) el promedio daría unos centavos más que el de ANSES. **ANSES usó unos centavos menos que la cifra publicada**: no se supone por qué (pregunta R009-6).
 
-**PRPA real con pluriempleo** (aportado el 2026-12-20, censurado; caso dorado **CD-005**): 220 líneas para 120 meses,
-con dos o tres empleadores por mes y una línea de un mes parcial (del 10 al 28/02/2016, "1" en cantidad de meses).
-Con las actualizadas de cada mes sumadas y el tope de $ 283.742,60 aplicado a la suma del mes, más el recorte de los
-meses simultáneos de R022, la sumatoria de dependencia se reproduce a $ 256,85 de $ 30,7 millones. Topear cada línea
-por separado daría unos $ 14 millones más.
+**PRPA real con pluriempleo** (aportado el 2026-12-20, censurado; caso dorado **CD-005**): más líneas que meses,
+con dos o tres empleadores por mes y alguna línea de un mes parcial ("1" en cantidad de meses aunque no cubra el mes entero).
+Con las actualizadas de cada mes sumadas y el tope aplicado a la suma del mes, más el recorte de los meses simultáneos
+de R022, la sumatoria de dependencia se reproduce con una diferencia menor al 0,001 %. Topear cada línea por separado
+da una diferencia de casi la mitad de la sumatoria.
 
 ## Vigencia
 
@@ -74,7 +74,7 @@ por separado daría unos $ 14 millones más.
 2. Dado un promedio con más de dos decimales, cuando se calcula, entonces se trunca (no se redondea).
 3. Dado un tope informado, cuando una remuneración actualizada lo supera, entonces se toma el tope para ese mes y el detalle lo marca.
 4. Dado menos de 120 meses, cuando se calcula, entonces no hay promedio y se avisa cuántos faltan, citando la pregunta abierta.
-5. Dados más de 120 meses distintos, cuando se calcula, entonces se usan los 120 más recientes (los diez años inmediatamente anteriores al cese, Ley 24.241, art. 24 inc. a) y la explicación dice cuáles quedan afuera. *(Cambio del 2026-12-20: antes no se calculaba. El PRPA del caso dorado CD-006 lista 121 meses y su sumatoria es exactamente la de los 120 más recientes: test `CasoDoradoCd006Tests`.)* **Convención A VALIDAR:** el motor no recibe la fecha de cese, así que toma el último mes cargado como el del cese (la explicación pide revisarlo). Si un mes que queda afuera tenía renta de autónomo, deja de ser simultáneo y su renta entra entera a la sumatoria de autónomos (R022); no hay evidencia de cómo lo hace ANSES.
+5. Dados más de 120 meses distintos, cuando se calcula, entonces se usan los 120 más recientes (los diez años inmediatamente anteriores al cese, Ley 24.241, art. 24 inc. a) y la explicación dice cuáles quedan afuera. *(Cambio del 2026-12-20: antes no se calculaba. El PRPA del caso dorado CD-006 lista 121 meses y su sumatoria es exactamente la de los 120 más recientes: test `CasosDoradosTests`, datos fuera del repositorio.)* **Convención A VALIDAR:** el motor no recibe la fecha de cese, así que toma el último mes cargado como el del cese (la explicación pide revisarlo). Si un mes que queda afuera tenía renta de autónomo, deja de ser simultáneo y su renta entra entera a la sumatoria de autónomos (R022); no hay evidencia de cómo lo hace ANSES.
 6. Dado una remuneración o un coeficiente negativos o cero, cuando se calcula, entonces no hay promedio y se marca el mes.
 7. Dado el promedio de ANSES, cuando se calcula, entonces se informa la diferencia; con diferencia cero, "Coincide al centavo con ANSES".
 8. Cada resultado lleva el código R009.

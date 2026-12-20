@@ -4,13 +4,13 @@ namespace PrevisionAR.Motor.Tests.Haber;
 
 /// <summary>
 /// Tests de la ficha R007 (docs/normativa/R007-control-detalle-del-beneficio.md).
-/// Los casos se numeran igual que en la ficha. Los casos 1 a 4 son de detalles reales de ANSES, anonimizados
-/// (casos dorados CD-002 y CD-004); los demás son construidos.
+/// Los casos se numeran igual que en la ficha. Todos son ficticios: los 1 a 4 copian la estructura de detalles reales
+/// de ANSES (casos dorados CD-002 y CD-004), que se comparan en CasosDoradosTests con sus datos fuera del repositorio.
 /// </summary>
 public class ControlDelDetalleTests
 {
-    private static readonly DateOnly Solicitud2025 = new(2025, 7, 1);
-    private static readonly DateOnly Solicitud2009 = new(2009, 10, 1);
+    private static readonly DateOnly Solicitud2025 = new(2025, 8, 15);
+    private static readonly DateOnly Solicitud2009 = new(2009, 12, 1);
 
     private static TiempoDelDetalle Dependencia(int anios, int meses) =>
         TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(anios, meses) };
@@ -21,15 +21,15 @@ public class ControlDelDetalleTests
     {
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
-            HastaJunio1994: TiempoDelDetalle.Vacio with { Autonomos = new AniosYMeses(1, 1) },
+            HastaJunio1994: TiempoDelDetalle.Vacio with { Autonomos = new AniosYMeses(1, 2) },
             DesdeJulio1994: TiempoDelDetalle.Vacio,
             PromedioDependencia: null,
-            PromedioAutonomos: 135_415.69m);
+            PromedioAutonomos: 140_000.00m);
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
         Assert.Equal(1, resultado.Pc!.AniosComputables);
-        Assert.Equal(2_031.23m, resultado.Pc.Calculada);
+        Assert.Equal(2_100.00m, resultado.Pc.Calculada); // 1,5 % × 1 × 140.000
     }
 
     [Theory]
@@ -60,14 +60,14 @@ public class ControlDelDetalleTests
     {
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
-            HastaJunio1994: TiempoDelDetalle.Vacio with { Autonomos = new AniosYMeses(1, 1) },
+            HastaJunio1994: TiempoDelDetalle.Vacio with { Autonomos = new AniosYMeses(1, 2) },
             DesdeJulio1994: TiempoDelDetalle.Vacio,
             PromedioDependencia: null,
-            PromedioAutonomos: 135_415.69m);
+            PromedioAutonomos: 140_000.00m);
 
         var explicacion = string.Join(" ", ControlDelDetalle.Controlar(detalle with { HaberMinimo = 300_000m }).Explicacion);
 
-        Assert.Contains("13 meses = 1 año computable;", explicacion, StringComparison.Ordinal);
+        Assert.Contains("14 meses = 1 año computable;", explicacion, StringComparison.Ordinal);
         Assert.Contains("× 1 año =", explicacion, StringComparison.Ordinal);
         Assert.DoesNotContain("1 años", explicacion, StringComparison.Ordinal);
     }
@@ -79,14 +79,14 @@ public class ControlDelDetalleTests
         var detalle = new DetalleDelBeneficio(
             Solicitud2025,
             HastaJunio1994: TiempoDelDetalle.Vacio,
-            DesdeJulio1994: Dependencia(28, 0),
-            PromedioDependencia: 2_733_128.11m,
+            DesdeJulio1994: Dependencia(27, 0),
+            PromedioDependencia: 2_800_000.00m,
             PromedioAutonomos: null);
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        Assert.Equal(28, resultado.Pap!.AniosComputables);
-        Assert.Equal(1_147_913.80m, resultado.Pap.Calculada);
+        Assert.Equal(27, resultado.Pap!.AniosComputables);
+        Assert.Equal(1_134_000.00m, resultado.Pap.Calculada); // 1,5 % × 27 × 2.800.000
     }
 
     // Caso 3 — Criterios 1 y 7.
@@ -95,15 +95,15 @@ public class ControlDelDetalleTests
     {
         var detalle = new DetalleDelBeneficio(
             Solicitud2009,
-            HastaJunio1994: Dependencia(16, 10),
+            HastaJunio1994: Dependencia(15, 10),
             DesdeJulio1994: TiempoDelDetalle.Vacio,
-            PromedioDependencia: 676.68m,
+            PromedioDependencia: 700.00m,
             PromedioAutonomos: null);
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        Assert.Equal(17, resultado.Pc!.AniosComputables);
-        Assert.Equal(172.55m, resultado.Pc.Calculada);
+        Assert.Equal(16, resultado.Pc!.AniosComputables);
+        Assert.Equal(168.00m, resultado.Pc.Calculada); // 1,5 % × 16 × 700
     }
 
     // Caso 4 — Criterios 6 y 7.
@@ -113,16 +113,16 @@ public class ControlDelDetalleTests
         var detalle = new DetalleDelBeneficio(
             Solicitud2009,
             HastaJunio1994: TiempoDelDetalle.Vacio,
-            DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(9, 3), Simultaneos = new AniosYMeses(0, 2) },
-            PromedioDependencia: 676.68m,
-            PromedioAutonomos: 324.23m);
+            DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(8, 3), Simultaneos = new AniosYMeses(0, 2) },
+            PromedioDependencia: 700.00m,
+            PromedioAutonomos: 300.00m);
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        Assert.Equal(113, resultado.Pap!.Meses);
-        Assert.Equal(9, resultado.Pap.AniosComputables);
-        Assert.Equal(682.4186m, Math.Round(resultado.Pap.Promedio, 4));
-        Assert.Equal(92.12m, resultado.Pap.Calculada);
+        Assert.Equal(101, resultado.Pap!.Meses);
+        Assert.Equal(8, resultado.Pap.AniosComputables);
+        Assert.Equal(705.9406m, Math.Round(resultado.Pap.Promedio, 4)); // (101 × 700 + 2 × 300) ÷ 101
+        Assert.Equal(84.71m, resultado.Pap.Calculada);                  // 1,5 % × 8 × 705,9405… = 84,7128, truncado
     }
 
     // Caso 5 — Criterio 1.
@@ -187,15 +187,15 @@ public class ControlDelDetalleTests
     [Fact]
     public void Controlar_ConPcLiquidada_InformaLaDiferencia()
     {
-        var detalle = new DetalleDelBeneficio(Solicitud2009, Dependencia(16, 10), TiempoDelDetalle.Vacio, 676.68m, null)
+        var detalle = new DetalleDelBeneficio(Solicitud2009, Dependencia(15, 10), TiempoDelDetalle.Vacio, 700.00m, null)
         {
-            PcLiquidada = 170.00m,
+            PcLiquidada = 160.00m,
         };
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        Assert.Equal(172.55m, resultado.Pc!.Calculada);
-        Assert.Equal(2.55m, resultado.Pc.Diferencia);
+        Assert.Equal(168.00m, resultado.Pc!.Calculada);
+        Assert.Equal(8.00m, resultado.Pc.Diferencia);
     }
 
     // Criterio 9: si coinciden, la diferencia es cero; sin liquidado, no hay diferencia.
@@ -420,7 +420,7 @@ public class ControlDelDetalleTests
     public void Controlar_TramoVacio_PrestacionCero()
     {
         var resultado = ControlDelDetalle.Controlar(new DetalleDelBeneficio(
-            Solicitud2025, TiempoDelDetalle.Vacio, Dependencia(28, 0), 2_733_128.11m, null));
+            Solicitud2025, TiempoDelDetalle.Vacio, Dependencia(27, 0), 2_800_000.00m, null));
 
         Assert.Equal(0, resultado.Pc!.Meses);
         Assert.Equal(0m, resultado.Pc.Calculada);
@@ -457,12 +457,12 @@ public class ControlDelDetalleTests
             HastaJunio1994: TiempoDelDetalle.Vacio,
             DesdeJulio1994: Autonomos(2, 6),
             PromedioDependencia: null,
-            PromedioAutonomos: 397_284.94m)
-        { SumatoriaAutonomos = 11_918_548.20m };
+            PromedioAutonomos: 400_000.01m)
+        { SumatoriaAutonomos = 12_000_000.30m }; // ÷ 30 = 400.000,01
 
         var resultado = ControlDelDetalle.Controlar(detalle);
 
-        var linea = Assert.Single(resultado.Explicacion, l => l.Contains("11.918.548,20", StringComparison.Ordinal));
+        var linea = Assert.Single(resultado.Explicacion, l => l.Contains("12.000.000,30", StringComparison.Ordinal));
         Assert.Contains("igual al que imprime el detalle", linea, StringComparison.Ordinal);
     }
 

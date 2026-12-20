@@ -2,7 +2,7 @@ using PrevisionAR.Motor.Haber;
 
 namespace PrevisionAR.Motor.Tests.Haber;
 
-/// <summary>Intereses del retroactivo (ficha R016). Serie ficticia de 2030; el caso 5 usa dos valores oficiales y CD-001 (anonimizado).</summary>
+/// <summary>Intereses del retroactivo (ficha R016). Serie ficticia de 2030; el caso 5 usa dos valores oficiales y un capital ficticio.</summary>
 public class InteresesDelRetroactivoTests
 {
     private static readonly SerieDeTasaAcumulada Ficticia = new("Tasa ficticia", new Dictionary<DateOnly, decimal>
@@ -114,7 +114,7 @@ public class InteresesDelRetroactivoTests
     }
 
     [Fact]
-    public void Calcular_Cd001_DaLosInteresesDelInformeDeDiferencias()
+    public void Calcular_ConDosValoresOficiales_DaElPorcentajeDeLaSerie()
     {
         // Caso 5: valores oficiales de la serie del Com. 14290 (docs/conocimiento/series-para-reajuste/tasa-pasiva-bcra.csv).
         var oficial = new SerieDeTasaAcumulada("Tasa pasiva BCRA (Com. 14290)", new Dictionary<DateOnly, decimal>
@@ -123,11 +123,11 @@ public class InteresesDelRetroactivoTests
             [new DateOnly(2026, 10, 31)] = 27_671.4021m,
         });
 
-        var r = InteresesDelRetroactivo.Calcular(new DatosDeIntereses([new NetoDelMes(2026, 1, 306_087.30m)], new DateOnly(2026, 10, 31), oficial));
+        var r = InteresesDelRetroactivo.Calcular(new DatosDeIntereses([new NetoDelMes(2026, 1, 100_000.05m)], new DateOnly(2026, 10, 31), oficial));
 
         Assert.Equal(14.9614m, r.Meses[0].Porcentaje);
-        Assert.Equal(45_794.95m, r.Intereses);
-        Assert.Equal(351_882.25m, r.Total);
+        Assert.Equal(14_961.41m, r.Intereses);  // 100.000,05 × 14,9614 % = 14.961,4074…, redondeado
+        Assert.Equal(114_961.46m, r.Total);
     }
 
     public static TheoryData<DatosDeIntereses, string> DatosImposibles() => new()

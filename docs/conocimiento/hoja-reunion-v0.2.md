@@ -152,10 +152,10 @@ El programa ya tiene una pantalla que toma el "detalle del beneficio" de ANSES (
 | # | Caso | El programa dice | ¿Coincide? / Corrección |
 |---|------|------------------|-------------------------|
 | H1 | PC con 20 años y 6 meses justos, promedio $ 1.000.000 | **20 años** → $ 300.000,00 (con 21 daría $ 315.000,00). Pregunta 42 | ☐ 20 ☐ 21 |
-| H2 | PC = 1,5 % × 1 año × $ 135.415,69 = $ 2.031,2353 | **$ 2.031,23** (corta los centavos, no redondea). Pregunta 35 | ☐ Corta siempre ☐ Redondea |
+| H2 | PC = 1,5 % × 1 año × $ 82.304,52 = $ 1.234,5678 | **$ 1.234,56** (corta los centavos, no redondea). Pregunta 35 | ☐ Corta siempre ☐ Redondea |
 | H3 | PAP con 36 años desde 7/94 (posible recién desde 2030) | **36 años** (la PAP no tiene tope de 35). Pregunta 36 | ☐ Sin tope ☐ Tope 35 |
-| H4 | Después de 7/94: 9a 3m en dependencia y 2 meses simultáneos con autónomos | Los 2 meses simultáneos **cuentan una vez** como tiempo, con la **suma de los dos promedios** (así cierra CD-002 al centavo). Pregunta R005-P5 | |
-| H5 | PC calculada $ 172,55 y liquidada $ 170,00 | **$ 2,55 a favor** del beneficiario | |
+| H4 | Después de 7/94: años en dependencia y unos meses simultáneos con autónomos | Los meses simultáneos **cuentan una vez** como tiempo, con la **suma de los dos promedios** (así cierra CD-002 al centavo). Pregunta R005-P5 | |
+| H5 | PC calculada $ 178,50 y liquidada $ 170,00 | **$ 8,50 a favor** del beneficiario | |
 | H6 | Solicitud de 2006 | **No controla:** antes del 01/07/2007 la PAP era 0,85 % | |
 
 - **¿Le sirve este control así planteado?** (pregunta 8.6 de la hoja v0.1). ¿Qué más querría ver en el informe?

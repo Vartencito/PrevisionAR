@@ -1,3 +1,4 @@
+using PrevisionAR.Tests.Compartido;
 using PrevisionAR.Motor.Haber;
 using System.Text;
 using PrevisionAR.Web.ValoresOficiales;
@@ -92,7 +93,7 @@ public class CargaDeIndicesTests
 
 /// <summary>
 /// La serie real del programa (Disp. SSSS 15/2026, ADR 0024): controles de forma y meses del caso dorado CD-001
-/// (anonimizado, `CasoDoradoCd001Tests` del motor). Los importes se copian de ese test.
+/// (sus datos están fuera del repositorio: los tests que los usan se saltean sin la carpeta privada).
 /// </summary>
 public class SerieRealDeIndicesTests
 {
@@ -160,72 +161,61 @@ public class SerieRealDeIndicesTests
         Assert.Null(Serie.DisposicionParaSolicitud(new DateOnly(2027, 3, 1)));
     }
 
-    [Fact]
-    public void CoeficienteDe_Los120MesesDeCd001_117IgualesAlPrpaYLos3De2019Distintos()
+    [FactConCasoPrivado("cd-001")]
+    public void CoeficienteDe_Los120MesesDeCd001_IgualesAlPrpaSalvoLosDocumentados()
     {
-        // Caso 13 de la ficha R011: índice de 12/2025 y truncado a 4 decimales (preguntas R009-9 y R009-10).
+        // Caso 13 de la ficha R011 (CD-001, datos fuera del repo): índice del mes anterior a la solicitud y truncado a 4
+        // decimales (preguntas R009-9 y R009-10). Solo los meses documentados en indices-de-actualizacion.md difieren.
+        var caso = CasosPrivados.Cargar("cd-001");
+        var (anioIndice, mesIndice) = (caso.Entero("AnioDelIndice"), caso.Entero("MesDelIndiceNumero"));
         var distintos = new List<string>();
-        foreach (var (anio, mes, original, prpa) in PrevisionAR.Tests.Compartido.PrpaCd001.Meses)
+        foreach (var (anio, mes, original, prpa) in caso.Remuneraciones())
         {
-            var coeficiente = Serie.CoeficienteDe(2025, 12, anio, mes).Coeficiente!.Value;
+            var coeficiente = Serie.CoeficienteDe(anioIndice, mesIndice, anio, mes).Coeficiente!.Value;
             if (Math.Truncate(original * coeficiente * 10_000m) / 10_000m != prpa)
             {
                 distintos.Add($"{mes:00}/{anio}");
             }
         }
 
-        Assert.Equal(120, PrevisionAR.Tests.Compartido.PrpaCd001.Meses.Length);
-        Assert.Equal(["09/2019", "10/2019", "11/2019"], distintos);
+        Assert.Equal(caso.Textos("MesesQueNoCierran"), distintos);
     }
 
-    [Fact]
-    public void Actualizar_Los120MesesDeCd001ConLaRegla_117IgualesAlPrpa()
+    [FactConCasoPrivado("cd-001")]
+    public void Actualizar_Los120MesesDeCd001ConLaRegla_IgualesAlPrpaSalvoLosDocumentados()
     {
-        // Caso 13 de la ficha R011, con la regla completa: índice de 12/2025, truncar a 4 decimales y el PRPA para comparar.
-        var renglones = PrevisionAR.Tests.Compartido.PrpaCd001.Meses
+        // Caso 13 de la ficha R011, con la regla completa: índice del mes anterior a la solicitud, truncar a 4 decimales
+        // y el PRPA para comparar.
+        var caso = CasosPrivados.Cargar("cd-001");
+        var renglones = caso.Remuneraciones()
             .Select(m => new RemuneracionAActualizar(m.Anio, m.Mes, m.Original, ActualizadoDelPrpa: m.Actualizado))
             .ToList();
 
         var r = ActualizacionDeRemuneraciones.Calcular(
-            new(2025, 12, CorteDeDecimales.TruncarA4, renglones), Serie);
+            new(caso.Entero("AnioDelIndice"), caso.Entero("MesDelIndiceNumero"), CorteDeDecimales.TruncarA4, renglones), Serie);
 
         Assert.Null(r.Motivo);
-        Assert.Equal(["09/2019", "10/2019", "11/2019"], r.Meses.Where(m => m.DiferenciaConPrpa != 0m).Select(m => m.MesYAnio));
+        Assert.Equal(caso.Textos("MesesQueNoCierran"), r.Meses.Where(m => m.DiferenciaConPrpa != 0m).Select(m => m.MesYAnio));
         Assert.All(r.Meses, m => Assert.Equal("serie oficial (Disp. SSSS 15/2026)", m.Fuente));
     }
 
     [Fact]
-    public void DelPrograma_SolicitudDeCd001_LaAlcanzaLaDisposicion29De2025()
+    public void DelPrograma_SolicitudDeEnero2026_LaAlcanzaLaDisposicion29De2025()
     {
-        Assert.Equal("Disp. SSSS 29/2025", Serie.DisposicionParaSolicitud(new DateOnly(2026, 1, 5))!.Norma);
+        Assert.Equal("Disp. SSSS 29/2025", Serie.DisposicionParaSolicitud(new DateOnly(2026, 1, 20))!.Norma);
         Assert.Equal("Disp. SSSS 19/2025", Serie.DisposicionParaCese(new DateOnly(2025, 11, 29))!.Norma);
         Assert.Equal("Disp. SSSS 29/2025", Serie.DisposicionParaCese(new DateOnly(2025, 11, 30))!.Norma);
     }
 
-    [Theory]
-    [InlineData(2015, 12, "32212.12", "3590161.8730")]
-    [InlineData(2016, 1, "33055.99", "3684214.3569")]
-    [InlineData(2022, 3, "231971.07", "3508924.1414")]
-    [InlineData(2023, 12, "1004803.08", "4140490.8126")]
-    [InlineData(2024, 6, "2260700.16", "4970337.7046")]
-    [InlineData(2025, 9, "3184030.05", "3365546.3566")]
-    public void CoeficienteDe_MesesDeCd001_TruncandoA4IgualaAlPrpa(int anio, int mes, string original, string prpa)
+    [FactConCasoPrivado("cd-001")]
+    public void CoeficienteDe_MesDe2019DeCd001_DifiereDelPrpa()
     {
-        // Índice de 12/2025 (el que usó ANSES en CD-001, pregunta R009-9); truncado a 4 decimales (pregunta R009-10).
-        var coeficiente = Serie.CoeficienteDe(2025, 12, anio, mes).Coeficiente!.Value;
-        var actualizada = decimal.Parse(original, System.Globalization.CultureInfo.InvariantCulture) * coeficiente;
+        // En los meses documentados de 2019 el PRPA de CD-001 no coincide con el índice publicado (ver
+        // indices-de-actualizacion.md): da como si ANSES hubiera usado otro índice para ese trimestre.
+        var caso = CasosPrivados.Cargar("cd-001");
+        var (anio, mes, original, prpa) = caso.Remuneraciones().Single(m => $"{m.Mes:00}/{m.Anio}" == caso.Textos("MesesQueNoCierran")[0]);
+        var coeficiente = Serie.CoeficienteDe(caso.Entero("AnioDelIndice"), caso.Entero("MesDelIndiceNumero"), anio, mes).Coeficiente!.Value;
 
-        Assert.Equal(decimal.Parse(prpa, System.Globalization.CultureInfo.InvariantCulture), Math.Truncate(actualizada * 10_000m) / 10_000m);
-    }
-
-    [Fact]
-    public void CoeficienteDe_Septiembre2019DeCd001_DifiereDelPrpa()
-    {
-        // En 09 a 11/2019 el PRPA de CD-001 no coincide con el índice publicado (4.797,33581624207, igual en el anexo
-        // impreso de la 15/2026): da como si ANSES hubiera usado 4.797,3356162… Ver indices-de-actualizacion.md.
-        var coeficiente = Serie.CoeficienteDe(2025, 12, 2019, 9).Coeficiente!.Value;
-
-        Assert.Equal(4219324.5635m, Math.Truncate(105724.11m * coeficiente * 10_000m) / 10_000m);
-        Assert.NotEqual(4219324.7394m, Math.Truncate(105724.11m * coeficiente * 10_000m) / 10_000m);
+        Assert.NotEqual(prpa, Math.Truncate(original * coeficiente * 10_000m) / 10_000m);
     }
 }

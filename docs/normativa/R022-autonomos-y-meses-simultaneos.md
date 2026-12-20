@@ -27,17 +27,13 @@ reproduce las dos sumatorias de ANSES. Así puede ver si ANSES aplicó bien el r
 
 Texto consultado el 2026-12-20 en la [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_1995_05_11) (vigente; el Decreto 460/1999 no modificó estos apartados).
 
-**PRPA real con meses simultáneos** (aportado por el responsable el 2026-12-20, censurado; caso dorado **CD-005**, aprobado el mismo día, test `CasoDoradoCd005Tests`; números
-solo como evidencia de la regla):
-- 120 meses de dependencia con dos o tres empleadores a la vez (220 líneas) y 140 meses de autónomo en 4 períodos.
-  59 de esos meses caen dentro de los 120 de dependencia.
-- Tope (base imponible máxima de 09/2021): $ 283.742,60.
+**PRPA real con meses simultáneos** (aportado por el responsable el 2026-12-20, censurado; caso dorado **CD-005**, datos fuera del repositorio, test `CasosDoradosTests`):
+- Meses de dependencia con dos o tres empleadores a la vez y meses de autónomo, muchos de ellos simultáneos.
 - Con el descuento **proporcional** del ap. 5 c), aplicado a la suma de las remuneraciones actualizadas del mes (sin topear
-  cada línea), las dos sumatorias del PRPA se reproducen con un error de $ 256,85 en dependencia ($ 30,7 millones,
-  0,0008 %) y de $ 8,41 en autónomos ($ 2,7 millones). Los otros repartos posibles fallan por mucho: prioridad a la
-  dependencia, $ 884.368 de más; prioridad al autónomo, $ 485.172 de menos; topear el mes de dependencia antes de
-  prorratear, $ 357.650 de menos. El resto ($ 265 en el total de las dos clases, igual con cualquier reparto) está
-  fuera de los meses simultáneos y no se explica con los datos de las fotos.
+  cada línea), las dos sumatorias del PRPA se reproducen con un error menor al 0,001 %. Los otros repartos posibles
+  fallan por mucho (prioridad a la dependencia, prioridad al autónomo, topear el mes de dependencia antes de
+  prorratear: errores de varios cientos de miles de pesos). Una diferencia chica, igual con cualquier reparto, está
+  fuera de los meses simultáneos y no se explica con los datos del documento (pregunta R009-13).
 - Un programa comercial de referencia hace un reparto distinto y llega a otras sumatorias que ANSES.
 
 ## Vigencia

@@ -250,8 +250,8 @@ base 01/04/1991, un valor por **día corrido**, del 01/04/1991 al 14/12/2026 (13
   **13.042 días son idénticos**, sin un día de más ni de menos.
 - Contra el ejemplo de `tasmet.pdf`: 31/08/2021 = 3.405,3887 y 01/09/2022 = 4.641,7722 (35,27 %). Iguales.
 - Contra la Com. "B" 13239: 01/09/2026 = 26.863,9116 y 30/09/2026 = 27.245,1710. Iguales.
-- Contra el informe "Diferencias" de CD-001: capital 306.087,30 de 01/2026 con intereses desde el 31/01/2026 hasta el
-  31/10/2026 da 14,9614 % y **45.794,95**, igual al informe al centavo (ficha R016, caso 5).
+- Contra el informe "Diferencias" de CD-001: capital [dato del caso privado] de 01/2026 con intereses desde el 31/01/2026 hasta el
+  31/10/2026 da 14,9614 % y **[dato del caso privado]**, igual al informe al centavo (ficha R016, caso 5).
 
 Para actualizarla: `python herramientas/tasa_pasiva.py --escribir` baja de la API los días nuevos y los agrega al final
 solo si el último día cargado coincide, no hay huecos y el acumulado no baja (si no, informa y no escribe). Con el

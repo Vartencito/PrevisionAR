@@ -11,7 +11,7 @@ public class DetalleEnEdicionTests
     {
         var edicion = new DetalleEnEdicion
         {
-            FechaDeSolicitud = new DateOnly(2025, 7, 1),
+            FechaDeSolicitud = new DateOnly(2025, 8, 15),
             PromedioDependencia = 1_000_000.50m,
             PromedioAutonomos = 300_000m,
             PcLiquidada = 100m,
@@ -27,7 +27,7 @@ public class DetalleEnEdicionTests
 
         var detalle = edicion.ADetalle();
 
-        Assert.Equal(new DateOnly(2025, 7, 1), detalle.FechaDeSolicitud);
+        Assert.Equal(new DateOnly(2025, 8, 15), detalle.FechaDeSolicitud);
         Assert.Equal(new TiempoDelDetalle(new AniosYMeses(10, 3), new AniosYMeses(2, 1), AniosYMeses.Cero), detalle.HastaJunio1994);
         Assert.Equal(TiempoDelDetalle.Vacio with { Simultaneos = new AniosYMeses(4, 11) }, detalle.DesdeJulio1994);
         Assert.Equal(1_000_000.50m, detalle.PromedioDependencia);
@@ -40,7 +40,7 @@ public class DetalleEnEdicionTests
     [Fact]
     public void ADetalle_CamposVacios_TiempoEnCeroEImportesSinInformar()
     {
-        var detalle = new DetalleEnEdicion { FechaDeSolicitud = new DateOnly(2025, 7, 1) }.ADetalle();
+        var detalle = new DetalleEnEdicion { FechaDeSolicitud = new DateOnly(2025, 8, 15) }.ADetalle();
 
         Assert.Equal(TiempoDelDetalle.Vacio, detalle.HastaJunio1994);
         Assert.Equal(TiempoDelDetalle.Vacio, detalle.DesdeJulio1994);
@@ -55,7 +55,7 @@ public class DetalleEnEdicionTests
     public void ADetalle_MesesFueraDeRango_LosPasaTalCualParaQueElMotorLosRechace()
     {
         // La Web no corrige datos: el motor valida y explica el error (R007, validación).
-        var edicion = new DetalleEnEdicion { FechaDeSolicitud = new DateOnly(2025, 7, 1), PromedioDependencia = 1m };
+        var edicion = new DetalleEnEdicion { FechaDeSolicitud = new DateOnly(2025, 8, 15), PromedioDependencia = 1m };
         edicion.DesdeJulio1994.DependenciaAnios = 1;
         edicion.DesdeJulio1994.DependenciaMeses = 14;
 

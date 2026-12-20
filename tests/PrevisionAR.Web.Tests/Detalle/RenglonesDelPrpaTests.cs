@@ -1,3 +1,4 @@
+using PrevisionAR.Tests.Compartido;
 using PrevisionAR.Motor.ValoresOficiales;
 using PrevisionAR.Web.Detalle;
 using PrevisionAR.Web.ValoresOficiales;
@@ -15,9 +16,9 @@ public class RenglonesDelPrpaTests
     [Fact]
     public void Leer_RenglonBienLeido_TomaMesEImportes()
     {
-        var renglon = Uno("2016    01.03.2016    31.03.2016    1 PESOS    39555,750000    3821965,3613");
+        var renglon = Uno("2016    01.03.2016    31.03.2016    1 PESOS    41234,560000    3876543,2109");
 
-        Assert.Equal((2016, 3, 39555.75m, 3821965.3613m), (renglon.Anio, renglon.Mes, renglon.Original, renglon.Actualizado));
+        Assert.Equal((2016, 3, 41234.56m, 3876543.2109m), (renglon.Anio, renglon.Mes, renglon.Original, renglon.Actualizado));
         Assert.Empty(renglon.Arreglos);
     }
 
@@ -39,19 +40,19 @@ public class RenglonesDelPrpaTests
     [Fact]
     public void Leer_BarraEnLugarDeComa_LeeElImporteYLoAvisa()
     {
-        var renglon = Uno("2024    01.06.2024    30.06.2024    1 PESOS    2260700/160000    4970337,7046");
+        var renglon = Uno("2024    01.06.2024    30.06.2024    1 PESOS    2345678/120000    4876543,2109");
 
-        Assert.Equal(2260700.16m, renglon.Original);
-        Assert.Contains("\"2260700/160000\" leído como importe", renglon.Arreglos);
+        Assert.Equal(2345678.12m, renglon.Original);
+        Assert.Contains("\"2345678/120000\" leído como importe", renglon.Arreglos);
     }
 
     [Fact]
     public void Leer_ImporteCortado_QuedaSinEseImporte()
     {
-        var renglon = Uno("2017    01.05.2017    31.05.2017    1 PESOS    63678,    4771251,6944");
+        var renglon = Uno("2017    01.05.2017    31.05.2017    1 PESOS    52345,    4712345,6789");
 
         Assert.Null(renglon.Original);
-        Assert.Equal(4771251.6944m, renglon.Actualizado);
+        Assert.Equal(4712345.6789m, renglon.Actualizado);
     }
 
     [Fact]
@@ -59,13 +60,13 @@ public class RenglonesDelPrpaTests
     {
         var renglones = RenglonesDelPrpa.Leer(
         [
-            "2017    01.09.2017    30.09.2017    1 PESOS    57877,000000    3826819,0341",
-            "59370,320000    3925557,1408",
+            "2017    01.09.2017    30.09.2017    1 PESOS    51234,000000    3712345,0123",
+            "53456,780000    3812345,6789",
             "2017    01.10.2017    31.10.2017    1 PESOS",
         ]);
 
         Assert.Equal(2, renglones.Count);
-        Assert.Equal((59370.32m, 3925557.1408m), (renglones[1].Original!.Value, renglones[1].Actualizado!.Value));
+        Assert.Equal((53456.78m, 3812345.6789m), (renglones[1].Original!.Value, renglones[1].Actualizado!.Value));
         Assert.Contains("importes leídos en un renglón aparte", renglones[1].Arreglos);
     }
 
@@ -75,11 +76,11 @@ public class RenglonesDelPrpaTests
         var renglones = RenglonesDelPrpa.Leer(
         [
             "2017    01.09.2017    30.09.2017    1 PESOS",
-            "59370,320000    3925557,1408",
+            "53456,780000    3812345,6789",
             "2017    01.10.2017    31.10.2017    1 PESOS",
         ]);
 
-        Assert.Equal(59370.32m, renglones[0].Original);
+        Assert.Equal(53456.78m, renglones[0].Original);
         Assert.Null(renglones[1].Original);
         Assert.Null(renglones[1].Actualizado);
     }
@@ -99,7 +100,7 @@ public class RenglonesDelPrpaTests
     [Fact]
     public void Extraer_RenglonIncompleto_NoLoLeeAMediasElCuadro()
     {
-        var datos = LecturaDelPrpa.Extraer(["2017    01.05.2017    31.05.2017    1 PESOS    63678,    4771251,69"]);
+        var datos = LecturaDelPrpa.Extraer(["2017    01.05.2017    31.05.2017    1 PESOS    52345,    4712345,67"]);
 
         var leidas = RemuneracionesPegadas.Leer(datos.Remuneraciones);
         Assert.Empty(leidas.Meses);
@@ -157,7 +158,7 @@ public class RenglonesDelPrpaTests
     [Fact]
     public void LineaNormal_FormatoDelPrpa()
     {
-        Assert.Equal("2016 01.02.2016 29.02.2016 1 PESOS 32855,310000 3661847,8165", RenglonesDelPrpa.LineaNormal(2016, 2, 32855.31m, 3661847.8165m));
+        Assert.Equal("2016 01.02.2016 29.02.2016 1 PESOS 31234,560000 3612345,6789", RenglonesDelPrpa.LineaNormal(2016, 2, 31234.56m, 3612345.6789m));
     }
 }
 
@@ -280,22 +281,65 @@ public class ControlDeLaLecturaTests
     }
 
     [Fact]
-    public void Extraer_Los120MesesDeCd001ConErroresDelLector_RecuperaLos120()
+    public void Extraer_120MesesFicticiosConErroresDelLector_RecuperaLos120()
     {
-        // Caso dorado CD-001 (anonimizado, en el repo): se arman los 120 renglones y se les ponen los errores que
-        // cometió el lector de Windows con el PRPA real.
+        // Originales inventados y actualizados con la serie oficial (índice de 12/2025, truncado a 4 decimales), con los
+        // mismos errores que cometió el lector de Windows con un PRPA real.
         var serie = CargaDeIndices.DelPrograma().Serie;
-        var lineas = PrevisionAR.Tests.Compartido.PrpaCd001.Meses
+        var meses = Enumerable.Range(0, 120)
+            .Select(i => new DateOnly(2015, 12, 1).AddMonths(i))
+            .Select((f, i) =>
+            {
+                var original = 10_000.12m + (i * 1_234.56m);
+                var coeficiente = serie.CoeficienteDe(2025, 12, f.Year, f.Month).Coeficiente!.Value;
+                return (Anio: f.Year, Mes: f.Month, Original: original, Actualizado: Math.Truncate(original * coeficiente * 10_000m) / 10_000m);
+            })
+            .ToArray();
+        var lineas = meses
             .Select(m => RenglonesDelPrpa.LineaNormal(m.Anio, m.Mes, m.Original, m.Actualizado).Replace(" ", "    ", StringComparison.Ordinal))
             .ToList();
-        lineas[4] = lineas[4].Replace("30.04.2016", "04,2016", StringComparison.Ordinal);         // fecha incompleta
-        lineas[17] = lineas[17].Replace("63678,650000", "63678,", StringComparison.Ordinal);       // original cortado
-        lineas[27] = lineas[27].Replace(",4800", ",", StringComparison.Ordinal);                    // actualizado cortado (03/2018)
-        lineas[102] = lineas[102].Replace("2260700,160000", "2260700/160000", StringComparison.Ordinal);
-        lineas[22] = lineas[22].Replace("1 PESOS    59370,320000    3925557,1408", "1 PESOS", StringComparison.Ordinal);
-        lineas.Insert(22, "59370,320000    3925557,1408");                                          // importes en otro renglón
+        string Original(int i) => meses[i].Original.ToString("0.000000", Coma);
+        string Actualizado(int i) => meses[i].Actualizado.ToString("0.0000", Coma);
+        lineas[4] = lineas[4].Replace($"30.04.{meses[4].Anio}", $"04,{meses[4].Anio}", StringComparison.Ordinal);
+        lineas[17] = lineas[17].Replace(Original(17), Original(17).Split(',')[0] + ",", StringComparison.Ordinal);
+        lineas[27] = lineas[27].Replace(Actualizado(27), Actualizado(27).Split(',')[0] + ",", StringComparison.Ordinal);
+        lineas[102] = lineas[102].Replace(Original(102), Original(102).Replace(',', '/'), StringComparison.Ordinal);
+        lineas[22] = lineas[22].Replace($"1 PESOS    {Original(22)}    {Actualizado(22)}", "1 PESOS", StringComparison.Ordinal);
+        lineas.Insert(22, $"{Original(22)}    {Actualizado(22)}");
+        lineas.Insert(0, $"Sumatoria de Remuneraciones $ {meses.Sum(m => m.Actualizado).ToString("N4", EsAr)}");
 
-        lineas.Insert(0, "Sumatoria de Remuneraciones $ 445.559.612,6400");   // la del PRPA de CD-001, con tope
+        var datos = LecturaDelPrpa.Extraer(lineas, serie);
+
+        Assert.Equal(120, datos.MesesLeidos);
+        Assert.Empty(datos.MesesQueFaltan);
+        var leidos = RemuneracionesPegadas.Leer(datos.Remuneraciones).Meses
+            .Select(m => (m.Anio, m.Mes, m.Remuneracion, m.ActualizadaInformada!.Value)).ToList();
+        Assert.Equal(meses, leidos);
+        Assert.Equal("12/2025", datos.Control!.MesDelIndice);
+        Assert.DoesNotContain(datos.Control.Renglones, r => r.Estado == EstadoDelRenglon.NoCierra);
+        Assert.Contains(datos.Avisos, a => a.Contains("da la Sumatoria de Remuneraciones del PRPA", StringComparison.Ordinal));
+    }
+
+    [FactConCasoPrivado("cd-001")]
+    public void Extraer_Los120MesesDeCd001ConErroresDelLector_RecuperaLos120()
+    {
+        // Caso dorado CD-001 (datos fuera del repo): se arman los 120 renglones y se les ponen los errores que cometió el
+        // lector de Windows con el PRPA real (fecha incompleta, importes cortados, barra en lugar de coma, renglón aparte).
+        var caso = CasosPrivados.Cargar("cd-001");
+        var meses = caso.Remuneraciones();
+        var serie = CargaDeIndices.DelPrograma().Serie;
+        var lineas = meses
+            .Select(m => RenglonesDelPrpa.LineaNormal(m.Anio, m.Mes, m.Original, m.Actualizado).Replace(" ", "    ", StringComparison.Ordinal))
+            .ToList();
+        string Original(int i) => meses[i].Original.ToString("0.000000", Coma);
+        string Actualizado(int i) => meses[i].Actualizado.ToString("0.0000", Coma);
+        lineas[4] = lineas[4].Replace($"30.04.{meses[4].Anio}", $"04,{meses[4].Anio}", StringComparison.Ordinal);       // fecha incompleta
+        lineas[17] = lineas[17].Replace(Original(17), Original(17).Split(',')[0] + ",", StringComparison.Ordinal);     // original cortado
+        lineas[27] = lineas[27].Replace(Actualizado(27), Actualizado(27).Split(',')[0] + ",", StringComparison.Ordinal); // actualizado cortado
+        lineas[102] = lineas[102].Replace(Original(102), Original(102).Replace(',', '/'), StringComparison.Ordinal);    // barra en lugar de coma
+        lineas[22] = lineas[22].Replace($"1 PESOS    {Original(22)}    {Actualizado(22)}", "1 PESOS", StringComparison.Ordinal);
+        lineas.Insert(22, $"{Original(22)}    {Actualizado(22)}");                                                    // importes en otro renglón
+        lineas.Insert(0, $"Sumatoria de Remuneraciones $ {caso.Valor("Sumatoria").ToString("N4", EsAr)}");
 
         var datos = LecturaDelPrpa.Extraer(lineas, serie);
 
@@ -304,9 +348,12 @@ public class ControlDeLaLecturaTests
         Assert.Empty(RemuneracionesPegadas.Leer(datos.Remuneraciones).NoLeidas);
         var leidos = RemuneracionesPegadas.Leer(datos.Remuneraciones).Meses
             .Select(m => (m.Anio, m.Mes, m.Remuneracion, m.ActualizadaInformada!.Value)).ToList();
-        Assert.Equal(PrevisionAR.Tests.Compartido.PrpaCd001.Meses, leidos);
-        Assert.Equal("12/2025", datos.Control!.MesDelIndice);
-        Assert.Contains(datos.Avisos, a => a.Contains("si los meses que pasan 3.823.372,80 se toman por ese importe", StringComparison.Ordinal));
-        Assert.Equal(["09/2019", "10/2019", "11/2019"], datos.Control.Renglones.Where(r => r.Estado == EstadoDelRenglon.NoCierra).Select(r => r.Renglon.MesYAnio));
+        Assert.Equal(meses, leidos);
+        Assert.Equal(caso.Textos("MesDelIndice")[0], datos.Control!.MesDelIndice);
+        Assert.Contains(datos.Avisos, a => a.Contains($"si los meses que pasan {caso.Valor("TopeQueCierra").ToString("N2", EsAr)} se toman por ese importe", StringComparison.Ordinal));
+        Assert.Equal(caso.Textos("MesesQueNoCierran"), datos.Control.Renglones.Where(r => r.Estado == EstadoDelRenglon.NoCierra).Select(r => r.Renglon.MesYAnio));
     }
+
+    private static readonly System.Globalization.CultureInfo EsAr = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+    private static readonly System.Globalization.NumberFormatInfo Coma = new() { NumberDecimalSeparator = "," };
 }

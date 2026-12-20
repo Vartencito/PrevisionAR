@@ -67,8 +67,8 @@ public static class HaberMensual
     }
 
     /// <summary>
-    /// A VALIDAR (pregunta REA-12): el máximo × 1,40 se redondea. El informe de referencia de CD-001 da 4.184.272,15 en
-    /// 11/2026 (2.988.765,82 × 1,40 = 4.184.272,148); truncado daría ,14.
+    /// A VALIDAR (pregunta REA-12): el máximo × 1,40 se redondea. El informe de referencia de CD-001 da el haber máximo
+    /// oficial de 11/2026 × 1,40 redondeado (2.988.765,82 × 1,40 = 4.184.272,148 → 4.184.272,15); truncado daría ,14.
     /// </summary>
     private static decimal MaximoConZonaAustral(decimal haberMaximo) =>
         Math.Round(haberMaximo * CoeficienteZonaAustral, 2, MidpointRounding.AwayFromZero);

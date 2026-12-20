@@ -32,9 +32,9 @@ cuando quita más del 15 % es un criterio judicial ("Actis Caporale"): elija el 
 
 **2.2 `fieldset` — `legend` "Primer mes proporcional"** — dos radios **Sí** · **No**, ninguno marcado. Etiqueta del
 grupo en la nota: `p.nota` con la fecha y los días, calculados de la fecha de solicitud del detalle:
-- Si el cuadro empieza en el mes de la solicitud: "La solicitud es del 05/01/2026: el primer mes (01/2026) pagaría
+- Si el cuadro empieza en el mes de la solicitud: "La solicitud es del [fecha del caso privado]: el primer mes (01/2026) pagaría
   26 de 30 días (mes de 30 días, a validar)."
-- Si no: "El cuadro empieza en 02/2026 y la solicitud es del 05/01/2026: aunque elija Sí, el primer mes va completo."
+- Si no: "El cuadro empieza en 02/2026 y la solicitud es del [fecha del caso privado]: aunque elija Sí, el primer mes va completo."
 - Sin detalle controlado: "La fecha de solicitud sale del control del detalle de arriba (todavía no hecho)."
 
 **2.3 Obra social** (sin fieldset): `label` "Obra social sobre la diferencia, en % (opcional):" + `input
@@ -46,7 +46,7 @@ no se descuenta. Solo se descuenta de los meses con diferencia a favor."
 ## 3. Resultado (`<article class="informe" aria-labelledby="titulo-informe-diferencias">`)
 
 **Encabezado:** `h2#titulo-informe-diferencias tabindex="-1"` **Haber reclamado y diferencias**; `p`: "Ficha R015 ·
-Haber máximo: no aplicado · Primer mes: proporcional, 26/30 (solicitud 05/01/2026) · Obra social: 6 %". Sin obra social:
+Haber máximo: no aplicado · Primer mes: proporcional, 11/30 (solicitud 20/01/2026) · Obra social: 6 %". Sin obra social:
 "Obra social: no se descuenta". Sin proporcional: "Primer mes: completo".
 
 **Avisos** (`div.aviso`, `role="status"`, antes de las tablas, solo los que correspondan):
@@ -79,9 +79,9 @@ R013."
 | 4 | **Reclamado con tope** | |
 | 5 | **Quita del tope** | "10,25 %" (2 decimales); 0 → "0,00 %" |
 | 6 | **Reclamado elegido** | importe + marca escrita: " (tope)" si `TopeAplicado` y quita > 0; " (sin tope)" si no se aplicó y quita > 0; sin marca si quita = 0 |
-| 7 | **Diferencia** | con signo siempre escrito: "+ 375.720,91" / "− 100.000,00" (signo menos U+2212) |
-| 8 | **A pagar** | `DiferenciaAPagar`; en el mes proporcional, importe + " (26/30)". **Columna oculta** si ningún mes tiene proporcional |
-| 9 | **Obra social** | "− 19.537,48"; meses negativos o sin descuento: "—". **Columna oculta** si no se escribió porcentaje |
+| 7 | **Diferencia** | con signo siempre escrito: "+ 400.000,00" / "− 100.000,00" (signo menos U+2212) |
+| 8 | **A pagar** | `DiferenciaAPagar`; en el mes proporcional, importe + " (11/30)". **Columna oculta** si ningún mes tiene proporcional |
+| 9 | **Obra social** | "− 8.799,99"; meses negativos o sin descuento: "—". **Columna oculta** si no se escribió porcentaje |
 | 10 | **Neto** | con signo, como Diferencia |
 
 Fila de mes negativo: `tr.mes-negativo` (fondo de aviso) + el signo "−" escrito en Diferencia y Neto: no depende del
@@ -108,7 +108,7 @@ bonos ni prescripción."
 ## 5. Accesibilidad e impresión
 
 - Radios en `fieldset`+`legend`, cada uno dentro de su `label`; el campo de % con `label` y `aria-describedby` a su nota.
-- Marcas "(tope)", "(sin tope)", "(26/30)", signos "+"/"−" y "—" van escritos. Avisos `status`, errores `alert`.
+- Marcas "(tope)", "(sin tope)", "(11/30)", signos "+"/"−" y "—" van escritos. Avisos `status`, errores `alert`.
 - Se imprime solo el `article.informe`. 10 columnas en A4 vertical: con `.cuadro-de-diferencias` a 8,5 pt entran; el
   encabezado se repite por hoja y los renglones no se parten (reglas actuales de `.cuadro-mensual`).
 
@@ -142,8 +142,9 @@ alcanza.
 
 ## 8. Cómo comprobarlo cuando esté programado
 
-1. CD-001: promedio, haber al pago con cuadro desde 01/2026, reajuste. Criterio "No aplicarlo", proporcional Sí
-   (05/01/2026), obra social 6. El renglón 01/2026: A pagar 325.624,71 (26/30), obra social − 19.537,48, neto 306.087,23 con el promedio del programa (3.563.822,07). El caso 6 de R015 (325.624,78 y 306.087,30) usa los haberes del informe.
+1. CD-001 (datos en la carpeta privada): promedio, haber al pago con cuadro desde 01/2026, reajuste. Criterio "No
+   aplicarlo", proporcional Sí, obra social 6. El renglón 01/2026 tiene que dar lo que comprueba `DiferenciasDelReajusteTests`
+   con el caso privado; el caso 6 de R015 (ficticio) muestra las mismas cuentas con otros números.
 2. Sin elegir criterio o proporcional: error y no calcula. Obra social 150: mensaje del motor.
 3. Con meses negativos: aviso REA-18, filas con fondo y signo "−", capital con signo.
 4. Teclado, modo oscuro y Ctrl+P (10 columnas legibles, encabezado repetido).
@@ -175,7 +176,7 @@ total de intereses no se calcula. Elija otra fecha de cierre o espere la actuali
 `table.tabla.cuadro-mensual`, `caption` "Importes en pesos. Tasa del período = variación de la serie entre el día
 inicial y el cierre." Columnas: **Mes** (`th scope="row"`) · **Neto** (con signo, como en diferencias) · **Día
 inicial** (31/01/2026) · **Valor de la serie** (4 decimales; "—" si falta) · **Tasa del período** ("14,9614 %"; "—"
-si no gana) · **Intereses** ("45.794,95"; "0,00" si no gana; "sin calcular" si falta el valor) · **Motivo** (el texto
+si no gana) · **Intereses** ("14.961,41"; "0,00" si no gana; "sin calcular" si falta el valor) · **Motivo** (el texto
 del motor tal cual; vacío si gana). **Motivo se oculta** si ningún mes lo tiene. Fila sin calcular: `tr.mes-negativo`
 (fondo de aviso) + "sin calcular" escrito.
 
@@ -207,6 +208,6 @@ Impresión: la carga no se imprime; la tabla (7 columnas) va al tamaño normal d
 mes (lo pide el criterio 1; alternativa: solo en el encabezado); 3) conservar tasa y fecha al recalcular diferencias
 (propuesto) o vaciarlas; 4) textos ajustados del aviso y del pie de R015.
 
-**Cómo comprobarlo:** CD-001 con el renglón de 01/2026 (neto 306.087,30), tasa pasiva, cierre 31/10/2026: tasa
-14,9614 %, intereses 45.794,95, total 351.882,25. Cierre 15/12/2026: "sin calcular" y total sin calcular. Sin tasa:
+**Cómo comprobarlo:** un renglón de 01/2026 con neto 100.000,05 (caso 5 de R016), tasa pasiva, cierre 31/10/2026: tasa
+14,9614 %, intereses 14.961,41, total 114.961,46. Cierre 15/12/2026: "sin calcular" y total sin calcular. Sin tasa:
 error. Cambiar la fecha: se borran solo los intereses. Teclado, modo oscuro y Ctrl+P.

@@ -42,7 +42,7 @@ Para cada mes del retroactivo con neto (R015):
    siguiente, cuando se debió pagar). Así reproduce el informe de referencia al centavo (A VALIDAR, REA-5).
 2. **Tasa del mes** = (100 + valor de la fecha de cierre) ÷ (100 + valor del día del paso 1) − 1, **truncada a 6
    decimales** (4 decimales en %). Así da el informe de referencia (A VALIDAR).
-3. **Intereses del mes** = neto × tasa, **redondeados** a centavos (en CD-001: 45.794,945 → 45.794,95; truncado daría ,94. A VALIDAR, P-35).
+3. **Intereses del mes** = neto × tasa, **redondeados** a centavos (en CD-001 un interés que termina en ,945 queda en ,95; truncado daría ,94. A VALIDAR, P-35).
 4. Un mes cuyo día del paso 1 es igual o posterior a la fecha de cierre no gana intereses (todavía no se debía).
 5. Un mes con neto negativo o cero no gana intereses (A VALIDAR, REA-18).
 6. Si a la serie le falta el día del paso 1 o la fecha de cierre, ese mes no tiene intereses y se dice qué día falta; el
@@ -70,7 +70,7 @@ Serie ficticia: 31/01/2030 = 100; 28/02/2030 = 110; 31/03/2030 = 120 (los demás
 | 2 | Netos de 01/2030 = 100.000 y 02/2030 = 50.000; cierre 31/03/2030 | 01/2030: 10.000. 02/2030: 220 ÷ 210 − 1 = 4,7619047… → **4,7619 %**; 50.000 × 0,047619 = **2.380,95**. Capital 150.000; intereses 12.380,95; total **162.380,95** | Criterios 2 y 5 |
 | 3 | Netos de 01/2030 = −10.000 y 03/2030 = 100.000 (último día = cierre); cierre 31/03/2030 | 01/2030: **0**, "neto negativo". 03/2030: **0**, "todavía no se debía". Total = capital = **90.000** | Criterio 3 (A VALIDAR, REA-18) |
 | 4 | (a) Neto de 01/2030 = 100.000; cierre 15/03/2030 (sin valor en la serie). (b) Neto de 12/2029 = 100.000; cierre 31/03/2030 (falta el 31/12/2029) | Sin intereses: "no tiene el valor del 15/03/2030" o "del 31/12/2029"; total de intereses sin calcular | Criterio 4 |
-| 5 | **CD-001**: neto de 01/2026 = 306.087,30 (informe "Diferencias"); cierre 31/10/2026; serie oficial | Día inicial 31/01/2026 = 24.057,1468; cierre = 27.671,4021; tasa **14,9614 %**; 306.087,30 × 0,149614 = 45.794,945 → intereses **45.794,95** (redondeado); total **351.882,25**, igual al informe | Informe "Diferencias" de CD-001 |
+| 5 | Neto de 01/2026 = 100.000,05 (ficticio); cierre 31/10/2026; serie oficial | Día inicial 31/01/2026 = 24.057,1468; cierre = 27.671,4021; tasa **14,9614 %**; 100.000,05 × 0,149614 = 14.961,4074… → intereses **14.961,41** (redondeado); total **114.961,46** | Valores oficiales de la serie; con el neto de CD-001 da los intereses del informe "Diferencias" (datos fuera del repositorio, `CasosDoradosTests`) |
 | 6 | Serie con un valor −100; meses 02/2030 y 01/2030; sin meses | Se rechaza con un mensaje claro | Criterio 6 |
 | 7 | Neto de 02/2028 = 100.000 (bisiesto); serie con 29/02/2028 = 50 y 31/03/2028 = 65; cierre 31/03/2028 | Día inicial **29/02/2028**; 165 ÷ 150 − 1 = **10 %**; intereses **10.000** | Enunciado 1 |
 | 8 | (a) 01/2030 con dos líneas: haber del mes 100.000 y aguinaldo 50.000; serie ficticia del caso 1. (b) 01/2030 dos veces como haber del mes | (a) Intereses **10.000** y **5.000**. (b) Se rechaza | Criterio 8 (ADR 0026; pagos a cuenta en R019, casos 1 y 2) |

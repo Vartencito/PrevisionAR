@@ -5,38 +5,38 @@ using PrevisionAR.Web.ValoresOficiales;
 
 namespace PrevisionAR.Web.Tests.Detalle;
 
-/// <summary>Exportar el cálculo a Excel (issue #87): copia lo del motor, con todos los decimales. CD-001 anonimizado.</summary>
+/// <summary>Exportar el cálculo a Excel (issue #87): copia lo del motor, con todos los decimales. Importes ficticios.</summary>
 public class CalculoEnPlanillaTests
 {
     private static DiferenciasCalculadas Diferencias()
     {
-        var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 3_290_635.18m, 3_666_356.09m, 3_290_635.18m)], CriterioDelHaberMaximo.NoAplicar)
+        var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 3_000_000.00m, 3_400_000.00m, 3_000_000.00m)], CriterioDelHaberMaximo.NoAplicar)
         {
-            SolicitudParaElProporcional = new DateOnly(2026, 1, 5),
+            SolicitudParaElProporcional = new DateOnly(2026, 1, 20),
             PorcentajeDeObraSocial = 0.06m,
         };
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.NoAplicar, Proporcional = true, PorcentajeDeObraSocial = 6m };
-        return new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 3_563_822.15m, 801_859.98m, 1_657_177.29m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
+        return new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 20), 3_800_000.00m, 855_000.00m, 1_710_000.00m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
     }
 
     [Fact]
-    public void Armar_Cd001_ResumenYUnaHojaPorCuadroEnOrden()
+    public void Armar_ConDiferenciasEIntereses_ResumenYUnaHojaPorCuadroEnOrden()
     {
         var diferencias = Diferencias();
         var (intereses, _) = InteresesDelReajuste.Calcular(diferencias, CargaDeTasasDeInteres.TasaPasivaBcra, new DateOnly(2026, 10, 31), CargaDeTasasDeInteres.DelPrograma());
-        var promedio = new ResultadoDelPromedio(3_712_996.77m, 3_712_996.77m,
-            [new MesActualizado(new RemuneracionMensual(2015, 12, 32_212.12m, 111.45m), 3_590_161.873m, 3_590_161.873m, false)], [], []);
+        var promedio = new ResultadoDelPromedio(3_456_789.12m, 3_456_789.12m,
+            [new MesActualizado(new RemuneracionMensual(2015, 12, 30_000.00m, 111.45m), 3_343_500.123m, 3_343_500.123m, false)], [], []);
         var anexos = ResumenDelCaso.Numerar([ResumenDelCaso.DeLasDiferencias(diferencias, intereses), ResumenDelCaso.DelPromedio(promedio, null)]);
 
-        var planilla = CalculoEnPlanilla.Armar(anexos, new DateOnly(2026, 1, 5), "0.5.0", "Valores oficiales del programa: hasta 12/2026.");
+        var planilla = CalculoEnPlanilla.Armar(anexos, new DateOnly(2026, 1, 20), "0.5.0", "Valores oficiales del programa: hasta 12/2026.");
 
         Assert.Equal(["Resumen", "Promedio ANSES", "Diferencias", "Intereses"], planilla.Hojas.Select(h => h.Nombre));
         // Con todos los decimales, no redondeado como en pantalla.
-        Assert.Equal(Celda.Numero(3_590_161.873m), planilla.Hojas[1].Filas[0][3]);
-        Assert.Equal(Celda.Numero(306_087.30m), planilla.Hojas[2].Filas[^1][^1]);
-        Assert.Equal(Celda.Numero(45_794.95m), planilla.Hojas[3].Filas[^2][7]);
-        Assert.Equal(Celda.Numero(351_882.25m), planilla.Hojas[3].Filas[^1][2]);
-        Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("Resultado") && ((CeldaDeTexto)f[1]).Valor.StartsWith("Los intereses al 31/10/2026 son $ 45.794,95", StringComparison.Ordinal));
+        Assert.Equal(Celda.Numero(3_343_500.123m), planilla.Hojas[1].Filas[0][3]);
+        Assert.Equal(Celda.Numero(diferencias.Diferencias.Capital), planilla.Hojas[2].Filas[^1][^1]);
+        Assert.Equal(Celda.Numero(intereses!.Intereses), planilla.Hojas[3].Filas[^2][7]);
+        Assert.Equal(Celda.Numero(intereses.Total!.Value), planilla.Hojas[3].Filas[^1][2]);
+        Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("Resultado") && ((CeldaDeTexto)f[1]).Valor.StartsWith("Los intereses al 31/10/2026 son $ ", StringComparison.Ordinal));
         Assert.Contains(planilla.Hojas[0].Filas, f => f[1] == Celda.Texto("Valores oficiales") && f[2] == Celda.Texto("Valores oficiales del programa: hasta 12/2026."));
         Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("A validar") && f[2] == Celda.Entero(anexos[1].Parte.CriteriosAValidar));
         Assert.Contains(planilla.Hojas[0].Filas, f => f[0] == Celda.Texto("Nota") && f[1] == Celda.Texto("No calculado en este informe: control del detalle, haber al pago, reajuste."));
@@ -46,12 +46,12 @@ public class CalculoEnPlanillaTests
     [Fact]
     public void Control_ConPcYPap_UnaFilaPorPrestacion()
     {
-        var pc = new PrestacionRecalculada("PC", 0, 15, 15, 3_712_996.77m, 835_424.27m, null, 835_424.27m, 835_424.27m, false);
-        var pap = new PrestacionRecalculada("PAP", 0, 31, 31, 3_712_996.77m, 1_726_543.49m, null, 1_726_543.49m, null, false);
+        var pc = new PrestacionRecalculada("PC", 0, 15, 15, 3_500_000.00m, 787_500.00m, null, 787_500.00m, 787_500.00m, false);
+        var pap = new PrestacionRecalculada("PAP", 0, 30, 30, 3_500_000.00m, 1_575_000.00m, null, 1_575_000.00m, null, false);
 
         var hoja = CalculoEnPlanilla.Control(new ResultadoControlDelDetalle(false, null, pc, pap, []));
 
-        Assert.Equal([Celda.Texto("PC"), Celda.Entero(15), Celda.Numero(3_712_996.77m), Celda.Numero(835_424.27m), Celda.Numero(835_424.27m), Celda.Numero(0m)], hoja.Filas[0]);
+        Assert.Equal([Celda.Texto("PC"), Celda.Entero(15), Celda.Numero(3_500_000.00m), Celda.Numero(787_500.00m), Celda.Numero(787_500.00m), Celda.Numero(0m)], hoja.Filas[0]);
         Assert.Equal(Celda.Vacia, hoja.Filas[1][4]);
         Assert.Equal(Celda.Vacia, hoja.Filas[1][5]);
     }
@@ -60,15 +60,15 @@ public class CalculoEnPlanillaTests
     public void Movilidad_UnaFilaPorMesConElHaberDelMotor()
     {
         var valores = new PrevisionAR.Motor.ValoresOficiales.ValoresDelMes(2026, 1, 2.5m, 349_299.32m, 2_350_453.70m, 159_788.50m, 1m, 2m, "Norma ficticia", "https://ejemplo");
-        var haber = new ResultadoDelHaberMensual(2_721_756.26m, 0m, 940_181.48m, 3_290_635.18m, 371_302.56m, 3_290_635.18m, []);
-        var movilidad = new ResultadoDeMovilidad([new MesDeMovilidad(1m, 835_424.27m, 1_726_543.49m, valores, haber)], null, "ficticia");
+        var haber = new ResultadoDelHaberMensual(2_500_000.00m, 0m, 900_000.00m, 3_100_000.00m, 300_000.00m, 3_100_000.00m, []);
+        var movilidad = new ResultadoDeMovilidad([new MesDeMovilidad(1m, 787_500.00m, 1_575_000.00m, valores, haber)], null, "ficticia");
 
         var fila = CalculoEnPlanilla.Movilidad(movilidad).Filas.Single();
 
         Assert.Equal(Celda.Texto("01/2026"), fila[0]);
         Assert.Equal(Celda.Vacia, fila[1]); // el primer mes ya trae su aumento, como en la pantalla
-        Assert.Equal(Celda.Numero(371_302.56m), fila[8]);
-        Assert.Equal(Celda.Numero(3_290_635.18m), fila[9]);
+        Assert.Equal(Celda.Numero(300_000.00m), fila[8]);
+        Assert.Equal(Celda.Numero(3_100_000.00m), fila[9]);
     }
 
     [Fact]
@@ -102,14 +102,14 @@ public class CalculoEnPlanillaTests
     public void Reajuste_ConYSinMeses_TerminaConElPromedio()
     {
         var conMeses = new ReajusteCalculado(new ResultadoDeReajuste(
-            [new RemuneracionReajustada(2015, 12, 32_212.12m, 108.672633m, 3_500_000.123m, "RIPTE 12/2015 a 01/2026", null),
-             new RemuneracionReajustada(2016, 1, 1m, null, null, null, "Sin coeficiente")]), new ResultadoDelPromedio(3_563_822.07m, null, [], [], []), null, []);
+            [new RemuneracionReajustada(2015, 12, 30_000.00m, 108.672633m, 3_500_000.123m, "RIPTE 12/2015 a 01/2026", null),
+             new RemuneracionReajustada(2016, 1, 1m, null, null, null, "Sin coeficiente")]), new ResultadoDelPromedio(3_300_000.00m, null, [], [], []), null, []);
 
         var hoja = CalculoEnPlanilla.Reajuste(conMeses);
 
         Assert.Equal(Celda.Numero(108.672633m), hoja.Filas[0][2]);
         Assert.Equal(Celda.Texto("Sin coeficiente"), hoja.Filas[1][5]);
-        Assert.Equal([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(3_563_822.07m)], hoja.Filas[^1]);
+        Assert.Equal([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(3_300_000.00m)], hoja.Filas[^1]);
         Assert.Single(CalculoEnPlanilla.Reajuste(ReajusteCalculado.ConErrores("x")).Filas);
     }
 

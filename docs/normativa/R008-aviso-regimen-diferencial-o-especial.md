@@ -9,7 +9,7 @@
 
 ## Para qué sirve
 
-Muchas actividades tienen un régimen propio que pide menos edad o menos años, o cuenta el tiempo de otra forma. Si el programa solo conoce el régimen general, a esas personas les dice "no tiene derecho" aunque puedan tenerlo. Dos casos reales del proyecto (CD-002, varón jubilado con 55 años, y CD-004, mujer con 50 años) muestran que pasa. El aviso evita que el abogado tome ese "no" como definitivo.
+Muchas actividades tienen un régimen propio que pide menos edad o menos años, o cuenta el tiempo de otra forma. Si el programa solo conoce el régimen general, a esas personas les dice "no tiene derecho" aunque puedan tenerlo. Dos casos reales del proyecto (CD-002 y CD-004, jubilados antes de la edad del régimen general) muestran que pasa. El aviso evita que el abogado tome ese "no" como definitivo.
 
 ## Norma y fuente
 

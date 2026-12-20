@@ -25,26 +25,26 @@ En un acuerdo real de ANSES (caso CD-001, anonimizado) vimos esto:
 
 | | Antes del 7/94 | Después del 7/94 |
 |--|----------------|------------------|
-| Tiempo informado | 15 años, 4 meses, 19 días | 31 años, 5 meses, 0 días |
-| Tiempo tomado para el cálculo | 15 años, 4 meses | 31 años, 5 meses |
+| Tiempo informado | [tiempo del caso privado], con días sueltos | [tiempo del caso privado], sin días sueltos |
+| Tiempo tomado para el cálculo | el mismo, sin los días sueltos | el mismo |
 
-O sea: **para el cálculo, ANSES descarta los días sueltos.** Pasa lo mismo en CD-002 (descarta 29 días en un tramo y 14 en el otro) y en CD-004 (descarta 1 día).
+O sea: **para el cálculo, ANSES descarta los días sueltos.** Pasa lo mismo en CD-002 (descarta los días sueltos de los dos tramos) y en CD-004.
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
 | 1.1 | ¿Siempre es así? ¿Los días sueltos nunca suman para llegar a los 360 meses? (Ejemplo: 359 meses y 20 días, ¿no alcanza?) | ✅ 27/11: los días suman, pero 30 forman un mes: 359 meses y 20 días no alcanza |
-| 1.2 | ¿Cómo llega ANSES a los "19 días": cuenta meses de 30 días (como BlueCorp) o meses del calendario? Mirar la tabla de la hoja de comparación: ¿qué columna coincide con ANSES? | ✅ 27/11: meses de 30 días; mes completo = 1 mes; mes incompleto = días trabajados. Falta el día 31 (0.1) |
+| 1.2 | ¿Cómo llega ANSES a los días sueltos del tramo: cuenta meses de 30 días (como BlueCorp) o meses del calendario? Mirar la tabla de la hoja de comparación: ¿qué columna coincide con ANSES? | ✅ 27/11: meses de 30 días; mes completo = 1 mes; mes incompleto = días trabajados. Falta el día 31 (0.1) |
 | 1.3 | Febrero completo (del 01/02 al 28/02), ¿cuenta como un mes entero? | ✅ 27/11: sí, febrero completo es un mes |
-| 1.4 | En otro caso real (CD-002), ANSES descartó 29 días antes del 7/94 y 14 después, sin sumarlos. Si una persona tiene días sueltos en **varios trabajos del mismo tramo** (20 días en uno, 15 en otro), ¿ANSES los suma entre sí antes de descartar los que sobran? | ✅ 27/11: sí, se suman los días de distintos períodos |
+| 1.4 | En otro caso real (CD-002), ANSES descartó los días sueltos de antes y de después del 7/94, sin sumarlos. Si una persona tiene días sueltos en **varios trabajos del mismo tramo** (20 días en uno, 15 en otro), ¿ANSES los suma entre sí antes de descartar los que sobran? | ✅ 27/11: sí, se suman los días de distintos períodos |
 
 ## 2. Fracciones de año para la PC y la PAP (P-9)
 
-En CD-001, la PC se calculó con 15 años (descartó 4 meses) y la PAP con 31 (descartó 5 meses). En CD-004, la PC con 1 año a partir de 1 año y 1 mes. En CD-002, la PC se calculó con 17 años a partir de 16 años y 10 meses: más de 6 meses suma un año.
+En CD-001, la PC y la PAP descartaron los meses sueltos (menos de 6) de cada tramo. En CD-004, la PC no sumó los meses sueltos. En CD-002, la PC sumó un año por una fracción de más de 6 meses.
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
 | 2.1 | ¿Pasa lo mismo en la PAP: más de 6 meses suma un año? | ✅ 27/11: sí, igual en la PAP |
-| 2.2 | ¿Y con 6 meses exactos? BlueCorp (caso CD-003) no suma el año: 18 años y 6 meses los toma como 18. ¿ANSES hace lo mismo? | ✅ 27/11: se contradijo; ver 0.2 |
+| 2.2 | ¿Y con 6 meses exactos? BlueCorp (caso CD-003) no suma el año. ¿ANSES hace lo mismo? | ✅ 27/11: se contradijo; ver 0.2 |
 
 ## 3. Corte de julio de 1994 (P-8)
 
@@ -71,11 +71,11 @@ ANSES separa "antes del 7/94" y "después del 7/94".
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 6.1 | El total "tomado para el cálculo" dice 46 años y 5 meses, pero 15a 4m + 31a 5m = 46a 9m. ¿Error de impresión, o hay un tope o descuento que no se ve? | |
+| 6.1 | El total "tomado para el cálculo" impreso es 4 meses menor que la suma de los dos tramos. ¿Error de impresión, o hay un tope o descuento que no se ve? | |
 | 6.2 | Las resoluciones de CD-001, CD-002 y CD-004 citan las mismas leyes de moratoria, la tengan o no. ¿Confirma que es un texto fijo y que la moratoria se ve solo en el tipo de beneficio ("- MORATORIA")? | |
 | 6.3 | ¿Tiene otros casos parecidos (resolución de ANSES + historia laboral) que nos pueda pasar con los datos personales tapados? Sirven más los que están cerca de los 30 años, tienen días sueltos o trabajos superpuestos | |
-| 6.4 | CD-002 se jubiló con 55 años y 10 meses. ¿Por qué régimen (¿construcción, Ley 26.494?)? ¿Y de dónde salen los 34a 6m 23d del total informado, si los tramos suman unos 26 años? | |
-| 6.5 | CD-004 es "PBU/PC/PAP - MORATORIA" para una mujer de 50 años y 11 meses. ¿Por qué régimen se otorgó a esa edad? ¿Con qué ley se hizo la moratoria (24.476, Unidad de Pago o UCAP de la 27.705)? | |
+| 6.4 | CD-002 se jubiló con [edad o tiempo del caso privado]. ¿Por qué régimen (¿construcción, Ley 26.494?)? ¿Y de dónde salen los [tiempo del caso privado] del total informado, si los tramos suman unos 26 años? | |
+| 6.5 | CD-004 es "PBU/PC/PAP - MORATORIA" para una mujer de [edad o tiempo del caso privado]. ¿Por qué régimen se otorgó a esa edad? ¿Con qué ley se hizo la moratoria (24.476, Unidad de Pago o UCAP de la 27.705)? | |
 | 6.6 | En CD-004 la moratoria completa los 30 años del total, pero no entra en el tiempo tomado para la PC y la PAP. ¿Es siempre así con todas las moratorias? | |
 | 6.7 | (Para el cálculo del haber, más adelante.) En cinco cuentas de tres casos, ANSES **trunca** los centavos en lugar de redondear. ¿Lo sabía? ¿Es siempre así? | |
 

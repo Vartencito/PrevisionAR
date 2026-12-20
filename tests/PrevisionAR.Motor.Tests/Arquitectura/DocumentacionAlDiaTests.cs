@@ -85,17 +85,18 @@ public class DocumentacionAlDiaTests
     }
 
     [Fact]
-    public void CasosDorados_CadaTestCitado_Existe()
+    public void CasosDorados_CadaUno_TieneSuTestPrivado()
     {
-        var citados = Regex.Matches(Leer("docs", "conocimiento", "casos-dorados.md"), @"`(CasoDoradoCd\d{3}Tests)`")
-            .Select(m => m.Groups[1].Value)
-            .Distinct()
+        // Los datos están fuera del repositorio; el test que los lee sí está y nombra el caso ("cd-001").
+        // Los que son solo referencia (sin cálculo de ANSES) no tienen test.
+        var codigos = Regex.Matches(Leer("docs", "conocimiento", "casos-dorados.md"), @"^\| (CD-\d{3}) \|(?<resto>.*)$", RegexOptions.Multiline)
+            .Where(m => !m.Groups["resto"].Value.Contains("Solo referencia", StringComparison.Ordinal))
+            .Select(m => m.Groups[1].Value.ToLowerInvariant())
             .ToList();
-        var existentes = Directory.EnumerateFiles(Repositorio.Ruta("tests"), "CasoDoradoCd*Tests.cs", SearchOption.AllDirectories)
-            .Select(Path.GetFileNameWithoutExtension)
-            .ToHashSet();
+        var tests = string.Concat(Directory.EnumerateFiles(Repositorio.Ruta("tests"), "*.cs", SearchOption.AllDirectories)
+            .Where(r => !r.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(File.ReadAllText));
 
-        Assert.NotEmpty(citados);
-        Assert.All(citados, test => Assert.Contains(test, existentes));
+        Assert.All(codigos, codigo => Assert.Contains($"[FactConCasoPrivado(\"{codigo}\")]", tests, StringComparison.Ordinal));
     }
 }

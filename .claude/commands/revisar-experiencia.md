@@ -12,7 +12,7 @@ P1 a P6 (pantalla) e I1 a I6 (PDF).
    --self-contained true -p:PublishSingleFile=true -o <scratchpad>/pub`) y abrilo con `--urls http://127.0.0.1:5099
    --AbrirNavegador=false --CarpetaDeDatos <scratchpad>/datos-prueba`. Nunca uses la copia ni los casos del abogado.
 2. **Datos.** Cargá el caso ficticio de `docs/guia-de-uso.md` (sección 6, Parte 2, pasos 2 a 6) o pegá las 120 líneas
-   del CD-001 anonimizado (`tests/Compartido/PrpaCd001.cs`). Nunca datos reales en capturas que se suban.
+   de un PRPA ficticio (por ejemplo, el de la sección 12 de la guía). Nunca datos reales en capturas que se suban.
 3. **Medir la pantalla.** En el navegador del programa, `resize_window` a 1366 × 768, calculá todo, cerrá lo
    desplegable y ejecutá `herramientas/medir_pantalla.js` con la herramienta de JavaScript. Repetí en 1920 × 1080.
    Sacá una captura de la primera pantalla después de calcular. Anotá cada límite: cumple o no, con el número.

@@ -7,7 +7,7 @@ Material y objetivo: $ARGUMENTS
 
 El material tiene datos reales de una persona, aunque esté censurado. **Nada de él entra al repositorio, a GitHub ni
 a un mensaje de commit**: ni nombres, CUIL, números de beneficio o expediente, fechas de nacimiento, ni sus importes,
-salvo que ya estén en un caso dorado aprobado (`docs/conocimiento/casos-dorados.md`). Material de cursos o de terceros
+ni siquiera de un caso dorado aprobado: sus datos van a la carpeta privada (`docs/conocimiento/casos-dorados.md`). Material de cursos o de terceros
 (tesis, apuntes) tampoco se sube: se resume con palabras propias y se cita.
 
 1. **Copia y huellas.** Copiá el material a una carpeta nueva del scratchpad y trabajá sobre la copia. Abrí el archivo
@@ -30,10 +30,11 @@ salvo que ya estén en un caso dorado aprobado (`docs/conocimiento/casos-dorados
    `docs/conocimiento/preguntas-previsionalista.md`, sin importes del caso. El programa de referencia no es fuente: si
    difiere de ANSES, se anota como dato, no se copia su criterio.
 6. **Caso dorado.** Si el material reproduce algo al centavo, proponele al responsable sumarlo como caso dorado. Solo
-   con su "sí" en la conversación entra, anonimizado, como `CasoDoradoCdNNNTests` y en el registro de
-   `docs/conocimiento/casos-dorados.md` (qué se guarda y qué no).
+   con su "sí" en la conversación: los datos van a un JSON de la carpeta privada (`tests/Compartido/CasosPrivados.cs`),
+   el test que lo lee (`[FactConCasoPrivado("cd-NNN")]`) va al repo sin números, y el registro de
+   `docs/conocimiento/casos-dorados.md` dice qué regla comprueba, sin importes, fechas ni tiempos.
 7. **Antes de cada commit**, `python herramientas/buscar_datos_reales.py --huellas <scratchpad>/huellas.txt` (con
-   `--permitir "*CasoDoradoCdNNNTests.cs"` para el caso aprobado). Tiene que salir limpio. Lo que muestra son datos
+   sin `--permitir`: ni los casos aprobados tienen datos en el repo). Tiene que salir limpio. Lo que muestra son datos
    reales: no se copia a un PR, un issue, un commit ni al informe de un subagente.
 8. **Al terminar**, borrá las copias y las salidas con datos del scratchpad (imágenes, texto, transcripciones), salvo
    lo que el responsable pida conservar. Anotá lo aprendido en sus notas de la carpeta de material, no en el repo.

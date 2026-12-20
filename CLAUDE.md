@@ -34,7 +34,7 @@ Actuar como **Tech Lead**:
 3. **El motor no depende de nada.** `PrevisionAR.Motor` no referencia otros proyectos ni paquetes NuGet, no accede a disco, red, base de datos ni reloj del sistema (la fecha de cálculo se recibe como parámetro).
 4. **El motor es determinístico.** Mismos datos de entrada → mismo resultado, siempre.
 5. **La IA nunca calcula ni decide reglas jurídicas.** Solo lee documentos y extrae datos, que un humano valida.
-6. **Privacidad.** Nunca subir datos reales de clientes al repo (tampoco en tests ni ejemplos). Usar datos ficticios.
+6. **Privacidad.** Ningún dato real de ninguna persona en el repositorio público ni en un commit (tampoco en tests, ejemplos, fichas ni mensajes). Usar datos ficticios. Los casos dorados guardan sus datos fuera del repo (`tests/Compartido/CasosPrivados.cs`). Ante la duda, se consulta al responsable (decisión del 20/12/2026).
 7. **Dependencias en un solo sentido:** `Web → Motor`, `Web → Asistente`, `Motor.Tests → Motor`, `Asistente.Tests → Asistente`, `Web.Tests → Web`. Nunca al revés. El Asistente no referencia a nadie (ADR 0014 y 0017).
 
 ## Requiere aprobación del responsable
@@ -78,7 +78,7 @@ src/
   PrevisionAR.Asistente/     IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
                              Sin referencias. La red, solo en Proveedores/ProveedorCompatibleConOpenAI.cs.
 tests/
-  Compartido/                Datos de casos dorados que usan dos proyectos de tests (archivos enlazados)
+  Compartido/                CasosPrivados.cs: lee los casos dorados desde una carpeta FUERA del repo (sin ella, esos tests se saltean)
   PrevisionAR.Motor.Tests/   xUnit
   PrevisionAR.Web.Tests/     xUnit: código puro de la Web (archivo de caso, ADR 0007)
   PrevisionAR.Asistente.Tests/  xUnit: proveedor con un servidor HTTP falso (sin red ni modelo)
@@ -159,7 +159,7 @@ dotnet run --project src/PrevisionAR.Web
 - Notas de cada reunión con abogados: `docs/conocimiento/reuniones/AAAA-MM-DD.md`, con palabras propias.
 - **Límite de investigación:** no más de dos fichas en "Investigación" esperando al abogado. Si se llega al límite, la IA trabaja en producto, calidad o preparación de reuniones.
 - **Validación:** una regla pasa a "Validada" con dos abogados, o con un abogado más un caso dorado que coincida.
-- **Casos dorados:** historias reales **anonimizadas** con el cómputo que hizo ANSES. Procedimiento en `docs/conocimiento/casos-dorados.md`. Cada caso entra al repo solo con la aprobación del responsable.
+- **Casos dorados:** historias reales **anonimizadas** con el cómputo que hizo ANSES. Procedimiento en `docs/conocimiento/casos-dorados.md`. Cada caso necesita la aprobación del responsable, y sus datos van a la carpeta privada, nunca al repo.
 - Material de cursos o de terceros (PDFs, apuntes) **no se sube al repo**: solo se resume con palabras propias y se cita de dónde salió.
 
 ## Gestión del proyecto (ADR 0005)

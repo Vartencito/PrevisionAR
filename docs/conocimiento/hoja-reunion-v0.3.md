@@ -19,7 +19,7 @@ Las tablas con casos para marcar de la hoja v0.2 (bloques D a H) siguen sirviend
 
 ### 1.A Afectan lo que el programa ya calcula (las más urgentes)
 
-**1. [35]** Cuando ANSES calcula la PC o la PAP y la cuenta da con más de dos decimales (por ejemplo, $ 2.031,2353), ¿corta los centavos ($ 2.031,23) o redondea? ¿Lo hace siempre igual, también en los promedios?
+**1. [35]** Cuando ANSES calcula la PC o la PAP y la cuenta da con más de dos decimales (por ejemplo, $ 1.234,5678), ¿corta los centavos ($ 1.234,56) o redondea? ¿Lo hace siempre igual, también en los promedios?
 ☐ Corta siempre ☐ Redondea ☐ Depende: ______________________________________
 
 **2. [R005-P5]** Si una persona tuvo en los mismos meses un trabajo en relación de dependencia y aportes como autónoma, ¿cómo pesan esos meses en la PC y la PAP? Nosotros sumamos los dos promedios para esos meses y contamos el tiempo una sola vez (así cierra al centavo el caso real CD-002). ¿Es así?
@@ -62,16 +62,16 @@ Las tablas con casos para marcar de la hoja v0.2 (bloques D a H) siguen sirviend
 **12. [31]** ¿Puede conseguir la historia laboral de CD-001 con los empleadores tachados? ¿Y otros casos reales con fracciones de **más** de 6 meses, o con días sueltos repartidos en varios trabajos?
 → ________________________________________________________________________
 
-**13. [29]** En CD-001, los dos tramos del "tiempo tomado para el cálculo" suman 46 años y 9 meses, pero el total impreso dice 46 años y 5 meses. ¿Es un error de ANSES o hay algún tope o descuento que no se ve?
+**13. [29]** En CD-001, los dos tramos del "tiempo tomado para el cálculo" suman [edad o tiempo del caso privado], pero el total impreso dice [edad o tiempo del caso privado]. ¿Es un error de ANSES o hay algún tope o descuento que no se ve?
 → ________________________________________________________________________
 
-**14. [32]** CD-002 se jubiló con 55 años y 10 meses y unos 26 años de servicios. ¿Por qué régimen? ¿Puede ser el de la construcción (Ley 26.494)?
+**14. [32]** CD-002 se jubiló con [edad o tiempo del caso privado] con menos años de servicios que los del régimen general. ¿Por qué régimen? ¿Puede ser el de la construcción (Ley 26.494)?
 → ________________________________________________________________________
 
-**15. [33]** En CD-002, el tiempo total informado es 34 años, 6 meses y 23 días, pero los tramos suman unos 26 años. ¿De dónde salen los otros 8 años: otra caja, servicios sin aportes, otra cosa?
+**15. [33]** En CD-002, el tiempo total informado es bastante mayor que la suma de los tramos. ¿De dónde sale la diferencia: otra caja, servicios sin aportes, otra cosa?
 → ________________________________________________________________________
 
-**16. [34]** CD-004 es una jubilación con moratoria otorgada a una mujer de 50 años y 11 meses. ¿Por qué régimen se otorgó a esa edad?
+**16. [34]** CD-004 es una jubilación con moratoria otorgada a una mujer de [edad o tiempo del caso privado]. ¿Por qué régimen se otorgó a esa edad?
 → ________________________________________________________________________
 
 **17. [30]** La resolución de CD-001 cita leyes de moratoria (24.476, 25.865, 25.994 y 27.705), pero todos los servicios tienen aportes. ¿ANSES las cita siempre, o eso indica que se usó alguna moratoria?

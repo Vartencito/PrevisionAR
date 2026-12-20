@@ -56,7 +56,7 @@ public class RenglonesDePalabrasTests
     }
 
     [Theory]
-    [InlineData("46561, 110000", "46561,110000")]
+    [InlineData("45678, 120000", "45678,120000")]
     [InlineData("01.03 .2016", "01.03.2016")]
     [InlineData("01.03 . 2016", "01.03.2016")]
     [InlineData("2016 1 PESOS", "2016 1 PESOS")]

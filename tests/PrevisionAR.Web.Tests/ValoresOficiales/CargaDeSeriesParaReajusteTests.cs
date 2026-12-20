@@ -38,7 +38,7 @@ public class CargaDeSeriesParaReajusteTests
     }
 
     [Fact]
-    public void DelPrograma_Cd001ConLasSeriesDelPrograma_DaElCoeficienteDelCaso12()
+    public void DelPrograma_CadenaDelCaso12_DaElCoeficienteDeLasSeriesOficiales()
     {
         // Ficha R014, caso 12: ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026.
         static SerieParaReajuste Serie(string nombre) => DelPrograma.Buscar(nombre)!.Serie;

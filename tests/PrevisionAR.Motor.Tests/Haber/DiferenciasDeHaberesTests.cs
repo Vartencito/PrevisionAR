@@ -2,7 +2,7 @@ using PrevisionAR.Motor.Haber;
 
 namespace PrevisionAR.Motor.Tests.Haber;
 
-/// <summary>Diferencias de haberes (ficha R015). Casos ficticios de 2030; el 6 usa los haberes de CD-001 (anonimizado).</summary>
+/// <summary>Diferencias de haberes (ficha R015). Casos ficticios; CD-001 (datos fuera del repo) está en CasosDoradosTests.</summary>
 public class DiferenciasDeHaberesTests
 {
     private static ResultadoDeDiferencias Calcular(CriterioDelHaberMaximo criterio, params MesAComparar[] meses) =>
@@ -87,23 +87,23 @@ public class DiferenciasDeHaberesTests
     }
 
     [Fact]
-    public void Calcular_Cd001Enero2026_DaElCapitalDelInformeDeDiferencias()
+    public void Calcular_Enero2026ConProporcionalYObraSocial_TruncaCadaPaso()
     {
-        // Caso 6 (Criterios 4 y 5): percibido de la liquidación del PRPA y reclamado del informe "Haber Reajustado".
+        // Caso 6 (Criterios 4 y 5): solicitud el 20/01/2026, 11 de 30 días, obra social del 6 %.
         var datos = new DatosDeDiferencias(
-            [new MesAComparar(2026, 1, 3_290_635.18m, 3_666_356.09m, 3_290_635.18m)], CriterioDelHaberMaximo.NoAplicar)
+            [new MesAComparar(2026, 1, 3_000_000.00m, 3_400_000.00m, 3_000_000.00m)], CriterioDelHaberMaximo.NoAplicar)
         {
-            SolicitudParaElProporcional = new DateOnly(2026, 1, 5),
+            SolicitudParaElProporcional = new DateOnly(2026, 1, 20),
             PorcentajeDeObraSocial = 0.06m,
         };
 
         var r = DiferenciasDeHaberes.Calcular(datos);
 
         var mes = Assert.Single(r.Meses);
-        Assert.Equal(375_720.91m, mes.Diferencia);
-        Assert.Equal(325_624.78m, mes.DiferenciaAPagar);
-        Assert.Equal(19_537.48m, mes.ObraSocial);
-        Assert.Equal(306_087.30m, r.Capital);
+        Assert.Equal(400_000.00m, mes.Diferencia);
+        Assert.Equal(146_666.66m, mes.DiferenciaAPagar); // 400.000 × 11/30 = 146.666,666…
+        Assert.Equal(8_799.99m, mes.ObraSocial);         // 6 % = 8.799,9996
+        Assert.Equal(137_866.67m, r.Capital);
     }
 
     [Fact]

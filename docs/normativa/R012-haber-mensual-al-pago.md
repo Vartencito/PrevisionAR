@@ -45,7 +45,7 @@ máximo con su descuento. Es la parte del informe "Haber Caja" que el abogado co
 2. **Complemento al mínimo:** si el haber puro es menor que el haber mínimo del mes, se completa hasta el mínimo.
 3. **Zona austral:** si la persona reside en la zona austral, se suma el 40 % del haber del paso 2, **limitado al haber
    máximo** del mes. Así liquidó ANSES en CD-001 (A VALIDAR).
-4. **Haber máximo al pago** = haber máximo del mes; con zona austral, × 1,40 (CD-001, A VALIDAR).
+4. **Haber máximo al pago** = haber máximo del mes; con zona austral, × 1,40 (caso dorado CD-001, A VALIDAR).
 5. **Descuento art. 9 inc. 3:** lo que el haber de los pasos 2 y 3 supere el haber máximo al pago.
 6. **Haber antes de obra social** = paso 2 + paso 3 − paso 5.
 7. **Sin el haber máximo** (solo si el abogado lo elige para el haber reclamado de un reajuste, R015): la zona austral
@@ -53,7 +53,7 @@ máximo con su descuento. Es la parte del informe "Haber Caja" que el abogado co
    igual. Así calcula el informe "Haber Reajustado" de referencia (A VALIDAR, REA-4). ANSES aplica siempre el máximo.
 
 La zona austral se trunca a centavos, como en R007 (A VALIDAR, P-35). El máximo × 1,40 se **redondea**: así da el
-informe de referencia en 11/2026 (2.988.765,82 × 1,40 = 4.184.272,148 → 4.184.272,15) (A VALIDAR).
+informe de referencia en 11/2026 (haber máximo oficial de 11/2026, 2.988.765,82 × 1,40 = 4.184.272,148 → 4.184.272,15; valores públicos) (A VALIDAR).
 
 ## Criterios de aceptación
 
@@ -75,14 +75,14 @@ informe de referencia en 11/2026 (2.988.765,82 × 1,40 = 4.184.272,148 → 4.184
 | 3 | PBU 100.000, PC 900.000, PAP 1.500.000. Mínimo 300.000, máximo 2.000.000. Sin zona austral | Puro 2.500.000; descuento 500.000; antes de obra social **2.000.000** | Ley 24.463, art. 9 inc. 3 |
 | 4 | PBU 100.000, PC 300.000, PAP 400.000. Mínimo 300.000, máximo 2.000.000. Zona austral | Zona austral 320.000; máximo al pago 2.800.000; antes de obra social **1.120.000** | Ley 19.485, art. 1 |
 | 5 | PBU 100.000, PC 900.000, PAP 1.500.000. Mínimo 300.000, máximo 2.000.000. Zona austral | Zona austral 40 % de 2.000.000 = 800.000 (no de 2.500.000); máximo al pago 2.800.000; descuento 500.000; antes de obra social **2.800.000** | CD-001 (forma de ANSES, A VALIDAR) |
-| 6 | **CD-001, 01/2026** (caso dorado anonimizado): PBU 159.788,50, PC 835.424,27, PAP 1.726.543,49. Mínimo 349.299,32, máximo 2.350.453,70 (Res. ANSES 381/2025). Zona austral | Puro 2.721.756,26; zona austral **940.181,48**; descuento art. 9 inc. 3 **371.302,56**; antes de obra social **3.290.635,18**. Igual a la liquidación del PRPA (ANSES descontó además 180.984,93 de obra social: total 3.109.650,25) | PRPA de CD-001, sección de liquidación |
+| 6 | 01/2026: PBU 159.788,50, mínimo 349.299,32 y máximo 2.350.453,70 (oficiales, Res. ANSES 381/2025); PC 787.500,00 y PAP 1.575.000,00 (ficticias). Zona austral | Puro 2.522.288,50; zona austral **940.181,48** (40 % del máximo); descuento art. 9 inc. 3 **171.834,80**; antes de obra social **3.290.635,18** | Ficticio con la estructura de CD-001, que coincide con su liquidación (datos fuera del repositorio, `CasosDoradosTests`) |
 | 7 | PBU, PC o PAP negativas; mínimo o máximo en cero; máximo menor que el mínimo | Se rechaza con un mensaje claro (por ejemplo, "La PBU no puede ser negativa.") | Criterio 6 |
 | 8 | PBU 100.000, PC 50.000, PAP 50.000. Mínimo 300.000, máximo 2.000.000. Zona austral | Complemento 100.000; zona austral 40 % de 300.000 = 120.000; antes de obra social **420.000** | Arts. 125 y Ley 19.485 |
 | 9 | PBU 100.000,01, PC 300.000, PAP 400.000. Mínimo 300.000, máximo 2.000.000,03. Zona austral | Zona austral 320.000,004 → **320.000,00**; máximo al pago 2.800.000,042 → **2.800.000,04** (redondeado); antes de obra social **1.120.000,01** | Zona austral truncada; máximo redondeado (A VALIDAR, P-35 y REA-12) |
 | 10 | (a) PBU, PC y PAP de 100.000 cada una, sin zona austral. (b) PAP 2.000.000, máximo 2.000.000, zona austral | (a) Sin complemento. (b) Zona austral 800.000; igual al máximo al pago: sin descuento, **2.800.000** | Bordes exactos |
 | 11 | Máximo 2.000.000,04, zona austral | Máximo al pago 2.800.000,056 → **2.800.000,06** (redondeado, no truncado) | Informe de referencia (A VALIDAR) |
 | 12 | PBU 100.000, PC 900.000, PAP 1.500.000. Mínimo 300.000, máximo 2.000.000. **Sin el haber máximo**: (a) zona austral; (b) sin zona austral | (a) Zona austral 40 % de 2.500.000 = **1.000.000**; máximo al pago 2.800.000 (informado); sin descuento; antes de obra social **3.500.000**. (b) **2.500.000** | Enunciado 7 (A VALIDAR, REA-4) |
-| 13 | **CD-001, 01/2026, haber reclamado**: PBU 159.788,50; PC 801.859,98 y PAP 1.657.177,29 (R007 con el promedio reajustado del informe, 3.563.822,15, × 0,225 y × 0,465, truncadas). Mínimo 349.299,32, máximo 2.350.453,70. Zona austral, **sin el haber máximo** | Puro 2.618.825,77; zona austral 1.047.530,308 → **1.047.530,30**; antes de obra social **3.666.356,07**. El informe "Haber Reajustado" dice 3.666.356,09 porque redondea la PAP (,30) y la zona austral (,31) en vez de truncar (P-35) | Informe de referencia de CD-001 |
+| 13 | 01/2026, haber reclamado: PBU 159.788,50; PC 855.000,00 y PAP 1.710.000,14 (ficticias). Mínimo 349.299,32, máximo 2.350.453,70. Zona austral, **sin el haber máximo** | Puro 2.724.788,64; zona austral 1.089.915,456 → **1.089.915,45** (truncada; redondeando daría ,46); antes de obra social **3.814.704,09**. El informe de referencia de CD-001 redondea la PAP y la zona austral en vez de truncar (P-35): da un par de centavos más | Ficticio; CD-001 en `CasosDoradosTests` |
 
 ## Convenciones propuestas (A VALIDAR)
 

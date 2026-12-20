@@ -63,7 +63,7 @@ Datos oficiales:
 - Base imponible máxima de **diciembre 2025**: **$ 3.731.212,01** (Res. ANSES 359/2025, art. 3°, B.O. 27/11/2025, [link](https://www.boletinoficial.gob.ar/detalleAviso/primera/335050/20251127)).
 - Movilidad de **enero 2026**: **2,47 %** (Res. ANSES 381/2025, considerandos, B.O. 24/12/2025, [link](https://www.boletinoficial.gob.ar/detalleAviso/primera/336700/20251224)).
 - Base imponible máxima de **enero 2026**: **$ 3.823.372,95** (Res. ANSES 381/2025, art. 3°; en letras: "...SETENTA Y DOS CON NOVENTA Y CINCO CENTAVOS").
-- Cifra usada por ANSES en el PRPA del caso dorado CD-001: **$ 3.823.372,80**.
+- Cifra usada por ANSES en el PRPA del caso dorado CD-001: **$ [dato del caso privado]**.
 
 Cuenta:
 
@@ -72,11 +72,11 @@ Cuenta:
 | 3.731.212,01 × 1,0247 (sin redondear) | 3.823.372,946647 |
 | Truncado a centavos | **3.823.372,94** |
 | Redondeado a centavos | **3.823.372,95** (igual a lo publicado en la Res. 381/2025) |
-| ¿Alguno da 3.823.372,80? | **No.** El truncado queda 14 centavos arriba y el redondeado 15 centavos arriba |
+| ¿Alguno da [dato del caso privado]? | **No.** El truncado queda 14 centavos arriba y el redondeado 15 centavos arriba |
 
 Datos aritméticos complementarios (solo cuentas, sin interpretación):
 
-- Para llegar a 3.823.372,80 desde 3.731.212,01, el factor tendría que ser 1,02469996 aproximadamente, en vez de 1,0247.
+- Para llegar a [dato del caso privado] desde 3.731.212,01, el factor tendría que ser 1,02469996 aproximadamente, en vez de 1,0247.
 - Con los importes publicados, el paso de noviembre a diciembre 2025 también cierra redondeando: 3.645.898 × 1,0234 = 3.731.212,0132, que da 3.731.212,01.
 
-Este archivo no concluye cómo obtiene ANSES la cifra de 3.823.372,80. Esa duda sigue abierta como R009-6.
+Este archivo no concluye cómo obtiene ANSES la cifra de [dato del caso privado]. Esa duda sigue abierta como R009-6.

@@ -1,3 +1,4 @@
+using PrevisionAR.Tests.Compartido;
 using PrevisionAR.Motor;
 using PrevisionAR.Motor.Haber;
 using PrevisionAR.Web.Planillas;
@@ -7,35 +8,37 @@ using PrevisionAR.Web.ValoresOficiales;
 namespace PrevisionAR.Web.Tests.Detalle;
 
 /// <summary>
-/// Haber reclamado y diferencias (R015 con R007, R012 y R013) con CD-001 (anonimizado) y la tabla del programa. El caso mixto
-/// usa el promedio de autónomos reajustado (ficha R014, criterio 10).
+/// Haber reclamado y diferencias (R015 con R007, R012 y R013) con un caso ficticio que pasa el haber máximo y la tabla del
+/// programa; el caso dorado CD-001 (datos fuera del repositorio) se compara con su informe de referencia. El caso mixto usa
+/// el promedio de autónomos reajustado (ficha R014, criterio 10).
 /// </summary>
 public class DiferenciasDelReajusteTests
 {
     private static readonly PrevisionAR.Motor.ValoresOficiales.TablaDeValoresMensuales Tabla = CargaDeValoresOficiales.DelPrograma().Tabla!;
 
-    /// <summary>Promedio reajustado sin tope del informe "Haber Reajustado" de CD-001.</summary>
-    private const decimal PromedioDelInforme = 3_563_822.15m;
+    // Ficticio: promedio de ANSES 3.500.000, 15 años para la PC y 30 para la PAP (PC 787.500 y PAP 1.575.000), y un
+    // promedio reajustado más alto. Juntas pasan el haber máximo de 01/2026.
+    private const decimal PromedioReajustado = 3_800_000.00m;
 
     private static readonly DetalleDelBeneficio Detalle = new(
-        new DateOnly(2026, 1, 5),
-        HastaJunio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(15, 4) },
-        DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(31, 5) },
-        PromedioDependencia: 3_712_996.77m,
+        new DateOnly(2026, 1, 20),
+        HastaJunio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(15, 0) },
+        DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(30, 0) },
+        PromedioDependencia: 3_500_000.00m,
         PromedioAutonomos: null)
     {
-        PcLiquidada = 835_424.27m,
-        PapLiquidada = 1_726_543.49m,
+        PcLiquidada = 787_500.00m,
+        PapLiquidada = 1_575_000.00m,
     };
 
-    private static HaberAlPagoCalculado Percibido()
+    private static HaberAlPagoCalculado Percibido(decimal pc = 787_500.00m, decimal pap = 1_575_000.00m)
     {
         var (r, error) = HaberAlPago.Calcular(new DatosDelHaberEnEdicion
         {
             PrimerMes = new DateOnly(2026, 1, 1),
             Pbu = 159_788.50m,
-            Pc = 835_424.27m,
-            Pap = 1_726_543.49m,
+            Pc = pc,
+            Pap = pap,
             HaberMinimo = Tabla.Buscar(2026, 1).Valores!.HaberMinimo,
             HaberMaximo = Tabla.Buscar(2026, 1).Valores!.HaberMaximo,
             ZonaAustral = true,
@@ -48,60 +51,92 @@ public class DiferenciasDelReajusteTests
     private static DatosDeLasDiferenciasEnEdicion Elegido(CriterioDelHaberMaximo? criterio, bool? proporcional = true, decimal? obraSocial = 6m) =>
         new() { Criterio = criterio, Proporcional = proporcional, PorcentajeDeObraSocial = obraSocial };
 
-    [Fact]
+    private static DetalleDelBeneficio DetalleCd001(CasoPrivado caso) => new(
+        caso.Fecha("Solicitud"),
+        HastaJunio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(caso.Entero("AniosPcDependencia"), caso.Entero("MesesPcDependencia")) },
+        DesdeJulio1994: TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(caso.Entero("AniosPapDependencia"), caso.Entero("MesesPapDependencia")) },
+        PromedioDependencia: caso.Valor("HaberRelDep"),
+        PromedioAutonomos: null)
+    {
+        PcLiquidada = caso.Valor("PcLiquidada"),
+        PapLiquidada = caso.Valor("PapLiquidada"),
+    };
+
+    [FactConCasoPrivado("cd-001")]
     public void Calcular_Cd001SinElHaberMaximo_PrimerMesComoElInformeDeDiferencias()
     {
-        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var caso = CasosPrivados.Cargar("cd-001");
+
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleCd001(caso),
+            caso.Valor("PromedioReajustadoDelInforme"), Percibido(caso.Valor("PcLiquidada"), caso.Valor("PapLiquidada")), Tabla);
 
         Assert.Null(error);
-        Assert.Equal(801_859.98m, r!.PcReclamada);
-        Assert.Equal(1_657_177.29m, r.PapReclamada);
+        Assert.Equal(caso.Valor("PcReclamada"), r!.PcReclamada);
+        Assert.Equal(caso.Valor("PapReclamada"), r.PapReclamada);
         Assert.Equal(11, r.Diferencias.Meses.Count);
         var enero = r.Diferencias.Meses[0];
-        Assert.Equal(3_290_635.18m, enero.Percibido);
-        Assert.Equal(3_666_356.07m, enero.ReclamadoSinTope);
-        Assert.Equal(26, enero.DiasDelProporcional);
-        Assert.Equal(325_624.77m, enero.DiferenciaAPagar);
-        // El informe da 306.087,30: redondea la PAP y la zona austral en vez de truncar (P-35, caso 13 de R012).
-        Assert.Equal(306_087.29m, enero.Neto);
+        Assert.Equal(caso.Valor("HaberPrimerMes"), enero.Percibido);
+        Assert.Equal(caso.Valor("ReclamadoSinTopeEnero"), enero.ReclamadoSinTope);
+        Assert.Equal(caso.Entero("DiasDelProporcional"), enero.DiasDelProporcional);
+        Assert.Equal(caso.Valor("DiferenciaAPagarEnero"), enero.DiferenciaAPagar);
+        // El informe da un centavo más: redondea la PAP y la zona austral en vez de truncar (P-35, caso 13 de R012).
+        Assert.Equal(caso.Valor("NetoEnero"), enero.Neto);
+        Assert.Null(r.Aviso);
+    }
+
+    [FactConCasoPrivado("cd-001")]
+    public void Calcular_Cd001ConElPromedioDelPrograma_DaLoQueDiceLaGuia()
+    {
+        // Guía de uso, Parte 2, paso 7: promedio reajustado que calcula el programa con la cadena del informe.
+        var caso = CasosPrivados.Cargar("cd-001");
+
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleCd001(caso),
+            caso.Valor("PromedioReajustadoSinTope"), Percibido(caso.Valor("PcLiquidada"), caso.Valor("PapLiquidada")), Tabla);
+
+        Assert.Null(error);
+        var enero = r!.Diferencias.Meses[0];
+        Assert.Equal(caso.Valor("DiferenciaAPagarEneroPrograma"), enero.DiferenciaAPagar);
+        Assert.Equal(caso.Valor("ObraSocialEneroPrograma"), enero.ObraSocial);
+        Assert.Equal(caso.Valor("NetoEneroPrograma"), enero.Neto);
+        Assert.Equal(caso.Fecha("Solicitud"), r.Solicitud);
+    }
+
+    [Fact]
+    public void Calcular_FicticioSinElHaberMaximo_ReclamaMasQueLoPercibido()
+    {
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioReajustado, Percibido(), Tabla);
+
+        Assert.Null(error);
+        Assert.Equal(855_000.00m, r!.PcReclamada);   // 1,5 % × 15 × 3.800.000
+        Assert.Equal(1_710_000.00m, r.PapReclamada); // 1,5 % × 30 × 3.800.000
+        Assert.Equal(11, r.Diferencias.Meses.Count);
+        Assert.Equal(new DateOnly(2026, 1, 20), r.Solicitud);
+        Assert.All(r.Diferencias.Meses, m => Assert.True(m.DiferenciaAPagar > 0m));
         Assert.Null(r.Aviso);
     }
 
     [Fact]
-    public void Calcular_Cd001ConElPromedioDelPrograma_DaLoQueDiceLaGuia()
-    {
-        // Guía de uso, Parte 2, paso 7: promedio reajustado que calcula el programa con la cadena del informe.
-        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, 3_563_822.07m, Percibido(), Tabla);
-
-        Assert.Null(error);
-        var enero = r!.Diferencias.Meses[0];
-        Assert.Equal(325_624.71m, enero.DiferenciaAPagar);
-        Assert.Equal(19_537.48m, enero.ObraSocial);
-        Assert.Equal(306_087.23m, enero.Neto);
-        Assert.Equal(new DateOnly(2026, 1, 5), r.Solicitud);
-    }
-
-    [Fact]
-    public void Calcular_Cd001ConElCriterioDel15_LaQuitaEsMenorYNoHayDiferencias()
+    public void Calcular_ConElCriterioDel15_LaQuitaEsMenorYNoHayDiferencias()
     {
         var (r, error) = DiferenciasDelReajuste.Calcular(
-            Elegido(CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15), Detalle, PromedioDelInforme, Percibido(), Tabla);
+            Elegido(CriterioDelHaberMaximo.AplicarSiLaQuitaNoSupera15), Detalle, PromedioReajustado, Percibido(), Tabla);
 
         Assert.Null(error);
         Assert.All(r!.Diferencias.Meses, m => Assert.True(m.TopeAplicado));
         Assert.Equal(0m, r.Diferencias.Capital);
-        Assert.InRange(r.Diferencias.Meses[0].QuitaDelTope, 10.2m, 10.3m);
+        Assert.InRange(r.Diferencias.Meses[0].QuitaDelTope, 13.7m, 13.8m); // menos del 15 %: el tope se aplica
     }
 
     [Fact]
     public void Calcular_SinProporcionalNiObraSocial_PrimerMesCompleto()
     {
         var (r, _) = DiferenciasDelReajuste.Calcular(
-            Elegido(CriterioDelHaberMaximo.NoAplicar, proporcional: false, obraSocial: null), Detalle, PromedioDelInforme, Percibido(), Tabla);
+            Elegido(CriterioDelHaberMaximo.NoAplicar, proporcional: false, obraSocial: null), Detalle, PromedioReajustado, Percibido(), Tabla);
 
         Assert.Null(r!.Diferencias.Meses[0].DiasDelProporcional);
-        Assert.Equal(375_720.89m, r.Diferencias.Meses[0].Neto);
         Assert.Equal(0m, r.Diferencias.Meses[0].ObraSocial);
+        Assert.Equal(r.Diferencias.Meses[0].DiferenciaAPagar, r.Diferencias.Meses[0].Neto); // sin obra social ni proporcional
+        Assert.True(r.Diferencias.Meses[0].Neto > 0m);
     }
 
     [Fact]
@@ -111,7 +146,7 @@ public class DiferenciasDelReajusteTests
         var tablaCorta = new PrevisionAR.Motor.ValoresOficiales.TablaDeValoresMensuales(
             [.. Enumerable.Range(1, 3).Select(m => Tabla.Buscar(2026, m).Valores!)]);
 
-        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, PromedioDelInforme, percibido, tablaCorta);
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, PromedioReajustado, percibido, tablaCorta);
 
         Assert.Null(error);
         Assert.Equal(3, r!.Diferencias.Meses.Count);
@@ -127,22 +162,22 @@ public class DiferenciasDelReajusteTests
         Assert.StartsWith("Primero calcule el promedio reajustado",
             DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, null, percibido, Tabla).Error, StringComparison.Ordinal);
         Assert.StartsWith("Primero haga el control del detalle",
-            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), null, PromedioDelInforme, percibido, Tabla).Error, StringComparison.Ordinal);
+            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), null, PromedioReajustado, percibido, Tabla).Error, StringComparison.Ordinal);
         Assert.StartsWith("Primero calcule el haber al pago",
-            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, PromedioDelInforme, sinCuadro, Tabla).Error, StringComparison.Ordinal);
+            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, PromedioReajustado, sinCuadro, Tabla).Error, StringComparison.Ordinal);
         Assert.StartsWith("El programa no pudo cargar",
-            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, PromedioDelInforme, percibido, null).Error, StringComparison.Ordinal);
+            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar), Detalle, PromedioReajustado, percibido, null).Error, StringComparison.Ordinal);
         Assert.StartsWith("Elija qué hacer con el haber máximo",
-            DiferenciasDelReajuste.Calcular(Elegido(null), Detalle, PromedioDelInforme, percibido, Tabla).Error, StringComparison.Ordinal);
+            DiferenciasDelReajuste.Calcular(Elegido(null), Detalle, PromedioReajustado, percibido, Tabla).Error, StringComparison.Ordinal);
         Assert.StartsWith("Indique si el primer mes",
-            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar, proporcional: null), Detalle, PromedioDelInforme, percibido, Tabla).Error,
+            DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar, proporcional: null), Detalle, PromedioReajustado, percibido, Tabla).Error,
             StringComparison.Ordinal);
     }
 
     [Fact]
     public void Calcular_ObraSocialFueraDeRango_DevuelveElMensajeDelMotor()
     {
-        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar, obraSocial: 150m), Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.Aplicar, obraSocial: 150m), Detalle, PromedioReajustado, Percibido(), Tabla);
 
         Assert.Null(r);
         Assert.Contains("entre 0 y 100 %", error, StringComparison.Ordinal);
@@ -152,7 +187,7 @@ public class DiferenciasDelReajusteTests
     public void Calcular_SeCambiaLoElegidoDespues_ElResultadoConservaLoCalculado()
     {
         var elegido = Elegido(CriterioDelHaberMaximo.NoAplicar);
-        var (r, _) = DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var (r, _) = DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioReajustado, Percibido(), Tabla);
 
         elegido.Criterio = CriterioDelHaberMaximo.Aplicar;
 
@@ -160,23 +195,23 @@ public class DiferenciasDelReajusteTests
     }
 
     [Fact]
-    public void Calcular_Cd001ConElAguinaldo_DaCeroYElCapitalNoCambia()
+    public void Calcular_ConElAguinaldo_JunioConTopeDaCeroYElCapitalNoCambia()
     {
-        // ADR 0026: en CD-001 junio no tiene diferencia (va con el tope), así que el aguinaldo prendido da 0.
+        // ADR 0026: solicitud del 20/01/2026, así que el aguinaldo de junio es proporcional (161 de 180 días, meses de 30).
+        // Con los criterios precargados junio va con el tope y no tiene diferencia: el aguinaldo da 0.
         var elegido = new DatosDeLasDiferenciasEnEdicion();
         CriteriosPrecargados.CargarDiferencias(elegido, CargaDeTasasDeInteres.DelPrograma());
-        Assert.Null(DiferenciasDelReajuste.Calcular(elegido, Detalle, 3_563_822.07m, Percibido(), Tabla).Item1!.Aguinaldo);
+        Assert.Null(DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioReajustado, Percibido(), Tabla).Item1!.Aguinaldo);
         elegido.CalcularAguinaldo = true;
 
-        var (r, error) = DiferenciasDelReajuste.Calcular(elegido, Detalle, 3_563_822.07m, Percibido(), Tabla);
+        var (r, error) = DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioReajustado, Percibido(), Tabla);
 
         Assert.Null(error);
         var junio = Assert.Single(r!.Aguinaldo!.Semestres);
         Assert.Equal("06/2026", junio.MesYAnio);
-        Assert.Equal("176/180", junio.Fraccion);
+        Assert.Equal("161/180", junio.Fraccion);
         Assert.Equal(0m, junio.Neto);
-        Assert.Equal(306_087.23m, r.Diferencias.Capital);
-        Assert.Equal(306_087.23m, r.Retroactivo.Capital);
+        Assert.Equal(r.Diferencias.Capital, r.Retroactivo.Capital);
         Assert.Null(r.Prescripcion);
         Assert.Null(r.Pagos);
     }
@@ -189,7 +224,7 @@ public class DiferenciasDelReajusteTests
         elegido.FechaDelReclamo = new DateOnly(2028, 3, 15);
         elegido.Pagos = [new PagoEnEdicion { Mes = new DateOnly(2026, 6, 1), Importe = 10_000m, Concepto = "Reajuste administrativo" }, new PagoEnEdicion()];
 
-        var (r, error) = DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var (r, error) = DiferenciasDelReajuste.Calcular(elegido, Detalle, PromedioReajustado, Percibido(), Tabla);
 
         Assert.Null(error);
         Assert.Equal(new DateOnly(2026, 3, 15), r!.Prescripcion!.Limite);
@@ -220,8 +255,8 @@ public class DiferenciasDelReajusteTests
         var pagoIncompleto = Elegido(CriterioDelHaberMaximo.NoAplicar);
         pagoIncompleto.Pagos = [new PagoEnEdicion { Concepto = "Pago" }];
 
-        Assert.Contains("fecha del reclamo", DiferenciasDelReajuste.Calcular(sinFecha, Detalle, PromedioDelInforme, Percibido(), Tabla).Error, StringComparison.Ordinal);
-        Assert.Contains("pago a cuenta", DiferenciasDelReajuste.Calcular(pagoIncompleto, Detalle, PromedioDelInforme, Percibido(), Tabla).Error, StringComparison.Ordinal);
+        Assert.Contains("fecha del reclamo", DiferenciasDelReajuste.Calcular(sinFecha, Detalle, PromedioReajustado, Percibido(), Tabla).Error, StringComparison.Ordinal);
+        Assert.Contains("pago a cuenta", DiferenciasDelReajuste.Calcular(pagoIncompleto, Detalle, PromedioReajustado, Percibido(), Tabla).Error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -313,7 +348,7 @@ public class DiferenciasDelReajusteTests
     [Fact]
     public void Calcular_SoloDependencia_NoAvisaPorAutonomos()
     {
-        var (r, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioDelInforme, Percibido(), Tabla);
+        var (r, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioReajustado, Percibido(), Tabla);
 
         Assert.Null(r!.AvisoDeAutonomos);
     }

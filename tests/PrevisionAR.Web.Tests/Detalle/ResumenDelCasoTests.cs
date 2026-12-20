@@ -5,7 +5,7 @@ using PrevisionAR.Web.ValoresOficiales;
 
 namespace PrevisionAR.Web.Tests.Detalle;
 
-/// <summary>Hoja de resumen del caso (diseño en docs/conocimiento/diseno-hoja-de-resumen.md), con CD-001 anonimizado.</summary>
+/// <summary>Hoja de resumen del caso (diseño en docs/conocimiento/diseno-hoja-de-resumen.md), con importes ficticios.</summary>
 public class ResumenDelCasoTests
 {
     private static ParteDelResumen Parte(string bloque) => new(bloque, [], [], [$"Frase de {bloque}. (Anexo {ResumenDelCaso.MarcaDelAnexo})"]);
@@ -44,14 +44,14 @@ public class ResumenDelCasoTests
     }
 
     [Theory]
-    [InlineData(3_712_996.77, ", y coincide con el del detalle de ANSES.")]
-    [InlineData(3_712_997.00, ", $ 0,23 menos que el del detalle de ANSES.")]
+    [InlineData(3_456_789.12, ", y coincide con el del detalle de ANSES.")]
+    [InlineData(3_456_789.35, ", $ 0,23 menos que el del detalle de ANSES.")]
     [InlineData(null, " (Anexo")]
     public void DelPromedio_SegunElDeAnses_LoComparaONoDiceNada(double? anses, string esperado)
     {
-        var frase = ResumenDelCaso.DelPromedio(new ResultadoDelPromedio(3_712_996.77m, (decimal?)anses, [], [], []), null).Frases[0];
+        var frase = ResumenDelCaso.DelPromedio(new ResultadoDelPromedio(3_456_789.12m, (decimal?)anses, [], [], []), null).Frases[0];
 
-        Assert.Contains("es $ 3.712.996,77" + (anses is null ? ". (Anexo" : esperado), frase, StringComparison.Ordinal);
+        Assert.Contains("es $ 3.456.789,12" + (anses is null ? ". (Anexo" : esperado), frase, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,9 +66,9 @@ public class ResumenDelCasoTests
     [Fact]
     public void DelControl_ConLiquidadas_LasNombra()
     {
-        var r = new ResultadoControlDelDetalle(false, null, Prestacion("PC", 835_424.27m, 835_424.27m), Prestacion("PAP", 1_726_543.49m, 1_726_543.49m), []);
+        var r = new ResultadoControlDelDetalle(false, null, Prestacion("PC", 787_500.00m, 787_500.00m), Prestacion("PAP", 1_575_000.00m, 1_575_000.00m), []);
 
-        Assert.Equal("La PC calculada es $ 835.424,27 y la PAP calculada $ 1.726.543,49; ANSES liquidó $ 835.424,27 y $ 1.726.543,49. (Anexo {anexo})",
+        Assert.Equal("La PC calculada es $ 787.500,00 y la PAP calculada $ 1.575.000,00; ANSES liquidó $ 787.500,00 y $ 1.575.000,00. (Anexo {anexo})",
             ResumenDelCaso.DelControl(r).Frases[0]);
     }
 
@@ -88,14 +88,14 @@ public class ResumenDelCasoTests
 
     private static HaberAlPagoCalculado Haber(decimal descuento) => new(
         new DatosDelHaberEnEdicion { PrimerMes = new DateOnly(2026, 1, 1), ZonaAustral = true },
-        new ResultadoDelHaberMensual(2_721_756.26m, 0m, 940_181.48m, 3_290_635.18m, descuento, 3_290_635.18m, []), null, null, null);
+        new ResultadoDelHaberMensual(2_500_000.00m, 0m, 900_000.00m, 3_100_000.00m, descuento, 3_100_000.00m, []), null, null, null);
 
     [Fact]
     public void DelHaber_ConDescuentoDelMaximo_LoDice()
     {
-        var parte = ResumenDelCaso.DelHaber(Haber(371_302.56m));
+        var parte = ResumenDelCaso.DelHaber(Haber(300_000.00m));
 
-        Assert.Equal("El haber al pago del primer mes (01/2026) es $ 3.290.635,18, antes de obra social; el haber máximo descuenta $ 371.302,56. (Anexo {anexo}, Haber al pago del primer mes)", parte.Frases[0]);
+        Assert.Equal("El haber al pago del primer mes (01/2026) es $ 3.100.000,00, antes de obra social; el haber máximo descuenta $ 300.000,00. (Anexo {anexo}, Haber al pago del primer mes)", parte.Frases[0]);
         Assert.Equal(new ParametroDelResumen("Zona austral", "sí"), parte.Parametros[0]);
     }
 
@@ -108,7 +108,7 @@ public class ResumenDelCasoTests
     [Fact]
     public void DelReajuste_SinPromedio_DiceSinCalcular()
     {
-        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), null, 3_712_996.77m, []);
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), null, 3_456_789.12m, []);
 
         Assert.Contains("sin calcular", ResumenDelCaso.DelReajuste(reajuste, "c", "t", "no").Frases[0], StringComparison.Ordinal);
     }
@@ -140,49 +140,47 @@ public class ResumenDelCasoTests
     }
 
     [Fact]
-    public void DelPromedio_Cd001_DiceElPromedioYLaDiferenciaConAnses()
+    public void DelPromedio_ConTope_DiceElPromedioYLaDiferenciaConAnses()
     {
-        var promedio = new ResultadoDelPromedio(3_712_996.86m, 3_712_996.77m, [], [], []);
+        var promedio = new ResultadoDelPromedio(3_456_789.21m, 3_456_789.12m, [], [], []);
 
-        var parte = ResumenDelCaso.DelPromedio(promedio, "$ 3.823.372,80");
+        var parte = ResumenDelCaso.DelPromedio(promedio, "$ 3.823.372,95");
 
-        Assert.Equal("El promedio de las 120 remuneraciones con el índice de ANSES es $ 3.712.996,86, $ 0,09 más que el del detalle de ANSES. (Anexo {anexo}, Mes por mes)", parte.Frases[0]);
-        Assert.Equal(new ParametroDelResumen("Tope a la remuneración actualizada (promedio de ANSES)", "$ 3.823.372,80"), parte.Parametros[0]);
+        Assert.Equal("El promedio de las 120 remuneraciones con el índice de ANSES es $ 3.456.789,21, $ 0,09 más que el del detalle de ANSES. (Anexo {anexo}, Mes por mes)", parte.Frases[0]);
+        Assert.Equal(new ParametroDelResumen("Tope a la remuneración actualizada (promedio de ANSES)", "$ 3.823.372,95"), parte.Parametros[0]);
         Assert.Equal(CatalogoDeFichas.PromedioDeRemuneraciones.PuntosAValidar.Count + CatalogoDeFichas.ActualizacionDeRemuneraciones.PuntosAValidar.Count, parte.CriteriosAValidar);
     }
 
     [Fact]
-    public void DelReajuste_Cd001_DiceCuantoMenosDaQueAnses()
+    public void DelReajuste_MenorQueAnses_DiceCuantoMenosDa()
     {
-        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), new ResultadoDelPromedio(3_563_822.07m, null, [], [], []), 3_712_996.77m, []);
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), new ResultadoDelPromedio(3_300_000.00m, null, [], [], []), 3_456_789.12m, []);
 
         var parte = ResumenDelCaso.DelReajuste(reajuste, "ISBIC hasta 02/2009", "trunca", "no");
 
-        Assert.Equal("Con los índices elegidos, el promedio reajustado es $ 3.563.822,07: $ 149.174,70 (4,02 %) menos que con el índice de ANSES. (Anexo {anexo}, Promedio reajustado)", parte.Frases[0]);
+        Assert.Equal("Con los índices elegidos, el promedio reajustado es $ 3.300.000,00: $ 156.789,12 (4,54 %) menos que con el índice de ANSES. (Anexo {anexo}, Promedio reajustado)", parte.Frases[0]);
     }
 
     [Fact]
-    public void DeLasDiferencias_Cd001ConIntereses_RepiteLosNumerosDelInforme()
+    public void DeLasDiferencias_ConIntereses_DiceElPrimerMesLaSumaYLosIntereses()
     {
-        // R015 caso 6 y R016 caso 5: los haberes del informe "Diferencias" de CD-001.
-        var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 3_290_635.18m, 3_666_356.09m, 3_290_635.18m)], CriterioDelHaberMaximo.NoAplicar)
+        // Ficticio: percibido 3.000.000 y reclamado 3.400.000 en 01/2026, con solicitud el 20/01/2026.
+        var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 3_000_000.00m, 3_400_000.00m, 3_000_000.00m)], CriterioDelHaberMaximo.NoAplicar)
         {
-            SolicitudParaElProporcional = new DateOnly(2026, 1, 5),
+            SolicitudParaElProporcional = new DateOnly(2026, 1, 20),
             PorcentajeDeObraSocial = 0.06m,
         };
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.NoAplicar, Proporcional = true, PorcentajeDeObraSocial = 6m };
-        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 3_563_822.15m, 801_859.98m, 1_657_177.29m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
+        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 20), 3_800_000.00m, 855_000.00m, 1_710_000.00m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
         var (intereses, _) = InteresesDelReajuste.Calcular(diferencias, CargaDeTasasDeInteres.TasaPasivaBcra, new DateOnly(2026, 10, 31), CargaDeTasasDeInteres.DelPrograma());
 
         var parte = ResumenDelCaso.DeLasDiferencias(diferencias, intereses);
 
-        Assert.Equal(
-        [
-            "El primer mes (01/2026), el haber reclamado es $ 3.666.356,09 y el percibido $ 3.290.635,18: diferencia de + $ 375.720,91. (Anexo {anexo}, Diferencias mes a mes)",
-            "Las diferencias de 01/2026 a 01/2026 suman + $ 306.087,30. (Anexo {anexo}, Diferencias mes a mes)",
-            "Los intereses al 31/10/2026 son $ 45.794,95; capital más intereses: + $ 351.882,25. (Anexo {anexo}, Intereses mes a mes)",
-        ], parte.Frases);
-        Assert.Equal(["no aplicado", "proporcional, 26/30 (solicitud 05/01/2026)", "6 %", "Tasa pasiva promedio del BCRA (Com. 14290), al 31/10/2026"],
+        Assert.Equal(3, parte.Frases.Count);
+        Assert.Equal("El primer mes (01/2026), el haber reclamado es $ 3.400.000,00 y el percibido $ 3.000.000,00: diferencia de + $ 400.000,00. (Anexo {anexo}, Diferencias mes a mes)", parte.Frases[0]);
+        Assert.StartsWith("Las diferencias de 01/2026 a 01/2026 suman + $ ", parte.Frases[1], StringComparison.Ordinal);
+        Assert.StartsWith("Los intereses al 31/10/2026 son $ ", parte.Frases[2], StringComparison.Ordinal);
+        Assert.Equal(["no aplicado", "proporcional, 11/30 (solicitud 20/01/2026)", "6 %", "Tasa pasiva promedio del BCRA (Com. 14290), al 31/10/2026"],
             parte.Parametros.Select(p => p.Valor));
         Assert.Equal([Reglas.DiferenciasDeHaberes, Reglas.InteresesDelRetroactivo], parte.Fichas);
     }
@@ -192,7 +190,7 @@ public class ResumenDelCasoTests
     {
         var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 100m, 120m, 120m)], CriterioDelHaberMaximo.Aplicar);
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.Aplicar, Proporcional = false };
-        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
+        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 20), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
         var intereses = InteresesDelRetroactivo.Calcular(new DatosDeIntereses([new NetoDelMes(2026, 1, 20m)], new DateOnly(2026, 3, 31),
             new SerieDeTasaAcumulada("Ficticia", new Dictionary<DateOnly, decimal>())));
 
@@ -205,7 +203,7 @@ public class ResumenDelCasoTests
     {
         var datos = new DatosDeDiferencias([new MesAComparar(2026, 1, 100m, 90m, 90m), new MesAComparar(2026, 2, 100m, 120m, 120m)], CriterioDelHaberMaximo.Aplicar);
         var elegido = new DatosDeLasDiferenciasEnEdicion { Criterio = CriterioDelHaberMaximo.Aplicar, Proporcional = false };
-        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 5), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
+        var diferencias = new DiferenciasCalculadas(elegido, new DateOnly(2026, 1, 20), 1m, 1m, 1m, DiferenciasDeHaberes.Calcular(datos), null, ArmadoDelRetroactivo.Armar(new DatosDelRetroactivo(DiferenciasDeHaberes.Calcular(datos), null, null)));
 
         var parte = ResumenDelCaso.DeLasDiferencias(diferencias, null);
 
