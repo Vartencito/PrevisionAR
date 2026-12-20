@@ -144,6 +144,22 @@
             </p>
         </fieldset>
 
+        @if (PromedioConIndicesDeAnses?.Autonomos is not null)
+        {
+            <fieldset aria-describedby="nota-recorte">
+                <legend>Meses con dependencia y autónomo a la vez</legend>
+                <label>
+                    <input type="checkbox" checked="@_datos.RehacerElRecorteDeAutonomos" @onchange="CambiarElRecorte" />
+                    Rehacer el recorte proporcional con la remuneración reajustada (Decreto 679/95, art. 24, ap. 5 c)
+                </label>
+                <p class="nota" id="nota-recorte">
+                    Viene marcado porque es lo que dice la norma. Con tope, la remuneración reajustada más la renta pasa más veces el tope, así que
+                    el recorte crece y el promedio de autónomos puede bajar. Desmarcado, cada mes solo lleva el tope y se usa el promedio de
+                    autónomos de la sección del promedio. Sin tope no cambia nada. Criterio a validar con el previsionalista (pregunta REA-59).
+                </p>
+            </fieldset>
+        }
+
         <p><button type="button" class="principal" @onclick="Calcular">Calcular el reajuste</button></p>
         @foreach (var error in _resultado?.Errores ?? [])
         {
@@ -157,6 +173,7 @@
     var sinCoeficiente = r.SinCoeficiente;
     var detalleAjustado = r.Promedio?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
     var detalleAnses = PromedioConIndicesDeAnses?.Detalle.ToDictionary(d => (d.Mes.Anio, d.Mes.Mes)) ?? [];
+    var hayRentas = r.Promedio?.Autonomos is not null;
     <article class="informe" aria-labelledby="titulo-informe-reajuste">
         <header>
             <h2 id="titulo-informe-reajuste" tabindex="-1" @ref="_tituloDelInforme">@BloqueDelResumen.TituloConAnexo(BloqueDelResumen.Reajuste, Anexo)</h2>
@@ -209,6 +226,35 @@
                     <tr class="total"><th scope="row">Diferencia</th><td class="numero">@Diferencia(r)</td></tr>
                 </tbody>
             </table>
+            @if (r.RecorteNoRehecho)
+            {
+                <p class="nota">Eligió no rehacer el recorte de los meses con dependencia y autónomo a la vez: cada mes solo lleva el tope, y la PC y la PAP reclamadas usan el promedio de autónomos de la sección del promedio (@(r.PromedioDeAutonomosAnses is { } pa ? FormatoDeTexto.Pesos(pa) : "sin calcular")).</p>
+            }
+            @if (r.Promedio?.Autonomos is { } autonomos)
+            {
+                <table class="tabla cuadro-del-mes">
+                    <caption>Promedio de autónomos (ficha R022): la renta del PRPA no se reajusta</caption>
+                    <tbody>
+                        <tr><th scope="row">Con la cadena elegida</th><td class="numero">@FormatoDeTexto.Pesos(autonomos.Promedio)</td></tr>
+                        <tr><th scope="row">En la sección del promedio (R009)</th><td class="numero">@(r.PromedioDeAutonomosAnses is { } ra ? FormatoDeTexto.Pesos(ra) : "Todavía no calculado")</td></tr>
+                        <tr class="total"><th scope="row">Diferencia</th><td class="numero">@(r.DiferenciaDeAutonomos is { } da ? ConSigno(da) : "No se calcula")</td></tr>
+                    </tbody>
+                </table>
+                <p class="nota">
+                    @(autonomos.MesesSimultaneos == 1 ? "1 mes de autónomo cae" : $"{autonomos.MesesSimultaneos} meses de autónomo caen") en meses de dependencia.
+                    @if (_calculado.AplicarTope == true)
+                    {
+                        @(autonomos.MesesConRecorte == 0
+                            ? " En ninguno la reajustada más la renta pasa el tope: no hay recorte."
+                            : $" En {(autonomos.MesesConRecorte == 1 ? "uno" : $"{autonomos.MesesConRecorte.ToString(Argentino)} de ellos")} la reajustada más la renta pasa el tope y las dos se recortan en proporción (Decreto 679/95, art. 24, ap. 5 c): con una reajustada más alta el recorte crece y el promedio de autónomos puede bajar.")
+                    }
+                    else
+                    {
+                        @(" Sin tope no se recorta: la renta entra entera.")
+                    }
+                    Criterio a validar con el previsionalista (pregunta REA-59). El promedio de autónomos de esta tabla es el que usan la PC y la PAP reclamadas.
+                </p>
+            }
         </section>
 
         <section>
@@ -229,6 +275,10 @@
                         <th scope="col">Coeficiente reajustado</th>
                         <th scope="col">Actualizada reajustada</th>
                         <th scope="col">Actualizada de ANSES</th>
+                        @if (hayRentas)
+                        {
+                            <th scope="col">Renta de autónomo computada</th>
+                        }
                         <th scope="col" class="@tramosSoloEnPantalla">Tramos usados</th>
                     </tr>
                 </thead>
@@ -243,6 +293,10 @@
                             <td class="numero">@(mes.Coeficiente is { } k ? k.ToString("#,0.000000", Argentino) : "—")</td>
                             <td class="numero">@(ajustado is not null ? Computada(ajustado) : mes.Actualizada is { } act ? act.ToString("#,0.0000", Argentino) : "—")</td>
                             <td class="numero">@(anses is not null ? Computada(anses) : "—")</td>
+                            @if (hayRentas)
+                            {
+                                <td class="numero">@(ajustado?.RentaComputada is { } renta ? renta.ToString("#,0.0000", Argentino) : "—")</td>
+                            }
                             <td class="tramos-usados @tramosSoloEnPantalla">
                                 @if (mes.Motivo is { } motivo)
                                 {
@@ -258,6 +312,10 @@
                 </tbody>
             </table>
             <p class="nota">El coeficiente se muestra con 6 decimales, pero el cálculo usa todos.</p>
+            @if (hayRentas)
+            {
+                <p class="nota">"(recorte)": mes con dependencia y autónomo a la vez en que las dos juntas pasan el tope; el excedente se descuenta de las dos en proporción (Decreto 679/95, art. 24, ap. 5 c).</p>
+            }
         </section>
 
         <section class="a-validar">
@@ -276,7 +334,7 @@
         </footer>
     </article>
 
-    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" VersionDelReajuste="_versionDelReajuste"
+    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" AutonomosReajustados="r.Promedio?.Autonomos" RecorteNoRehecho="r.RecorteNoRehecho" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" VersionDelReajuste="_versionDelReajuste"
                     CalcularConLaLectura="_lecturaParaLasDiferencias"
                     Anexo="@AnexoDeLasDiferencias" AlCambiarLaParte="AlCambiarLasDiferencias" />
 }
@@ -433,9 +491,16 @@
         return Olvidar();
     }
 
+    private Task CambiarElRecorte(ChangeEventArgs e)
+    {
+        _datos.RehacerElRecorteDeAutonomos = e.Value is true;
+        return Olvidar();
+    }
+
     private async Task Calcular()
     {
-        _resultado = ReajusteDelPromedio.Calcular(_datos, Meses, Tope, PromedioConIndicesDeAnses?.Promedio, Series);
+        var autonomos = PromedioConIndicesDeAnses?.Autonomos;
+        _resultado = ReajusteDelPromedio.Calcular(_datos, Meses, Tope, PromedioConIndicesDeAnses?.Promedio, Series, autonomos?.Periodos, autonomos?.Promedio);
         _avisos = ReajusteDelPromedio.Avisos(_datos, Meses);
         _calculado = new CopiaDeLosDatos(_datos.MesDeAdquisicion, _datos.Corte, _datos.AplicarTope,
             _datos.Tramos.Select(t => new TramoDeLaCadenaEnEdicion { Serie = t.Serie, UltimoMes = t.UltimoMes }).ToList());
@@ -499,7 +564,9 @@
         c.AplicarTope == true ? $"sí ({FormatoDeTexto.Pesos(Tope!.Value)}{(CitaDelTope is { } cita ? " — " + cita : "")})" : "no (tope liberado)";
 
     private static string Computada(MesActualizado mes) =>
-        mes.Computada.ToString("#,0.0000", Argentino) + (mes.TopeAplicado ? " (tope)" : "");
+        mes.Computada.ToString("#,0.0000", Argentino) + (mes.TopeAplicado ? " (tope)" : mes.RecorteSimultaneo ? " (recorte)" : "");
+
+    private static string ConSigno(decimal d) => $"{(d > 0m ? "+ " : d < 0m ? "− " : "")}{FormatoDeTexto.Pesos(Math.Abs(d))}";
 
     private static string Diferencia(ReajusteCalculado r)
     {

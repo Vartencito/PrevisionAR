@@ -93,6 +93,12 @@ public sealed record DiferenciasCalculadas(
     DatosDeLasDiferenciasEnEdicion Datos, DateOnly Solicitud, decimal PromedioReclamado, decimal PcReclamada, decimal PapReclamada,
     ResultadoDeDiferencias Diferencias, string? Aviso, ResultadoDelRetroactivo Retroactivo)
 {
+    /// <summary>Promedio de autónomos reajustado con el que se calcularon la PC y la PAP (R014, enunciado 9), o null.</summary>
+    public decimal? PromedioDeAutonomosReclamado { get; init; }
+
+    /// <summary>Aviso si el caso es mixto pero no se rehízo el recorte de los meses simultáneos (R014, criterio 10), o null.</summary>
+    public string? AvisoDeAutonomos { get; init; }
+
     /// <summary>Prescripción aplicada (R018), o null.</summary>
     public ResultadoDePrescripcion? Prescripcion { get; init; }
 
@@ -109,9 +115,23 @@ public sealed record DiferenciasCalculadas(
 /// </summary>
 public static class DiferenciasDelReajuste
 {
+    public const string AvisoSinPeriodosDeAutonomo =
+        "El detalle tiene meses de autónomo, pero en la sección del promedio no se cargaron los aportes autónomos del PRPA: la PC y la PAP " +
+        "reclamadas usan el promedio de autónomos de ANSES, sin rehacer el recorte de los meses simultáneos con la remuneración reajustada (ficha R014). " +
+        "Para rehacerlo, cárguelos y vuelva a calcular el promedio y el reajuste.";
+
+    public const string AvisoRecorteNoRehecho =
+        "Eligió no rehacer el recorte de los meses simultáneos con autónomo: la PC y la PAP reclamadas usan el promedio de autónomos " +
+        "de la sección del promedio, y las remuneraciones reajustadas solo llevan el tope (ficha R014, criterio 11).";
+
+    /// <param name="autonomosReajustados">
+    /// Lado de autónomos del promedio reajustado (R014, enunciado 9), o null si no se cargaron períodos de autónomo: entonces
+    /// la PC y la PAP usan el promedio de autónomos del detalle.
+    /// </param>
+    /// <param name="recorteNoRehecho">Si el abogado eligió no rehacer el recorte en el reajuste (R014, criterio 11).</param>
     public static (DiferenciasCalculadas? Resultado, string? Error) Calcular(
         DatosDeLasDiferenciasEnEdicion d, DetalleDelBeneficio? detalle, decimal? promedioReajustado, HaberAlPagoCalculado? percibido,
-        TablaDeValoresMensuales? tabla)
+        TablaDeValoresMensuales? tabla, ResultadoDeAutonomos? autonomosReajustados = null, bool recorteNoRehecho = false)
     {
         ArgumentNullException.ThrowIfNull(d);
         if ((FaltaDeArriba(detalle, promedioReajustado, percibido, tabla) ?? FaltaElegir(d)) is { } falta)
@@ -119,12 +139,19 @@ public static class DiferenciasDelReajuste
             return (null, falta);
         }
 
-        var control = ControlDelDetalle.Controlar(detalle! with
+        var reclamado = detalle! with
         {
             PromedioDependencia = promedioReajustado,
             PcLiquidada = null,
             PapLiquidada = null,
-        });
+        };
+        if (autonomosReajustados is { } a)
+        {
+            // Como los imprime el PRPA: la sumatoria truncada a centavos y el promedio truncado (R007, criterio 13).
+            reclamado = reclamado with { PromedioAutonomos = a.Promedio, SumatoriaAutonomos = Math.Round(a.Suma, 2, MidpointRounding.ToZero) };
+        }
+
+        var control = ControlDelDetalle.Controlar(reclamado);
         if (control.FueraDeAlcance || control.Pc is null || control.Pap is null)
         {
             return (null, control.MotivoFueraDeAlcance ?? "No se pudo recalcular la PC y la PAP con el promedio reajustado.");
@@ -187,6 +214,11 @@ public static class DiferenciasDelReajuste
             return (new DiferenciasCalculadas(d.Copia(), detalle.FechaDeSolicitud, promedioReajustado!.Value, control.Pc.Calculada, control.Pap.Calculada,
                 diferencias, aviso, retroactivo)
             {
+                PromedioDeAutonomosReclamado = autonomosReajustados?.Promedio,
+                AvisoDeAutonomos = autonomosReajustados is not null ? null
+                    : recorteNoRehecho ? AvisoRecorteNoRehecho
+                    : TieneAutonomos(detalle) ? AvisoSinPeriodosDeAutonomo
+                    : null,
                 Prescripcion = prescripcion,
                 Aguinaldo = aguinaldo,
                 Pagos = pagos,
@@ -219,6 +251,10 @@ public static class DiferenciasDelReajuste
     }
 
     /// <summary>Lo que falta calcular en las secciones de arriba, o null. La pantalla lo muestra antes de que se pida el cálculo.</summary>
+    private static bool TieneAutonomos(DetalleDelBeneficio d) =>
+        d.HastaJunio1994.Autonomos.TotalMeses + d.HastaJunio1994.Simultaneos.TotalMeses
+        + d.DesdeJulio1994.Autonomos.TotalMeses + d.DesdeJulio1994.Simultaneos.TotalMeses > 0;
+
     public static string? FaltaDeArriba(DetalleDelBeneficio? detalle, decimal? promedio, HaberAlPagoCalculado? percibido, TablaDeValoresMensuales? tabla) =>
         promedio is null ? "Primero calcule el promedio reajustado (arriba, en esta misma sección)."
         : detalle is null ? "Primero haga el control del detalle del beneficio (botón \"Controlar\" de arriba): de ahí salen los años de servicio."

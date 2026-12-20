@@ -37,6 +37,9 @@ public sealed record ResultadoDeAutonomos(decimal Suma, int Meses, decimal Prome
 {
     public string Regla { get; init; } = Reglas.MesesSimultaneos;
 
+    /// <summary>Los períodos con que se calculó: el reajuste (R014) rehace el recorte con ellos.</summary>
+    public IReadOnlyList<PeriodoDeAportesAutonomos> Periodos { get; init; } = [];
+
     /// <summary>Sumatoria de autónomos del PRPA, si se informó.</summary>
     public decimal? SumatoriaAnses { get; init; }
 

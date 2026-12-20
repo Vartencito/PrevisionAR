@@ -156,6 +156,10 @@
             {
                 <p>En @(negativos == 1 ? "1 mes" : $"{negativos} meses") el haber reclamado es menor que el percibido (diferencia negativa, con signo −). Se restan del capital. Si se restan o se dejan en cero está consultado con el previsionalista (pregunta REA-18).</p>
             }
+            @if (r.AvisoDeAutonomos is { } avisoDeAutonomos)
+            {
+                <p>@avisoDeAutonomos</p>
+            }
             @if (r.Aviso is { } aviso)
             {
                 <p>El cuadro de diferencias llega hasta @meses[^1].MesYAnio, más corto que el del haber percibido: @aviso</p>
@@ -165,7 +169,7 @@
         <section>
             <h3>Haber reclamado: primer mes</h3>
             <table class="tabla cuadro-del-mes">
-                <caption>Con el promedio reajustado (@FormatoDeTexto.Pesos(r.PromedioReclamado), ficha R014)</caption>
+                <caption>Con el promedio reajustado (@FormatoDeTexto.Pesos(r.PromedioReclamado)@(r.PromedioDeAutonomosReclamado is { } ra ? $" y el de autónomos reajustado, {FormatoDeTexto.Pesos(ra)}" : ""), ficha R014)</caption>
                 <tbody>
                     <tr><th scope="row">Prestación compensatoria (PC) reclamada</th><td class="numero">@FormatoDeTexto.Pesos(r.PcReclamada)</td></tr>
                     <tr><th scope="row">Prestación adicional por permanencia (PAP) reclamada</th><td class="numero">@FormatoDeTexto.Pesos(r.PapReclamada)</td></tr>
@@ -512,6 +516,12 @@
     /// <summary>Promedio reajustado de la sección de arriba (R014), o null si todavía no se calculó.</summary>
     [Parameter] public decimal? PromedioReajustado { get; set; }
 
+    /// <summary>Lado de autónomos del promedio reajustado (R014, enunciado 9), o null si no hay períodos de autónomo.</summary>
+    [Parameter] public ResultadoDeAutonomos? AutonomosReajustados { get; set; }
+
+    /// <summary>Si el abogado eligió no rehacer el recorte de los meses simultáneos (R014, criterio 11).</summary>
+    [Parameter] public bool RecorteNoRehecho { get; set; }
+
     /// <summary>Detalle controlado (R007): años de servicio y fecha de solicitud.</summary>
     [Parameter] public DetalleDelBeneficio? Detalle { get; set; }
 
@@ -540,7 +550,7 @@
     private string? _error;
     private ElementReference _tituloDelInforme;
     private bool _enfocarInforme;
-    private (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?, int) _deArriba;
+    private (decimal?, decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?, int) _deArriba;
 
     private ResultadoDeIntereses? _intereses;
     private string? _errorDeIntereses;
@@ -552,7 +562,7 @@
     // Estado del bloque para volver de otra pestaña sin perderlo (MemoriaDeLaPantalla). Este bloque también se rearma
     // con cada reajuste: lo que recupera se borra solo si lo de arriba cambió (_deArriba), como siempre.
     private sealed record EstadoDeLasDiferencias(DiferenciasCalculadas? Resultado, string? Error, ResultadoDeIntereses? Intereses,
-        string? ErrorDeIntereses, (decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?, int) DeArriba,
+        string? ErrorDeIntereses, (decimal?, decimal?, DetalleDelBeneficio?, HaberAlPagoCalculado?, int) DeArriba,
         (DiferenciasCalculadas?, ResultadoDeIntereses?) ParteAvisada);
 
     protected override void OnInitialized()
@@ -570,7 +580,7 @@
     // Un nuevo cálculo arriba cambia el reclamado o el percibido: el resultado anterior ya no corresponde.
     protected override void OnParametersSet()
     {
-        var deArriba = (PromedioReajustado, Detalle, Percibido, VersionDelReajuste);
+        var deArriba = (PromedioReajustado, AutonomosReajustados?.Promedio, Detalle, Percibido, VersionDelReajuste);
         if (deArriba != _deArriba)
         {
             _deArriba = deArriba;
@@ -642,7 +652,7 @@
 
     private void Calcular()
     {
-        (_resultado, _error) = DiferenciasDelReajuste.Calcular(_datos, Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla);
+        (_resultado, _error) = DiferenciasDelReajuste.Calcular(_datos, Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla, AutonomosReajustados, RecorteNoRehecho);
         OlvidarIntereses();
         _enfocarInforme = _resultado is not null;
     }

@@ -23,6 +23,13 @@ public sealed class DatosDelReajusteEnEdicion
 
     /// <summary>Null hasta que el abogado lo decida: no hay valor por defecto.</summary>
     public bool? AplicarTope { get; set; }
+
+    /// <summary>
+    /// Si en los meses simultáneos con autónomo se rehace el recorte de R022 con la reajustada (ficha R014, enunciado 8).
+    /// Viene marcado: lo decidió el responsable el 20/12/2026, porque es lo que dice la norma, aunque puede bajar el
+    /// promedio de autónomos del cliente. Solo importa con tope y con períodos de autónomo cargados.
+    /// </summary>
+    public bool RehacerElRecorteDeAutonomos { get; set; } = true;
 }
 
 /// <summary>
@@ -37,6 +44,18 @@ public sealed record ReajusteCalculado(
 
     /// <summary>Diferencia sobre el promedio de ANSES, en por ciento, con dos decimales.</summary>
     public decimal? DiferenciaPorcentual => Diferencia is { } d && PromedioAnses is { } a && a != 0m ? Math.Round(d / a * 100m, 2, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary>Promedio de autónomos de la sección del promedio (R022), para comparar con el reajustado; null si no hay.</summary>
+    public decimal? PromedioDeAutonomosAnses { get; init; }
+
+    /// <summary>
+    /// Promedio de autónomos reajustado menos el de la sección del promedio. Con tope, el recorte de los meses simultáneos
+    /// usa la reajustada y R puede bajar (ficha R014, enunciado 8).
+    /// </summary>
+    public decimal? DiferenciaDeAutonomos => Promedio?.Autonomos?.Promedio is { } r && PromedioDeAutonomosAnses is { } a ? r - a : null;
+
+    /// <summary>Si había períodos de autónomo y el abogado eligió no rehacer el recorte (ficha R014, criterio 11).</summary>
+    public bool RecorteNoRehecho { get; init; }
 
     public IReadOnlyList<RemuneracionReajustada> SinCoeficiente => Reajuste?.Meses.Where(m => m.Motivo is not null).ToList() ?? [];
 
@@ -60,9 +79,11 @@ public static class ReajusteDelPromedio
     public const string AvisoEmpalme =
         "Cómo se empalman los tramos (el siguiente arranca en el último mes del anterior) está por confirmar con el previsionalista (pregunta REA-13).";
 
+    /// <param name="autonomos">Períodos de autónomo del PRPA usados en la sección del promedio (R022); vacío si no hay.</param>
+    /// <param name="promedioDeAutonomosAnses">Promedio de autónomos de esa sección, para comparar.</param>
     public static ReajusteCalculado Calcular(
         DatosDelReajusteEnEdicion datos, IReadOnlyList<RemuneracionMensual> meses, decimal? tope, decimal? promedioAnses,
-        SeriesParaReajusteCargadas series)
+        SeriesParaReajusteCargadas series, IReadOnlyList<PeriodoDeAportesAutonomos>? autonomos = null, decimal? promedioDeAutonomosAnses = null)
     {
         ArgumentNullException.ThrowIfNull(datos);
         ArgumentNullException.ThrowIfNull(meses);
@@ -109,14 +130,16 @@ public static class ReajusteDelPromedio
             return ReajusteCalculado.ConErrores(Mensaje(error));
         }
 
-        if (reajuste.Meses.Any(m => m.Actualizada is null))
-            return new ReajusteCalculado(reajuste, null, promedioAnses, []);
-
-        var reajustadas = reajuste.Meses
-            .Select(m => new RemuneracionMensual(m.Anio, m.Mes, m.Remuneracion, m.Coeficiente!.Value) { ActualizadaInformada = m.Actualizada })
-            .ToList();
-        var promedio = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(reajustadas) { Tope = datos.AplicarTope == true ? tope : null });
-        return new ReajusteCalculado(reajuste, promedio, promedioAnses, promedio.Problemas);
+        // El motor rehace el recorte de los meses simultáneos con la reajustada y el tope elegido (R014, enunciado 8), salvo
+        // que el abogado lo haya desmarcado: entonces no recibe los períodos y cada mes solo lleva el tope.
+        var hayAutonomos = autonomos is { Count: > 0 };
+        var rehacer = hayAutonomos && datos.RehacerElRecorteDeAutonomos;
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, datos.AplicarTope == true ? tope : null, rehacer ? autonomos! : []);
+        return new ReajusteCalculado(reajuste, promedio, promedioAnses, promedio?.Problemas ?? [])
+        {
+            PromedioDeAutonomosAnses = promedioDeAutonomosAnses,
+            RecorteNoRehecho = hayAutonomos && !rehacer,
+        };
     }
 
     /// <summary>
