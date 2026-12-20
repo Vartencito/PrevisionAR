@@ -1,11 +1,27 @@
 namespace PrevisionAR.Motor.Haber;
 
-/// <summary>Un mes ya actualizado.</summary>
-/// <param name="Mes">El mes tal como se cargó.</param>
-/// <param name="Actualizada">El importe actualizado del PRPA, o remuneración × coeficiente, sin redondear.</param>
-/// <param name="Computada">Lo que entra en el promedio: la actualizada, o el tope si la supera.</param>
+/// <summary>Un mes ya actualizado. Con pluriempleo, el mes junta todas sus remuneraciones (Decreto 679/95, art. 24, ap. 3).</summary>
+/// <param name="Mes">El mes tal como se cargó; con más de una remuneración, la suma de las originales y de las actualizadas.</param>
+/// <param name="Actualizada">El importe actualizado del PRPA, o remuneración × coeficiente, sin redondear (con pluriempleo, la suma del mes).</param>
+/// <param name="Computada">Lo que entra en el promedio: la actualizada, el tope si la supera o la parte de dependencia después del recorte de R022.</param>
 /// <param name="TopeAplicado">Si se tomó el tope en lugar de la actualizada.</param>
-public sealed record MesActualizado(RemuneracionMensual Mes, decimal Actualizada, decimal Computada, bool TopeAplicado);
+public sealed record MesActualizado(RemuneracionMensual Mes, decimal Actualizada, decimal Computada, bool TopeAplicado)
+{
+    /// <summary>Las remuneraciones del mes tal como se cargaron: más de una es pluriempleo (ficha R009, criterio 11).</summary>
+    public IReadOnlyList<RemuneracionMensual> Lineas { get; init; } = [Mes];
+
+    /// <summary>Renta de autónomo del mes, si es un mes simultáneo (ficha R022).</summary>
+    public decimal? Renta { get; init; }
+
+    /// <summary>La renta que entra en la sumatoria de autónomos, después del recorte (R022).</summary>
+    public decimal? RentaComputada { get; init; }
+
+    /// <summary>Si la remuneración y la renta se recortaron en proporción (Decreto 679/95, art. 24, ap. 5 c).</summary>
+    public bool RecorteSimultaneo { get; init; }
+
+    /// <summary>Si superaba el tope pero es anterior a 02/1994, que no tiene tope (criterio 13).</summary>
+    public bool ExentoDelTope { get; init; }
+}
 
 /// <summary>Resultado del promedio de las 120 remuneraciones actualizadas (R009).</summary>
 /// <param name="Promedio">Promedio truncado a centavos; nulo si hay problemas en los datos.</param>
@@ -28,6 +44,9 @@ public sealed record ResultadoDelPromedio(
 
     /// <summary>Si el promedio del programa es igual al de ANSES, al centavo.</summary>
     public bool CoincideConAnses => Diferencia == 0m;
+
+    /// <summary>Lado de autónomos (ficha R022): suma y promedio de las rentas. Nulo si no se cargaron períodos o hay problemas.</summary>
+    public ResultadoDeAutonomos? Autonomos { get; init; }
 
     /// <summary>"Sumatoria de Remuneraciones" de ANSES, si se informó.</summary>
     public decimal? SumatoriaAnses { get; init; }

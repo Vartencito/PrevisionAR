@@ -28,7 +28,7 @@ public sealed record RemuneracionMensual(int Anio, int Mes, decimal Remuneracion
 /// Datos para calcular el promedio de las 120 remuneraciones actualizadas (R009).
 /// Ficha: docs/normativa/R009-promedio-de-remuneraciones.md
 /// </summary>
-/// <param name="Meses">Los meses cargados del PRPA. Tienen que ser 120, sin repetir.</param>
+/// <param name="Meses">Las remuneraciones cargadas del PRPA. Un mes puede tener más de una (pluriempleo): tienen que sumar 120 meses distintos.</param>
 public sealed record DatosDelPromedio(IReadOnlyList<RemuneracionMensual> Meses)
 {
     /// <summary>Base imponible máxima vigente al cese (Res. SSS 3/2021, art. 4, ap. 4). Opcional: sin ella no se aplica tope.</summary>
@@ -39,4 +39,16 @@ public sealed record DatosDelPromedio(IReadOnlyList<RemuneracionMensual> Meses)
 
     /// <summary>"Sumatoria de Remuneraciones" (relación de dependencia) del detalle del beneficio. Opcional.</summary>
     public decimal? SumatoriaAnses { get; init; }
+
+    /// <summary>
+    /// Períodos del "Detalle de aportes autónomos" del PRPA. Opcional: con ellos se recortan en proporción los meses
+    /// simultáneos y se calcula el promedio de autónomos (ficha R022).
+    /// </summary>
+    public IReadOnlyList<PeriodoDeAportesAutonomos> Autonomos { get; init; } = [];
+
+    /// <summary>Sumatoria de autónomos del detalle del beneficio, para comparar (R022). Opcional.</summary>
+    public decimal? SumatoriaAutonomosAnses { get; init; }
+
+    /// <summary>"Haber Autónomos" del detalle del beneficio, para comparar (R022). Opcional.</summary>
+    public decimal? PromedioAutonomosAnses { get; init; }
 }
