@@ -122,6 +122,24 @@ public class ResumenDelCasoTests
     }
 
     [Fact]
+    public void DelReajuste_SinRehacerElRecorte_DiceQueFueElegido()
+    {
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), new ResultadoDelPromedio(900m, null, [], [], []), null, []) { RecorteNoRehecho = true };
+
+        Assert.Contains("Por elección del abogado, no se rehízo el recorte", ResumenDelCaso.DelReajuste(reajuste, "c", "t", "sí").Frases[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DelReajuste_CasoMixto_NombraElPromedioDeAutonomosReajustado()
+    {
+        var promedio = new ResultadoDelPromedio(885m, null, [], [], []) { Autonomos = new ResultadoDeAutonomos(3_000m, 12, 250m, 12, 12) };
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), promedio, null, []) { PromedioDeAutonomosAnses = 300m };
+
+        Assert.Contains("El promedio de autónomos, con el recorte de los meses simultáneos rehecho con la reajustada, es $ 250,00 ($ 50,00 menos que en la sección del promedio).",
+            ResumenDelCaso.DelReajuste(reajuste, "c", "t", "sí").Frases[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DelPromedio_Cd001_DiceElPromedioYLaDiferenciaConAnses()
     {
         var promedio = new ResultadoDelPromedio([dato privado]m, [dato privado]m, [], [], []);

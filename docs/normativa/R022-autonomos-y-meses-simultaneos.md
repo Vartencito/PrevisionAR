@@ -52,7 +52,8 @@ solo como evidencia de la regla):
 - **Reajuste de las rentas** (Makler, haberes mínimos): criterio judicial, issue #158.
 - **Tope de 420 meses** (ap. 5 d): el programa avisa si se pasa, no elige los meses menos favorables.
 - **Monotributo** (P-44 abierta): no se trata distinto; se carga como lo imprima el PRPA.
-- El reajuste del promedio (R014) todavía no aplica este recorte a las remuneraciones reajustadas (ver "Pendiente").
+- El recorte en el reajuste del promedio (con la reajustada y el tope que elige el abogado) está en la ficha R014
+  (enunciado 8, desde el 2026-12-20).
 
 ## Enunciado
 
@@ -118,5 +119,5 @@ Datos ficticios. "Dependencia 900" = 120 meses de 01/2016 a 12/2025 con remunera
 
 ## Pendiente
 
-- Aplicar el recorte también al promedio reajustado (R014), con el tope que elija el abogado: hoy el reajuste usa solo la dependencia.
+- ~~Aplicar el recorte también al promedio reajustado (R014)~~: hecho el 2026-12-20 (R014, enunciado 8; A VALIDAR, REA-59).
 - Los $ 265 que no se explican en el PRPA real (fuera de los meses simultáneos): conseguir otro PRPA mixto.

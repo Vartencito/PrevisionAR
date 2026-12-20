@@ -6,7 +6,10 @@ using PrevisionAR.Web.ValoresOficiales;
 
 namespace PrevisionAR.Web.Tests.Detalle;
 
-/// <summary>Haber reclamado y diferencias (R015 con R007, R012 y R013) con CD-001 (anonimizado) y la tabla del programa.</summary>
+/// <summary>
+/// Haber reclamado y diferencias (R015 con R007, R012 y R013) con CD-001 (anonimizado) y la tabla del programa. El caso mixto
+/// usa el promedio de autónomos reajustado (ficha R014, criterio 10).
+/// </summary>
 public class DiferenciasDelReajusteTests
 {
     private static readonly PrevisionAR.Motor.ValoresOficiales.TablaDeValoresMensuales Tabla = CargaDeValoresOficiales.DelPrograma().Tabla!;
@@ -246,5 +249,72 @@ public class DiferenciasDelReajusteTests
         var pago = new PagoEnEdicion { MesTexto = escrito };
 
         Assert.Equal(valido ? new DateOnly(2026, 6, 1) : null, pago.Mes);
+    }
+
+    // Caso 15 de la ficha R014: detalle ficticio con 10 años hasta 06/1994 y, desde 07/1994, 19 de dependencia y 1 simultáneo.
+    private static readonly DetalleDelBeneficio DetalleMixto = Detalle with
+    {
+        HastaJunio1994 = TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(10, 0) },
+        DesdeJulio1994 = TiempoDelDetalle.Vacio with { Dependencia = new AniosYMeses(19, 0), Simultaneos = new AniosYMeses(1, 0) },
+        PromedioAutonomos = 300m,
+    };
+
+    // El promedio reajustado del caso 13: W 885,00 y R 250,00 (motor, R014 → R009 con R022).
+    private static ResultadoDelPromedio PromedioDelCaso13()
+    {
+        var meses = Enumerable.Range(0, 121).Select(i => (Anio: 2020 + (i + 3) / 12, Mes: (i + 3) % 12 + 1)).ToList();
+        var e = new SerieParaReajuste("E", meses.ToDictionary(m => (m.Anio, m.Mes), m => m == (2030, 4) ? 200m : 100m));
+        var reajuste = ReajusteConCadenaDeIndices.Calcular(new DatosDeReajuste(2030, 4, CorteDeDecimales.SinCortar, [new(e, 2030, 4)],
+            meses.Take(120).Select(m => new RemuneracionAReajustar(m.Anio, m.Mes, 450m)).ToList()));
+        return ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, 1_000m, [new(2029, 4, 2030, 3, "C", 12, 300m)])!;
+    }
+
+    [Fact]
+    public void Calcular_ConAutonomosReajustados_UsaSuPromedioEnLaPcYLaPap()
+    {
+        // Caso 15 (Criterio 10)
+        var promedio = PromedioDelCaso13();
+
+        var (r, error) = DiferenciasDelReajuste.Calcular(
+            Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleMixto, promedio.Promedio, Percibido(), Tabla, promedio.Autonomos);
+
+        Assert.Null(error);
+        Assert.Equal(885.00m, r!.PromedioReclamado);
+        Assert.Equal(250.00m, r.PromedioDeAutonomosReclamado);
+        Assert.Equal(132.75m, r.PcReclamada);
+        Assert.Equal(269.25m, r.PapReclamada);
+        Assert.Null(r.AvisoDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_SinRehacerElRecorte_UsaElPromedioDeAutonomosDelDetalleYDiceQueFueElegido()
+    {
+        // Caso 16 (Criterio 11): W 900 (solo tope) y R de la sección del promedio, 300.
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleMixto, 900m, Percibido(), Tabla,
+            autonomosReajustados: null, recorteNoRehecho: true);
+
+        Assert.Null(error);
+        Assert.Equal(135.00m, r!.PcReclamada);
+        Assert.Equal(274.50m, r.PapReclamada);
+        Assert.Equal(DiferenciasDelReajuste.AvisoRecorteNoRehecho, r.AvisoDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_CasoMixtoSinPeriodosDeAutonomo_UsaElDeAnsesYLoAvisa()
+    {
+        // Criterio 10: sin los períodos no se rehace el recorte.
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleMixto, 885m, Percibido(), Tabla);
+
+        Assert.Null(error);
+        Assert.Equal(270.00m, r!.PapReclamada);
+        Assert.Equal(DiferenciasDelReajuste.AvisoSinPeriodosDeAutonomo, r.AvisoDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_SoloDependencia_NoAvisaPorAutonomos()
+    {
+        var (r, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), Detalle, PromedioDelInforme, Percibido(), Tabla);
+
+        Assert.Null(r!.AvisoDeAutonomos);
     }
 }
