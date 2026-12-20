@@ -49,4 +49,7 @@ public static class Reglas
 
     /// <summary>R019 — Pagos a cuenta del retroactivo.</summary>
     public const string PagosACuenta = "R019";
+
+    /// <summary>R022 — Rentas de autónomos del PRPA y tope proporcional de los meses simultáneos.</summary>
+    public const string MesesSimultaneos = "R022";
 }

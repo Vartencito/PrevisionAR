@@ -87,9 +87,9 @@ public class PromedioDeRemuneracionesTests
         Assert.Equal("Hay 121 meses; el promedio usa 120.", Assert.Single(resultado.Problemas));
     }
 
-    // Caso 6 — Criterio 5.
+    // Caso 6 — Criterios 4 y 5: un mes cargado dos veces ya no es un error (es pluriempleo), pero cuenta como un solo mes.
     [Fact]
-    public void Calcular_MesRepetido_SinPromedioYDiceCual()
+    public void Calcular_MesConDosLineasY119Meses_FaltaUnMes()
     {
         var meses = Meses(119, 1_000m, 1.5m);
         meses.Add(new RemuneracionMensual(2020, 3, 1_000m, 1.5m));
@@ -97,7 +97,7 @@ public class PromedioDeRemuneracionesTests
         var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
 
         Assert.Null(resultado.Promedio);
-        Assert.Contains("03/2020 está repetido.", resultado.Problemas);
+        Assert.StartsWith("Falta 1 mes para llegar a 120", Assert.Single(resultado.Problemas), StringComparison.Ordinal);
     }
 
     // Caso 7 — Criterio 6.
@@ -335,7 +335,7 @@ public class PromedioDeRemuneracionesTests
         var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
 
         Assert.Equal(2_000.00m, resultado.Promedio);
-        Assert.Contains(resultado.Explicacion, l => l.StartsWith("En 60 meses se usa el importe actualizado del PRPA", StringComparison.Ordinal));
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("En 60 remuneraciones se usa el importe actualizado del PRPA", StringComparison.Ordinal));
     }
 
     // Criterio 3 con el importe del PRPA: el tope se aplica igual sobre la actualizada informada.
@@ -361,5 +361,101 @@ public class PromedioDeRemuneracionesTests
         Assert.Equal(
             "La suma coincide con la sumatoria de ANSES: la diferencia del promedio está en la división o el truncado.",
             resultado.ComparacionDeSuma);
+    }
+
+    // Caso 13 — Criterios 11 y 12.
+    [Fact]
+    public void Calcular_DosRemuneracionesEnUnMes_LasSumaYCuentaUnMes()
+    {
+        var meses = Meses(120, 1_000m, 1m);
+        meses.Add(new RemuneracionMensual(2020, 3, 500m, 1m));
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Empty(resultado.Problemas);
+        Assert.Equal(1_004.16m, resultado.Promedio);
+        Assert.Equal(120, resultado.Detalle.Count);
+        var marzo = Assert.Single(resultado.Detalle, m => m.Mes.Anio == 2020 && m.Mes.Mes == 3);
+        Assert.Equal(1_500m, marzo.Actualizada);
+        Assert.Equal(1_500m, marzo.Mes.Remuneracion);
+        Assert.Equal(2, marzo.Lineas.Count);
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("1 mes tiene más de una remuneración (pluriempleo)", StringComparison.Ordinal)
+            && l.Contains("ap. 3", StringComparison.Ordinal));
+    }
+
+    // Caso 14 — Criterio 11: el tope se aplica a la suma del mes, no a cada remuneración.
+    [Fact]
+    public void Calcular_DosRemuneracionesQueJuntasPasanElTope_TopeaLaSumaDelMes()
+    {
+        var meses = Meses(120, 1_000m, 1m);
+        meses.Add(new RemuneracionMensual(2020, 3, 500m, 1m));
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses) { Tope = 1_200m });
+
+        Assert.Equal(1_001.66m, resultado.Promedio);
+        var marzo = Assert.Single(resultado.Detalle, m => m.TopeAplicado);
+        Assert.Equal(1_200m, marzo.Computada);
+    }
+
+    // Criterio 11: con las dos remuneraciones del PRPA (importes actualizados informados), el mes muestra las sumas.
+    [Fact]
+    public void Calcular_DosRemuneracionesDelPrpa_ElMesSumaOriginalesYActualizadas()
+    {
+        var meses = Meses(119, 1_000m, 1m).Select(m => RemuneracionMensual.DelPrpa(m.Anio, m.Mes, 1_000m, 1_000m)).ToList();
+        meses.Add(RemuneracionMensual.DelPrpa(2025, 12, 100m, 300m));
+        meses.Add(RemuneracionMensual.DelPrpa(2025, 12, 50m, 150m));
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        var diciembre = resultado.Detalle[^1];
+        Assert.Equal(150m, diciembre.Mes.Remuneracion);
+        Assert.Equal(450m, diciembre.Mes.ActualizadaInformada);
+        Assert.Equal(3m, diciembre.Mes.Coeficiente);
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("Se usa el importe actualizado que informa ANSES", StringComparison.Ordinal));
+    }
+
+    // Caso 15 — Criterio 13.
+    [Fact]
+    public void Calcular_MesesAnterioresAFebrero1994_NoTienenTope()
+    {
+        var inicio = new DateOnly(1993, 1, 1);
+        var meses = Enumerable.Range(0, 120).Select(i => inicio.AddMonths(i))
+            .Select(f => new RemuneracionMensual(f.Year, f.Month, 1_000m, 3m)).ToList();
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses) { Tope = 2_500m });
+
+        Assert.Equal(2_554.16m, resultado.Promedio);
+        Assert.Equal(13, resultado.Detalle.Count(m => m.ExentoDelTope));
+        Assert.Equal(107, resultado.Detalle.Count(m => m.TopeAplicado));
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("13 meses anteriores a 02/1994 superan el tope", StringComparison.Ordinal));
+    }
+
+    // Criterio 11: dos renglones iguales del mismo mes se suman (pueden ser dos empleos) pero se avisa.
+    [Fact]
+    public void Calcular_DosRenglonesIgualesEnUnMes_LosSumaYAvisa()
+    {
+        var meses = Enumerable.Range(0, 120).Select(i => new RemuneracionMensual(2016 + (i / 12), (i % 12) + 1, 1_000m, 1m)).ToList();
+        meses.Add(new RemuneracionMensual(2020, 3, 1_000m, 1m));
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Equal(1_008.33m, resultado.Promedio);
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("Revise 03/2020: tiene dos renglones iguales.", StringComparison.Ordinal));
+    }
+
+    // Criterio 11: un mes con una línea con importe del PRPA y otra con coeficiente suma las dos actualizadas.
+    [Fact]
+    public void Calcular_MesConImporteInformadoYCoeficiente_SumaLasDosActualizadas()
+    {
+        var meses = Enumerable.Range(0, 120).Select(i => new RemuneracionMensual(2016 + (i / 12), (i % 12) + 1, 1_000m, 1m)).ToList();
+        meses.Add(new RemuneracionMensual(2020, 3, 100m, 2m) { ActualizadaInformada = 300m });
+        meses.Add(new RemuneracionMensual(2020, 3, 200m, 2m));
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        var marzo = Assert.Single(resultado.Detalle, m => m.Mes.Anio == 2020 && m.Mes.Mes == 3);
+        Assert.Equal(1_700m, marzo.Actualizada); // 1.000 + 300 (informada) + 200 × 2
+        Assert.Equal(3, marzo.Lineas.Count);
+        Assert.Null(marzo.Mes.ActualizadaInformada);
     }
 }

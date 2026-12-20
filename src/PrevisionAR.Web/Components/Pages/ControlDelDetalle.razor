@@ -200,6 +200,12 @@
             No incluya el aguinaldo. El programa compara el resultado con el "Haber Rel. Dep." de arriba.
         </p>
         <textarea rows="8" class="texto-importar" aria-label="Remuneraciones del PRPA" @bind="_remuneracionesPegadas" @bind:after="OlvidarPromedio"></textarea>
+        <p class="nota">
+            Si un mes tiene más de una remuneración (varios empleadores), pegue todas: el programa las suma y aplica el tope a la suma del mes (Decreto 679/95, art. 24, ap. 3).
+        </p>
+        <label for="aportes-autonomos">Aportes autónomos del PRPA (opcional, ficha R022): los renglones del "Detalle de aportes autónomos", uno por línea (por ejemplo: <code>@AportesAutonomosPegados.Ejemplo</code>).</label>
+        <textarea id="aportes-autonomos" rows="3" class="texto-importar" @bind="_autonomosPegados" @bind:after="OlvidarPromedio"></textarea>
+        <p class="nota">Con ellos, en los meses con dependencia y autónomo a la vez el excedente sobre el tope se descuenta de las dos en proporción, como ANSES (Decreto 679/95, art. 24, ap. 5 c).</p>
         <p>
         </p>
         <div class="campo-con-sugerencia">
@@ -439,7 +445,7 @@
         <section data-detalle>
             <h3>Mes por mes</h3>
             <p class="solo-pantalla">
-                @calculo.Detalle.Count meses, @calculo.Detalle.Count(m => m.TopeAplicado) con el tope.
+                @calculo.Detalle.Count meses, @calculo.Detalle.Count(m => m.TopeAplicado) con el tope@(calculo.Detalle.Count(m => m.RecorteSimultaneo) is > 0 and var recortados ? $", {recortados} con recorte por autónomo" : "")@(calculo.Detalle.Count(m => m.Lineas.Count > 1) is > 0 and var varias ? $", {varias} con más de una remuneración" : "").
                 <button type="button" class="enlace-boton" aria-expanded="@(_verMesPorMes ? "true" : "false")" aria-controls="tabla-mes-por-mes" @onclick="() => _verMesPorMes = !_verMesPorMes">
                     @(_verMesPorMes ? "Ocultar el mes por mes" : $"Ver las {calculo.Detalle.Count} remuneraciones")
                 </button>
@@ -460,10 +466,10 @@
                     {
                         <tr>
                             <td>@mes.Mes.MesYAnio</td>
-                            <td>@FormatoDeTexto.Pesos(mes.Mes.Remuneracion)</td>
-                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))@(mes.Mes.ActualizadaInformada is null || TodosDeducidos(calculo) ? "" : " (deducido)")</td>
+                            <td>@FormatoDeTexto.Pesos(mes.Mes.Remuneracion)@(mes.Lineas.Count > 1 ? $" ({mes.Lineas.Count} remuneraciones)" : "")</td>
+                            <td>@mes.Mes.Coeficiente.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))@(!Deducido(mes) || TodosDeducidos(calculo) ? "" : " (deducido)")</td>
                             <td>@ConTodasLasCifras(mes.Actualizada)</td>
-                            <td>@ConTodasLasCifras(mes.Computada)@(mes.TopeAplicado ? " (tope)" : "")</td>
+                            <td>@ConTodasLasCifras(mes.Computada)@(mes.TopeAplicado ? " (tope)" : mes.RecorteSimultaneo ? " (recorte por autónomo)" : mes.ExentoDelTope ? " (sin tope: antes de 02/1994)" : "")</td>
                         </tr>
                     }
                 </tbody>
@@ -506,8 +512,11 @@
 
 @code {
     // Si todos los coeficientes se deducen del PRPA, se dice una vez en el encabezado y no en las 120 filas.
-    private static bool TodosDeducidos(ResultadoDelPromedio calculo) =>
-        calculo.Detalle.All(m => m.Mes.ActualizadaInformada is not null);
+    private static bool TodosDeducidos(ResultadoDelPromedio calculo) => calculo.Detalle.All(Deducido);
+
+    // Un mes con varias remuneraciones muestra la suma: su coeficiente es siempre actualizada ÷ original, aunque alguna
+    // línea traiga coeficiente y otra el importe del PRPA.
+    private static bool Deducido(MesActualizado mes) => mes.Mes.ActualizadaInformada is not null || mes.Lineas.Count > 1;
 
     /// <summary>
     /// La tabla "lo que dice el PRPA y lo que calcula el programa". En pantalla lleva la columna con la cuenta; impresa en
@@ -578,6 +587,7 @@
     private string? _remuneracionesPegadas;
     private decimal? _tope;
     private decimal? _sumatoria;
+    private string? _autonomosPegados;
     private IReadOnlyList<string> _noLeidas = [];
     private int _cantidadLeida;
     private ResultadoDelPromedio? _promedio;
@@ -632,7 +642,8 @@
         string? RemuneracionesPegadas, decimal? Tope, decimal? Sumatoria, IReadOnlyList<string> NoLeidas, int CantidadLeida,
         ResultadoDelPromedio? Promedio, bool PromedioCopiado, int IntentosDeApertura, List<string> LecturaDelPdf,
         HaberLeidoDelPrpa? HaberLeido, SugerenciaDeValor? HaberMinimoUsado, DateOnly? MesDelHaberMinimoUsado,
-        DateOnly? FechaDeCese, DateOnly? OtroMesDelTope, SugerenciaDeValor? TopeUsado, decimal? TopeDelCalculo, string? CitaDelTope);
+        DateOnly? FechaDeCese, DateOnly? OtroMesDelTope, SugerenciaDeValor? TopeUsado, decimal? TopeDelCalculo, string? CitaDelTope,
+        string? AutonomosPegados);
 
     private void Restaurar(EstadoDeLaPantalla e)
     {
@@ -644,6 +655,7 @@
             (e.Promedio, e.PromedioCopiado, e.IntentosDeApertura, e.LecturaDelPdf, e.HaberLeido);
         (_haberMinimoUsado, _mesDelHaberMinimoUsado, _fechaDeCese, _otroMesDelTope, _topeUsado, _topeDelCalculo, _citaDelTope) =
             (e.HaberMinimoUsado, e.MesDelHaberMinimoUsado, e.FechaDeCese, e.OtroMesDelTope, e.TopeUsado, e.TopeDelCalculo, e.CitaDelTope);
+        _autonomosPegados = e.AutonomosPegados;
     }
 
     // Al salir de la pantalla se guarda lo cargado y se cortan las lecturas en curso (un modelo de visión puede tardar
@@ -654,7 +666,7 @@
             _hayHaber, _hayReajuste, _haberPercibido, _parteDelReajuste, _parteDeLasDiferencias, _detalle, _control, _error,
             _remuneracionesPegadas, _tope, _sumatoria, _noLeidas, _cantidadLeida, _promedio, _promedioCopiado, _intentosDeApertura,
             _lecturaDelPdf, _haberLeido, _haberMinimoUsado, _mesDelHaberMinimoUsado, _fechaDeCese, _otroMesDelTope, _topeUsado,
-            _topeDelCalculo, _citaDelTope));
+            _topeDelCalculo, _citaDelTope, _autonomosPegados));
         _cancelacionDeLectura.Cancel();
         _cancelacionDeLectura.Dispose();
     }
@@ -749,8 +761,14 @@
 
         BorrarLoLeidoAntes();
         _remuneracionesPegadas = datos.Remuneraciones;
+        _autonomosPegados = datos.Autonomos;
         var origen = documento.PaginasEscaneadas > 0 ? $"leído con el {_lector?.Descripcion}" : "copiado del texto del PDF";
-        _lecturaDelPdf.Add($"Se leyeron {datos.MesesLeidos} meses ({origen}).");
+        _lecturaDelPdf.Add($"Se leyeron {datos.MesesLeidos} meses ({origen})." +
+            (datos.RenglonesLeidos > datos.MesesLeidos ? $" Son {datos.RenglonesLeidos} renglones: hay meses con más de una remuneración, que se suman." : ""));
+        if (datos.PeriodosDeAutonomos > 0)
+        {
+            _lecturaDelPdf.Add($"Se leyeron {datos.PeriodosDeAutonomos} períodos de aportes autónomos (ficha R022). Revíselos en su cuadro.");
+        }
         if (datos.MesesQueFaltan.Count > 0)
         {
             _lecturaDelPdf.Add($"Faltan en el cuadro: {string.Join(", ", datos.MesesQueFaltan)}. Agréguelos copiando la línea del PDF.");
@@ -794,6 +812,7 @@
         // El haber del PRPA anterior no puede llegar a las diferencias del nuevo: se espera el que calcule el bloque.
         _haberPercibido = null;
         _sumatoria = null;
+        _autonomosPegados = null;
         _control = null;
         _error = null;
         _detalle.PromedioDependencia = null;
@@ -890,11 +909,16 @@
     {
         _promedioCopiado = false;
         var leidas = RemuneracionesPegadas.Leer(_remuneracionesPegadas);
-        _noLeidas = leidas.NoLeidas;
-        _cantidadLeida = leidas.Meses.Count;
+        var autonomos = AportesAutonomosPegados.Leer(_autonomosPegados);
+        _noLeidas = [.. leidas.NoLeidas, .. autonomos.NoLeidas];
+        _cantidadLeida = leidas.Meses.Select(m => (m.Anio, m.Mes)).Distinct().Count();
         _promedio = _noLeidas.Count > 0
             ? null
-            : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses) { Tope = _tope, PromedioAnses = _detalle.PromedioDependencia, SumatoriaAnses = _sumatoria });
+            : PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(leidas.Meses)
+            {
+                Tope = _tope, PromedioAnses = _detalle.PromedioDependencia, SumatoriaAnses = _sumatoria,
+                Autonomos = autonomos.Periodos, SumatoriaAutonomosAnses = _detalle.SumatoriaAutonomos, PromedioAutonomosAnses = _detalle.PromedioAutonomos,
+            });
         _topeDelCalculo = _tope;
         _citaDelTope = SugerenciasDeValoresOficiales.CitaDelImporte(_tope, _topeUsado);
         Registro.PromedioCalculado(_cantidadLeida, _noLeidas.Count, _promedio?.Problemas.Count ?? 0, ResumenDelPromedio());

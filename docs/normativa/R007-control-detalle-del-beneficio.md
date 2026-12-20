@@ -47,7 +47,7 @@ Dado lo que figura en el detalle del beneficio, el programa calcula para cada pr
 
 1. **Meses del tramo** = meses solo en dependencia (n) + solo autónomo (m) + simultáneos (p). Los simultáneos cuentan una sola vez en el tiempo.
 2. **Años computables** = meses ÷ 12; si sobra una fracción **mayor** de 6 meses, suma un año. En la PC, máximo 35 años.
-3. **Promedio de cada clase** = el que imprime el detalle; pero si se informa la "Sumatoria de Remuneraciones" de esa clase, se recalcula como sumatoria ÷ meses, **redondeado** a centavos (el detalle imprime ese cociente truncado). Los meses del cociente son los que dan el promedio impreso al truncar; si ninguno lo da, se usa el impreso.
+3. **Promedio de cada clase.** Dependencia (W): el que imprime el detalle (truncado a centavos, como R009). Autónomos (R): el impreso; pero si se informa la sumatoria de autónomos, se usa sumatoria ÷ meses de autónomo del detalle (m + p de los dos tramos), **redondeado** a centavos, siempre que corresponda al impreso: el impreso es ese cociente truncado, o un centavo menos cuando la sumatoria impresa está redondeada hacia arriba. Si no corresponde, se usa el impreso y se avisa. (Cambio del 2026-12-20; antes W también salía de su sumatoria.)
 3b. **Promedio del tramo** = (n × promedio de dependencia + m × promedio de autónomos + p × (promedio de dependencia + promedio de autónomos)) ÷ (n + m + p). Sin servicios mixtos, es el promedio de la única clase.
 4. **Prestación** = 1,5 % × años computables × promedio del tramo, **truncada a centavos**.
 5. **PC con tope:** si se informa el haber mínimo vigente, la PC no puede superar 0,208 × haber mínimo × años computables.
@@ -68,7 +68,7 @@ Dado lo que figura en el detalle del beneficio, el programa calcula para cada pr
 | Punto | Decisión propuesta | Respaldo |
 |-------|-------------------|----------|
 | 6 meses exactos | **No** suman un año | Ley: "fracción **mayor** de seis meses". BlueCorp (CD-003) hace lo mismo. El abogado se contradijo: **A VALIDAR (P-42)** |
-| Promedio de cada clase con la sumatoria | Sumatoria ÷ meses **redondeado** a centavos, no el promedio impreso (truncado) | Caso mixto del curso "Reajustes a fondo" (clases 2 y 3, Dr. M. Nuñez): con el promedio impreso la PAP sale 1 centavo menos que lo liquidado; con la sumatoria ÷ meses redondeada coincide al centavo, y así lo resuelve el curso. En CD-001 da lo mismo por los dos caminos. **A VALIDAR** con otro caso mixto real |
+| Promedio de cada clase con la sumatoria | W: el impreso (truncado). R: sumatoria ÷ meses de autónomo, **redondeado** | Dos casos mixtos con ANSES: el del curso "Reajustes a fondo" (clases 2 y 3, Dr. M. Nuñez) y un PRPA real aportado el 2026-12-20 (no está en el repo). En los dos el R impreso es un centavo menos que sumatoria ÷ meses (397.284,93 contra 397.284,94; 19.468,53 contra 19.468,54). **Solo** "W impreso y R desde la sumatoria" da lo que liquidó ANSES en los dos: en el curso, con los dos impresos la PAP sale 1 centavo menos; en el PRPA real, con W desde la sumatoria (256.177,78) la PAP al alta sale 3 centavos más (324.068,87 contra 324.068,84). Unifica W con R009 (issue #182). **A VALIDAR (R009-1)** |
 | Centavos | Se **truncan** | Cinco cuentas en CD-001, CD-002 y CD-004 dan truncado; ninguna da redondeado. Sin norma expresa: **A VALIDAR (P-35)** |
 | Simultáneos en el promedio | Pesan con la suma de los dos promedios | CD-002 cierra al centavo así. El Anexo I del Decreto 679/95 no fue leído: **A VALIDAR (R005, P5)** |
 | Simultáneos en los años | Cuentan una vez como tiempo | Ley 18.037, art. 16, en forma supletoria (no se cuenta más tiempo que el calendario; ver R001). En CD-002 no cambia el resultado: **A VALIDAR** |
@@ -89,7 +89,7 @@ Dado lo que figura en el detalle del beneficio, el programa calcula para cada pr
 10. **Fuera de alcance.** Solicitud anterior al 01/07/2007 → no calcula y avisa por qué.
 11. **Datos inválidos.** Meses negativos, un mes mayor que 11 o meses sin su promedio → error con un mensaje claro.
 12. **Trazabilidad.** El resultado indica la regla R007 y explica cada paso con su norma.
-13. **Promedio desde la sumatoria.** Dada la sumatoria de una clase cuyo cociente por los meses, truncado, da el promedio impreso, entonces el cálculo usa ese cociente redondeado a centavos y lo explica. Si la sumatoria no corresponde al promedio impreso, se usa el impreso y se avisa (A VALIDAR).
+13. **Promedio de autónomos desde la sumatoria.** Dada la sumatoria de autónomos cuyo cociente por los meses de autónomo del detalle corresponde al promedio impreso (truncado, o un centavo menos), entonces el cálculo usa ese cociente redondeado a centavos y lo explica. Si no corresponde, se usa el impreso y se avisa. El promedio de dependencia es siempre el impreso, aunque se informe su sumatoria (A VALIDAR).
 
 ## Casos de prueba
 
@@ -109,8 +109,10 @@ Los casos 1 a 4 son de **detalles reales de ANSES** (anonimizados, `casos-dorado
 | 10 | Antes de 7/94: dependencia 20a 0m. Promedio 10.000.000. Haber mínimo 444.158,46 | Sin tope: 3.000.000,00. Tope: 0,208 × 444.158,46 × 20 = 1.847.699,1936 → **PC 1.847.699,19**, con aviso de tope aplicado | Construido (criterio 8; Res. SSS 6/2009, art. 14) |
 | 11 | Solicitud 15/03/2006 | **Fuera de alcance:** la PAP de ese beneficio se calculaba al 0,85 % | Construido (criterio 10; Decreto 313/2007) |
 | 12 | Antes de 7/94: dependencia 10a 13m | **Error:** un tramo no puede tener 13 meses (deberían ser 11a 1m) | Construido (criterio 11) |
-| 13 | Después de 7/94: dependencia 28a 0m. Promedio impreso 4.000.000,02. Sumatoria 480.000.003,48 (÷ 120 = 4.000.000,029) | Promedio del cálculo **4.000.000,03**. PAP = 0,42 × 4.000.000,03 = 1.680.000,0126 → **1.680.000,01** (con el impreso daría 1.680.000,00) | Construido (criterio 13) |
-| 14 | Igual que el 13, con sumatoria 500.000.000,00 (no corresponde: ÷ 125 = 4.000.000,00) | Se usa el impreso; PAP **1.680.000,00**, con aviso | Construido (criterio 13) |
+| 13 | Después de 7/94: autónomos 28a 0m. Promedio impreso 4.000.000,02. Sumatoria 1.344.000.008,40 (÷ 336 = 4.000.000,025) | Promedio del cálculo **4.000.000,03**. PAP = 0,42 × 4.000.000,03 = 1.680.000,0126 → **1.680.000,01** (con el impreso daría 1.680.000,00) | Construido (criterio 13) |
+| 14 | Igual que el 13, con sumatoria 1.400.000.000,00 (no corresponde: ÷ 336 = 4.166.666,67) | Se usa el impreso; PAP **1.680.000,00**, con aviso | Construido (criterio 13) |
+| 15 | Después de 7/94: dependencia 28a 0m. Promedio impreso 4.000.000,02. Sumatoria de dependencia 480.000.003,48 (÷ 120 = 4.000.000,029) | Se usa el impreso: PAP **1.680.000,00** | Construido (criterio 13) |
+| 16 | Después de 7/94: dependencia 10a 0m y autónomos 2a 6m. W 4.000.000,02; R impreso 300.000,01; sumatoria de autónomos 9.000.000,60 (÷ 30 = 300.000,02 exacto: el impreso es un centavo menos, como en los dos casos reales) | R = **300.000,02**; promedio del tramo = (120 × 4.000.000,02 + 30 × 300.000,02) ÷ 150 = 3.260.000,02 | Construido (criterio 13) |
 
 ## Preguntas abiertas
 
