@@ -2,11 +2,14 @@
 Estado del proyecto: lee issues y milestones de GitHub y escribe docs/estado-del-proyecto.md
 con el avance, el pronóstico y qué hacer ahora.
 
-Uso:  python herramientas/estado_del_proyecto.py
+Uso:  python herramientas/estado_del_proyecto.py [--salida -]
+      --salida -  imprime el estado en pantalla y no toca docs/estado-del-proyecto.md.
 Usa la CLI `gh` si está instalada; si no, lee la API pública de GitHub (el repositorio es público).
 Lo corre la IA al cerrar cada sesión de trabajo (ver docs/plan-del-proyecto.md).
 """
+import argparse
 import datetime as dt
+import sys
 import json
 import math
 import pathlib
@@ -54,10 +57,19 @@ def etiquetas(issue):
     return {e["name"] for e in issue["labels"]}
 
 
-def main():
+def main(argumentos=None):
+    parser = argparse.ArgumentParser(description="Escribe docs/estado-del-proyecto.md a partir de los issues de GitHub.")
+    parser.add_argument("--salida", help="archivo donde escribir; '-' para imprimir en pantalla")
+    args = parser.parse_args(argumentos)
+
     hoy = dt.date.today()
     milestones = sorted(gh("milestones?state=all&per_page=100"), key=lambda m: m["title"])
-    issues = [i for i in gh("issues?state=all&per_page=100") if "pull_request" not in i and i.get("milestone")]
+    todos = [i for i in gh("issues?state=all&per_page=100") if "pull_request" not in i]
+    issues = [i for i in todos if i.get("milestone")]
+    # Una tarea sin versión o sin tamaño no entra en el avance ni en el pronóstico: se lista para corregirla.
+    incompletas = [i for i in todos if i["state"] == "open"
+                   and (not i.get("milestone") or not (set(HORAS_POR_TAMANIO) & etiquetas(i)))]
+    prs_abiertos = gh("pulls?state=open&per_page=100")
 
     lineas = [
         "# Estado del proyecto",
@@ -114,9 +126,28 @@ def main():
     ia = [i for i in de_la_version if not ({"responsable", "bloqueado: abogado"} & etiquetas(i))]
 
     lineas += [f"## Qué hacer ahora ({version_actual})", ""]
-    lineas += ["**Le toca a la IA** (en este orden):", ""] + ([item(i) for i in ia[:5]] or ["- Nada sin bloquear."]) + [""]
+    # Si la versión actual no tiene nada para la IA (todo espera al abogado o al responsable), la IA sigue con las
+    # tareas de las versiones siguientes, en orden: así ninguna sesión se queda sin trabajo por error.
+    if not ia:
+        ia = [i for i in abiertas if not ({"responsable", "bloqueado: abogado"} & etiquetas(i))]
+        if ia:
+            lineas += ["**Le toca a la IA** (nada sin bloquear en esta versión; sigue con las próximas, en este orden):", ""]
+            lineas += [f"{item(i)} — {i['milestone']['title']}" for i in ia[:5]] + [""]
+        else:
+            lineas += ["**Le toca a la IA:**", "", "- Nada sin bloquear.", ""]
+    else:
+        lineas += ["**Le toca a la IA** (en este orden):", ""] + [item(i) for i in ia[:5]] + [""]
     lineas += ["**Le toca al responsable:**", ""] + ([item(i) for i in responsable] or ["- Nada."]) + [""]
     lineas += ["**Esperando al abogado:**", ""] + ([item(i) for i in bloqueadas] or ["- Nada."]) + [""]
+    if prs_abiertos:
+        lineas += ["## Pull requests abiertos", "",
+                   "Revisarlos al empezar la sesión: los de datos automáticos (valores oficiales, tasa pasiva) se revisan "
+                   "contra su fuente y se mergean (docs/plan-del-proyecto.md, rutina de valores oficiales).", ""]
+        lineas += [f"- [#{p['number']}](https://github.com/{REPO}/pull/{p['number']}) {p['title']}" for p in prs_abiertos] + [""]
+    if incompletas:
+        lineas += ["## Tareas sin versión o sin tamaño", "",
+                   "No cuentan en el avance: asignarles versión (milestone) y etiqueta de tamaño.", ""]
+        lineas += [f"- [#{i['number']}](https://github.com/{REPO}/issues/{i['number']}) {i['title']}" for i in incompletas] + [""]
     lineas += [
         "## Cómo se calcula",
         "",
@@ -126,8 +157,13 @@ def main():
         "",
     ]
 
-    destino = pathlib.Path(__file__).resolve().parent.parent / "docs" / "estado-del-proyecto.md"
-    destino.write_text("\n".join(lineas), encoding="utf-8")
+    texto = "\n".join(lineas)
+    if args.salida == "-":
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(texto)
+        return
+    destino = pathlib.Path(args.salida) if args.salida else pathlib.Path(__file__).resolve().parent.parent / "docs" / "estado-del-proyecto.md"
+    destino.write_text(texto, encoding="utf-8")
     print(destino)
 
 

@@ -124,7 +124,7 @@ La IA del producto (`PrevisionAR.Asistente`, ADR 0014, 0017 y 0019) tampoco nece
   lectura del PRPA) y la lista de fichas de `docs/vision.md`.
 - `investigador-previsional`: direcciones de InfoLEG y del Boletín Oficial que funcionan, y la regla de confirmar en la
   fuente oficial todo número tomado de un programa comercial o un blog.
-- Comando nuevo `/verificar-con-pdf-real`: el procedimiento para medir el programa con un PDF real sin que nada entre
+- Comando nuevo `/verificar-con-pdf-real` (desde el 20/12/2026, `/verificar-con-material-real`, que suma fotos y casos dorados): el procedimiento para medir el programa con un PDF real sin que nada entre
   al repo. Hasta ahora estaba solo en la memoria de la IA.
 - `docs/vision.md`: faltaban R010, R011 y R012 en la lista de fichas.
 

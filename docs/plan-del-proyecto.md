@@ -41,9 +41,20 @@ De PMI se toma solo lo útil: **hitos** (versiones con fecha objetivo), **estima
 | v0.2 ¿A qué puede acceder? | Cómputo por hijos, moratorias vigentes, PEA y PUAM | 25/01/2027 |
 | v0.3 Haber inicial | PBU, PC y PAP con índices oficiales | 22/02/2027 |
 | v0.4 Distribución y beta | Instalador, casos guardados y beta con abogados | 08/03/2027 |
+| v0.6 Reajuste completo | Haber de ANSES reproducido desde el PRPA, reajuste con el índice que elige el abogado, diferencias e intereses | Sin fecha |
 | Etapa 2 (sin fecha) | Importar la historia laboral de ANSES (OCR / IA) | — |
 
 Las fechas suponen 10 h por semana y **no incluyen esperas del abogado**: si una respuesta tarda, la versión se corre. Se recalculan cada semana.
+
+### Hitos y versiones publicadas no son lo mismo
+
+- **Hito (milestone):** un bloque de alcance que se mide en horas. Se cierra cuando todas sus tareas están hechas,
+  incluida la validación con el abogado. Por eso la v0.1 sigue abierta.
+- **Versión publicada (`vX.Y.Z`):** lo que el abogado instala. Sale cuando el responsable lo pide (`/publicar-version`)
+  y numera entregas, no hitos: en 12/2026 ya se publicó la v0.6.7 aunque el hito v0.1 no esté cerrado. Qué trae cada
+  una: `docs/novedades.md`.
+- Para saber si el programa está "listo", mirar los dos: el avance en horas (`docs/estado-del-proyecto.md`) y cuántas
+  fichas están **Validadas** (`docs/vision.md`).
 
 ## Cómo saber cuánto avanzamos y cuánto falta
 
@@ -59,7 +70,8 @@ Las fechas suponen 10 h por semana y **no incluyen esperas del abogado**: si una
 **Cada sesión de trabajo con la IA:**
 1. El responsable empieza con `/inicio-de-sesion`: la IA sincroniza, lee `docs/estado-del-proyecto.md`, muestra qué cambió y qué espera una decisión, y toma la primera tarea de "Le toca a la IA" (salvo que el responsable pida otra).
 2. Al terminar, `/cierre-de-sesion`: commits con "Closes #N", CI en verde, estado regenerado y resumen de lo que le toca al responsable.
-3. Tareas nuevas que aparezcan → issue nuevo con versión y tamaño.
+3. Tareas nuevas que aparezcan → issue nuevo con versión y tamaño. El estado lista aparte las que no tienen versión o tamaño, porque no cuentan en el avance.
+4. Si la sesión fue larga (varios PR), regenerar `docs/estado-del-proyecto.md` después de los merges aunque no se corra `/cierre-de-sesion`.
 
 **Valores oficiales de cada mes (ADR 0023 y 0024, automático con la IA de respaldo):**
 1. Con el interruptor prendido (lo está por defecto desde el 14/12/2026: corre salvo que la variable del repositorio `CARGA_AUTOMATICA_DE_VALORES` valga `no`; hace falta además, una sola vez, la opción de GitHub Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"), el flujo **Valores oficiales** (`.github/workflows/valores-oficiales.yml`) lee el Boletín Oficial los lunes y jueves. Si encuentra la resolución de ANSES del mes siguiente y todos los controles cierran (números = letras, cada importe sigue a la movilidad, tests de la Web en verde), abre un PR con la fila nueva y dispara el CI.
@@ -79,7 +91,7 @@ Las fechas suponen 10 h por semana y **no incluyen esperas del abogado**: si una
 
 **Listo para empezar:** la tarea tiene versión, tamaño y, si es del motor, su ficha con criterios y casos revisada.
 
-**Hecho:** cumple el flujo de `CLAUDE.md`: tests (las cuatro capas), CI en verde, revisión del agente revisor, documentación al día, issue cerrado y, si corresponde, pasos para probarlo a mano.
+**Hecho:** cumple el flujo de `CLAUDE.md`: tests (las cuatro capas), CI en verde, revisión del agente revisor, documentación al día, issue cerrado y, si corresponde, pasos para probarlo a mano. Si se trabajó con material real, `herramientas/buscar_datos_reales.py` sale limpio. Si cambió una pantalla, `/revisar-experiencia` con números de antes y después. El checklist está en la plantilla de los PR (`.github/pull_request_template.md`).
 
 ## Tablero Kanban (una sola vez, 2 minutos)
 
