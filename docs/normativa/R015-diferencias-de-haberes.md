@@ -1,7 +1,7 @@
 # R015 — Diferencias de haberes: haber reclamado contra haber percibido, mes a mes (capital)
 
 - **Estado:** Borrador (ADR 0010), 2026-12-12 — **implementada** en el motor (`Haber/DiferenciasDeHaberes.cs`) con los 11 casos.
-- **En pantalla:** bloque "Haber reclamado y diferencias" debajo del reajuste en Control del detalle (`Components/Pages/HaberReclamado.razor`, armado en `Detalle/DiferenciasDelReajuste.cs`; diseño en `docs/conocimiento/diseno-diferencias-del-reajuste.md`). Con CD-001 cargado de punta a punta, el neto de 01/2026 da [dato privado].
+- **En pantalla:** bloque "Haber reclamado y diferencias" debajo del reajuste en Control del detalle (`Components/Pages/HaberReclamado.razor`, armado en `Detalle/DiferenciasDelReajuste.cs`; diseño en `docs/conocimiento/diseno-diferencias-del-reajuste.md`). Con CD-001 cargado de punta a punta, el neto de 01/2026 da unos centavos menos que el informe (datos fuera del repositorio).
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
 - **Depende de:** R014 (promedio reajustado), R007 (PC y PAP con ese promedio), R012 (haber al pago, con o sin el haber
   máximo) y R013 (movilidad de cada mes, del haber percibido y del reclamado).
@@ -42,8 +42,8 @@ Consulta del 2026-12-12 (detalle en `fuentes-para-reajuste.md`, sección 7):
   PBU "se devengará desde la presentación de la solicitud"
   ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-19348/texto)). Para la PC y la PAP no se
   encontró texto; que empiecen el mismo día parece práctica (A VALIDAR, REA-17).
-- **Proporcional del primer mes:** no se encontró norma. El informe de referencia usa un mes de 30 días (26/30 para una
-  solicitud del 05/01); con los días reales de enero sería 27/31. Es una convención: la confirma el abogado (REA-17).
+- **Proporcional del primer mes:** no se encontró norma. El informe de referencia usa un mes de 30 días (11/30 para una
+  solicitud del 20/01); con los días reales de enero sería 12/31. Es una convención: la confirma el abogado (REA-17).
 - **Prescripción:** Ley 18.037, art. 82 (vigente por el art. 168 de la Ley 24.241): los haberes devengados prescriben
   al año (antes de la solicitud) o a los dos años (después), y la solicitud interrumpe el plazo. Queda fuera de esta
   ficha: el abogado elige el primer mes del cuadro.
@@ -82,7 +82,7 @@ Para cada mes del cuadro, desde el primer mes hasta el último:
 5. **Diferencia** = reclamado − percibido.
 6. **Proporcional del primer mes** (si el abogado lo pide y el primer mes es el de la solicitud): diferencia ×
    días ÷ 30, con días = 31 − día de la solicitud, entre 0 y 30 (mes de 30 días, como el informe de referencia:
-   solicitud del 05/01 → 26/30; A VALIDAR, REA-17). Los demás meses van completos.
+   solicitud del 20/01 → 11/30; A VALIDAR, REA-17). Los demás meses van completos.
 7. **Obra social** (si el abogado escribe un porcentaje): porcentaje × diferencia del paso 6. Solo en los meses con
    diferencia positiva.
 8. **Neto del mes** = paso 6 − paso 7. **Capital** = suma de los netos de todos los meses.
@@ -114,7 +114,7 @@ capital y se avisa: puede pasar si el índice elegido creció menos que el de AN
 | 3 | Criterio del 15 %, percibido 2.000.000, con tope 2.000.000. (a) Sin tope 2.200.000. (b) Sin tope 2.500.000 | (a) Quita 9,09 %: reclamado con tope, diferencia **0**. (b) Quita 20 %: reclamado sin tope, diferencia **500.000** | Criterio 3 (A VALIDAR, REA-4) |
 | 4 | Criterio del 15 %, sin tope 2.000.000, con tope 1.700.000, percibido 1.700.000 | Quita **15 %** exacto: no supera, se aplica el tope; diferencia **0** | Borde del criterio 3 |
 | 5 | Dos meses 01 y 02/2030, diferencia de 300.000 cada uno. Proporcional pedido, solicitud del (a) 05/01/2030, (b) 01/01/2030, (c) 31/01/2030, (d) 05/12/2029 | (a) 01/2030: 300.000 × 26/30 = **260.000**; 02/2030: 300.000; capital 560.000. (b) 30/30: 300.000. (c) 0/30: **0**. (d) El primer mes no es el de la solicitud: sin proporcional, 600.000 | Criterio 4 (A VALIDAR, REA-17) |
-| 6 | **CD-001, 01/2026** con los haberes de los informes de referencia: percibido 3.290.635,18 (liquidación del PRPA); reclamado sin tope [dato privado] ("Haber Reajustado"); con tope 3.290.635,18. Criterio "no aplicar"; proporcional, solicitud del [dato privado]; obra social 6 % | Diferencia [dato privado]; × 26/30 = 325.624,788… → **[dato privado]**; obra social 19.537,486… → **[dato privado]**; neto y capital **[dato privado]**, igual al capital del informe "Diferencias" | Informe "Diferencias" de CD-001 (redondea en vez de truncar: 325.624,79 − 19.537,49, mismo neto). Toma el reclamado del informe como dato: encadenando el motor (R007 y R012 truncan, caso 13 de R012) el reclamado es [dato privado] y el neto **[dato privado]**. Ningún criterio reproduce el informe completo: no aplicó el tope en 01/2026 y sí desde 02/2026 (REA-17) |
+| 6 | 01/2026: percibido 3.000.000,00; reclamado sin tope 3.400.000,00; con tope 3.000.000,00 (ficticios). Criterio "no aplicar"; proporcional, solicitud del 20/01/2026; obra social 6 % | Diferencia 400.000,00; × 11/30 = 146.666,666… → **146.666,66**; obra social 8.799,9996 → **8.799,99**; neto y capital **137.866,67** | Ficticio con la estructura de CD-001, cuyo capital coincide con el informe "Diferencias" (datos fuera del repositorio, `CasosDoradosTests`). Ningún criterio reproduce el informe completo: no aplicó el tope en el primer mes y sí desde el segundo (REA-17) |
 | 7 | Dos meses: (a) percibido 1.000.000, reclamado 900.000; (b) percibido 1.000.000, reclamado 1.100.000. Obra social 6 % | (a) Diferencia **−100.000**, sin obra social, neto −100.000. (b) Diferencia 100.000, obra social 6.000, neto 94.000. Capital **−6.000** y aviso de mes negativo | Criterios 5 y 6 (A VALIDAR, REA-18) |
 | 8 | Diferencia 100.000,01 × 26/30 = 86.666,6753… y obra social 6 % de 86.666,67 = 5.200,0002 | Proporcional **86.666,67**; obra social **5.200,00**; neto **81.466,67** | Truncado a centavos (A VALIDAR, P-35) |
 | 10 | (a) Diferencia de −300.000 con proporcional, solicitud del 05/01/2030, obra social 6 %. (b) Obra social 0 %. (c) Solicitud del 29/02/2028, diferencia 300.000 | (a) −300.000 × 26/30 = **−260.000**, sin obra social. (b) Obra social **0**. (c) 31 − 29 = **2 días**: 300.000 × 2/30 = **20.000** (mes de 30 también en febrero, A VALIDAR, REA-17) | Bordes de los criterios 4 y 5 |

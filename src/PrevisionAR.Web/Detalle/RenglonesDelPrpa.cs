@@ -167,7 +167,7 @@ public static partial class RenglonesDelPrpa
         return (Importe(suelto.Groups["original"].Value).Valor, Importe(suelto.Groups["actualizado"].Value).Valor);
     }
 
-    // "[dato privado]" (6 decimales: original) o "[dato privado]" (4: actualizado). El lector a veces lee la coma como "/".
+    // "31234,560000" (6 decimales: original) o "3612345,6789" (4: actualizado). El lector a veces lee la coma como "/".
     private static (decimal? Valor, int Decimales, bool Arreglado) Importe(string token)
     {
         // La letra O en lugar del cero es el error más común del lector en números ("1OOOOO,OOOOOO").

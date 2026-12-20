@@ -205,7 +205,7 @@ public static partial class EncabezadoDelPrpa
         return importes.Count == 1 ? importes[0] : null;
     }
 
-    // "- Autonomos : 11918548,20  Periodo Dde: 08-1992 ..." (el renglón de la sumatoria, con guion; no el del tiempo).
+    // "- Autonomos : 9000000,48  Periodo Dde: 08-1992 ..." (el renglón de la sumatoria, con guion; no el del tiempo).
     private static decimal? SumatoriaAutonomos(IReadOnlyList<string> lineas)
     {
         var importes = lineas.Select(l => SumatoriaAutonomosRotulo().Match(l)).Where(m => m.Success)
@@ -347,7 +347,7 @@ public static partial class EncabezadoDelPrpa
     [GeneratedRegex(@"^\s*(?<codigo>\d{3})(?!\d)(?<resto>.*)$")]
     private static partial Regex CodigoDeConcepto();
 
-    // Con o sin puntos de miles: el PRPA de ANSES imprime "[dato privado]" y las copias, a veces, "[dato privado]".
+    // Con o sin puntos de miles: el PRPA de ANSES imprime "123456,78" y las copias, a veces, "123.456,78".
     [GeneratedRegex(@"(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?![\d,])")]
     private static partial Regex ImporteConDosDecimales();
 }

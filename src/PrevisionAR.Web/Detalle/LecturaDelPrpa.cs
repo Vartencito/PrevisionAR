@@ -142,7 +142,7 @@ public static partial class LecturaDelPrpa
                $"({objetivo.ToString("N4", cultura)}) con ningún tope: falta un mes o hay un importe mal leído.", null);
     }
 
-    // El PRPA imprime la sumatoria cortada en centavos ("[dato privado]" para una suma de …612,6447).
+    // El PRPA imprime la sumatoria cortada en centavos (",6400" para una suma que termina en ",6447").
     private static decimal Centavos(decimal importe) => Math.Truncate(importe * 100m) / 100m;
 
     // Con los importes ordenados, prueba cada tramo: si el tope queda entre importes[k-1] e importes[k], la suma es la de
@@ -234,7 +234,7 @@ public static partial class LecturaDelPrpa
         return encontrados.Count == 1 ? encontrados.First() : null;
     }
 
-    // Solo importes con decimales ("[dato privado]", "$ [dato privado]"): así no se toma una fecha ni una cantidad de meses.
+    // Solo importes con decimales ("3.456.789,12", "$ 3456789,1200"): así no se toma una fecha ni una cantidad de meses.
     private static decimal? PrimerImporte(string texto)
     {
         var importe = ImporteConDecimales().Match(texto);

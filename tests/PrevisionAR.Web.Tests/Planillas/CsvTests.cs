@@ -56,9 +56,9 @@ public class CsvTests
     [Fact]
     public void Escribir_Decimal_ConComaYSinMiles()
     {
-        var csv = EscritorDeCsv.Escribir(new HojaDePlanilla("Importes", ["Importe"], [[Celda.Numero([dato privado]m)], [Celda.Numero(-0.5m)]]));
+        var csv = EscritorDeCsv.Escribir(new HojaDePlanilla("Importes", ["Importe"], [[Celda.Numero(3_456_789.12m)], [Celda.Numero(-0.5m)]]));
 
-        Assert.Equal("Importe\r\n[dato privado]\r\n-0,5\r\n", csv);
+        Assert.Equal("Importe\r\n3456789,12\r\n-0,5\r\n", csv);
     }
 
     [Fact]

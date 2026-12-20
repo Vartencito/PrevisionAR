@@ -7,7 +7,7 @@ namespace PrevisionAR.Web.Tests.Detalle;
 /// <summary>Criterios precargados al leer un PRPA (ADR 0025).</summary>
 public class CriteriosPrecargadosTests
 {
-    private static readonly DateOnly Solicitud = new(2026, 1, 5);
+    private static readonly DateOnly Solicitud = new(2026, 1, 20);
 
     [Fact]
     public void CargarReajuste_DatosConOtraCadena_DejaLaDelInformeDeReferencia()

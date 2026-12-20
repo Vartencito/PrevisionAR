@@ -96,11 +96,11 @@ Casos 1 a 10 con una serie **ficticia** (año 2030, no es un dato oficial): 01 a
 | 10 | Serie sin 05/2030; con 02/2030 repetido; con 03/2030 = 0 | No se arma; el problema nombra el mes | 9 |
 | 11 | Cese 30/06/2030; solicitud 30/06/2030; solicitud 01/07/2030; cese 01/01/2030 | Disp. ficticia 1/2030; Disp. ficticia 0/2030; Disp. ficticia 1/2030; ninguna | 10 |
 | 12 | Cualquier resultado de los casos 1 a 11 | Código R011 | 11 |
-| 13 | **CD-001** (caso dorado, anonimizado, `CasoDoradoCd001Tests`): las 120 remuneraciones originales, mes del índice 12/2025 (índice 191.456,015558325, Disp. SSSS 15/2026), truncar a 4 | 117 de las 120 actualizadas iguales a las del PRPA (confirmado con la serie completa el 2026-12-09: 117 de 120; los 3 de 09 a 11/2019 difieren, pregunta R009-11) | 1, 2 |
+| 13 | **CD-001** (caso dorado, datos fuera del repositorio, `CargaDeIndicesTests` con `[FactConCasoPrivado]`): las 120 remuneraciones originales, índice del mes anterior a la solicitud (Disp. SSSS 15/2026), truncar a 4 | Todas las actualizadas iguales a las del PRPA salvo los meses de un trimestre de 2019 (pregunta R009-11) | 1, 2 |
 
 ## Convenciones propuestas (A VALIDAR)
 
-- **Mes del índice:** en CD-001 ANSES usó el índice de dic-2025/ene-2026 (solicitud [dato privado], cese [dato privado]), no el
+- **Mes del índice:** en CD-001 ANSES usó el índice del mes anterior a la solicitud (que cae después del cese), no el
   de noviembre 2025. El programa lo muestra como indicio, sin elegir (R009-9).
 - **Decimales:** en CD-001 el PRPA coincide con truncar a 4 decimales (R009-10). Se muestra como indicio, sin elegir.
 - **Una sola serie:** cada disposición repite la serie completa; se guarda la de la última y la tabla de alcances

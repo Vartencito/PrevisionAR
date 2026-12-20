@@ -29,7 +29,7 @@ números que ya devolvió el motor en los bloques de abajo (R007 a R016). Si un 
 
 ## 2. Contenido (de arriba hacia abajo)
 
-**Encabezado** (`header`): `h2#titulo-resumen` **Resumen del caso**. `p`: "Solicitud del [dato privado] · Previsión AR
+**Encabezado** (`header`): `h2#titulo-resumen` **Resumen del caso**. `p`: "Solicitud del [fecha del caso privado] · Previsión AR
 versión 0.5.0 · Valores oficiales al 11/2026". Debajo, `p.aviso`: "Versión de prueba con criterios a validar.
 Herramienta de apoyo: no reemplaza el criterio profesional. Use datos ficticios hasta que el abogado lo valide."
 
@@ -51,7 +51,7 @@ encabezado de ese anexo, con el mismo texto:
 | Tope a las actualizadas del reajuste | "no (tope liberado)" o "sí ($ X)" | Reajuste |
 | Zona austral | sí / no | Haber al pago |
 | Haber máximo en el reclamado | "no aplicado" / "aplicado" / "aplicado solo si la quita no supera el 15 %" | Diferencias |
-| Primer mes | "proporcional, 26/30 (solicitud [dato privado])" o "completo" | Diferencias |
+| Primer mes | "proporcional, 11/30 (solicitud 20/01/2026)" o "completo" | Diferencias |
 | Obra social sobre la diferencia | "6 %" o "no se descuenta" | Diferencias |
 | Tasa de interés y cierre | "Tasa pasiva promedio del BCRA (Com. 14290), al 31/10/2026" | Diferencias (R016) |
 
@@ -116,13 +116,13 @@ sin repetir la lista: "Anexo III: 3 criterios a validar (fichas R012 y R013)." E
 
 ## 7. Cómo comprobarlo (CD-001, cuando esté programado)
 
-1. Cargar CD-001 de punta a punta: control del detalle, promedio (PRPA de `tests/Compartido/PrpaCd001.cs`), haber al
+1. Cargar CD-001 de punta a punta: control del detalle, promedio (PRPA de la carpeta privada de casos dorados), haber al
    pago desde 01/2026 con zona austral, reajuste con la cadena del caso 12 de R014 y tope "No", diferencias con
-   criterio "No aplicarlo", proporcional Sí ([dato privado]), obra social 6, intereses con la tasa pasiva al 31/10/2026.
+   criterio "No aplicarlo", proporcional Sí ([fecha del caso privado]), obra social 6, intereses con la tasa pasiva al 31/10/2026.
 2. La hoja muestra 5 anexos (I a V) y sus títulos coinciden con las citas. Frase 4: promedio reajustado del programa
-   [dato privado] (sin tope). Frase 5: primer mes con diferencia proporcional; frase 6: capital (neto de 01/2026
-   [dato privado] con el promedio del programa; [dato privado] con los haberes del informe, caso 6 de R015). Frase 7:
-   intereses ≈ [dato privado] y total ≈ [dato privado] (caso 5 de R016; con el neto del programa difiere en centavos).
+   [dato del caso privado] (sin tope). Frase 5: primer mes con diferencia proporcional; frase 6: capital (neto de 01/2026
+   [dato del caso privado] con el promedio del programa; [dato del caso privado] con los haberes del informe, caso 6 de R015). Frase 7:
+   intereses ≈ [dato del caso privado] y total ≈ [dato del caso privado] (caso 5 de R016; con el neto del programa difiere en centavos).
    Cada número de la hoja tiene que ser idéntico al del anexo citado.
 3. Sin reajuste: desaparecen las filas de índices, corte y tope, y las frases 4 a 7; los anexos se renumeran (I a III)
    y aparece "No calculado en este informe: reajuste, diferencias."

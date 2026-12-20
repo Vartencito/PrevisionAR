@@ -215,17 +215,17 @@ public class EncabezadoDelPrpaTests
         [
             "-DETALLE DE LIQUIDACION DESDE                   - MENSUAL",
             "CONCEPTO    LIQUIDADO                         IMPORTE",
-            " 930   P.B.U.                                  169075,53",
-            " 931   P.C.                                    168083,33",
-            " 932   P.A.P                                  [dato privado]",
-            "       TOTAL:                                 1971481,01",
+            " 930   P.B.U.                                  170000,00",
+            " 931   P.C.                                    160000,00",
+            " 932   P.A.P                                  1600000,00",
+            "       TOTAL:                                 1930000,00",
         ];
 
         var liquidacion = EncabezadoDelPrpa.Extraer(prpa).Liquidacion!;
 
-        Assert.Equal(169_075.53m, liquidacion.Pbu);
-        Assert.Equal(168_083.33m, liquidacion.Pc);
-        Assert.Equal([dato privado]m, liquidacion.Pap);
-        Assert.Equal(1_971_481.01m, liquidacion.Total);
+        Assert.Equal(170_000.00m, liquidacion.Pbu);
+        Assert.Equal(160_000.00m, liquidacion.Pc);
+        Assert.Equal(1_600_000.00m, liquidacion.Pap);
+        Assert.Equal(1_930_000.00m, liquidacion.Total);
     }
 }

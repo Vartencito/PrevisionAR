@@ -244,7 +244,7 @@ public class ReajusteConCadenaDeIndicesTests
     [Theory]
     [InlineData("49574.33", "108.672655")] // RIPTE 12/2019 del PDF oficial de septiembre de 2026
     [InlineData("49574.34", "108.672633")] // el mismo mes con un centavo más: da exacto el informe de referencia
-    public void Calcular_Cd001_CoeficienteDe122015ComoElInformeDeReferencia(string ripte122019, string esperado)
+    public void Calcular_CadenaDelCaso12_CoeficienteDe122015ConLasSeriesOficiales(string ripte122019, string esperado)
     {
         // Caso 12 (Criterios 2 y 3): ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026 (adquisición).
         // El ISBIC no interviene en 12/2015: va vacío. RIPTE 01/2026 = 1.646.344,54 (ripte.csv).

@@ -26,7 +26,7 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 | Decreto 679/95, reglamentación del art. 30 | La PAP toma el total de meses con aportes desde 07/1994; los considerandos dicen que no hay límite de tiempo |
 | Res. SSS 6/2009, art. 14 (reglamentación del art. 24, ap. 6) | Tope del haber de la PC: **0,208 haberes mínimos por cada año** computado, desde el 01/03/2009 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-150950/texto)) |
 
-**Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-001, CD-002 y CD-004 cierran al centavo con esta fórmula. Desde el 2026-12-06 los importes de CD-001 se registran (test `CasoDoradoCd001Tests`).
+**Evidencia de ANSES** (`docs/conocimiento/casos-dorados.md`): CD-001, CD-002 y CD-004 cierran al centavo con esta fórmula. Desde el 2026-12-06 los importes de CD-001 se registran (test `CasosDoradosTests`, datos fuera del repositorio).
 
 ## Vigencia
 
@@ -68,7 +68,7 @@ Dado lo que figura en el detalle del beneficio, el programa calcula para cada pr
 | Punto | Decisión propuesta | Respaldo |
 |-------|-------------------|----------|
 | 6 meses exactos | **No** suman un año | Ley: "fracción **mayor** de seis meses". BlueCorp (CD-003) hace lo mismo. El abogado se contradijo: **A VALIDAR (P-42)** |
-| Promedio de cada clase con la sumatoria | W: el impreso (truncado). R: sumatoria ÷ meses de autónomo, **redondeado** | Dos casos mixtos con ANSES: el del curso "Reajustes a fondo" (clases 2 y 3, Dr. M. Nuñez) y el caso dorado CD-005 (PRPA real, test `CasoDoradoCd005Tests`). En los dos el R impreso es un centavo menos que sumatoria ÷ meses ([dato privado] contra [dato privado]; [dato privado] contra 19.468,54). **Solo** "W impreso y R desde la sumatoria" da lo que liquidó ANSES en los dos: en el curso, con los dos impresos la PAP sale 1 centavo menos; en el PRPA real, con W desde la sumatoria (256.177,78) la PAP al alta sale 3 centavos más (324.068,87 contra [dato privado]). Unifica W con R009 (issue #182). **A VALIDAR (R009-1)** |
+| Promedio de cada clase con la sumatoria | W: el impreso (truncado). R: sumatoria ÷ meses de autónomo, **redondeado** | Casos mixtos con ANSES: el del curso "Reajustes a fondo" (clases 2 y 3) y los casos dorados CD-005 y CD-006 (datos fuera del repositorio). En todos el R impreso es un centavo menos que sumatoria ÷ meses. **Solo** "W impreso y R desde la sumatoria" da lo que liquidó ANSES: en el curso, con los dos impresos la PAP sale 1 centavo menos; en CD-005, con W desde la sumatoria la PAP al alta sale unos centavos más. Unifica W con R009 (issue #182). **A VALIDAR (R009-1)** |
 | Centavos | Se **truncan** | Cinco cuentas en CD-001, CD-002 y CD-004 dan truncado; ninguna da redondeado. Sin norma expresa: **A VALIDAR (P-35)** |
 | Simultáneos en el promedio | Pesan con la suma de los dos promedios | CD-002 cierra al centavo así. El Anexo I del Decreto 679/95 no fue leído: **A VALIDAR (R005, P5)** |
 | Simultáneos en los años | Cuentan una vez como tiempo | Ley 18.037, art. 16, en forma supletoria (no se cuenta más tiempo que el calendario; ver R001). En CD-002 no cambia el resultado: **A VALIDAR** |
@@ -97,15 +97,15 @@ Los casos 1 a 4 son de **detalles reales de ANSES** (anonimizados, `casos-dorado
 
 | # | Datos de entrada | Resultado esperado | Fuente del caso |
 |---|------------------|--------------------|-----------------|
-| 1 | Solicitud 2025. Antes de 7/94: autónomos [dato privado]. Promedio de autónomos [dato privado] | PC: 1 año; 1,5 % × 1 × [dato privado] = [dato privado] → **[dato privado]** | CD-004 (ANSES) |
-| 2 | Solicitud 2025. Después de 7/94: dependencia [dato privado]. Promedio de dependencia [dato privado] | PAP: 28 años; = [dato privado] → **[dato privado]** | CD-004 (ANSES) |
-| 3 | Solicitud 2009. Antes de 7/94: dependencia [dato privado]. Promedio de dependencia [dato privado] | PC: 17 años (10 meses es fracción mayor de 6); = 172,5534 → **[dato privado]** | CD-002 (ANSES) |
-| 4 | Solicitud 2009. Después de 7/94: dependencia [dato privado] y simultáneos [dato privado]. Promedios: dependencia [dato privado], autónomos [dato privado] | PAP: 113 meses = [dato privado] → 9 años. Promedio = (111 × [dato privado] + 2 × 1.000,91) ÷ 113 = [dato privado]. PAP = [dato privado] → **92,12** | CD-002 (ANSES) |
+| 1 | Solicitud 2025. Antes de 7/94: autónomos 1a 2m. Promedio de autónomos 140.000,00 | PC: 1 año (2 meses no suman); 1,5 % × 1 × 140.000 = **2.100,00** | Ficticio, con la estructura de CD-004 (ANSES); el real, en `CasosDoradosTests` |
+| 2 | Solicitud 2025. Después de 7/94: dependencia 27a 0m. Promedio de dependencia 2.800.000,00 | PAP: 27 años; = **1.134.000,00** | Ficticio, con la estructura de CD-004 (ANSES); el real, en `CasosDoradosTests` |
+| 3 | Solicitud 2009. Antes de 7/94: dependencia 15a 10m. Promedio de dependencia 700,00 | PC: 16 años (10 meses es fracción mayor de 6); = **168,00** | Ficticio, con la estructura de CD-002 (ANSES); el real, en `CasosDoradosTests` |
+| 4 | Solicitud 2009. Después de 7/94: dependencia 8a 3m y simultáneos 0a 2m. Promedios: dependencia 700,00, autónomos 300,00 | PAP: 101 meses = 8a 5m → 8 años. Promedio = (101 × 700 + 2 × 300) ÷ 101 = 705,9406. PAP = 84,7128 → **84,71** | Ficticio, con la estructura de CD-002 (ANSES); el real, en `CasosDoradosTests` |
 | 5 | Antes de 7/94: dependencia 31a 7m. Promedio 1.000.000 | PC: 32 años → **480.000,00** | Construido (criterio 1; igual que el caso 1 de R005) |
 | 6 | Antes de 7/94: dependencia 20a 6m. Promedio 1.000.000 | PC: 20 años → **300.000,00** (con 21 años daría 315.000,00) | Construido (criterio 2, **A VALIDAR P-42**) |
 | 7 | Antes de 7/94: dependencia 38a 2m. Promedio 1.000.000 | PC: 35 años (tope) → **525.000,00** | Construido (criterio 3; igual que el caso 2 de R005) |
 | 8 | Antes de 7/94: dependencia 20a 0m y autónomos 10a 0m (sucesivos). Promedios: dependencia 1.000.000, autónomos 600.000 | Promedio = (240 × 1.000.000 + 120 × 600.000) ÷ 360 = 866.666,67. PC: 30 años → **390.000,00** | Construido (criterio 6; coincide con el caso 3 de R005) |
-| 9 | Igual que el caso 3, con PC liquidada 170,00 | Calculada [dato privado]; diferencia **+2,55** a favor del beneficiario | Construido (criterio 9) |
+| 9 | Igual que el caso 3, con PC liquidada 160,00 | Calculada 168,00; diferencia **+8,00** a favor del beneficiario | Construido (criterio 9) |
 | 10 | Antes de 7/94: dependencia 20a 0m. Promedio 10.000.000. Haber mínimo 444.158,46 | Sin tope: 3.000.000,00. Tope: 0,208 × 444.158,46 × 20 = 1.847.699,1936 → **PC 1.847.699,19**, con aviso de tope aplicado | Construido (criterio 8; Res. SSS 6/2009, art. 14) |
 | 11 | Solicitud 15/03/2006 | **Fuera de alcance:** la PAP de ese beneficio se calculaba al 0,85 % | Construido (criterio 10; Decreto 313/2007) |
 | 12 | Antes de 7/94: dependencia 10a 13m | **Error:** un tramo no puede tener 13 meses (deberían ser 11a 1m) | Construido (criterio 11) |
@@ -122,6 +122,6 @@ En `docs/conocimiento/preguntas-previsionalista.md`: P-35 (truncamiento), P-36 (
 
 **Aprobada para implementar.** Evidencia:
 
-- **Casos 1 a 10:** se rehicieron las cuentas con un script en decimal, truncando a centavos. Coinciden todas con la ficha. Los casos 1 a 4 coinciden además con lo que liquidó ANSES en CD-002 y CD-004.
+- **Casos 1 a 10:** se rehicieron las cuentas con un script en decimal, truncando a centavos. Coinciden todas con la ficha. Los casos 1 a 4 tienen la estructura de CD-002 y CD-004, que coinciden con lo que liquidó ANSES (datos fuera del repositorio, 20/12/2026).
 - **Tope de la PC:** el texto oficial de la Res. SSS 6/2009 dice "0,208 haberes mínimos, por cada año de servicios con aportes computados", desde el 01/03/2009 ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-150950/texto)). Lo ubica en la reglamentación del haber máximo de la PC del art. 26 de la Ley 24.241.
 - **Lo que queda abierto** no frena la implementación, porque cada punto queda aislado en una constante o un método marcado A VALIDAR: 6 meses exactos (P-42), truncamiento (P-35) y tope de la PAP (P-36).

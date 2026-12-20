@@ -9,7 +9,7 @@ namespace PrevisionAR.Motor.Tests.Invariantes;
 public class ControlDelDetalleInvariantesTests
 {
     private const int Detalles = 400;
-    private static readonly DateOnly Solicitud = new(2025, 7, 1);
+    private static readonly DateOnly Solicitud = new(2025, 8, 15);
 
     public static TheoryData<int> Semillas => [3, 1994, 2007];
 

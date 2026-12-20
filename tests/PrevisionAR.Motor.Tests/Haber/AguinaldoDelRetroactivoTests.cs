@@ -2,7 +2,7 @@ using PrevisionAR.Motor.Haber;
 
 namespace PrevisionAR.Motor.Tests.Haber;
 
-/// <summary>Aguinaldo del retroactivo (ficha R017). Datos ficticios de 2030 y CD-001 (anonimizado).</summary>
+/// <summary>Aguinaldo del retroactivo (ficha R017). Datos ficticios.</summary>
 public class AguinaldoDelRetroactivoTests
 {
     private static readonly DateOnly SolicitudAnterior = new(2029, 12, 1);
@@ -99,15 +99,15 @@ public class AguinaldoDelRetroactivoTests
     }
 
     [Fact]
-    public void Calcular_Cd001_JunioSinDiferencia_NoCambiaElCapital()
+    public void Calcular_JunioSinDiferencia_NoCambiaElCapital()
     {
-        // Caso 7: en 06/2026 el reclamado elegido es el con tope, igual al percibido (R015, caso 11).
-        var meses = Enumerable.Range(1, 10).Select(m => new MesDelAguinaldo(2026, m, 3_290_635.18m, m == 1 ? [dato privado]m : 3_290_635.18m)).ToList();
+        // Caso 7: en 06/2026 el reclamado elegido es el con tope, igual al percibido (R015, caso 11). Solicitud 20/01/2026.
+        var meses = Enumerable.Range(1, 10).Select(m => new MesDelAguinaldo(2026, m, 3_000_000.00m, m == 1 ? 3_400_000.00m : 3_000_000.00m)).ToList();
 
-        var s = Assert.Single(Calcular(meses, new DateOnly(2026, 1, 5)).Semestres);
+        var s = Assert.Single(Calcular(meses, new DateOnly(2026, 1, 20)).Semestres);
 
         Assert.Equal("06/2026", s.MesYAnio);
-        Assert.Equal("176/180", s.Fraccion);
+        Assert.Equal("161/180", s.Fraccion);
         Assert.Equal(0m, s.Diferencia);
         Assert.Equal(0m, s.Neto);
     }

@@ -44,7 +44,7 @@ public class CargaDeValoresOficialesTests
     [Fact]
     public void DelPrograma_Enero2026_BaseMaximaDeLaRes381()
     {
-        // Caso 2 (Criterio 1). Es el valor publicado; ANSES topeó con $ [dato privado] en un caso real (pregunta R009-6).
+        // Caso 2 (Criterio 1). Es el valor publicado; en un caso real ANSES topeó con unos centavos menos (pregunta R009-6).
         var valores = DelPrograma.Value.Tabla!.Buscar(2026, 1).Valores!;
 
         Assert.Equal(3823372.95m, valores.BaseImponibleMaxima);

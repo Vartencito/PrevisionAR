@@ -53,5 +53,5 @@ las planillas dicen, como siempre, qué criterio se usó.
   pantalla, la hoja de resumen (que lista los parámetros) y la guía.
 - La fecha de cierre de los intereses es el último día de la tasa que trae el programa: cambia con cada actualización.
   Para comparar con un informe a otra fecha, hay que cambiarla.
-- Con CD-001 (verificado 12/12/2026): promedio reajustado [dato privado] (informe [dato privado]); capital [dato privado]
-  (informe [dato privado]); de 02/2026 en adelante, diferencia 0 por el 15 %, como el informe.
+- Con CD-001 (verificado 12/12/2026): promedio reajustado [dato del caso privado] (informe [dato del caso privado]); capital [dato del caso privado]
+  (informe [dato del caso privado]); de 02/2026 en adelante, diferencia 0 por el 15 %, como el informe.

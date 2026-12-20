@@ -1,3 +1,4 @@
+using PrevisionAR.Tests.Compartido;
 using PrevisionAR.Motor.Haber;
 using PrevisionAR.Web.Detalle;
 using PrevisionAR.Web.ValoresOficiales;
@@ -108,22 +109,23 @@ public class ReajusteDelPromedioTests
         Assert.Equal(1_991.66m, calculado.Promedio!.Promedio);
     }
 
-    [Fact]
+    [FactConCasoPrivado("cd-001")]
     public void Calcular_Cd001ConLaCadenaDelInforme_DaElPromedioSinTope()
     {
         // Ficha R014, "En pantalla": ISBIC no calificado hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026,
-        // sin cortar y sin tope. El informe de referencia da [dato privado] (un centavo más en el RIPTE de 12/2019).
+        // sin cortar y sin tope. El informe de referencia da un centavo más (RIPTE de 12/2019). Datos fuera del repo.
+        var caso = CasosPrivados.Cargar("cd-001");
         var series = CargaDeSeriesParaReajuste.DelPrograma(CargaDeValoresOficiales.DelPrograma().Tabla);
         var datos = new DatosDelReajusteEnEdicion { MesDeAdquisicion = new DateOnly(2026, 1, 1), Corte = CorteDeDecimales.SinCortar, AplicarTope = false };
         datos.Tramos[0] = new TramoDeLaCadenaEnEdicion { Serie = CargaDeSeriesParaReajuste.IsbicNoCalificado, UltimoMes = new DateOnly(2009, 2, 1) };
         datos.Tramos.Add(new TramoDeLaCadenaEnEdicion { Serie = CargaDeSeriesParaReajuste.Movilidad, UltimoMes = new DateOnly(2019, 12, 1) });
         datos.Tramos.Add(new TramoDeLaCadenaEnEdicion { Serie = CargaDeSeriesParaReajuste.Ripte });
-        var meses = PrevisionAR.Tests.Compartido.PrpaCd001.Meses
+        var meses = caso.Remuneraciones()
             .Select(p => RemuneracionMensual.DelPrpa(p.Anio, p.Mes, p.Original, p.Actualizado)).ToList();
 
         var calculado = ReajusteDelPromedio.Calcular(datos, meses, tope: null, promedioAnses: null, series);
 
-        Assert.Equal([dato privado]m, calculado.Promedio!.Promedio);
+        Assert.Equal(caso.Valor("PromedioReajustadoSinTope"), calculado.Promedio!.Promedio);
     }
 
     [Fact]

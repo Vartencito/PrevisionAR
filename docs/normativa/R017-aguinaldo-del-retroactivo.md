@@ -45,9 +45,9 @@ Por cada semestre (enero a junio, julio a diciembre) cuyo mes de pago está en e
 2. **Fracción del semestre:** 1, salvo que la fecha de solicitud caiga dentro del semestre. Entonces, según elija el
    abogado:
    - *Meses de 30 días:* (31 − día de la solicitud, entre 0 y 30, como R015) + 30 × meses que siguen hasta el fin del
-     semestre, dividido 180. Solicitud del 05/01 → (26 + 150) ÷ 180.
+     semestre, dividido 180. Solicitud del 20/01 → (11 + 150) ÷ 180.
    - *Días corridos:* días desde la solicitud hasta el fin del semestre, inclusive, dividido los días del semestre.
-     Solicitud del [dato privado] → 177 ÷ 181.
+     Solicitud del 20/01 (de un año no bisiesto) → 162 ÷ 181.
 3. **Aguinaldo** = base × 50 % × fracción, para el percibido y para el reclamado.
 4. **Diferencia** = aguinaldo reclamado − aguinaldo percibido.
 5. **Obra social** (si el abogado escribió un porcentaje en R015): porcentaje × diferencia, solo si es positiva.
@@ -75,7 +75,7 @@ Cada importe se trunca a centavos, como R015 (A VALIDAR, P-35). La fracción no 
 | 4 | Como el caso 1, solicitud 05/01/2030. (a) Meses de 30 días. (b) Días corridos | (a) Fracción 176/180: percibido 488.888,88, reclamado 586.666,66, diferencia **97.777,78**. (b) 177/181: percibido 488.950,27, reclamado 586.740,33, diferencia **97.790,06** | Criterio 3 (A VALIDAR, REA-20) |
 | 5 | Como el caso 1, obra social 6 %. Otro semestre con reclamado menor que el percibido (diferencia −50.000) | Obra social **6.000**, neto **94.000**; el negativo queda en −50.000 sin obra social | Criterio 4 |
 | 6 | Base 1.000.000,01 y fracción 176/180 | 1.000.000,01 × 0,5 × 176 ÷ 180 = 488.888,893… → **488.888,89** | Criterio 5 (A VALIDAR, P-35) |
-| 7 | **CD-001**, 01 a 10/2026: en 06/2026 el reclamado elegido es igual al percibido (tope del 15 % desde el segundo mes, R015 caso 11). Solicitud [dato privado], meses de 30 días | Un aguinaldo (06/2026) con diferencia **0**: el capital del informe de referencia no cambia ([dato privado]) | Informe "Diferencias" de CD-001 ("SAC proporcional") |
+| 7 | 01 a 10/2026 (ficticio, con la estructura de CD-001): en 06/2026 el reclamado elegido es igual al percibido (tope del 15 % desde el segundo mes, R015 caso 11). Solicitud 20/01/2026, meses de 30 días | Un aguinaldo (06/2026) de **161/180** con diferencia **0**: el capital no cambia | Como el informe "Diferencias" de CD-001 ("SAC proporcional") |
 | 8 | Lista vacía; 02/2030 antes que 01/2030; 01/2030 dos veces; percibido −1; obra social 150 % | Se rechaza con un mensaje claro | Criterio 6 |
 
 ## Convenciones propuestas (A VALIDAR)

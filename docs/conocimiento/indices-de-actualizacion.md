@@ -58,7 +58,7 @@ Todas verificadas en la página del B.O. o en argentina.gob.ar el 09/12/2026. "C
 | Disp. SSSS 2/2025 | 05/02/2025 | 28/02/2025 | 01/03/2025 | IF-2025-09733527-APN-DNPSS#MCH | [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/320670/1) |
 | Disp. SSSS 3/2025 | 08/05/2025 | 31/05/2025 | 01/06/2025 | IF-2025-44186188-APN-DNPSS#MCH | [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/325014/1) |
 | Disp. SSSS 19/2025 | 14/08/2025 | 31/08/2025 | 01/09/2025 | IF-2025-82977851-APN-DNPSS#MCH | [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/329867/1) |
-| **Disp. SSSS 29/2025** | 10/11/2025 | [dato privado] | 01/12/2025 | IF-2025-119771134-APN-DNPSS#MCH | [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/334259/20251110) |
+| **Disp. SSSS 29/2025** | 10/11/2025 | [fecha del caso privado] | 01/12/2025 | IF-2025-119771134-APN-DNPSS#MCH | [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/334259/20251110) |
 | Disp. SSSS 2/2026 | 06/02/2026 | 28/02/2026 | 01/03/2026 | IF-2026-09667346-APN-DNPSS#MCH | [B.O.](https://www.boletinoficial.gob.ar/detalleAviso/primera/338247/20260206) |
 | Disp. SSSS 5/2026 | 11/05/2026 | 31/05/2026 | 01/06/2026 | IF-2026-42666493-APN-DNPSS#MCH | [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-425643/texto) · [anexo PDF](https://www.argentina.gob.ar/normativa/425643_disp5_pdf/archivo) |
 | Disp. SSSS 10/2026 | 12/08/2026 | 31/08/2026 | 01/09/2026 | IF-2026-73017425-APN-DNPSS#MCH | [argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-428831/texto) · [anexo PDF](https://www.argentina.gob.ar/normativa/428831_disp10ss_pdf/archivo) · [InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/norma.htm) |
@@ -88,7 +88,7 @@ Todas verificadas en la página del B.O. o en argentina.gob.ar el 09/12/2026. "C
 
 ## Prueba contra CD-001
 
-**Datos del caso** (ya en el repo, `tests/PrevisionAR.Motor.Tests/Haber/CasoDoradoCd001Tests.cs`): cese el [dato privado], solicitud el [dato privado] y 120 meses de 12/2015 a 11/2025. Cubre a esta persona la **Disp. 29/2025**: cesó el [dato privado] y solicitó entre el 01/12/2025 y el 28/02/2026.
+**Datos del caso** (fuera del repositorio desde el 20/12/2026, test `CasosDoradosTests`): cese el [fecha del caso privado], solicitud el [fecha del caso privado] y 120 meses. Cubre a esta persona la **Disp. 29/2025**: cesó el [fecha del caso privado] y solicitó entre el 01/12/2025 y el 28/02/2026.
 
 **Índices usados** (anexos oficiales de la 5/2026 y la 15/2026; iguales en las dos):
 
@@ -118,35 +118,35 @@ Los importes enteros están en el test; acá solo se muestran los decimales.
 - En los 5 meses probados, remuneración × (índice de dic-2025/ene-2026 ÷ índice del mes) da el importe actualizado del PRPA hasta el cuarto decimal.
 - En los dos meses donde truncar y redondear dan distinto (01/2016 y 09/2025), el PRPA coincide con el **truncado a 4 decimales**. Ninguna norma encontrada dice cuántos decimales ni cómo cortar: pregunta **R009-10**.
 - El mes de adquisición que encaja es **diciembre 2025 o enero 2026** (los dos tienen el mismo índice). No es noviembre 2025, mes del cese. Encaja con la Res. SSS 3/2021 ("en último término": solicitud de enero 2026) y también con el alcance de la Disp. 29/2025 (un cese el 30/11 entra en el trimestre que empieza en diciembre). No encaja con tomar el índice de noviembre 2025.
-- El tope que cierra en CD-001 ($ [dato privado], pregunta R009-6) está a 15 centavos de la base máxima de **enero 2026** ($ 3.823.372,95). La de noviembre 2025 es $ 3.645.898 y la de diciembre $ 3.731.212,01 (`valores-oficiales-mensuales.md`). Es otro indicio de que ANSES tomó como cesación la solicitud de enero 2026.
+- El tope que cierra en CD-001 (pregunta R009-6) está a unos centavos de la base máxima de **enero 2026** ($ 3.823.372,95). La de noviembre 2025 es $ 3.645.898 y la de diciembre $ 3.731.212,01 (`valores-oficiales-mensuales.md`). Es otro indicio de que ANSES tomó como cesación la solicitud de enero 2026.
 
 ## Comparación con el cálculo de BlueCorp (CD-001, consulta 09/12/2026)
 
 El responsable pasó el cálculo que hizo BlueCorp (v26.11.0511) para el mismo beneficio de CD-001: el PDF tiene datos del cliente y **no se sube al repo**. Se compararon solo los números del cálculo.
 
 **Cómo lo hace BlueCorp** (anexo "Remuneraciones tomadas para el promedio. Actualización y Topes"):
-- Una fila por mes con remuneración, coeficiente, importe actualizado, tope y computado. Dice que actualiza "hasta la fecha de Solicitud [dato privado]".
+- Una fila por mes con remuneración, coeficiente, importe actualizado, tope y computado. Dice que actualiza "hasta la fecha de Solicitud [fecha del caso privado]".
 - El **coeficiente** viene con 6 decimales y es igual en los meses que comparten índice (por ejemplo 111,453783 para 12/2015 a 02/2016, 1,057009 para 09/2025 a 11/2025). Es el mismo índice que se dedujo arriba: dic-2025 ÷ mes devengado.
 - El importe actualizado tiene 6 decimales y el computado se redondea a centavos.
-- **Tope: $ 3.823.372,94** en los 120 meses. Es la base de diciembre 2025 × 1,0247 (movilidad de enero 2026) **truncada** a centavos (3.823.372,946647). No es la base publicada de enero 2026 (…,95) ni la que usó ANSES (…,80).
+- **Tope: $ 3.823.372,94** en los 120 meses. Es la base de diciembre 2025 × 1,0247 (movilidad de enero 2026) **truncada** a centavos (3.823.372,946647). No es la base publicada de enero 2026 (…,95) ni la que usó ANSES.
 - Cita como norma del tope el art. 14 de la Res. SSS 6/2009 (derogado, ver arriba).
 
 **Resultado contra ANSES:**
 
 | | ANSES (detalle del beneficio) | BlueCorp | Diferencia |
 |---|---|---|---|
-| Sumatoria de las 120 | [dato privado] | [dato privado] | + 10,22 |
-| Promedio (haber rel. dep.) | [dato privado] | [dato privado] | + 0,09 |
+| Sumatoria de las 120 | [dato del caso privado] | [dato del caso privado] | + 10,22 |
+| Promedio (haber rel. dep.) | [dato del caso privado] | [dato del caso privado] | + 0,09 |
 
 - BlueCorp **no** iguala a ANSES al centavo: queda 9 centavos arriba en el promedio.
-- La diferencia sale casi toda del tope. Con las actualizadas del PRPA (4 decimales) y el tope de cada valor, la cuenta da (hecha con decimal, 120 meses, 74 meses topeados):
-  - tope [dato privado] → sumatoria [dato privado] y promedio [dato privado] (**igual a ANSES**);
-  - tope 3.823.372,94 → promedio [dato privado];
-  - tope 3.823.372,95 → promedio [dato privado].
+- La diferencia sale casi toda del tope. Con las actualizadas del PRPA (4 decimales) y el tope de cada valor, la cuenta da (hecha con decimal, 120 meses, la mayoría topeados):
+  - tope [dato del caso privado] → sumatoria [dato del caso privado] y promedio [dato del caso privado] (**igual a ANSES**);
+  - tope 3.823.372,94 → promedio [dato del caso privado];
+  - tope 3.823.372,95 → promedio [dato del caso privado].
 - El resto (unos centavos en la sumatoria) sale de que BlueCorp usa coeficientes de 6 decimales y redondea cada mes, en lugar del truncado a 4 decimales de la actualizada que muestra el PRPA (R009-10).
 - La nota final de BlueCorp reconoce que puede haber "pequeñas diferencias" con ANSES por redondeos y decimales.
 
-**Qué deja:** el método (índice ÷ índice, tope a la actualizada, 120 meses) es el mismo que el de la norma y el de ANSES. Previsión AR ya cierra al centavo con ANSES en CD-001 cuando recibe las actualizadas del PRPA y el tope [dato privado]; lo que falta para calcular **sin** el PRPA es la serie de índices y saber de dónde sale el tope (R009-6).
+**Qué deja:** el método (índice ÷ índice, tope a la actualizada, 120 meses) es el mismo que el de la norma y el de ANSES. Previsión AR ya cierra al centavo con ANSES en CD-001 cuando recibe las actualizadas del PRPA y el tope [dato del caso privado]; lo que falta para calcular **sin** el PRPA es la serie de índices y saber de dónde sale el tope (R009-6).
 
 ## Otras piezas del cálculo (para igualar a ANSES)
 
@@ -180,7 +180,7 @@ Trabajo para el PR de datos del ADR 0024 (decisión 2 y ajuste 3). Fuentes abier
 **jorgevega contra lo impreso de la 15/2026** (ene-1970 a nov-2026, 683 filas; la página se leyó con la herramienta de lectura web, no byte por byte):
 - **680 filas coinciden** en todos los dígitos significativos.
 - **3 filas no coinciden: mar, abr y may-2022.** jorgevega dice 12.656,9444122226300; el anexo oficial (5/2026 y 15/2026, imagen y capa de texto) dice **12.656,9441222263**. Parece un error de tipeo en la página: un "4" de más y un dígito corrido.
-- **Lo resuelve CD-001**, que tiene esos meses. Para 03/2022, con el índice oficial la cuenta da …924,1414, igual que el PRPA. Con el de jorgevega daría unos 8 centavos menos (…924,06).
+- **Lo resuelve CD-001**, que tiene esos meses. Para 03/2022, con el índice oficial la cuenta da al cuarto decimal lo mismo que el PRPA. Con el de jorgevega daría unos 8 centavos menos.
 - **Conclusión:** jorgevega sirve para encontrar rápido los números, pero **no** para cargarlos sin controlar. Confirma la regla del ajuste 3 del ADR 0024: cada número se controla contra el anexo oficial antes de entrar.
 
 **15/2026 contra 5/2026.** La 5/2026 tiene 700 filas (1950 a ago-2026) y la 15/2026 tiene 706. Se compararon las **700 filas comunes**, una por una, por lectura de las dos transcripciones (no con un programa de comparación). Coinciden las 700. Ninguna fila vieja cambió entre las dos disposiciones. Se cumple la condición de la decisión 2 del ADR 0024 (una sola serie), al menos entre estas dos.
@@ -197,7 +197,7 @@ Trabajo para el PR de datos del ADR 0024 (decisión 2 y ajuste 3). Fuentes abier
 **CD-001 con la serie completa (corrido con el programa el 09/12/2026, `decimal` con precisión 50):**
 - **117 de 120 meses** coinciden al cuarto decimal con el PRPA **truncando a 4 decimales** (redondeando: 61 de 120; sin cortar: 0).
 - **Los 3 que no coinciden son un mismo trimestre: 09, 10 y 11/2019.** El PRPA da como si el índice de ese trimestre fuera **4.797,3356162…**; el anexo oficial de la 15/2026 dice **4.797,33581624207**, tanto en la capa de texto como en lo **impreso** (página 16, mirado en la imagen). Difieren en un dígito (…3356… contra …3358…). BlueCorp usa el valor publicado (su actualizada de 09/2019 es la misma que la del programa).
-- **Efecto:** el PRPA da 0,18, 0,14 y 0,18 pesos más en esos meses. 09 y 11/2019 quedan topeados igual; 10/2019 no ([dato privado]), así que la suma del PRPA tiene 0,14 pesos más que la de la serie oficial. No alcanza a mover el promedio en centavos en CD-001.
+- **Efecto:** el PRPA da 0,18, 0,14 y 0,18 pesos más en esos meses. 09 y 11/2019 quedan topeados igual; 10/2019 no, así que la suma del PRPA tiene 0,14 pesos más que la de la serie oficial. No alcanza a mover el promedio en centavos en CD-001.
 - **No se supone la causa** (pregunta R009-11): puede que el anexo de la 29/2025, que no se pudo abrir, trajera otro valor, o que ANSES use una tabla interna distinta de la publicada. El programa usa el valor oficial y muestra la diferencia con el PRPA en esos meses (control de lectura del ADR 0024).
 - La comparación de toda la serie contra la capa de texto del anexo de la 15/2026 se repitió **con un programa**: 684 de 686 filas idénticas; las otras 2 (ene-2019 y la fila rotulada "dic-2027") el programa no las pudo emparejar por cómo está armado el texto, y se controlaron a mano contra la imagen.
 

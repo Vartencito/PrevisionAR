@@ -164,8 +164,8 @@ Tabla `.tabla.cuadro-mensual`, `caption`: "Haber de cada mes, antes de descontar
 | **Aumento del mes** | 2,47 % (el primer mes: "—") | `Valores.MovilidadPorcentaje`, 2 decimales |
 | **Coeficiente acumulado** `A validar` | 1,271544 | 6 decimales a la vista (el cálculo usa todos: lo dice una nota bajo la tabla) |
 | **PBU** | 159.788,50 | `td.numero` |
-| **PC** | [dato privado] | `td.numero` |
-| **PAP** | [dato privado] | `td.numero` |
+| **PC** | 787.500,00 | `td.numero` |
+| **PAP** | 1.575.000,00 | `td.numero` |
 | **Haber antes de obra social** | 4.184.272,15 (tope) | `td.numero`; marcas en texto: "(mínimo)" si hubo complemento, "(tope)" si hubo descuento por el máximo, igual que "(tope)" en el cuadro del promedio |
 | **Resolución** | Res. ANSES 304/2026 | `Valores.Norma` |
 

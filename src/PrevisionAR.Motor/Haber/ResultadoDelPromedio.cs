@@ -59,8 +59,8 @@ public sealed record ResultadoDelPromedio(
 
     /// <summary>
     /// Suma del programa, truncada a centavos, menos la sumatoria de ANSES. Nula si falta alguna.
-    /// A VALIDAR: ANSES imprime la sumatoria con 4 decimales pero los dos últimos en cero (CD-001: "[dato privado]"
-    /// cuando la suma exacta es 445559612,6447), así que se compara al centavo.
+    /// A VALIDAR: ANSES imprime la sumatoria con 4 decimales pero los dos últimos en cero (en CD-001 imprime
+    /// ",6400" cuando la suma exacta termina en ",6447"), así que se compara al centavo.
     /// </summary>
     public decimal? DiferenciaDeSuma => Suma is { } s && SumatoriaAnses is { } a ? Centavos.Truncar(s) - a : null;
 

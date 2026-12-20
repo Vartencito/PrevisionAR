@@ -111,8 +111,8 @@ public class LecturaDelPrpaTests
     {
         // R009, criterio 5: el PRPA puede listar un mes de más (el más viejo); ANSES suma los 120 más recientes.
         var texto = Enumerable.Range(0, 121)
-            .Select(i => new DateOnly(2007, 7, 1).AddMonths(i))
-            .Select(f => $"{f.Year} 01.{f.Month:00}.{f.Year} {DateTime.DaysInMonth(f.Year, f.Month)}.{f.Month:00}.{f.Year} 1 PESOS 1000,000000 {(f.Year == 2007 && f.Month == 7 ? "5000" : "2000")},0000")
+            .Select(i => new DateOnly(2010, 3, 1).AddMonths(i))
+            .Select(f => $"{f.Year} 01.{f.Month:00}.{f.Year} {DateTime.DaysInMonth(f.Year, f.Month)}.{f.Month:00}.{f.Year} 1 PESOS 1000,000000 {(f.Year == 2010 && f.Month == 3 ? "5000" : "2000")},0000")
             .Append("Sumatoria de Remuneraciones $ 240.000,0000")
             .ToArray();
 
@@ -121,7 +121,7 @@ public class LecturaDelPrpaTests
         Assert.Equal(121, datos.MesesLeidos);
         Assert.Null(datos.TopeDeAnses);
         Assert.Contains(
-            "La suma de los 120 importes actualizados más recientes (el PRPA lista 121 meses; 07/2007 no entra al promedio) da la Sumatoria de Remuneraciones del PRPA",
+            "La suma de los 120 importes actualizados más recientes (el PRPA lista 121 meses; 03/2010 no entra al promedio) da la Sumatoria de Remuneraciones del PRPA",
             datos.Avisos.Single(a => a.StartsWith("La suma", StringComparison.Ordinal)),
             StringComparison.Ordinal);
     }

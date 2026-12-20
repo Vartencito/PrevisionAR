@@ -2,7 +2,7 @@ using PrevisionAR.Motor.Haber;
 
 namespace PrevisionAR.Motor.Tests.Haber;
 
-/// <summary>Haber mensual al pago (ficha R012). Casos 1 a 5 y 7 ficticios; el 6 es CD-001 (anonimizado).</summary>
+/// <summary>Haber mensual al pago (ficha R012). Todos los casos son ficticios; CD-001 (datos fuera del repo) está en CasosDoradosTests.</summary>
 public class HaberMensualTests
 {
     private static ResultadoDelHaberMensual Calcular(decimal pbu, decimal pc, decimal pap, bool zonaAustral = false,
@@ -65,16 +65,15 @@ public class HaberMensualTests
     }
 
     [Fact]
-    public void Calcular_Cd001Enero2026_IgualALaLiquidacionDeAnses()
+    public void Calcular_Enero2026ConZonaAustralYMaximo_TopeaYSumaLaBonificacionSobreElMaximo()
     {
-        // Caso 6: liquidación del PRPA de CD-001 (Res. ANSES 381/2025 para mínimo y máximo de 01/2026).
-        var r = Calcular(159_788.50m, [dato privado]m, [dato privado]m, zonaAustral: true, minimo: 349_299.32m, maximo: 2_350_453.70m);
+        // Caso 6: PBU, mínimo y máximo oficiales de 01/2026 (Res. ANSES 381/2025); PC y PAP ficticias que pasan el máximo.
+        var r = Calcular(159_788.50m, 787_500.00m, 1_575_000.00m, zonaAustral: true, minimo: 349_299.32m, maximo: 2_350_453.70m);
 
-        Assert.Equal([dato privado]m, r.HaberPuro);
-        Assert.Equal(940_181.48m, r.BonificacionZonaAustral);
-        Assert.Equal([dato privado]m, r.DescuentoTopeMaximo);
-        Assert.Equal(3_290_635.18m, r.HaberAntesDeObraSocial);
-        // ANSES descontó además [dato privado] de obra social: total [dato privado] (REA-10).
+        Assert.Equal(2_522_288.50m, r.HaberPuro);                // 159.788,50 + 787.500 + 1.575.000
+        Assert.Equal(940_181.48m, r.BonificacionZonaAustral);    // 40 % del máximo
+        Assert.Equal(171_834.80m, r.DescuentoTopeMaximo);        // 2.522.288,50 − 2.350.453,70
+        Assert.Equal(3_290_635.18m, r.HaberAntesDeObraSocial);   // máximo + bonificación
     }
 
     [Theory]
@@ -186,13 +185,13 @@ public class HaberMensualTests
     }
 
     [Fact]
-    public void Calcular_Cd001HaberReclamadoSinMaximo_DaElDelInformeConCentavosTruncados()
+    public void Calcular_HaberReclamadoSinMaximo_TruncaLosCentavosDeLaBonificacion()
     {
-        // Caso 13 (Criterio 8): el informe dice [dato privado] porque redondea la PAP y la zona austral (P-35).
-        var r = CalcularSinMaximo(159_788.50m, [dato privado]m, [dato privado]m, zonaAustral: true, minimo: 349_299.32m, maximo: 2_350_453.70m);
+        // Caso 13 (Criterio 8): la bonificación de 40 % da 1.089.915,456 y se trunca (P-35); redondeando daría ,46.
+        var r = CalcularSinMaximo(159_788.50m, 855_000.00m, 1_710_000.14m, zonaAustral: true, minimo: 349_299.32m, maximo: 2_350_453.70m);
 
-        Assert.Equal([dato privado]m, r.HaberPuro);
-        Assert.Equal([dato privado]m, r.BonificacionZonaAustral);
-        Assert.Equal([dato privado]m, r.HaberAntesDeObraSocial);
+        Assert.Equal(2_724_788.64m, r.HaberPuro);
+        Assert.Equal(1_089_915.45m, r.BonificacionZonaAustral);
+        Assert.Equal(3_814_704.09m, r.HaberAntesDeObraSocial);
     }
 }

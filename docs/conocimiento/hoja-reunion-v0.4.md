@@ -28,7 +28,7 @@ Preparada el 06/12/2026 y actualizada el 09/12/2026 para la v0.4.1 y la v0.4.2. 
 **4. [R009-2]** ¿Qué valor del tope usa ANSES?
 ☐ El vigente en el mes del cese ☐ El vigente en el mes de la solicitud ☐ No sé
 
-**5. [R009-6]** En un caso real, ANSES topeó en $ [dato privado] y la base publicada para ese mes es $ 3.823.372,95 (15 centavos más). ¿Sabe por qué?
+**5. [R009-6]** En un caso real, ANSES topeó unos centavos por debajo de la base imponible máxima publicada para ese mes. ¿Sabe por qué?
 ☐ ANSES recalcula el tope con la movilidad y no usa el valor publicado ☐ Es un error de ANSES ☐ No sé
 
 **6. [R009-3 y R009-7]** En el **PRPA**, el aguinaldo:
@@ -39,8 +39,8 @@ Preparada el 06/12/2026 y actualizada el 09/12/2026 para la v0.4.1 y la v0.4.2. 
 
 ### B. Centavos y fracciones (cambian números que el programa ya muestra)
 
-**8. [35]** Cuando la cuenta da más de dos decimales ($ [dato privado]), ANSES:
-☐ Corta siempre ($ [dato privado]) ☐ Redondea ☐ No sé
+**8. [35]** Cuando la cuenta da más de dos decimales ($ 1.234,5678), ANSES:
+☐ Corta siempre ($ 1.234,56) ☐ Redondea ☐ No sé
 
 **9. [P-42]** Una persona tiene **20 años y 6 meses exactos** de servicios para la PC. ¿Cuántos años toma ANSES?
 ☐ 20 ☐ 21 ☐ No sé

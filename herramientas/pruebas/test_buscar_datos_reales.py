@@ -68,5 +68,20 @@ class BuscarDatosReales(unittest.TestCase):
         self.assertEqual([("a.md", 2, "12.345,67")], b.buscar(diff, self.numericas, self.textos, []))
 
 
+    def test_encuentra_un_importe_con_los_ceros_del_prpa(self):
+        numericas, textos, _ = b.leer_huellas("31234,56\n3612345,678\n")
+        diff = "diff --git a/r.md b/r.md\n+++ b/r.md\n@@ -0,0 +1 @@\n+2015 31234,560000 3612345,6780\n"
+        self.assertEqual(2, len(b.buscar(diff, numericas, textos, [])))
+
+    def test_candidatos_descarta_los_numeros_cortos(self):
+        self.assertEqual(set(), b.candidatos("120"))
+        self.assertEqual({"1234567"}, b.candidatos("12.345,670000"))
+
+    def test_una_fecha_se_busca_en_los_dos_ordenes(self):
+        numericas, _, _ = b.leer_huellas("20/01/2026\n")
+        self.assertTrue(b.candidatos("2026-01-20") & numericas)
+        self.assertTrue(b.candidatos("20.01.2026") & numericas)
+
+
 if __name__ == "__main__":
     unittest.main()

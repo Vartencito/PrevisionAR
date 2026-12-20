@@ -104,7 +104,7 @@ AlCierreSinIntereses }` y `ConceptoDelRetroactivo` (abajo). En las firmas de la 
   exactamente los netos de R015 con concepto `HaberDelMes`.
 - **Invariante** (`Invariantes/`, semilla fija): con R017, R018 y R019 apagados, capital, intereses y total son
   idénticos a los de hoy. Caso de CD-001 en `Web.Tests`: con la precarga del ADR 0025 (aguinaldo apagado) y con el
-  aguinaldo prendido sigue dando [dato privado] de capital.
+  aguinaldo prendido sigue dando [dato del caso privado] de capital.
 - **Revisión (12/12/2026):** la precarga del aguinaldo quedó apagada, como dice el Contexto: el informe de CD-001 no
   permite saber qué base ni qué proporcional usa. R015 devuelve también la prescripción aplicada y lo prescripto en
   pesos, y el armado suma R018 a `ReglasAplicadas`.

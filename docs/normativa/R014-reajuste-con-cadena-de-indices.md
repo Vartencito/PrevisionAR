@@ -5,8 +5,8 @@
   simultáneos con autónomo (criterios 9 y 10, casos 13 a 15; R022): los usa el promedio reajustado (R009) y el haber
   reclamado (`Detalle/DiferenciasDelReajuste.cs`). A VALIDAR: REA-59.
 - **En pantalla:** sección "Reajuste" de Control del detalle (`Components/Pages/Reajuste.razor`), con las series
-  embebidas desde `docs/conocimiento/series-para-reajuste/`. Con CD-001 y la cadena del informe da el promedio sin tope
-  [dato privado] con corte "sin cortar" e ISBIC no calificado (el informe: [dato privado]; la diferencia sale del centavo del RIPTE 12/2019, caso 12).
+  embebidas desde `docs/conocimiento/series-para-reajuste/`. Con CD-001 (datos fuera del repositorio) y la cadena del
+  informe da el promedio sin tope del informe salvo unos centavos, con corte "sin cortar" e ISBIC no calificado (la diferencia sale del centavo del RIPTE 12/2019, caso 12).
   Si en el promedio se cargaron aportes autónomos, muestra el promedio de autónomos reajustado contra el de la sección
   del promedio y, mes a mes, la renta computada, con la marca "(recorte)" en los meses recortados.
 - **Validada por:** (pendiente: responsable del proyecto y previsionalista)
@@ -116,7 +116,7 @@ a 04/2030; C = porcentajes 0; 0,10; 0,10; 0,10 de 01 a 04/2030; D = porcentajes 
 | 9 | Cadena vacía; A hasta 03/2030 y B hasta 02/2030; A hasta 02/2030 y B hasta 02/2030; último tramo hasta 03/2030 con adquisición 04/2030 | Se rechazan con un mensaje claro | 6 |
 | 10 | Cadena: A hasta 04/2030, adquisición 04/2030. Mes 05/2030 | No se actualiza: "posterior al mes de adquisición" | 7 |
 | 11 | Caso 2 | Regla R014; el mes dice "A 01/2030 a 02/2030; B 02/2030 a 04/2030" (el texto del empalme depende de REA-13) | 8 |
-| 12 | **CD-001** con la cadena del informe "Haber Reajustado": ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026 (mes de adquisición). Series de `series-para-reajuste/` | Coeficiente de 12/2015 = **108,672655** con el RIPTE 12/2019 del PDF oficial actual (49.574,33). Con 49.574,34 da **108,672633**, exacto el informe: el informe usó una publicación anterior del RIPTE con un centavo más | 2, 3 |
+| 12 | La cadena del informe "Haber Reajustado" de CD-001 (solo series públicas): ISBIC hasta 02/2009, movilidad hasta 12/2019 y RIPTE hasta 01/2026 (mes de adquisición). Series de `series-para-reajuste/` | Coeficiente de 12/2015 = **108,672655** con el RIPTE 12/2019 del PDF oficial actual (49.574,33). Con 49.574,34 da **108,672633**, exacto el informe: el informe usó una publicación anterior del RIPTE con un centavo más | 2, 3 |
 | 13 | Serie E (ficticia): 100 en cada mes de 04/2020 a 03/2030 y 200 en 04/2030. Cadena: E hasta 04/2030 (adquisición). 120 meses de 04/2020 a 03/2030 con remuneración 450. Autónomo 04/2029 a 03/2030, 12 meses, renta 300. Tope elegido 1.000 | Coeficiente 2: reajustada 900. En los 12 meses simultáneos 900 + 300 = 1.200 > 1.000: dependencia 750, renta 250. W = (108 × 900 + 12 × 750) ÷ 120 = **885,00**; sumatoria de autónomos 3.000, R = **250,00**. (Con las actualizadas de ANSES, 450 + 300 no pasa el tope y R da 300: el reajuste baja R) | 9 |
 | 14 | Caso 13 sin tope elegido | Sin recorte: W **900,00**, R **300,00** | 9 |
 | 15 | Caso 13 en el haber reclamado, con un detalle ficticio: hasta 06/1994, 10 años de dependencia; desde 07/1994, 19 años de dependencia y 1 año simultáneo (los 12 meses del caso 13); sin haber mínimo | PC = 1,5 % × 10 × 885 = **132,75**. PAP: promedio (228 × 885 + 12 × (885 + 250)) ÷ 240 = 897,50; 1,5 % × 20 × 897,50 = **269,25**. Con el R de ANSES (300) la PAP daría 270,00 | 10 |
