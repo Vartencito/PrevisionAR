@@ -263,4 +263,61 @@ public class ReajusteConCadenaDeIndicesTests
         Assert.Equal(decimal.Parse(esperado, invariante), Math.Round(mes.Coeficiente!.Value, 6, MidpointRounding.AwayFromZero));
         Assert.Equal("Movilidad 12/2015 a 12/2019; RIPTE 12/2019 a 01/2026", mes.Tramos);
     }
+
+    // Casos 13 y 14: serie E = 100 de 04/2020 a 03/2030 y 200 en 04/2030 (adquisición); 120 meses de 450, coeficiente 2.
+    private static ResultadoDeReajuste ReajusteDelCaso13()
+    {
+        var meses = Enumerable.Range(0, 121).Select(i => (Anio: 2020 + (i + 3) / 12, Mes: (i + 3) % 12 + 1)).ToList();
+        var e = new SerieParaReajuste("E", meses.ToDictionary(m => (m.Anio, m.Mes), m => m == (2030, 4) ? 200m : 100m));
+        return ReajusteConCadenaDeIndices.Calcular(new DatosDeReajuste(
+            2030, 4, CorteDeDecimales.SinCortar, [new(e, 2030, 4)],
+            meses.Take(120).Select(m => new RemuneracionAReajustar(m.Anio, m.Mes, 450m)).ToList()));
+    }
+
+    private static readonly PeriodoDeAportesAutonomos[] AutonomoDelCaso13 = [new(2029, 4, 2030, 3, "C", 12, 300m)];
+
+    [Fact]
+    public void PromedioReajustado_MesesSimultaneosConTope_RecortaLaReajustadaYLaRentaEnProporcion()
+    {
+        // Caso 13 (Criterio 9)
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(ReajusteDelCaso13(), tope: 1_000m, AutonomoDelCaso13)!;
+
+        Assert.Equal(885.00m, promedio.Promedio);
+        Assert.Equal(3_000m, promedio.Autonomos!.Suma);
+        Assert.Equal(250.00m, promedio.Autonomos.Promedio);
+        Assert.Equal(12, promedio.Autonomos.MesesConRecorte);
+        var abril2029 = promedio.Detalle.Single(m => (m.Mes.Anio, m.Mes.Mes) == (2029, 4));
+        Assert.Equal(900m, abril2029.Actualizada);
+        Assert.Equal(750m, abril2029.Computada);
+        Assert.Equal(300m, abril2029.Renta); // la renta del PRPA no se reajusta
+        Assert.Equal(250m, abril2029.RentaComputada);
+    }
+
+    [Fact]
+    public void PromedioReajustado_MesesSimultaneosSinTope_NoRecorta()
+    {
+        // Caso 14 (Criterio 9)
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(ReajusteDelCaso13(), tope: null, AutonomoDelCaso13)!;
+
+        Assert.Equal(900.00m, promedio.Promedio);
+        Assert.Equal(300.00m, promedio.Autonomos!.Promedio);
+        Assert.Equal(0, promedio.Autonomos.MesesConRecorte);
+    }
+
+    [Fact]
+    public void PromedioReajustado_SinAutonomos_EsElPromedioDeLasReajustadas()
+    {
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(ReajusteDelCaso13(), tope: 1_000m, [])!;
+
+        Assert.Equal(900.00m, promedio.Promedio);
+        Assert.Null(promedio.Autonomos);
+    }
+
+    [Fact]
+    public void PromedioReajustado_UnMesSinCoeficiente_NoHayPromedio()
+    {
+        var reajuste = Calcular([Hasta(A, 4)], [(2029, 12, 1_000m)]);
+
+        Assert.Null(ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, tope: null, []));
+    }
 }

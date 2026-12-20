@@ -175,9 +175,11 @@ public static class CatalogoDeFichas
         [
             "Ley 24.241, art. 24 inc. a): actualización de las remuneraciones para el haber inicial",
             "Qué índice usar en cada tramo es criterio judicial: lo elige el abogado (series RIPTE e ISBIC de sus PDF oficiales)",
+            "Decreto 679/95, reglamentación del art. 24, ap. 5 c): recorte proporcional de los meses simultáneos con autónomo (ficha R022)",
         ],
         [
             "El tramo siguiente arranca en el último mes del anterior, y la movilidad vale 100 el mes anterior a su primer aumento (pregunta REA-13)",
+            "En los meses simultáneos con autónomo, el recorte se rehace con la reajustada y el tope elegido, y la renta no se reajusta (pregunta REA-59)",
         ]);
 
     public static readonly FichaNormativa DiferenciasDeHaberes = new(

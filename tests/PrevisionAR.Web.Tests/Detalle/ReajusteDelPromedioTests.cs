@@ -180,4 +180,32 @@ public class ReajusteDelPromedioTests
 
         Assert.Equal([ReajusteDelPromedio.AvisoSiempre, ReajusteDelPromedio.AvisoIsbicProvisorio], avisos);
     }
+
+    // Ficha R014, criterio 9 (meses simultáneos con autónomo, R022): autónomo todo 2029 con renta 500 y tope 2.200.
+    private static readonly PeriodoDeAportesAutonomos[] Autonomo2029 = [new(2029, 1, 2029, 12, "C", 12, 500m)];
+
+    [Fact]
+    public void Calcular_ConAutonomosYTope_RecortaLosMesesSimultaneosConLaReajustada()
+    {
+        // Criterio 9: de 01 a 11/2029, 2.000 + 500 > 2.200: 1.760 y 440. En 12/2029 (coeficiente 1), 1.000 + 500 no pasa.
+        var calculado = ReajusteDelPromedio.Calcular(Datos(tope: true), Remuneraciones, tope: 2_200m, promedioAnses: null, Series, Autonomo2029,
+            promedioDeAutonomosAnses: 500m);
+
+        Assert.Empty(calculado.Errores);
+        Assert.Equal(1_969.66m, calculado.Promedio!.Promedio); // (108 × 2.000 + 11 × 1.760 + 1.000) ÷ 120, truncado
+        Assert.Equal(445.00m, calculado.Promedio.Autonomos!.Promedio); // (11 × 440 + 500) ÷ 12
+        Assert.Equal(11, calculado.Promedio.Autonomos.MesesConRecorte);
+        Assert.Equal(-55.00m, calculado.DiferenciaDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_ConAutonomosSinTope_NoRecorta()
+    {
+        // Criterio 9
+        var calculado = ReajusteDelPromedio.Calcular(Datos(tope: false), Remuneraciones, tope: 2_200m, promedioAnses: null, Series, Autonomo2029);
+
+        Assert.Equal(1_991.66m, calculado.Promedio!.Promedio);
+        Assert.Equal(500.00m, calculado.Promedio.Autonomos!.Promedio);
+        Assert.Null(calculado.DiferenciaDeAutonomos);
+    }
 }

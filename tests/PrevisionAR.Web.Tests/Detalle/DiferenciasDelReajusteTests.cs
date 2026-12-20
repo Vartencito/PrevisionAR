@@ -6,7 +6,10 @@ using PrevisionAR.Web.ValoresOficiales;
 
 namespace PrevisionAR.Web.Tests.Detalle;
 
-/// <summary>Haber reclamado y diferencias (R015 con R007, R012 y R013) con CD-001 (anonimizado) y la tabla del programa.</summary>
+/// <summary>
+/// Haber reclamado y diferencias (R015 con R007, R012 y R013) con CD-001 (anonimizado) y la tabla del programa. El caso mixto
+/// usa el promedio de autónomos reajustado (ficha R014, criterio 10).
+/// </summary>
 public class DiferenciasDelReajusteTests
 {
     private static readonly PrevisionAR.Motor.ValoresOficiales.TablaDeValoresMensuales Tabla = CargaDeValoresOficiales.DelPrograma().Tabla!;
@@ -246,5 +249,31 @@ public class DiferenciasDelReajusteTests
         var pago = new PagoEnEdicion { MesTexto = escrito };
 
         Assert.Equal(valido ? new DateOnly(2026, 6, 1) : null, pago.Mes);
+    }
+
+    [Fact]
+    public void Calcular_ConAutonomosReajustados_UsaSuPromedioEnLaPcYLaPap()
+    {
+        // Caso 15 de la ficha R014 (Criterio 10): un caso mixto ficticio sobre CD-001, con un año de autónomo y R de ANSES 300;
+        // el reajuste lo recortó a 250 (sumatoria 3.000).
+        var mixto = Detalle with
+        {
+            DesdeJulio1994 = Detalle.DesdeJulio1994 with { Autonomos = new AniosYMeses(1, 0) },
+            PromedioAutonomos = 300m,
+        };
+        var reajustados = new ResultadoDeAutonomos(3_000m, 12, 250m, MesesSimultaneos: 12, MesesConRecorte: 12);
+
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), mixto, PromedioDelInforme, Percibido(), Tabla, reajustados);
+        var (conAnses, _) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), mixto, PromedioDelInforme, Percibido(), Tabla);
+
+        Assert.Null(error);
+        var esperado = ControlDelDetalle.Controlar(mixto with
+        {
+            PromedioDependencia = PromedioDelInforme, PromedioAutonomos = 250m, SumatoriaAutonomos = 3_000m, PcLiquidada = null, PapLiquidada = null,
+        });
+        Assert.Equal(esperado.Pc!.Calculada, r!.PcReclamada);
+        Assert.Equal(esperado.Pap!.Calculada, r.PapReclamada);
+        Assert.Equal(250m, r.PromedioDeAutonomosReclamado);
+        Assert.True(conAnses!.PapReclamada > r.PapReclamada);
     }
 }

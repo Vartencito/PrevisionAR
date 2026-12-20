@@ -93,6 +93,8 @@ public static class CalculoEnPlanilla
             Celda.Texto(m.MesYAnio), Celda.Numero(m.Remuneracion), Celda.Numero(DiezDecimales(m.Coeficiente)), Celda.Numero(m.Actualizada), Celda.Texto(m.Tramos), Celda.Texto(m.Motivo),
         ]).ToList();
         filas.Add([Celda.Texto("Promedio reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(r.Promedio?.Promedio)]);
+        if (r.Promedio?.Autonomos is { } autonomos)
+            filas.Add([Celda.Texto("Promedio de autónomos reajustado"), Celda.Vacia, Celda.Vacia, Celda.Numero(autonomos.Promedio)]);
         return new HojaDePlanilla("Reajuste", ["Mes", "Remuneración", "Coeficiente", "Reajustada", "Tramos", "Motivo"], filas);
     }
 

@@ -60,6 +60,26 @@ public static class ReajusteConCadenaDeIndices
         return new ResultadoDeReajuste(datos.Remuneraciones.Select(r => Reajustar(r, adquisicion, tramos, datos.Corte)).ToList());
     }
 
+    /// <summary>
+    /// Promedio de las reajustadas (R009), con el tope que eligió el abogado y, si hay períodos de autónomo, el recorte
+    /// proporcional de los meses simultáneos de R022 rehecho con la reajustada (enunciado 8, A VALIDAR, REA-59). La renta
+    /// del PRPA no se reajusta. Null si algún mes quedó sin coeficiente: sin las 120 no hay promedio.
+    /// </summary>
+    /// <param name="tope">Tope elegido por el abogado, o null si no se aplica (entonces tampoco se recorta).</param>
+    public static ResultadoDelPromedio? PromedioReajustado(
+        ResultadoDeReajuste reajuste, decimal? tope, IReadOnlyList<PeriodoDeAportesAutonomos> autonomos)
+    {
+        ArgumentNullException.ThrowIfNull(reajuste);
+        ArgumentNullException.ThrowIfNull(autonomos);
+        if (reajuste.Meses.Any(m => m.Actualizada is null))
+            return null;
+
+        var reajustadas = reajuste.Meses
+            .Select(m => new RemuneracionMensual(m.Anio, m.Mes, m.Remuneracion, m.Coeficiente!.Value) { ActualizadaInformada = m.Actualizada })
+            .ToList();
+        return PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(reajustadas) { Tope = tope, Autonomos = autonomos });
+    }
+
     private static RemuneracionReajustada Reajustar(
         RemuneracionAReajustar r, int adquisicion, List<Tramo> tramos, CorteDeDecimales corte)
     {

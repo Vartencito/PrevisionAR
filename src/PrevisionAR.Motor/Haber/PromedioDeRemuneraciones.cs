@@ -111,6 +111,7 @@ public static class PromedioDeRemuneraciones
         {
             SumatoriaAnses = datos.SumatoriaAutonomosAnses,
             PromedioAnses = datos.PromedioAutonomosAnses,
+            Periodos = datos.Autonomos,
         };
     }
 

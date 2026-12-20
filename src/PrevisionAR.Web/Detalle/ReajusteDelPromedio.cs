@@ -38,6 +38,15 @@ public sealed record ReajusteCalculado(
     /// <summary>Diferencia sobre el promedio de ANSES, en por ciento, con dos decimales.</summary>
     public decimal? DiferenciaPorcentual => Diferencia is { } d && PromedioAnses is { } a && a != 0m ? Math.Round(d / a * 100m, 2, MidpointRounding.AwayFromZero) : null;
 
+    /// <summary>Promedio de autónomos de la sección del promedio (R022), para comparar con el reajustado; null si no hay.</summary>
+    public decimal? PromedioDeAutonomosAnses { get; init; }
+
+    /// <summary>
+    /// Promedio de autónomos reajustado menos el de la sección del promedio. Con tope, el recorte de los meses simultáneos
+    /// usa la reajustada y R puede bajar (ficha R014, enunciado 8).
+    /// </summary>
+    public decimal? DiferenciaDeAutonomos => Promedio?.Autonomos?.Promedio is { } r && PromedioDeAutonomosAnses is { } a ? r - a : null;
+
     public IReadOnlyList<RemuneracionReajustada> SinCoeficiente => Reajuste?.Meses.Where(m => m.Motivo is not null).ToList() ?? [];
 
     public static ReajusteCalculado ConErrores(params string[] errores) => new(null, null, null, errores);
@@ -60,9 +69,11 @@ public static class ReajusteDelPromedio
     public const string AvisoEmpalme =
         "Cómo se empalman los tramos (el siguiente arranca en el último mes del anterior) está por confirmar con el previsionalista (pregunta REA-13).";
 
+    /// <param name="autonomos">Períodos de autónomo del PRPA usados en la sección del promedio (R022); vacío si no hay.</param>
+    /// <param name="promedioDeAutonomosAnses">Promedio de autónomos de esa sección, para comparar.</param>
     public static ReajusteCalculado Calcular(
         DatosDelReajusteEnEdicion datos, IReadOnlyList<RemuneracionMensual> meses, decimal? tope, decimal? promedioAnses,
-        SeriesParaReajusteCargadas series)
+        SeriesParaReajusteCargadas series, IReadOnlyList<PeriodoDeAportesAutonomos>? autonomos = null, decimal? promedioDeAutonomosAnses = null)
     {
         ArgumentNullException.ThrowIfNull(datos);
         ArgumentNullException.ThrowIfNull(meses);
@@ -109,14 +120,12 @@ public static class ReajusteDelPromedio
             return ReajusteCalculado.ConErrores(Mensaje(error));
         }
 
-        if (reajuste.Meses.Any(m => m.Actualizada is null))
-            return new ReajusteCalculado(reajuste, null, promedioAnses, []);
-
-        var reajustadas = reajuste.Meses
-            .Select(m => new RemuneracionMensual(m.Anio, m.Mes, m.Remuneracion, m.Coeficiente!.Value) { ActualizadaInformada = m.Actualizada })
-            .ToList();
-        var promedio = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(reajustadas) { Tope = datos.AplicarTope == true ? tope : null });
-        return new ReajusteCalculado(reajuste, promedio, promedioAnses, promedio.Problemas);
+        // El motor rehace el recorte de los meses simultáneos con la reajustada y el tope elegido (R014, enunciado 8).
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, datos.AplicarTope == true ? tope : null, autonomos ?? []);
+        return new ReajusteCalculado(reajuste, promedio, promedioAnses, promedio?.Problemas ?? [])
+        {
+            PromedioDeAutonomosAnses = promedioDeAutonomosAnses,
+        };
     }
 
     /// <summary>
