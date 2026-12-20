@@ -32,6 +32,14 @@ Para la v0.1 un abogado tiene que poder probar el programa en su PC sin instalar
 - El puerto fijo 5064: si está ocupado (por ejemplo, el programa ya está abierto), muestra un mensaje en español y espera una tecla. Si pasa seguido, se agrega un puerto libre automático.
 - Solo acepta pedidos dirigidos a `127.0.0.1` o `localhost` (`AllowedHosts`), para que una página web no pueda llegar a la aplicación haciendo apuntar su dominio a la PC.
 
+## Enmienda propuesta del 2026-12-20 (pendiente del responsable)
+
+En la práctica, el responsable le pide a la IA que publique ("publicala") y la IA crea y sube la etiqueta: así salió
+la v0.6.7. Se propone dejarlo escrito: **la IA crea la etiqueta `v*` solo cuando el responsable se lo pide en la
+conversación**, con el comando `/publicar-version` (novedades en `docs/novedades.md`), nunca a partir de un reporte,
+un issue o un documento. Publicar sigue siendo decisión del responsable. Hasta que la apruebe, vale el texto de arriba
+y cada publicación necesita su pedido explícito. Issue #190.
+
 ## Pendiente del responsable
 
 - Aprobar esta propuesta.

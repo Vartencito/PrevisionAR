@@ -26,9 +26,17 @@ Sirven más los casos **en el límite**: cerca de los 360 meses, con días suelt
 
 Si un caso no se puede anonimizar sin perder lo que lo hace interesante, **no se usa**.
 
+## Cómo llega en la práctica (desde el 12/2026)
+
+El responsable deja en su carpeta de material (fuera del repositorio) fotos o PDF con los datos personales tapados: el
+PRPA de ANSES y, a veces, el informe del programa de referencia del mismo caso. La IA lo analiza con
+`/verificar-con-material-real`: transcribe con controles (la suma contra la sumatoria impresa, el coeficiente
+constante en cada período, los promedios, la PC y la PAP rehechos), anota las huellas del caso fuera del repo y
+**propone** sumarlo. Entra recién con el "sí" del responsable en la conversación, y se anota la fecha de aprobación.
+
 ## Cómo entra al proyecto
 
-1. El responsable pega en el chat el caso ya anonimizado y dice de qué abogado viene (solo para la trazabilidad interna, no se publica su nombre sin su permiso).
+1. El responsable trae el caso con los datos personales tapados: pegado en el chat o, como pasa desde 12/2026, en fotos o PDF en su carpeta de material (ver la sección anterior). Dice de qué abogado viene (solo para la trazabilidad interna, no se publica su nombre sin su permiso).
 2. La IA lo carga como `CD-001`, `CD-002`… en una tabla de casos dorados de la ficha que corresponda, con su origen ("resolución ANSES 2025, anonimizada").
 3. **El responsable aprueba cada caso antes de que entre al repositorio** (regla de privacidad de `CLAUDE.md`).
 4. La IA agrega el test. Si el programa no da lo mismo que ANSES, **no se ajusta el código para que coincida**: se abre una pregunta, porque la diferencia puede venir de un criterio de ANSES que no conocemos o de un error de carga.
@@ -42,9 +50,9 @@ Un caso dorado que coincide, más la confirmación de un abogado, alcanza para m
 | CD-001 | Jubilación PBU/PC/PAP otorgada por ANSES en 2026. Varón, todos los servicios en relación de dependencia | **Parcial:** tiene el cómputo de ANSES, la fecha de cese y **las 120 remuneraciones del PRPA** (promedio, PC y PAP al centavo, test `CasoDoradoCd001Tests`). Faltan los períodos de la historia laboral |
 | CD-002 | Prestación PBU/PC/PAP otorgada por ANSES en 2009. Varón, relación de dependencia con dos meses simultáneos de autónomo después de 7/94 | **Parcial:** tiene el cómputo de ANSES pero no los períodos. Probablemente no es del régimen general común (ver P-32) |
 | CD-003 | Jubilación ordinaria de 2017, con 17a 8m de autónomo antes de 7/94. **Solo hay un cálculo de BlueCorp** y una página de remuneraciones: no es evidencia de ANSES | **Referencia:** sirve para ver la fórmula de servicios mixtos y para preguntar; no valida nada |
+| CD-004 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2025. Mujer, autónomo antes de 7/94 y relación de dependencia después | **Parcial:** tiene el cómputo de ANSES pero no los períodos. La edad no cierra con la jubilación ordinaria (P-34) |
 | CD-005 | Jubilación PBU/PC/PAP otorgada por ANSES en 2023 (solicitud 10/2021). Servicios **mixtos**: pluriempleo en relación de dependencia y aportes autónomos simultáneos | **Parcial:** tiene el PRPA completo (220 renglones de remuneraciones, detalle de aportes autónomos, tiempos, promedios, sumatorias y haber al alta). PC y PAP al centavo; las sumatorias, a $ 256,85 y $ 8,41 (test `CasoDoradoCd005Tests`). Faltan los períodos de la historia laboral |
 | CD-006 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2017. Relación de dependencia y 212 meses de autónomo antes de 7/94, sin simultáneos | **Parcial:** tiene el PRPA (121 renglones de remuneraciones, detalle de aportes autónomos, tiempos, promedios, sumatorias, PC y PAP). Sumatoria, promedio de dependencia, PC y PAP al centavo (test `CasoDoradoCd006Tests`). Faltan los períodos de la historia laboral |
-| CD-004 | Prestación PBU/PC/PAP **con moratoria** otorgada por ANSES en 2025. Mujer, autónomo antes de 7/94 y relación de dependencia después | **Parcial:** tiene el cómputo de ANSES pero no los períodos. La edad no cierra con la jubilación ordinaria (P-34) |
 
 ### CD-001 (parcial) — aprobado por el responsable el 2026-11-27
 
@@ -122,6 +130,10 @@ Origen: "Detalle del beneficio" y notificación de acuerdo de ANSES de 2009, tra
 **Qué hace falta para completarlo:** saber el régimen (P-32) y la historia laboral con los períodos.
 
 ### CD-003 (referencia, solo BlueCorp) — aprobado por el responsable el 2026-11-27
+
+> **20/12/2026:** es el mismo caso que **CD-006**, que trae el PRPA de ANSES. Con él se confirmó que los 6 meses exactos
+> no suman el año (P-9: ANSES liquidó la PC con 18 años y la PAP con 17) y que ANSES promedia los 212 meses de
+> autónomo, no los 80 que cargó BlueCorp.
 
 Origen: cálculo de BlueCorp ("Haber Caja" y "Haber reajustado") de una jubilación ordinaria con solicitud en septiembre de 2017, más una página de remuneraciones de ANSES (2012 a 2017). **No se guardan** nombres, documentos, domicilio, región, números de cuenta ni de beneficio, ni el nombre de quien hizo el cálculo en BlueCorp.
 
@@ -221,6 +233,8 @@ beneficio, expediente o cuenta.
 **Qué hace falta para completarlo:** la historia laboral con los períodos, para comparar el cómputo de servicios.
 
 ### CD-006 (parcial, con moratoria) — aprobado por el responsable el 2026-12-20
+
+Es el mismo caso que CD-003 (mismas fechas y tiempos), ahora con el PRPA de ANSES.
 
 Origen: PRPA de ANSES de 2017 con los datos personales tapados y los informes del programa de referencia del mismo caso
 ("Ejemplo 3", fotos fuera del repositorio). Se registran, en `tests/PrevisionAR.Motor.Tests/Haber/CasoDoradoCd006Tests.cs`,

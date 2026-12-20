@@ -56,6 +56,11 @@ Directory.Build.props        Configuración común (.NET 10, nullable)
 src/
   PrevisionAR.Motor/         Reglas y cálculos. Advertencias = errores.
   PrevisionAR.Web/           Blazor Web App (Server), local. Solo presenta.
+    Components/              Pantallas (.razor), su marcado y sus estilos. Sin lógica de cálculo: llama a Detalle/ y al Motor.
+    Detalle/                 "Control del detalle del beneficio" (haber caja): lectura del PRPA, cuadros pegados, haber al pago,
+                             reajuste, comparación con el PRPA y exportación. Puro: arma datos para el Motor y textos para la pantalla.
+    Casos/                   Caso en edición, archivo de caso (ADR 0007) e importación de varios casos. Puro.
+    Importacion/             Historia laboral desde texto o PDF (ADR 0011 y 0019): renglones, formato de ANSES y CUIT. Puro.
     Guardado/                Base de casos SQLite en la PC del abogado (ADR 0012) y registro de actividad (ADR 0020).
                              Lo único que escribe en disco, salvo Actualizaciones/Actualizador.cs (solo la carpeta "actualizacion").
     Inicio/                  Arranque sin consola (ADR 0028): una sola copia, cierre por botón o sin pestañas. Puro, salvo
@@ -73,11 +78,13 @@ src/
   PrevisionAR.Asistente/     IA (ADR 0014 y 0017): habla con un modelo de lenguaje y controla sus respuestas.
                              Sin referencias. La red, solo en Proveedores/ProveedorCompatibleConOpenAI.cs.
 tests/
+  Compartido/                Datos de casos dorados que usan dos proyectos de tests (archivos enlazados)
   PrevisionAR.Motor.Tests/   xUnit
   PrevisionAR.Web.Tests/     xUnit: código puro de la Web (archivo de caso, ADR 0007)
   PrevisionAR.Asistente.Tests/  xUnit: proveedor con un servidor HTTP falso (sin red ni modelo)
 docs/
   plan-del-proyecto.md       Metodología (Kanban), versiones y rutinas
+  novedades.md               Qué trae cada versión publicada, para el abogado
   estado-del-proyecto.md     Avance, pronóstico y qué hacer ahora (generado)
   arquitectura.md            Mapa, principios, buenas prácticas y evolución por disparadores
   vision.md                  Visión, etapas, alcance
@@ -89,11 +96,12 @@ docs/
   conocimiento/              Notas de dominio (no normativa) y preguntas para el previsionalista
 .claude/
   agents/                    Agentes: investigador-previsional, revisor-de-codigo, arquitecto-de-software, disenador-ux-ui
-  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes, /verificar-con-pdf-real, /revisar-experiencia
+  commands/                  Flujos: /inicio-de-sesion, /cierre-de-sesion, /nueva-ficha, /implementar-ficha, /procesar-respuestas, /procesar-reportes, /verificar-con-material-real, /revisar-experiencia, /publicar-version
 instalador/
   PrevisionAR.iss            Instalador de Windows (Inno Setup, por usuario, ADR 0013). Lo compila release.yml
 herramientas/
   estado_del_proyecto.py     Genera docs/estado-del-proyecto.md desde GitHub
+  buscar_datos_reales.py     Busca en el cambio las huellas de un documento real (regla 6); el archivo de huellas vive fuera del repo
   generar_icono.py           Genera icono.ico, favicon.ico e icono-256.png desde wwwroot/icono.svg
   valores_oficiales.py       Lee del Boletín Oficial los valores mensuales nuevos de ANSES (lo usa valores-oficiales.yml; pruebas en pruebas/)
   tasa_pasiva.py             Agrega los días nuevos de la tasa pasiva del BCRA (R016) desde su API, con controles (lo usa valores-oficiales.yml)
@@ -130,6 +138,9 @@ dotnet run --project src/PrevisionAR.Web
 - **Cuatro capas de tests** (ADR 0004): casos de la ficha, invariantes (`Invariantes/`, con semilla fija), trazabilidad ficha ↔ tests y arquitectura. Una ficha con "implementada" en su Estado activa el control de trazabilidad.
 - **Revisión:** antes de cerrar una funcionalidad, pedir revisión al agente `revisor-de-codigo`.
 - **Diseño:** antes de cambiar el aspecto de una pantalla o sumar una nueva, correr `/revisar-experiencia` (mide contra `docs/experiencia-de-uso.md`) y pedir diseño al agente `disenador-ux-ui` (estilos en `wwwroot/app.css` con variables, sin fuentes ni paquetes externos; el ícono sale de `wwwroot/icono.svg`).
+- **Sesiones y subagentes en paralelo:** cada uno sigue este archivo completo (ficha, tests, revisor, `/revisar-experiencia` si toca una pantalla). La sesión que los inició revisa su PR antes de mergearlo y no da por hecho lo que dice su informe.
+- **Publicar una versión:** lo decide el responsable (ADR 0009). La IA solo etiqueta cuando él lo pide en la conversación, con `/publicar-version` (novedades en `docs/novedades.md`); enmienda del ADR 0009 pendiente de su aprobación.
+- **Material real (PRPA, fotos, informes):** se analiza con `/verificar-con-material-real`. Sus huellas se anotan fuera del repo y `herramientas/buscar_datos_reales.py` tiene que salir limpio antes de cada commit (regla 6).
 - **Permisos:** la IA no edita `.claude/settings.json` ni ninguna configuración de permisos; eso lo decide el responsable.
 
 ## Evolución técnica
