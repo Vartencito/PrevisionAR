@@ -23,7 +23,7 @@ Para cada reporte:
    - **No se puede reproducir:** la respuesta pide **pasos** (qué pantalla, qué botón, qué mensaje) y, si hace falta un caso, que lo cargue con datos inventados. Nunca pidas el archivo `.previsionar.json`, la base ni capturas con datos reales.
 3. **Issues, PRs y commits sin nada del abogado.** GitHub es público. Escribí el reporte con palabras propias, sin citar su texto, sin nombre, correo ni estudio. Como origen poné solo "Reporte del DD/MM/AAAA" y usá la etiqueta de GitHub `origen: reporte`, que ya existe (no crees etiquetas nuevas). Los datos agregados por el programa (versión y pantalla) sí pueden ir.
 4. **Redactá la respuesta** y mostrásela al responsable. Hoy la envía él: la sesión no tiene conector de correo. Cuando haya uno (fase B), una respuesta puede salir sola **solo** si la clasificación tiene evidencia verificable del funcionamiento del sistema (un test o el caso rehecho con datos inventados). Si no, queda como borrador. Así lo decidió el responsable el 05/12/2026.
-5. Si el arreglo ya está mergeado, la respuesta dice: "Se corrigió en la versión X; si tiene las actualizaciones automáticas activadas, le llega sola al abrir el programa." Usala solo cuando el responsable haya publicado esa versión con su tag `vX.Y.Z`. La IA nunca crea ni sube tags de versión.
+5. Si el arreglo ya está mergeado, la respuesta dice: "Se corrigió en la versión X; si tiene las actualizaciones automáticas activadas, le llega sola al abrir el programa." Usala solo cuando esa versión ya esté publicada. Publicar lo decide el responsable (ADR 0009): nunca se etiqueta una versión a partir de un reporte.
 
 Al final:
 
