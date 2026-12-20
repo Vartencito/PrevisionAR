@@ -407,6 +407,8 @@ Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual 
 
    Si prefiere, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
 
+   **Más de 120 meses:** algunos PRPA listan un mes de más al principio. El programa usa los 120 más recientes (los diez años anteriores al cese) y le dice cuáles quedaron afuera.
+
    **Varios empleadores en el mismo mes (pluriempleo):** pegue todos los renglones. El programa suma las remuneraciones de cada mes, aplica el tope a la suma (Decreto 679/95, art. 24, ap. 3) y cuenta 120 meses distintos, no 120 renglones. Lo anterior a 02/1994 no tiene tope.
 
    **Aportes autónomos (casos mixtos, ficha R022):** si el PRPA trae el "Detalle de aportes autónomos", el programa lo copia a su cuadro (o péguelo usted, un período por línea, por ejemplo `03-2001 08-2004 B 42 12345,67`: desde, hasta, categoría, meses e importe actualizado). En los meses que tienen remuneración y renta a la vez, si las dos juntas pasan el tope, el excedente se descuenta de las dos **en proporción**, como hace ANSES (Decreto 679/95, art. 24, ap. 5 c). El programa calcula también la sumatoria y el promedio de autónomos y los compara con los del detalle; en el mes por mes esos meses dicen "(recorte por autónomo)".
@@ -415,7 +417,7 @@ Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual 
    - el promedio calculado y si **coincide al centavo con ANSES** (en verde) o la diferencia (en amarillo);
    - **Cómo se calculó**, con las normas;
    - **Mes por mes**: la remuneración, el coeficiente, la actualizada y si se le aplicó el tope. Sirve para encontrar el dato mal cargado.
-5. Si una línea no se entiende, o no son exactamente 120 meses distintos (un mes con dos empleadores cuenta una vez), el programa lo dice y no calcula. Un número como `1.125` o `125,000` puede ser miles o decimales: el programa no adivina y pide escribirlo como `1.125,00` o `1,125`. Si cambia un dato, vuelva a tocar **Calcular el promedio**.
+5. Si una línea no se entiende, o hay menos de 120 meses distintos (un mes con dos empleadores cuenta una vez), el programa lo dice y no calcula. Un número como `1.125` o `125,000` puede ser miles o decimales: el programa no adivina y pide escribirlo como `1.125,00` o `1,125`. Si cambia un dato, vuelva a tocar **Calcular el promedio**.
 6. Si no tiene el promedio de ANSES, puede tocar **Usar este promedio como "Haber Rel. Dep."** y después **Controlar** para ver la PC y la PAP.
 7. **Imprimir informe o guardar como PDF** incluye el detalle mes por mes.
 
