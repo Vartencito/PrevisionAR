@@ -318,8 +318,11 @@ public class CasoDoradoCd005Tests
         Assert.Equal(324_068.84m, AlAlta(resultado.Pap.Calculada));
     }
 
-    // Aumentos de movilidad de la Ley 27.609 de 12/2021 a 09/2023, en porcentaje, truncando cada paso.
+    /// <summary>Aumentos de movilidad de la Ley 27.609 de 12/2021 a 09/2023, en porcentaje.</summary>
+    private static readonly decimal[] AumentosHastaElAlta = [12.11m, 12.28m, 15m, 15.53m, 15.62m, 17.04m, 20.92m, 23.29m];
+
+    // Aplica los aumentos truncando cada paso.
     private static decimal AlAlta(decimal importe) =>
-        new[] { 12.11m, 12.28m, 15m, 15.53m, 15.62m, 17.04m, 20.92m, 23.29m }
+        AumentosHastaElAlta
             .Aggregate(importe, (valor, porcentaje) => Math.Truncate(valor * (1 + (porcentaje / 100m)) * 100m) / 100m);
 }
