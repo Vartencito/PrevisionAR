@@ -23,6 +23,13 @@ public sealed class DatosDelReajusteEnEdicion
 
     /// <summary>Null hasta que el abogado lo decida: no hay valor por defecto.</summary>
     public bool? AplicarTope { get; set; }
+
+    /// <summary>
+    /// Si en los meses simultáneos con autónomo se rehace el recorte de R022 con la reajustada (ficha R014, enunciado 8).
+    /// Viene marcado: lo decidió el responsable el 20/12/2026, porque es lo que dice la norma, aunque puede bajar el
+    /// promedio de autónomos del cliente. Solo importa con tope y con períodos de autónomo cargados.
+    /// </summary>
+    public bool RehacerElRecorteDeAutonomos { get; set; } = true;
 }
 
 /// <summary>
@@ -46,6 +53,9 @@ public sealed record ReajusteCalculado(
     /// usa la reajustada y R puede bajar (ficha R014, enunciado 8).
     /// </summary>
     public decimal? DiferenciaDeAutonomos => Promedio?.Autonomos?.Promedio is { } r && PromedioDeAutonomosAnses is { } a ? r - a : null;
+
+    /// <summary>Si había períodos de autónomo y el abogado eligió no rehacer el recorte (ficha R014, criterio 11).</summary>
+    public bool RecorteNoRehecho { get; init; }
 
     public IReadOnlyList<RemuneracionReajustada> SinCoeficiente => Reajuste?.Meses.Where(m => m.Motivo is not null).ToList() ?? [];
 
@@ -120,11 +130,15 @@ public static class ReajusteDelPromedio
             return ReajusteCalculado.ConErrores(Mensaje(error));
         }
 
-        // El motor rehace el recorte de los meses simultáneos con la reajustada y el tope elegido (R014, enunciado 8).
-        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, datos.AplicarTope == true ? tope : null, autonomos ?? []);
+        // El motor rehace el recorte de los meses simultáneos con la reajustada y el tope elegido (R014, enunciado 8), salvo
+        // que el abogado lo haya desmarcado: entonces no recibe los períodos y cada mes solo lleva el tope.
+        var hayAutonomos = autonomos is { Count: > 0 };
+        var rehacer = hayAutonomos && datos.RehacerElRecorteDeAutonomos;
+        var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(reajuste, datos.AplicarTope == true ? tope : null, rehacer ? autonomos! : []);
         return new ReajusteCalculado(reajuste, promedio, promedioAnses, promedio?.Problemas ?? [])
         {
             PromedioDeAutonomosAnses = promedioDeAutonomosAnses,
+            RecorteNoRehecho = hayAutonomos && !rehacer,
         };
     }
 

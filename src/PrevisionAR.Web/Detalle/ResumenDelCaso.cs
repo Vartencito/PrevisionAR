@@ -178,6 +178,8 @@ public static class ResumenDelCaso
             var autonomos = r.Promedio.Autonomos is { } a
                 ? $" El promedio de autónomos, con el recorte de los meses simultáneos rehecho con la reajustada, es {Pesos(a.Promedio)}" +
                   (r.DiferenciaDeAutonomos is { } da && da != 0m ? $" ({Pesos(Math.Abs(da))} {(da > 0m ? "más" : "menos")} que en la sección del promedio)." : ".")
+                : r.RecorteNoRehecho
+                ? " Por elección del abogado, no se rehízo el recorte de los meses con dependencia y autónomo a la vez: el promedio de autónomos es el de la sección del promedio."
                 : "";
             frase = $"Con los índices elegidos, el promedio reajustado es {Pesos(promedio)}{comparacion}.{autonomos} (Anexo {MarcaDelAnexo}, Promedio reajustado)";
         }

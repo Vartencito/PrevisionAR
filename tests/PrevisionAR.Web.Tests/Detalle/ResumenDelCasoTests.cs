@@ -122,6 +122,14 @@ public class ResumenDelCasoTests
     }
 
     [Fact]
+    public void DelReajuste_SinRehacerElRecorte_DiceQueFueElegido()
+    {
+        var reajuste = new ReajusteCalculado(new ResultadoDeReajuste([]), new ResultadoDelPromedio(900m, null, [], [], []), null, []) { RecorteNoRehecho = true };
+
+        Assert.Contains("Por elección del abogado, no se rehízo el recorte", ResumenDelCaso.DelReajuste(reajuste, "c", "t", "sí").Frases[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DelReajuste_CasoMixto_NombraElPromedioDeAutonomosReajustado()
     {
         var promedio = new ResultadoDelPromedio(885m, null, [], [], []) { Autonomos = new ResultadoDeAutonomos(3_000m, 12, 250m, 12, 12) };

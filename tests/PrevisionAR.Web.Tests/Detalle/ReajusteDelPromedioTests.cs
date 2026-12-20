@@ -4,7 +4,7 @@ using PrevisionAR.Web.ValoresOficiales;
 
 namespace PrevisionAR.Web.Tests.Detalle;
 
-/// <summary>Lo que la pantalla del reajuste pasa al motor (R014 y R009), con una serie ficticia de 2020 a 2029.</summary>
+/// <summary>Lo que la pantalla del reajuste pasa al motor (ficha R014 y R009), con una serie ficticia de 2020 a 2029.</summary>
 public class ReajusteDelPromedioTests
 {
     // Serie A: 100 en cada mes de 01/2020 a 11/2029 y 200 en 12/2029. Coeficiente 2 para todos los meses salvo el último.
@@ -196,6 +196,41 @@ public class ReajusteDelPromedioTests
         Assert.Equal(445.00m, calculado.Promedio.Autonomos!.Promedio); // (11 × 440 + 500) ÷ 12
         Assert.Equal(11, calculado.Promedio.Autonomos.MesesConRecorte);
         Assert.Equal(-55.00m, calculado.DiferenciaDeAutonomos);
+    }
+
+    [Fact]
+    public void Datos_RehacerElRecorte_VieneMarcado()
+    {
+        // Criterio 11: la opción viene aplicada por defecto (decisión del responsable, 20/12/2026).
+        Assert.True(new DatosDelReajusteEnEdicion().RehacerElRecorteDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_SinRehacerElRecorte_SoloTopeaYDejaElPromedioDeAutonomos()
+    {
+        // Criterio 11: cada mes de 2029 topea 2.000 en 2.200 (no pasa); no hay lado de autónomos reajustado.
+        var datos = Datos(tope: true);
+        datos.RehacerElRecorteDeAutonomos = false;
+
+        var calculado = ReajusteDelPromedio.Calcular(datos, Remuneraciones, tope: 2_200m, promedioAnses: null, Series, Autonomo2029,
+            promedioDeAutonomosAnses: 500m);
+
+        Assert.Equal(1_991.66m, calculado.Promedio!.Promedio);
+        Assert.Null(calculado.Promedio.Autonomos);
+        Assert.True(calculado.RecorteNoRehecho);
+        Assert.Null(calculado.DiferenciaDeAutonomos);
+    }
+
+    [Fact]
+    public void Calcular_SinAutonomos_LaOpcionNoCambiaNada()
+    {
+        var datos = Datos(tope: true);
+        datos.RehacerElRecorteDeAutonomos = false;
+
+        var calculado = ReajusteDelPromedio.Calcular(datos, Remuneraciones, tope: 1_500m, promedioAnses: null, Series);
+
+        Assert.Equal(1_495.83m, calculado.Promedio!.Promedio);
+        Assert.False(calculado.RecorteNoRehecho);
     }
 
     [Fact]

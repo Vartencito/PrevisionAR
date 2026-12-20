@@ -72,6 +72,9 @@ de cada mes, para comparar el promedio reajustado con el de ANSES.
    el **tope que eligió el abogado** (T): dependencia T × D ÷ (D + A) y renta T × A ÷ (D + A), si D + A > T y el mes es
    desde 02/1994. Sin tope elegido no se recorta: la renta entra entera. La renta no se reajusta. Con una reajustada
    más alta el recorte crece: el promedio de autónomos puede **bajar** respecto del de ANSES (A VALIDAR, REA-59).
+   **Es una opción del abogado, aplicada por defecto** (decisión del responsable del 20/12/2026): si elige no rehacer
+   el recorte, la dependencia de cada mes solo lleva el tope (como un mes sin autónomo) y el promedio de autónomos
+   es el de la sección del promedio (R009), sin cambios.
 9. La PC y la PAP reclamadas (R007) usan los dos promedios reajustados: el de dependencia y el de autónomos del enunciado 8
    (la sumatoria de autónomos truncada a centavos y su promedio, como los imprime el PRPA).
 
@@ -91,6 +94,9 @@ de cada mes, para comparar el promedio reajustado con el de ANSES.
 10. Dado un promedio reajustado con autónomos, cuando se calcula el haber reclamado, entonces la PC y la PAP usan el
     promedio de autónomos reajustado y no el de ANSES. Si el detalle tiene meses de autónomo pero no se cargaron los
     períodos en el promedio, se usa el de ANSES y se avisa que el recorte no se rehízo.
+11. Dado que el abogado elige no rehacer el recorte (la opción viene marcada), cuando se calcula, entonces la reajustada
+    de cada mes solo lleva el tope, la PC y la PAP usan el promedio de autónomos de la sección del promedio, y se dice
+    que fue una elección.
 
 ## Casos de prueba
 
@@ -114,6 +120,7 @@ a 04/2030; C = porcentajes 0; 0,10; 0,10; 0,10 de 01 a 04/2030; D = porcentajes 
 | 13 | Serie E (ficticia): 100 en cada mes de 04/2020 a 03/2030 y 200 en 04/2030. Cadena: E hasta 04/2030 (adquisición). 120 meses de 04/2020 a 03/2030 con remuneración 450. Autónomo 04/2029 a 03/2030, 12 meses, renta 300. Tope elegido 1.000 | Coeficiente 2: reajustada 900. En los 12 meses simultáneos 900 + 300 = 1.200 > 1.000: dependencia 750, renta 250. W = (108 × 900 + 12 × 750) ÷ 120 = **885,00**; sumatoria de autónomos 3.000, R = **250,00**. (Con las actualizadas de ANSES, 450 + 300 no pasa el tope y R da 300: el reajuste baja R) | 9 |
 | 14 | Caso 13 sin tope elegido | Sin recorte: W **900,00**, R **300,00** | 9 |
 | 15 | Caso 13 en el haber reclamado, con un detalle ficticio: hasta 06/1994, 10 años de dependencia; desde 07/1994, 19 años de dependencia y 1 año simultáneo (los 12 meses del caso 13); sin haber mínimo | PC = 1,5 % × 10 × 885 = **132,75**. PAP: promedio (228 × 885 + 12 × (885 + 250)) ÷ 240 = 897,50; 1,5 % × 20 × 897,50 = **269,25**. Con el R de ANSES (300) la PAP daría 270,00 | 10 |
+| 16 | Caso 13 con la opción "rehacer el recorte" desmarcada | Sin recorte: cada mes topea 900 en 1.000 (no pasa): W **900,00**. Promedio de autónomos: el de la sección del promedio (300,00). En el detalle del caso 15: promedio (228 × 900 + 12 × (900 + 300)) ÷ 240 = 915,00; PAP = 1,5 % × 20 × 915,00 = **274,50**; PC = 1,5 % × 10 × 900 = **135,00** | 11 |
 
 ## Convenciones propuestas (A VALIDAR)
 
@@ -122,7 +129,8 @@ a 04/2030; C = porcentajes 0; 0,10; 0,10; 0,10 de 01 a 04/2030; D = porcentajes 
   02/2009, donde termina el ISBIC). El caso 12 las respalda: con ellas se llega al coeficiente del informe de referencia (falta la confirmación del abogado).
 - La columna del ISBIC (calificado o no calificado) la elige el abogado (REA-1); no hay valor por defecto.
 - **Meses simultáneos en el reajuste** (REA-59): el recorte de R022 se rehace con la reajustada y el tope elegido, la
-  renta queda como la actualizó ANSES y, sin tope, no se recorta. La norma no habla del reajuste: es la misma regla
+  renta queda como la actualizó ANSES y, sin tope, no se recorta. Como el recorte puede bajar el promedio de autónomos
+  del cliente, el abogado puede desmarcarlo (enunciado 8); viene marcado porque es lo que dice la norma. La norma no habla del reajuste: es la misma regla
   aplicada a la remuneración que se reclama.
 - RIPTE en pesos o como índice (REA-8) da el mismo cociente; lo que importa es usar el dato publicado más reciente. El
   PDF oficial no marca valores provisorios (`series-para-reajuste/README.md`).

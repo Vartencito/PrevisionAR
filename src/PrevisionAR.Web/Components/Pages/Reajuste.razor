@@ -144,6 +144,22 @@
             </p>
         </fieldset>
 
+        @if (PromedioConIndicesDeAnses?.Autonomos is not null)
+        {
+            <fieldset aria-describedby="nota-recorte">
+                <legend>Meses con dependencia y autónomo a la vez</legend>
+                <label>
+                    <input type="checkbox" checked="@_datos.RehacerElRecorteDeAutonomos" @onchange="CambiarElRecorte" />
+                    Rehacer el recorte proporcional con la remuneración reajustada (Decreto 679/95, art. 24, ap. 5 c)
+                </label>
+                <p class="nota" id="nota-recorte">
+                    Viene marcado porque es lo que dice la norma. Con tope, la remuneración reajustada más la renta pasa más veces el tope, así que
+                    el recorte crece y el promedio de autónomos puede bajar. Desmarcado, cada mes solo lleva el tope y se usa el promedio de
+                    autónomos de la sección del promedio. Sin tope no cambia nada. Criterio a validar con el previsionalista (pregunta REA-59).
+                </p>
+            </fieldset>
+        }
+
         <p><button type="button" class="principal" @onclick="Calcular">Calcular el reajuste</button></p>
         @foreach (var error in _resultado?.Errores ?? [])
         {
@@ -210,6 +226,10 @@
                     <tr class="total"><th scope="row">Diferencia</th><td class="numero">@Diferencia(r)</td></tr>
                 </tbody>
             </table>
+            @if (r.RecorteNoRehecho)
+            {
+                <p class="nota">Eligió no rehacer el recorte de los meses con dependencia y autónomo a la vez: cada mes solo lleva el tope, y la PC y la PAP reclamadas usan el promedio de autónomos de la sección del promedio (@(r.PromedioDeAutonomosAnses is { } pa ? FormatoDeTexto.Pesos(pa) : "sin calcular")).</p>
+            }
             @if (r.Promedio?.Autonomos is { } autonomos)
             {
                 <table class="tabla cuadro-del-mes">
@@ -314,7 +334,7 @@
         </footer>
     </article>
 
-    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" AutonomosReajustados="r.Promedio?.Autonomos" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" VersionDelReajuste="_versionDelReajuste"
+    <HaberReclamado PromedioReajustado="r.Promedio?.Promedio" AutonomosReajustados="r.Promedio?.Autonomos" RecorteNoRehecho="r.RecorteNoRehecho" Detalle="Detalle" Percibido="HaberPercibido" Elecciones="_eleccionesDeDiferencias" VersionDelReajuste="_versionDelReajuste"
                     CalcularConLaLectura="_lecturaParaLasDiferencias"
                     Anexo="@AnexoDeLasDiferencias" AlCambiarLaParte="AlCambiarLasDiferencias" />
 }
@@ -468,6 +488,12 @@
     private Task ElegirTope(bool aplicar)
     {
         _datos.AplicarTope = aplicar;
+        return Olvidar();
+    }
+
+    private Task CambiarElRecorte(ChangeEventArgs e)
+    {
+        _datos.RehacerElRecorteDeAutonomos = e.Value is true;
         return Olvidar();
     }
 

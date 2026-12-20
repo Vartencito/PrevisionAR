@@ -332,6 +332,7 @@ public class ReajusteConCadenaDeIndicesTests
     [Fact]
     public void PromedioReajustado_SinAutonomos_EsElPromedioDeLasReajustadas()
     {
+        // Caso 16: sin rehacer el recorte, la pantalla no pasa los períodos y cada mes solo lleva el tope (900 < 1.000).
         var promedio = ReajusteConCadenaDeIndices.PromedioReajustado(ReajusteDelCaso13(), tope: 1_000m, [])!;
 
         Assert.Equal(900.00m, promedio.Promedio);

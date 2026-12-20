@@ -519,6 +519,9 @@
     /// <summary>Lado de autónomos del promedio reajustado (R014, enunciado 9), o null si no hay períodos de autónomo.</summary>
     [Parameter] public ResultadoDeAutonomos? AutonomosReajustados { get; set; }
 
+    /// <summary>Si el abogado eligió no rehacer el recorte de los meses simultáneos (R014, criterio 11).</summary>
+    [Parameter] public bool RecorteNoRehecho { get; set; }
+
     /// <summary>Detalle controlado (R007): años de servicio y fecha de solicitud.</summary>
     [Parameter] public DetalleDelBeneficio? Detalle { get; set; }
 
@@ -649,7 +652,7 @@
 
     private void Calcular()
     {
-        (_resultado, _error) = DiferenciasDelReajuste.Calcular(_datos, Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla, AutonomosReajustados);
+        (_resultado, _error) = DiferenciasDelReajuste.Calcular(_datos, Detalle, PromedioReajustado, Percibido, ValoresOficiales.Tabla, AutonomosReajustados, RecorteNoRehecho);
         OlvidarIntereses();
         _enfocarInforme = _resultado is not null;
     }

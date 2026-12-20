@@ -287,6 +287,19 @@ public class DiferenciasDelReajusteTests
     }
 
     [Fact]
+    public void Calcular_SinRehacerElRecorte_UsaElPromedioDeAutonomosDelDetalleYDiceQueFueElegido()
+    {
+        // Caso 16 (Criterio 11): W 900 (solo tope) y R de la sección del promedio, 300.
+        var (r, error) = DiferenciasDelReajuste.Calcular(Elegido(CriterioDelHaberMaximo.NoAplicar), DetalleMixto, 900m, Percibido(), Tabla,
+            autonomosReajustados: null, recorteNoRehecho: true);
+
+        Assert.Null(error);
+        Assert.Equal(135.00m, r!.PcReclamada);
+        Assert.Equal(274.50m, r.PapReclamada);
+        Assert.Equal(DiferenciasDelReajuste.AvisoRecorteNoRehecho, r.AvisoDeAutonomos);
+    }
+
+    [Fact]
     public void Calcular_CasoMixtoSinPeriodosDeAutonomo_UsaElDeAnsesYLoAvisa()
     {
         // Criterio 10: sin los períodos no se rehace el recorte.

@@ -120,13 +120,18 @@ public static class DiferenciasDelReajuste
         "reclamadas usan el promedio de autónomos de ANSES, sin rehacer el recorte de los meses simultáneos con la remuneración reajustada (ficha R014). " +
         "Para rehacerlo, cárguelos y vuelva a calcular el promedio y el reajuste.";
 
+    public const string AvisoRecorteNoRehecho =
+        "Eligió no rehacer el recorte de los meses simultáneos con autónomo: la PC y la PAP reclamadas usan el promedio de autónomos " +
+        "de la sección del promedio, y las remuneraciones reajustadas solo llevan el tope (ficha R014, criterio 11).";
+
     /// <param name="autonomosReajustados">
     /// Lado de autónomos del promedio reajustado (R014, enunciado 9), o null si no se cargaron períodos de autónomo: entonces
     /// la PC y la PAP usan el promedio de autónomos del detalle.
     /// </param>
+    /// <param name="recorteNoRehecho">Si el abogado eligió no rehacer el recorte en el reajuste (R014, criterio 11).</param>
     public static (DiferenciasCalculadas? Resultado, string? Error) Calcular(
         DatosDeLasDiferenciasEnEdicion d, DetalleDelBeneficio? detalle, decimal? promedioReajustado, HaberAlPagoCalculado? percibido,
-        TablaDeValoresMensuales? tabla, ResultadoDeAutonomos? autonomosReajustados = null)
+        TablaDeValoresMensuales? tabla, ResultadoDeAutonomos? autonomosReajustados = null, bool recorteNoRehecho = false)
     {
         ArgumentNullException.ThrowIfNull(d);
         if ((FaltaDeArriba(detalle, promedioReajustado, percibido, tabla) ?? FaltaElegir(d)) is { } falta)
@@ -210,7 +215,10 @@ public static class DiferenciasDelReajuste
                 diferencias, aviso, retroactivo)
             {
                 PromedioDeAutonomosReclamado = autonomosReajustados?.Promedio,
-                AvisoDeAutonomos = autonomosReajustados is null && TieneAutonomos(detalle) ? AvisoSinPeriodosDeAutonomo : null,
+                AvisoDeAutonomos = autonomosReajustados is not null ? null
+                    : recorteNoRehecho ? AvisoRecorteNoRehecho
+                    : TieneAutonomos(detalle) ? AvisoSinPeriodosDeAutonomo
+                    : null,
                 Prescripcion = prescripcion,
                 Aguinaldo = aguinaldo,
                 Pagos = pagos,

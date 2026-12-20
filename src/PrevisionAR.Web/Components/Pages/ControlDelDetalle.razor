@@ -504,7 +504,7 @@
 
 <div id="reajuste"></div>
 <Reajuste FechaDeSolicitud="_detalle.FechaDeSolicitud" PromedioConIndicesDeAnses="@(_promedio?.Promedio is null ? null : _promedio)"
-          Tope="_topeDelCalculo" CitaDelTope="_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
+          Tope="_topeDelCalculo" CitaDelTope="@_citaDelTope" AlCambiarElResultado="hay => _hayReajuste = hay"
           Detalle="_control?.Detalle" HaberPercibido="_haberPercibido"
           PrecargarConLaLectura="_haberLeido?.Lectura"
           Anexo="@NumeroDe(BloqueDelResumen.Reajuste)" AnexoDeLasDiferencias="@NumeroDe(BloqueDelResumen.Diferencias)"
