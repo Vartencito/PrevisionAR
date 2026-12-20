@@ -27,9 +27,9 @@ reproduce las dos sumatorias de ANSES. Así puede ver si ANSES aplicó bien el r
 
 Texto consultado el 2026-12-20 en la [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_1995_05_11) (vigente; el Decreto 460/1999 no modificó estos apartados).
 
-**PRPA real con meses simultáneos** (aportado por el responsable el 2026-12-20, censurado; **no está en el repo**; números
+**PRPA real con meses simultáneos** (aportado por el responsable el 2026-12-20, censurado; caso dorado **CD-005**, aprobado el mismo día, test `CasoDoradoCd005Tests`; números
 solo como evidencia de la regla):
-- 120 meses de dependencia con dos o tres empleadores a la vez (219 líneas) y 140 meses de autónomo en 4 períodos.
+- 120 meses de dependencia con dos o tres empleadores a la vez (220 líneas) y 140 meses de autónomo en 4 períodos.
   59 de esos meses caen dentro de los 120 de dependencia.
 - Tope (base imponible máxima de 09/2021): $ 283.742,60.
 - Con el descuento **proporcional** del ap. 5 c), aplicado a la suma de las remuneraciones actualizadas del mes (sin topear

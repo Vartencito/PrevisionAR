@@ -37,7 +37,7 @@ Las fuentes con link están en la tabla "Norma y fuente" de `R005-haber-inicial.
 - Con un tope de **$ 3.823.372,80 aplicado a cada remuneración ya actualizada** (74 de los 120 meses lo superan), la suma coincide con la sumatoria de ANSES (diferencia menor a un centavo) y el promedio **coincide al centavo** con el Haber Rel. Dep. Respalda la convención R009-2.
 - La base imponible máxima oficial para el devengado enero 2026 es **$ 3.823.372,95** (Res. ANSES 381/2025, en el mes del cese y la solicitud). Con esa cifra el promedio daría 9 centavos más que el de ANSES. **ANSES usó 15 centavos menos que la cifra publicada**: no se supone por qué (pregunta R009-6).
 
-**PRPA real con pluriempleo** (aportado el 2026-12-20, censurado; **no está en el repo**): 219 líneas para 120 meses,
+**PRPA real con pluriempleo** (aportado el 2026-12-20, censurado; caso dorado **CD-005**): 220 líneas para 120 meses,
 con dos o tres empleadores por mes y una línea de un mes parcial (del 10 al 28/02/2016, "1" en cantidad de meses).
 Con las actualizadas de cada mes sumadas y el tope de $ 283.742,60 aplicado a la suma del mes, más el recorte de los
 meses simultáneos de R022, la sumatoria de dependencia se reproduce a $ 256,85 de $ 30,7 millones. Topear cada línea
