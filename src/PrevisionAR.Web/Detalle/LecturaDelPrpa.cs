@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using PrevisionAR.Motor.Haber;
 using PrevisionAR.Motor.ValoresOficiales;
 
 namespace PrevisionAR.Web.Detalle;
@@ -111,10 +112,17 @@ public static partial class LecturaDelPrpa
         }
 
         var cultura = CultureInfo.GetCultureInfo("es-AR");
-        var importes = completos.GroupBy(r => (r.Anio, r.Mes)).Select(g => g.Sum(r => r.Actualizado!.Value)).Order().ToList();
-        var cuales = importes.Count == completos.Count
-            ? $"los {importes.Count} importes actualizados"
-            : $"los importes actualizados de los {importes.Count} meses ({completos.Count} renglones: hay meses con más de una remuneración, que se suman)";
+        // Como el promedio (R009, criterio 5): si el PRPA lista más de 120 meses, la sumatoria es la de los 120 más recientes.
+        var meses = completos.GroupBy(r => (r.Anio, r.Mes)).OrderByDescending(g => g.Key.Anio).ThenByDescending(g => g.Key.Mes).ToList();
+        var usados = meses.Take(PromedioDeRemuneraciones.MesesDelPromedio).ToList();
+        var importes = usados.Select(g => g.Sum(r => r.Actualizado!.Value)).Order().ToList();
+        var renglones = usados.Sum(g => g.Count());
+        var cuales = (renglones == usados.Count
+                ? $"los {importes.Count} importes actualizados"
+                : $"los importes actualizados de los {importes.Count} meses ({renglones} renglones: hay meses con más de una remuneración, que se suman)")
+            + (meses.Count > usados.Count
+                ? $" más recientes (el PRPA lista {meses.Count} meses; {string.Join(", ", meses.Skip(usados.Count).Select(g => $"{g.Key.Mes:00}/{g.Key.Anio}"))} no entra al promedio)"
+                : string.Empty);
         if (Centavos(importes.Sum()) == Centavos(objetivo))
         {
             return ($"La suma de {cuales} da la Sumatoria de Remuneraciones del PRPA ({objetivo.ToString("N4", cultura)}).", null);

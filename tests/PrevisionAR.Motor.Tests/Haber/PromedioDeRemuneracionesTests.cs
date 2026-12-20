@@ -79,12 +79,19 @@ public class PromedioDeRemuneracionesTests
 
     // Caso 5 — Criterio 5.
     [Fact]
-    public void Calcular_121Meses_SinPromedio()
+    public void Calcular_121Meses_UsaLos120MasRecientes()
     {
-        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(Meses(121, 1_000m, 1.5m)));
+        var meses = Meses(121, 1_000m, 1.5m);
+        meses[0] = meses[0] with { Remuneracion = 9_000m }; // el mes más viejo no entra: si entrara, el promedio subiría
 
-        Assert.Null(resultado.Promedio);
-        Assert.Equal("Hay 121 meses; el promedio usa 120.", Assert.Single(resultado.Problemas));
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Empty(resultado.Problemas);
+        Assert.Equal(1_500.00m, resultado.Promedio);
+        Assert.Equal(120, resultado.Detalle.Count);
+        Assert.DoesNotContain(resultado.Detalle, m => (m.Mes.Anio, m.Mes.Mes) == (meses[0].Anio, meses[0].Mes));
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith($"Se cargaron 121 meses: se usan los 120 más recientes", StringComparison.Ordinal)
+            && l.Contains($"Queda afuera: {meses[0].Mes:00}/{meses[0].Anio}.", StringComparison.Ordinal));
     }
 
     // Caso 6 — Criterios 4 y 5: un mes cargado dos veces ya no es un error (es pluriempleo), pero cuenta como un solo mes.
@@ -457,5 +464,33 @@ public class PromedioDeRemuneracionesTests
         Assert.Equal(1_700m, marzo.Actualizada); // 1.000 + 300 (informada) + 200 × 2
         Assert.Equal(3, marzo.Lineas.Count);
         Assert.Null(marzo.Mes.ActualizadaInformada);
+    }
+
+    // Criterio 5: con varios meses de más quedan afuera los más viejos, con todas sus remuneraciones.
+    [Fact]
+    public void Calcular_125MesesConPluriempleoEnUnoViejo_DejaAfueraLosCincoMasViejos()
+    {
+        var meses = Meses(125, 1_000m, 1.5m);
+        meses.Add(new RemuneracionMensual(2016, 2, 5_000m, 1m)); // 02/2016 con dos empleos: queda afuera entero
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Equal(1_500.00m, resultado.Promedio);
+        Assert.DoesNotContain(resultado.Detalle, m => m.Lineas.Count > 1);
+        Assert.Contains(resultado.Explicacion, l => l.Contains("Quedan afuera: 01/2016, 02/2016, 03/2016, 04/2016, 05/2016.", StringComparison.Ordinal));
+        Assert.Contains(resultado.Explicacion, l => l.StartsWith("Se toman los 120 meses usados, de 06/2016 a 05/2026", StringComparison.Ordinal));
+    }
+
+    // Criterio 5: con más de 120 meses y un mes inválido, el problema gana y no hay promedio.
+    [Fact]
+    public void Calcular_121MesesConUnMesInvalido_SinPromedio()
+    {
+        var meses = Meses(121, 1_000m, 1.5m);
+        meses.Add(new RemuneracionMensual(2020, 13, 1_000m, 1.5m));
+
+        var resultado = PromedioDeRemuneraciones.Calcular(new DatosDelPromedio(meses));
+
+        Assert.Null(resultado.Promedio);
+        Assert.Contains("El mes 13/2020 no existe.", resultado.Problemas);
     }
 }

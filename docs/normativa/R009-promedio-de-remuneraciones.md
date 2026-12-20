@@ -74,7 +74,7 @@ por separado daría unos $ 14 millones más.
 2. Dado un promedio con más de dos decimales, cuando se calcula, entonces se trunca (no se redondea).
 3. Dado un tope informado, cuando una remuneración actualizada lo supera, entonces se toma el tope para ese mes y el detalle lo marca.
 4. Dado menos de 120 meses, cuando se calcula, entonces no hay promedio y se avisa cuántos faltan, citando la pregunta abierta.
-5. Dado más de 120 meses distintos, cuando se calcula, entonces no hay promedio y se dice cuál es el problema.
+5. Dados más de 120 meses distintos, cuando se calcula, entonces se usan los 120 más recientes (los diez años inmediatamente anteriores al cese, Ley 24.241, art. 24 inc. a) y la explicación dice cuáles quedan afuera. *(Cambio del 2026-12-20: antes no se calculaba. Un PRPA real de 2017 lista 121 meses y su sumatoria es exactamente la de los 120 más recientes.)* **Convención A VALIDAR:** el motor no recibe la fecha de cese, así que toma el último mes cargado como el del cese (la explicación pide revisarlo). Si un mes que queda afuera tenía renta de autónomo, deja de ser simultáneo y su renta entra entera a la sumatoria de autónomos (R022); no hay evidencia de cómo lo hace ANSES.
 6. Dado una remuneración o un coeficiente negativos o cero, cuando se calcula, entonces no hay promedio y se marca el mes.
 7. Dado el promedio de ANSES, cuando se calcula, entonces se informa la diferencia; con diferencia cero, "Coincide al centavo con ANSES".
 8. Cada resultado lleva el código R009.
@@ -94,7 +94,7 @@ Datos ficticios, armados para cada criterio.
 | 2 | 120 meses, remuneración 100,00, coeficiente 1,23456 | Cada actualizada 123,456; promedio **123,45** (redondeando daría 123,46) | 2 |
 | 3 | 60 meses con remuneración 1.000,00 y coeficiente 3 (actualizada 3.000,00) y 60 con 1.000,00 y coeficiente 1. Tope 2.500,00 | Promedio 1.750,00; los 60 primeros marcados con tope. Sin tope daría 2.000,00 | 3 |
 | 4 | 119 meses como el caso 1 | Sin promedio: "Falta 1 mes para llegar a 120 (R005-P4)" | 4 |
-| 5 | 121 meses como el caso 1 | Sin promedio: "Hay 121 meses; el promedio usa 120" | 5 |
+| 5 | 121 meses como el caso 1 (01/2016 a 01/2026), el primero con remuneración 9.000,00 | Promedio 1.500,00 con los 120 más recientes; la explicación dice "Queda afuera: 01/2016" | 5 |
 | 6 | Caso 1 con el mes 03/2020 cargado dos veces y sin 04/2020 (120 filas, 119 meses) | Sin promedio: "Falta 1 mes para llegar a 120" (el mes repetido ya no es un error: es pluriempleo) | 4, 5 |
 | 7 | Caso 1 con coeficiente 0 en 05/2018 | Sin promedio: "05/2018: el coeficiente tiene que ser mayor que cero" | 6 |
 | 8 | Caso 1 con promedio de ANSES 1.499,99 | Diferencia +0,01 | 7 |
