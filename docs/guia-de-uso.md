@@ -408,6 +408,8 @@ Sirve para saber, antes de reajustar, si el promedio de remuneraciones da igual 
 
    Si prefiere, pegue los 120 meses del "Detalle de remuneraciones" del PRPA, uno por línea y **tal como vienen** (por ejemplo: `2016 01.01.2016 31.01.2016 1 PESOS 100000,000000 1250000,5000`). El programa usa el importe actualizado de ANSES y muestra el coeficiente deducido (actualizado ÷ original). También acepta mes/año, remuneración y coeficiente, por ejemplo `03/2020 125.000,50 1,234567`, copiados de una planilla. **No incluya el aguinaldo.**
 
+   **Para BlueCorp:** debajo del cuadro, **Exportar estas remuneraciones a la plantilla de BlueCorp** descarga `remuneraciones-del-prpa-para-bluecorp.xlsx` con el formato de la plantilla de importación de ese programa: un renglón por remuneración, con el período (`mm/aaaa`) y el **importe original** (no el actualizado). Si un mes tiene varios empleadores, el mes se repite; si el PRPA lista más de 120 meses, van los 120 más recientes. Ábrala con la opción de importar de BlueCorp. **Descargar la plantilla vacía** baja la misma planilla sin renglones, para completarla a mano. Si el cuadro tiene un renglón que no se entiende, no se exporta: corríjalo antes.
+
    **Más de 120 meses:** algunos PRPA listan un mes de más al principio. El programa usa los 120 más recientes (los diez años anteriores al cese) y le dice cuáles quedaron afuera.
 
    **Varios empleadores en el mismo mes (pluriempleo):** pegue todos los renglones. El programa suma las remuneraciones de cada mes, aplica el tope a la suma (Decreto 679/95, art. 24, ap. 3) y cuenta 120 meses distintos, no 120 renglones. Lo anterior a 02/1994 no tiene tope.

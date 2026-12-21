@@ -204,6 +204,34 @@ public class EscritorDeXlsxTests
         Assert.Equal("Pegado de PDF (ficticio)", CeldaXml(Xml(zip, "xl/worksheets/sheet1.xml"), "A2").Value);
     }
 
+    [Fact]
+    public void Escribir_ConFilasDeArribaYColumnaInicial_LosTitulosYLosDatosQuedanCorridos()
+    {
+        var hoja = new HojaDePlanilla("Hoja1", ["Período"], [[Celda.Texto("01/2030")]])
+        {
+            FilasDeArriba = [[], [Celda.Vacia, Celda.Texto("Título ficticio")]],
+            ColumnaInicial = 1,
+        };
+
+        using var zip = Abrir(EscritorDeXlsx.Escribir(new Planilla([hoja])));
+        var xml = Xml(zip, "xl/worksheets/sheet1.xml");
+
+        Assert.Equal("Título ficticio", CeldaXml(xml, "B2").Value);
+        Assert.Equal("Período", CeldaXml(xml, "B3").Value);
+        Assert.Equal("01/2030", CeldaXml(xml, "B4").Value);
+        Assert.DoesNotContain(xml.Descendants(Principal + "c"), c => ((string)c.Attribute("r")!).StartsWith('A'));
+        Assert.Empty(xml.Descendants(Principal + "pane")); // con renglones arriba no se fija nada
+        Assert.Equal("8", (string)xml.Descendants(Principal + "col").First().Attribute("width")!); // la columna A corrida, angosta
+    }
+
+    [Fact]
+    public void Escribir_SinFilasDeArriba_FijaLaFilaDeTitulos()
+    {
+        using var zip = Abrir(EscritorDeXlsx.Escribir(PlanillaDeEjemplo()));
+
+        Assert.Equal("A2", (string)Xml(zip, "xl/worksheets/sheet1.xml").Descendants(Principal + "pane").Single().Attribute("topLeftCell")!);
+    }
+
     private static ZipArchive Abrir(byte[] bytes) => new(new MemoryStream(bytes), ZipArchiveMode.Read);
 
     private static XDocument Xml(ZipArchive zip, string parte)

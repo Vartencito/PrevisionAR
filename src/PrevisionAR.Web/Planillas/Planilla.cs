@@ -8,7 +8,17 @@ public sealed record Planilla(IReadOnlyList<HojaDePlanilla> Hojas);
 
 /// <summary>Una hoja: nombre (máximo 31 caracteres, sin <c>[ ] : * ? / \</c>), títulos de columna y filas de celdas.</summary>
 /// <remarks>Una fila puede tener menos celdas que columnas: las que faltan quedan vacías.</remarks>
-public sealed record HojaDePlanilla(string Nombre, IReadOnlyList<string> Columnas, IReadOnlyList<IReadOnlyList<Celda>> Filas);
+public sealed record HojaDePlanilla(string Nombre, IReadOnlyList<string> Columnas, IReadOnlyList<IReadOnlyList<Celda>> Filas)
+{
+    /// <summary>
+    /// Renglones que van antes de los títulos (un título o instrucciones), desde la columna A. Sirven para copiar el
+    /// formato de la plantilla de otro programa, que lee los datos en una posición fija. Por defecto, ninguno.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<Celda>> FilasDeArriba { get; init; } = [];
+
+    /// <summary>Columna donde empiezan los títulos y los datos: 0 es la A, 1 la B. Por defecto, la A.</summary>
+    public int ColumnaInicial { get; init; }
+}
 
 /// <summary>Valor de una celda, con su tipo. Nunca una fórmula: la planilla solo lleva datos.</summary>
 public abstract record Celda

@@ -374,6 +374,15 @@ inventado en Excel, guardar e importarlo.
 - **Prueba en Excel:** el `.xlsx` y el `periodos.csv` generados se abrieron en Excel de Microsoft 365 en Windows (hojas,
   fechas como fechas, tildes, textos con `&` y `<`, el `=` como texto). Falta probar LibreOffice y Google Sheets.
 
+## Ampliación del 2026-12-20: plantilla para BlueCorp (issue #194)
+
+Pedido del responsable: exportar las remuneraciones del PRPA en la plantilla con la que BlueCorp las importa, y darla
+vacía. `Detalle/PlantillaParaBlueCorp` arma la planilla y el mismo `EscritorDeXlsx` la escribe. Para copiar la posición
+fija de las celdas (títulos en B12 y C12, datos desde la fila 13, todo como texto), `HojaDePlanilla` suma dos opciones
+con valor por defecto que no cambian las exportaciones existentes: `FilasDeArriba` (título e instrucciones) y
+`ColumnaInicial`. Sin dependencias nuevas, sin logo ni textos de BlueCorp. El formato se dedujo de un ejemplo del
+responsable que no se sube al repositorio; si BlueCorp cambia su importador, se ajusta la plantilla.
+
 ## Qué necesito que decida el responsable
 
 1. **Formatos de salida:** ¿"Exportar todos a Excel" (`.xlsx`) como botón principal, "a CSV" como alternativa y
