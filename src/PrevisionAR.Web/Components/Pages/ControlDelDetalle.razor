@@ -203,6 +203,14 @@
         <p class="nota">
             Si un mes tiene más de una remuneración (varios empleadores), pegue todas: el programa las suma y aplica el tope a la suma del mes (Decreto 679/95, art. 24, ap. 3).
         </p>
+        <p class="solo-pantalla">
+            <button type="button" @onclick="ExportarParaBlueCorp" disabled="@string.IsNullOrWhiteSpace(_remuneracionesPegadas)">Exportar estas remuneraciones a la plantilla de BlueCorp</button>
+            <button type="button" class="enlace-boton" @onclick="DescargarPlantillaParaBlueCorp">Descargar la plantilla vacía</button>
+        </p>
+        @if (_avisoDeBlueCorp is not null)
+        {
+            <p class="nota" role="status">@_avisoDeBlueCorp</p>
+        }
         <label for="aportes-autonomos">Aportes autónomos del PRPA (opcional, ficha R022): los renglones del "Detalle de aportes autónomos", uno por línea (por ejemplo: <code>@AportesAutonomosPegados.Ejemplo</code>).</label>
         <textarea id="aportes-autonomos" rows="3" class="texto-importar" @bind="_autonomosPegados" @bind:after="OlvidarPromedio"></textarea>
         <p class="nota">Con ellos, en los meses con dependencia y autónomo a la vez el excedente sobre el tope se descuenta de las dos en proporción, como ANSES (Decreto 679/95, art. 24, ap. 5 c).</p>
@@ -588,6 +596,7 @@
     private decimal? _tope;
     private decimal? _sumatoria;
     private string? _autonomosPegados;
+    private string? _avisoDeBlueCorp;
     private IReadOnlyList<string> _noLeidas = [];
     private int _cantidadLeida;
     private ResultadoDelPromedio? _promedio;
@@ -813,6 +822,7 @@
         _haberPercibido = null;
         _sumatoria = null;
         _autonomosPegados = null;
+        _avisoDeBlueCorp = null;
         _control = null;
         _error = null;
         _detalle.PromedioDependencia = null;
@@ -988,6 +998,25 @@
         PrevisionAR.Web.Planillas.EscritorDeCsv.ABytes(PrevisionAR.Web.Planillas.EscritorDeCsv.EscribirSeguidas(ArmarPlanilla().Hojas)),
         CalculoEnPlanilla.NombreSugeridoCsv(DateOnly.FromDateTime(DateTime.Today)),
         "text/csv");
+
+    // Issue #194: la planilla con la que BlueCorp importa remuneraciones, vacía o con los importes originales del PRPA.
+    private Task DescargarPlantillaParaBlueCorp()
+    {
+        _avisoDeBlueCorp = null;
+        return Descargar(PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(PlantillaParaBlueCorp.Vacia()), PlantillaParaBlueCorp.NombreVacia,
+            PrevisionAR.Web.Planillas.EscritorDeXlsx.TipoDeContenido);
+    }
+
+    private async Task ExportarParaBlueCorp()
+    {
+        var (planilla, aviso) = PlantillaParaBlueCorp.Exportar(_remuneracionesPegadas);
+        _avisoDeBlueCorp = aviso;
+        if (planilla is not null)
+        {
+            await Descargar(PrevisionAR.Web.Planillas.EscritorDeXlsx.Escribir(planilla), PlantillaParaBlueCorp.NombreConDatos,
+                PrevisionAR.Web.Planillas.EscritorDeXlsx.TipoDeContenido);
+        }
+    }
 
     private PrevisionAR.Web.Planillas.Planilla ArmarPlanilla() =>
         CalculoEnPlanilla.Armar(Anexos, FechaDelResumen, PrevisionAR.Web.Casos.VersionDeLaApp.Actual, SugerenciasDeValoresOficiales.Version(ValoresOficiales.Tabla));

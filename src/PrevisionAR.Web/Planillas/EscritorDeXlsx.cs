@@ -284,11 +284,17 @@ public static class EscritorDeXlsx
     {
         x.WriteStartElement("worksheet", EspacioPrincipal);
 
-        // La fila de títulos queda fija al bajar.
+        // La fila de títulos queda fija al bajar. Con renglones arriba (la plantilla de otro programa) no se fija nada:
+        // fijar el título y las instrucciones dejaría poco lugar para bajar en una pantalla chica.
+        var filaDeTitulos = hoja.FilasDeArriba.Count + 1;
         x.WriteStartElement("sheetViews", EspacioPrincipal);
         x.WriteStartElement("sheetView", EspacioPrincipal);
         x.WriteAttributeString("workbookViewId", "0");
-        Elemento(x, "pane", ("ySplit", "1"), ("topLeftCell", "A2"), ("activePane", "bottomLeft"), ("state", "frozen"));
+        if (hoja.FilasDeArriba.Count == 0)
+        {
+            Elemento(x, "pane", ("ySplit", "1"), ("topLeftCell", "A2"), ("activePane", "bottomLeft"), ("state", "frozen"));
+        }
+
         x.WriteEndElement();
         x.WriteEndElement();
 
@@ -305,10 +311,16 @@ public static class EscritorDeXlsx
         }
 
         x.WriteStartElement("sheetData", EspacioPrincipal);
-        Fila(x, 1, hoja.Columnas.Select(Celda.Texto).ToList(), titulos: true);
+        for (var i = 0; i < hoja.FilasDeArriba.Count; i++)
+        {
+            Fila(x, i + 1, hoja.FilasDeArriba[i], titulos: false);
+        }
+
+        var corridas = Enumerable.Repeat(Celda.Vacia, hoja.ColumnaInicial).ToList();
+        Fila(x, filaDeTitulos, [.. corridas, .. hoja.Columnas.Select(Celda.Texto)], titulos: true);
         for (var i = 0; i < hoja.Filas.Count; i++)
         {
-            Fila(x, i + 2, hoja.Filas[i], titulos: false);
+            Fila(x, filaDeTitulos + i + 1, [.. corridas, .. hoja.Filas[i]], titulos: false);
         }
 
         x.WriteEndElement();
@@ -414,7 +426,8 @@ public static class EscritorDeXlsx
             }
         }
 
-        return anchos.Select(a => Math.Clamp(a + 2, 8, 50)).ToList();
+        // Las columnas corridas quedan con el ancho mínimo; los renglones de arriba no ensanchan (son textos largos).
+        return [.. Enumerable.Repeat(8, hoja.ColumnaInicial), .. anchos.Select(a => Math.Clamp(a + 2, 8, 50))];
     }
 
     private static void Elemento(XmlWriter x, string nombre, params (string Nombre, string Valor)[] atributos) =>
