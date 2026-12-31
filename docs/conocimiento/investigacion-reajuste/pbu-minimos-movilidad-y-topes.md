@@ -336,6 +336,22 @@ reajustada, el índice ni el porcentaje. Eso viene de los fallos de cámara y pr
 "Actis Caporale" por analogía y dice seguir a Marinati y Battipede. Quiroga cita Fallos 323:4216 entre los
 precedentes de confiscatoriedad, pero no dice 15 %. El texto de Actis Caporale sigue sin abrirse (REA-4).
 
+### 6.2 bis Fallos agregados el 30/12/2026
+
+Salieron de una guía de trabajo de un abogado, armada con IA. Se leyeron **reseñas de terceros, no las sentencias**:
+todo ⚠️. Ninguna reseña dice si se reconoce toda la PBU o solo el exceso (REA-57).
+
+| Fallo | Índice de la PBU | Umbral y cuenta |
+|---|---|---|
+| CFSS Sala II, "Salgado, Rosa Ester", 08/10/2025, expte. 13930/2024 ([reseña](https://www.estudioalvarezg.com/2026/07/juris-2026-Salgado-Rosa-Ester%20.html)) | Badaro 01/2002 a 12/2006 y después Ley 26.198 y Dtos. 1346/07 y 279/08, hasta la adquisición o la Ley 26.417, lo que ocurra primero. "Quiroga" no se limita por fecha de adquisición (REA-54) | No consta |
+| Cámara Federal de La Plata, Sala I, "Napolitano, María Cecilia", 18/11/2025, FLP 20337/2023 ([reseña](https://www.estudioalvarezg.com/2026/11/juris-2026-Napolitano-Maria-Cecilia.html)) | Rechaza el ISBIC. AMPO/MOPRE, Badaro 2002-2006 y aumentos generales, hasta la adquisición o el 28/02/2009, lo que ocurra primero. El beneficio es de 07/2021 (REA-54) | No consta para la PBU. Para las remuneraciones aplica el art. 4 de la Ley 27.609 y no el ISBIC |
+| CFSS Sala II, "Alarcón, Ramón Bernardo Tomás", 04/03/2026, expte. 14796/2024 ([reseña](https://www.estudioalvarezg.com/2026/07/juris-2026-Alarcon-Ramon-Bernardo-Tomas.html)) | La reseña no lo nombra | "Superior al 15 %", con "Marinati" y "Battipede": MC × 100 ÷ HIRS |
+| JFSS N.º 9, "Di Pietro, Raúl Edgardo", 27/03/2026, expte. 16889/2026 ([reseña](https://www.estudioalvarezg.com/2026/07/juris-2026-Di%20Pietro-Raul-Edgardo.html)) | Badaro. El cese es posterior a 08/2016 (REA-54) | Superior al 15 %; el recálculo queda para la ejecución |
+| JFSS N.º 8, "Díaz, Rubén Antonio", 07/09/2026, CSS 46248/2023 ([resumen automático](https://jurisprudenciaarg.com/fallos/1447839-diaz-ruben-antonio-c-anses-s-reajustes-varios)) | Badaro | Mayor a 15: (PBU reajustada − PBU sin reajustar) × 100 ÷ haber inicial |
+
+**Qué orientan, sin cerrar ninguna pregunta:** el índice más repetido es Badaro (REA-53); hay fallos que admiten el test
+en beneficios posteriores a 02/2009 (REA-54); y las tres reseñas que dan umbral dicen "más del 15 %" (REA-56).
+
 ### 6.3 Índices para actualizar la PBU (AMPO/MOPRE $ 80)
 
 **Valor de partida:** la Res. Conj. SSS 29/97 y SH 178/97 (B.O. 28/04/1997), en los considerandos, dice que la Res.

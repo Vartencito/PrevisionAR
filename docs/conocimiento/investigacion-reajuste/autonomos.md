@@ -108,6 +108,7 @@ Fuentes: [biblioteca de ARCA](https://biblioteca.afip.gob.ar/dcp/DEC_C_000679_19
 | 34 | Otras sentencias citadas como antecedentes del criterio Makler en CFSS: "Tognon" (Sala I, 23/11/2004) y "Failembogen" (Sala II, 11/03/2009); "Said Moisés" (Sala I, 27/04/2010) según Microjuris. **No se abrieron.** | ⚠️ | Ídem y Microjuris |
 | 35 | "Rodríguez" (que las clases y un foro mencionan para quien tuvo categorías altas al final): **no se identificó** el fallo (carátula, tribunal ni fecha). | ❓ | — |
 | 36 | Otros planteos que aparecen: tope de 35 años del art. 24 inc. b) (Juzgado n.º 5, "Moreira", 28/10/2003, según Microjuris; no abierto) y CSJN "V., L.M." (1985) sobre el prorrateo de la Ley 18.038 (citado en CFSS, Sala II, 26/10/2021, [vLex](https://ar.vlex.com/vid/am-emilio-cesar-c-886990303)). | ⚠️ secundaria | — |
+| 36 bis | **Moratoria, más fallos (30/12/2026):** "Fernández, Horacio" (CFSS, Sala I, 16/06/2017, expte. 36626/2014) dice que los aportes ingresados por moratoria o SICAM no se actualizan: no se pagaron cuando se hacían las tareas y ya entraron a valores actualizados al fijarse la deuda. "Alarcón" (CFSS, Sala II, 04/03/2026) dice lo mismo de los planes de regularización. Coinciden con el punto 32. | ⚠️ sumario y reseña, no las sentencias | [Boletín 65, AADTYSS](https://www.aadtyss.org.ar/files/documentos/254/Boletin65.pdf) · [reseña](https://www.estudioalvarezg.com/2026/07/juris-2026-Alarcon-Ramon-Bernardo-Tomas.html) |
 
 ### 3.3 Qué significa para el cálculo
 
