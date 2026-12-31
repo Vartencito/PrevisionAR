@@ -32,6 +32,7 @@ cuenta con lo que el abogado elige y cita de dónde sale cada criterio.
 | Misma fórmula que esta ficha: (PBU actualizada − PBU originaria) ÷ (PBU originaria + PC y PAP reajustadas) × 100; si **supera** el 15 %, se paga la PBU reajustada. Toma el 15 % de "Actis Caporale" por analogía; actualiza con Badaro hasta la adquisición más la Ley 26.198 y los Dtos. 1346/07 y 279/08 | JFSS N.º 6, "Guerrero", expte. 52823/2015, 16/09/2026, publicado por el CIJ (investigación, §6) | ✅ (primera instancia) |
 | Fórmula: merma de la PBU × 100 ÷ haber inicial reajustado según sentencia; umbral 15 %. También "Battipede" (CFSS Sala II, 26/10/2022), citado por "Guerrero" | CFSS, Sala III, "Marinati, Nilda Ana c/ ANSeS s/ reajustes varios", 14/07/2022 (investigación, §1.1 y §1.2) | ⚠️ |
 | El mismo test, con el mismo ejemplo y la misma fórmula ("mecanismo Marinatti") | Curso "Reajustes a fondo", clase 4 (Dr. M. E. Nuñez, 2026): material de terceros, no se sube al repo | ⚠️ (fuente secundaria) |
+| Cinco fallos de 2025-2026 sobre índice, umbral y beneficios posteriores a 2009, leídos en reseñas | Investigación, §6.2 bis | ⚠️ (REA-53, REA-54 y REA-56) |
 | Cómo actualiza la PBU cada tribunal (Badaro 2002-2006 y aumentos, o ISBIC hasta 02/2009 y movilidad), dónde mide la incidencia (sentencia o ejecución), umbral (> 15 % o ≥ 15 %) y si reconoce solo el exceso | Mapa de criterios del mismo curso, con fallos de cada cámara; no verificado fallo por fallo | ⚠️ (REA-53 a REA-57) |
 
 ## Vigencia
