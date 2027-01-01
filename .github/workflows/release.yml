@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: programa
           path: publicar/PrevisionAR
@@ -231,7 +231,7 @@ jobs:
     needs: [publicar, instalador]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: '{zip,instalador}' # solo lo que se publica; no la carpeta "programa"
           path: descargas
@@ -258,7 +258,7 @@ jobs:
     permissions:
       contents: write # necesario para crear la versión en GitHub Releases; solo este trabajo lo tiene
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: '{zip,instalador,huellas}'
           path: descargas
